@@ -28,7 +28,16 @@ export async function clientHomeView({ profile }) {
   const db = await sb(), me = profile.id, today = todayISO(), from7 = addDays(today, -6);
   const must = (r) => { if (r.error) throw r.error; return r.data; };
   const [coach, sessions, unread, meas, slots, checks, target, adhocToday] = await Promise.all([
-    profile.coach_id ? db.from('profiles').select('full_name').eq('id', profile.coach_id).maybeSingle().then((r) => r.data) : null,
+    profile.coach_id ? db.from('profiles').select('full_name, avatar_path').eq('id', profile.coach_id).maybeSingle().then(async (r) => {
+      const c = r.data;
+      if (c?.avatar_path) {
+        try {
+          const { getAvatarUrl } = await import('../../lib/avatar.js');
+          c.avatar_url = await getAvatarUrl(c.avatar_path);
+        } catch {}
+      }
+      return c;
+    }) : null,
     publishedSessions(me, addDays(mondayOf(today), -7), addDays(today, 21)).catch(() => []),
     unreadBySession(me).catch(() => ({})),
     db.from('measurements').select('measured_on, weight_kg').eq('client_id', me).gte('measured_on', addDays(today, -13)).then(must).catch(() => []),
@@ -164,8 +173,10 @@ export async function clientHomeView({ profile }) {
     ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)">Báo cáo giai đoạn</span>
       <div style="font-weight:700;margin-top:4px">${esc(curPhase.name)} sắp kết thúc — xem kết quả &amp; góp ý</div>
       <div class="small muted">${review?.coach_agreed_at ? 'Coach đã viết tóm tắt, chờ bạn đồng ý.' : 'Nhớ cập nhật cân, số đo và ảnh cuối giai đoạn.'}</div></a>` : ''}
-    ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" style="gap:12px">
-      <span style="width:36px;height:36px;border-radius:50%;background:#1e1e23;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>
+    ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" style="gap:12px;align-items:center">
+      ${coach?.avatar_url
+        ? `<img src="${esc(coach.avatar_url)}" alt="Coach" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none">`
+        : `<span style="width:36px;height:36px;border-radius:50%;background:#1e1e23;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 

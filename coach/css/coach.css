@@ -241,6 +241,120 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .gstats { display: flex; gap: 14px; margin-top: 4px; color: var(--muted); } .gstats b { color: var(--text); }
 
+/* ---------- Chế độ Sáng (Light Theme - DINO-021) ---------- */
+[data-theme="light"] {
+  --bg: #F6F1EC;
+  --surface: #FFFFFF;
+  --surface-2: rgba(29, 20, 22, 0.05);
+  --line: rgba(29, 20, 22, 0.12);
+  --solid: #FFFFFF;
+  --text: #1D1416;
+  --muted: #6B5A5C;
+  --brand: #B3121F;
+  --brand-ink: #9A0F1A;
+  --tint: #9A0F1A;
+  --border-grad: linear-gradient(145deg, rgba(179, 18, 31, 0.25), rgba(29, 20, 22, 0.06) 45%, rgba(217, 72, 15, 0.20));
+  --glow: rgba(179, 18, 31, 0.25);
+  --ok: #1D7834;
+  --ok-bg: rgba(29, 120, 52, 0.12);
+  --warn: #B85600;
+  --danger: #B3121F;
+}
+[data-theme="light"] body::before { opacity: .08; }
+[data-theme="light"] body::after { opacity: .06; }
+[data-theme="light"] .topbar {
+  background: rgba(246, 241, 236, .88);
+  border-bottom: 1px solid rgba(29, 20, 22, .08);
+}
+[data-theme="light"] .card {
+  box-shadow: 0 4px 18px rgba(80, 20, 20, .08);
+}
+[data-theme="light"] .card--hi, [data-theme="light"] .card--flag {
+  background: linear-gradient(160deg, #FFFFFF, #FDF8F6) padding-box,
+              linear-gradient(140deg, var(--a1), rgba(29,20,22,.08) 42%, var(--a2)) border-box;
+  box-shadow: 0 12px 28px -12px rgba(179,18,31,.25);
+}
+[data-theme="light"] .tabbar {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(29, 20, 22, .12);
+  box-shadow: 0 12px 30px rgba(80, 20, 20, .12);
+}
+[data-theme="light"] .tabbar a[aria-current="page"] {
+  color: #9A0F1A;
+  background: linear-gradient(135deg, rgba(179, 18, 31, .12), rgba(217, 72, 15, .05)) padding-box,
+              linear-gradient(#fff, #fff) padding-box, var(--grad) border-box;
+}
+[data-theme="light"] .btn {
+  border: 1px solid rgba(29, 20, 22, .14);
+  background: rgba(29, 20, 22, .04);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+[data-theme="light"] .btn--primary, [data-theme="light"] .soft {
+  border: 1.5px solid transparent;
+  color: #9A0F1A;
+  background: linear-gradient(135deg, rgba(179, 18, 31, .08), rgba(217, 72, 15, .04)) padding-box,
+              linear-gradient(#fff, #fff) padding-box, var(--grad) border-box;
+  box-shadow: 0 4px 14px -4px rgba(179,18,31,.3);
+}
+[data-theme="light"] .fab {
+  color: #9A0F1A;
+  background: linear-gradient(135deg, rgba(179, 18, 31, .14), rgba(217, 72, 15, .08)) padding-box,
+              linear-gradient(#fff, #fff) padding-box, var(--grad) border-box;
+  box-shadow: 0 10px 24px -6px rgba(179, 18, 31, .25);
+}
+[data-theme="light"] .input, [data-theme="light"] select, [data-theme="light"] textarea {
+  background: #FFFFFF;
+  border: 1px solid rgba(29, 20, 22, .20);
+  color: var(--text);
+}
+[data-theme="light"] select option {
+  background: #FFFFFF;
+  color: var(--text);
+}
+[data-theme="light"] dialog, [data-theme="light"] dialog.sheet {
+  background: #FFFFFF;
+  color: var(--text);
+  border-color: rgba(29, 20, 22, .12);
+  box-shadow: 0 20px 48px rgba(80, 20, 20, .18);
+}
+[data-theme="light"] .sheet-handle {
+  background: rgba(29, 20, 22, .22);
+}
+[data-theme="light"] .toast {
+  background: #FFFFFF;
+  color: var(--text);
+  border: 1px solid rgba(29, 20, 22, .15);
+  box-shadow: 0 10px 30px rgba(80, 20, 20, .15);
+}
+[data-theme="light"] .chart .grid { stroke: rgba(29, 20, 22, .08); }
+[data-theme="light"] .chart .mark { stroke: rgba(29, 20, 22, .25); }
+[data-theme="light"] .chip {
+  background: rgba(29, 20, 22, .04);
+  border-color: rgba(29, 20, 22, .12);
+  color: var(--muted);
+}
+[data-theme="light"] .chip[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(179, 18, 31, .10), rgba(217, 72, 15, .05)) padding-box,
+              linear-gradient(#fff, #fff) padding-box, var(--grad) border-box;
+  color: #9A0F1A;
+}
+[data-theme="light"] .seg {
+  background: rgba(29, 20, 22, .05);
+  border-color: rgba(29, 20, 22, .10);
+}
+[data-theme="light"] .seg-btn.active, [data-theme="light"] .seg-btn[aria-current="page"] {
+  background: #FFFFFF;
+  color: var(--text);
+  border-color: rgba(29, 20, 22, .15);
+  box-shadow: 0 2px 8px rgba(80, 20, 20, .08);
+}
+[data-theme="light"] .lvl--off, [data-theme="light"] .grade--under {
+  color: var(--muted);
+  background: rgba(29, 20, 22, .03);
+  border-color: rgba(29, 20, 22, .25);
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print {
   :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #444; --line: #bbb; --solid: #fff; }

@@ -15,13 +15,38 @@ export async function renderChat(el, { clientId, sessionId, contextId = sessionI
       <form id="mf" class="row" style="gap:6px;margin-top:8px">
         <textarea name="body" rows="1" placeholder="Nhắn cho ${me === clientId ? 'Coach' : 'khách'}…" style="flex:1;resize:vertical" required></textarea>
         <button class="btn btn--primary">Gửi</button></form></div>`;
+  const userIds = Object.keys(names || {}).filter(Boolean);
+  const avatarUrls = {};
+  try {
+    const { sb } = await import('../../supabaseClient.js');
+    const { resolveAvatarUrls } = await import('../../lib/avatar.js');
+    const db = await sb();
+    const { data: profs } = await db.from('profiles').select('id, avatar_path').in('id', userIds);
+    if (profs && profs.length) {
+      const paths = profs.map((p) => p.avatar_path).filter(Boolean);
+      const urlMap = await resolveAvatarUrls(paths);
+      profs.forEach((p) => { if (p.avatar_path && urlMap[p.avatar_path]) avatarUrls[p.id] = urlMap[p.avatar_path]; });
+    }
+  } catch {}
+
   const box = el.querySelector('#msgs'), seen = new Set();
   const add = (m) => {
     if (seen.has(m.id)) return; seen.add(m.id);
     const mine = m.author_id === me;
+    const authorName = names[m.author_id] || (mine ? 'Bạn' : '');
+    const authorAvatarUrl = avatarUrls[m.author_id];
+    const initials = authorName ? (authorName.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase()).join('')) : '';
+
     box.querySelector('.empty')?.remove();
     box.insertAdjacentHTML('beforeend', `<div data-msg="${esc(m.id)}" style="align-self:${mine ? 'flex-end' : 'flex-start'};max-width:85%;padding:8px 12px;border-radius:${mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px'};${mine ? 'border:1.5px solid transparent;background:linear-gradient(135deg,hsl(var(--h) 92% 62% / .22),hsl(calc(var(--h) + 38) 92% 62% / .07)) padding-box,linear-gradient(var(--solid),var(--solid)) padding-box,var(--grad) border-box;color:var(--text)' : 'background:rgba(255,255,255,.07);color:var(--text)'}">
-      <div class="small" style="opacity:.8">${esc(names[m.author_id] || (mine ? 'Bạn' : ''))} · ${hhmm(m.created_at)}</div>${esc(m.body).replace(/\n/g, '<br>')}</div>`);
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+        <div class="avatar-btn" style="width:18px;height:18px;font-size:9px;padding:0;overflow:hidden;flex:none">
+          ${authorAvatarUrl ? `<img src="${esc(authorAvatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(initials)}
+        </div>
+        <div class="small" style="opacity:.8">${esc(authorName)} · ${hhmm(m.created_at)}</div>
+      </div>
+      <div>${esc(m.body).replace(/\n/g, '<br>')}</div>
+    </div>`);
     box.scrollTop = box.scrollHeight;
   };
   const list = await listMessages(contextId, type);

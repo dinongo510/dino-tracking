@@ -91,16 +91,31 @@ export function topbar(profile) {
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
   const initials = getInitials(profile.full_name);
+  const avatarContent = profile.avatar_url
+    ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
+    : esc(initials);
   bar.innerHTML = `
     <div class="topbar-left">
       <img src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>
-    <button id="btnAvatar" class="avatar-btn" aria-label="Tài khoản">${esc(initials)}</button>
+    <button id="btnAvatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
   `;
   bar.hidden = false;
   $('#btnAvatar').onclick = () => accountSheet(profile);
+
+  if (profile.avatar_path && !profile.avatar_url) {
+    import('./lib/avatar.js').then(({ getAvatarUrl }) => {
+      getAvatarUrl(profile.avatar_path).then((url) => {
+        if (url) {
+          profile.avatar_url = url;
+          const btn = $('#btnAvatar');
+          if (btn) btn.innerHTML = `<img src="${esc(url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+        }
+      });
+    }).catch(() => {});
+  }
 }
 
 /** Sheet tài khoản dưới đáy (Account bottom sheet) */
@@ -111,11 +126,14 @@ export async function accountSheet(profile) {
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
   const initials = getInitials(profile.full_name);
+  const avatarContent = profile.avatar_url
+    ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
+    : esc(initials);
 
   dlg.innerHTML = `
     <div class="sheet-handle"></div>
     <div class="row" style="gap:12px;margin-bottom:16px;align-items:center">
-      <div class="avatar-btn" style="width:48px;height:48px;font-size:16px">${esc(initials)}</div>
+      <div class="avatar-btn" style="width:48px;height:48px;font-size:16px;padding:0;overflow:hidden">${avatarContent}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(profile.full_name || 'Tài khoản')}</div>
         <div class="small muted">${isCoach ? (inSelf ? 'Coach (Chế độ tập)' : 'Coach') : 'Học viên'}</div>

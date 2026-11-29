@@ -64,7 +64,6 @@ def login(pg, uid, hash_path):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
     pg.evaluate("u => { sessionStorage.clear(); localStorage.setItem('dcoach_auth', JSON.stringify({user: {id: u}})); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})) }", uid)
-    pg.goto(B + '#/')
     pg.goto(B + hash_path)
 
 try:

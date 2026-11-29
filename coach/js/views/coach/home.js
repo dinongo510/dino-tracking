@@ -21,7 +21,7 @@ export const coachTabs = (badgeCount = 0) => tabbar([
 export async function coachHomeView({ profile }) {
   const db = await sb();
   const { data: clients, error } = await db.from('profiles')
-    .select('id, full_name, phone, status, created_at, coach_mode')
+    .select('id, full_name, phone, status, created_at, coach_mode, avatar_path')
     .eq('role', 'client').eq('coach_id', profile.id).order('status').order('full_name');
   if (error) throw error;
 
@@ -31,6 +31,14 @@ export async function coachHomeView({ profile }) {
   const G = await groupData(clients.map((c) => c.id), today).catch((e) => { console.warn('groupData', e); return {}; });
   const PK = await loadPackages(clients.map((c) => c.id)).catch(() => ({ packages: [], usedById: {} }));
   const rows = sortByAttention(clients.map((c) => groupRow({ client: c, ...(G[c.id] || {}), pkg: c.status === 'active' ? pkgReasons(PK.packages.filter((p) => p.client_id === c.id), PK.usedById, today) : [], today })));
+
+  const { resolveAvatarUrls } = await import('../../lib/avatar.js');
+  const avatarMap = await resolveAvatarUrls(clients.map((c) => c.avatar_path)).catch(() => ({}));
+  for (const r of rows) {
+    if (r.avatar_path && avatarMap[r.avatar_path]) {
+      r.avatar_url = avatarMap[r.avatar_path];
+    }
+  }
   const active = clients.filter((c) => c.status === 'active').length;
   const needAttention = rows.filter((r) => r.alerts || (r.reasons && r.reasons.length)).length;
   const totalAlerts = rows.reduce((n, r) => n + (r.alerts || 0), 0);
@@ -57,8 +65,8 @@ export async function coachHomeView({ profile }) {
         return `
         <li data-client="${r.id}" style="align-items:flex-start;cursor:pointer;position:relative" onclick="if(!event.target.closest('button,a'))location.hash='#/coach/client/${r.id}'">
           <div class="row" style="gap:12px;align-items:flex-start;width:100%">
-            <div class="avatar-btn" style="width:40px;height:40px;flex:none;font-size:14px;${r.alerts ? 'border-color:var(--danger);box-shadow:0 0 10px var(--danger)' : ''}">
-              ${esc(getInitials(r.name))}
+            <div class="avatar-btn" style="width:40px;height:40px;flex:none;font-size:14px;padding:0;overflow:hidden;${r.alerts ? 'border-color:var(--danger);box-shadow:0 0 10px var(--danger)' : ''}">
+              ${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="${esc(r.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(r.name))}
             </div>
             <div style="flex:1;min-width:0">
               <div class="row row--between" style="flex-wrap:wrap;gap:6px">

@@ -16,6 +16,14 @@ export async function clientBodyView({ profile }) {
 
 export async function clientProfileView({ profile }) {
   clientTabs();
+  const { getAvatarUrl, openAvatarCropModal, uploadAvatar } = await import('../../lib/avatar.js');
+  let avatarUrl = profile.avatar_url;
+  if (!avatarUrl && profile.avatar_path) {
+    avatarUrl = await getAvatarUrl(profile.avatar_path);
+    profile.avatar_url = avatarUrl;
+  }
+  const initials = (profile.full_name || 'U').trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase()).join('');
+
   const h = await loadIntake(profile.id);
   const show = (f) => {
     let v = getVal({ ...h, profile }, f.key);
@@ -24,10 +32,56 @@ export async function clientProfileView({ profile }) {
     return `<li style="display:block"><div class="small muted">${esc(f.label)}</div><div>${esc(v)}</div></li>`;
   };
   render(`<h1>Hồ sơ của bạn</h1>
+    <div class="card" id="profileAvatarCard" style="margin-bottom:var(--gap)">
+      <div class="row" style="gap:16px;align-items:center">
+        <div id="avatarPreviewBox" class="avatar-btn" style="width:68px;height:68px;font-size:22px;padding:0;overflow:hidden;flex:none">
+          ${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(initials)}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(profile.full_name || 'Học viên')}</div>
+          <div class="small muted" style="margin-bottom:8px">${esc(profile.phone || '')}</div>
+          <button type="button" class="btn btn--ghost small" id="btnChangeAvatar" style="padding:4px 12px;font-size:13px">
+            📷 Đổi ảnh đại diện
+          </button>
+          <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+        </div>
+      </div>
+    </div>
     <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="margin:10px 0 16px;text-align:center">🛠️ Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
     ${themePickerHtml()}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
+
+  const fileInput = $('#avatarFileInput');
+  const btnChange = $('#btnChangeAvatar');
+  if (btnChange && fileInput) {
+    btnChange.onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        const croppedBlob = await openAvatarCropModal(file);
+        const { toast, busy } = await import('../../ui.js');
+        await busy(btnChange, async () => {
+          const res = await uploadAvatar(profile.id, croppedBlob);
+          profile.avatar_path = res.path;
+          profile.avatar_url = res.url;
+          const box = $('#avatarPreviewBox');
+          if (box) box.innerHTML = `<img src="${esc(res.url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+          const tb = $('#btnAvatar');
+          if (tb) tb.innerHTML = `<img src="${esc(res.url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+          toast('Đã cập nhật ảnh đại diện thành công.');
+        });
+      } catch (err) {
+        if (err.message !== 'Đã hủy chọn ảnh.') {
+          const { toast } = await import('../../ui.js');
+          toast(err.message || 'Lỗi cập nhật ảnh đại diện', 'error');
+        }
+      } finally {
+        fileInput.value = '';
+      }
+    };
+  }
 }

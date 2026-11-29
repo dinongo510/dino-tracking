@@ -5,7 +5,8 @@ import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
-import { buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
+import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
+import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
 import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedback } from '../../lib/logStore.js';
@@ -200,12 +201,34 @@ export async function clientSessionView({ params, profile }) {
     const finNote = draft?.fin?.note != null ? draft.fin.note : (fb?.note || '');
     const finPainList = draft?.fin?.pain || fb?.pain || [];
 
+    const completedStats = fb?.completed ? sessionStats(s, rowsOf, exById) : null;
+    const eqTonnage = completedStats && completedStats.volume > 0 ? tonnageEquivalent(completedStats.volume) : null;
+    const eqDist = completedStats && completedStats.km > 0 ? distanceEquivalent(completedStats.km) : null;
+
     render(`<div id="log">
     <p class="small">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
     <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
     <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${fb?.completed ? ' · <strong style="color:var(--tint)">Đã hoàn thành ✓</strong>' : ''}</p>
     ${s.coach_note ? `<div class="card"><strong>Coach dặn:</strong> ${esc(s.coach_note).replace(/\n/g, '<br>')}</div>` : ''}
+    ${fb?.completed && completedStats ? `
+      <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:20px 16px">
+        <div style="font-size:28px;margin-bottom:2px">🎉</div>
+        <div style="font-weight:700;font-size:17px;margin-bottom:6px">Buổi tập đã hoàn thành!</div>
+        ${completedStats.volume > 0 ? `
+          <div style="font-size:15px;line-height:1.6">
+            Hôm nay bạn đã nâng <span class="num" id="animTonnage" style="font-size:24px;color:var(--tint)">${completedStats.volume.toLocaleString('vi-VN')}</span> kg
+            <div style="margin-top:2px;font-weight:600;color:var(--text)" id="tonnageEqText">— bằng <strong>${esc(eqTonnage.text)}</strong> ${eqTonnage.milestone?.icon || ''}</div>
+          </div>
+        ` : ''}
+        ${completedStats.km > 0 ? `
+          <div style="font-size:15px;line-height:1.6;margin-top:6px">
+            Chạy <span class="num" id="animDistance" style="font-size:20px;color:var(--tint)">${completedStats.km.toLocaleString('vi-VN')}</span> km
+            <div style="margin-top:2px;font-weight:600;color:var(--text)">— bằng <strong>${esc(eqDist.text)}</strong> ${eqDist.milestone?.icon || ''}</div>
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
     <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm <strong>✓</strong> hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
@@ -222,6 +245,13 @@ export async function clientSessionView({ params, profile }) {
       <button class="btn btn--primary">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
     </form>
     <div id="chat"></div></div>`);
+
+    if (fb?.completed && completedStats) {
+      const elT = document.getElementById('animTonnage');
+      if (elT && completedStats.volume > 0) animateCounter(elT, completedStats.volume);
+      const elD = document.getElementById('animDistance');
+      if (elD && completedStats.km > 0) animateCounter(elD, completedStats.km, 900, (n) => n.toLocaleString('vi-VN'));
+    }
 
   function blockHtml(b, bi) {
     const tp = timerPlan(b), timed = !['straight', 'superset', 'corrective', 'run'].includes(b.block_type);
@@ -689,7 +719,12 @@ export async function clientSessionView({ params, profile }) {
           const msg = await deductForSession(s);
           toast(msg); setTimeout(() => (location.hash = `#/coach/review/${s.id}`), 1200); return;
         }
-        toast(pain.length && !own ? 'Đã lưu. Coach sẽ xem phần đau và liên hệ bạn.' : 'Tuyệt vời! Đã hoàn thành buổi tập.');
+        const curSt = sessionStats(s, rowsOf, exById);
+        const curEq = tonnageEquivalent(curSt.volume);
+        const successMsg = curSt.volume > 0
+          ? `Tuyệt vời! Hôm nay bạn đã nâng ${curSt.volume.toLocaleString('vi-VN')} kg — ${curEq.sentence}!`
+          : 'Tuyệt vời! Đã hoàn thành buổi tập.';
+        toast(pain.length && !own ? 'Đã lưu. Coach sẽ xem phần đau và liên hệ bạn.' : successMsg);
         setTimeout(() => (location.hash = '#/client/plan'), 900);
       } catch (err) { toast(viError(err), 'error'); }
     });
