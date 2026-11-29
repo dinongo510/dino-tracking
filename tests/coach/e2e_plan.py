@@ -100,7 +100,7 @@ try:
   ok('19 giai đoạn 2 tự đề xuất ngày bắt đầu nối tiếp', pg.input_value('#fph [name=start]')==(monday+datetime.timedelta(days=28)).isoformat())
   pg.click('#fph .btn--primary');pg.wait_for_selector('text=Đã thêm giai đoạn.')
   login(pg,'a1','#/client');pg.wait_for_selector('main .card--hi')
-  ok('20 khách: trang Hôm nay hiện "BUỔI HÔM NAY · Lower"', 'BUỔI HÔM NAY' in pg.inner_text('main .card--hi') and 'Lower' in pg.inner_text('main .card--hi'))
+  ok('20 khách: trang Hôm nay hiện "Buổi hôm nay · Lower"', ('Buổi hôm nay' in pg.inner_text('main .card--hi') or 'BUỔI HÔM NAY' in pg.inner_text('main .card--hi')) and 'Lower' in pg.inner_text('main .card--hi'))
   ok('21 có tab Lịch tập', pg.locator('.tabbar a:has-text("Lịch tập")').count()==1)
   pg.click('.tabbar a:has-text("Lịch tập")');pg.wait_for_selector('h1:has-text("Lịch tập")');pg.wait_for_selector('text=Tuần 1 ·')
   t=pg.inner_text('main')
