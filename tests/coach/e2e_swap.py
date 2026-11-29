@@ -129,8 +129,8 @@ try:
         pg.wait_for_timeout(100)
 
         # Chọn lý do "Đau/khó chịu"
-        pg.click('#swapReasonChips [data-reason="Đau/khó chịu"]')
-        ok('9 Chọn lý do Đau/khó chịu thành công', pg.get_attribute('#swapReasonChips [data-reason="Đau/khó chịu"]', 'aria-pressed') == 'true')
+        pg.click('#swapReasonChips [data-reason="pain"]')
+        ok('9 Chọn lý do Đau/khó chịu thành công', pg.get_attribute('#swapReasonChips [data-reason="pain"]', 'aria-pressed') == 'true')
 
         # Chọn bài "Đẩy ngực tạ đơn"
         pg.click('#swapExList [data-pick-ex="e_db_bench"]')

@@ -14,6 +14,8 @@ import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'rgba(255,255,255,.03)' };
 const GRADE_VI = { hit: '✓ Đạt', over: '↑ Vượt', under: '✕ Hụt' };
+const REASON_VI = { busy: 'Kẹt máy', equipment: 'Không có dụng cụ', pain: 'Đau/khó chịu', other: 'Khác' };
+const swapReasonLabel = (code) => REASON_VI[code] || code || 'Khác';
 
 export async function coachReviewView({ params, profile }) {
   coachTabs();
@@ -77,7 +79,7 @@ export async function coachReviewView({ params, profile }) {
         const kind = rowKind(b, it, actualEx);
         return `<div style="margin-top:10px">
           <div><strong>${esc(actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span></div>
-          ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_vi || '')} → ${esc(actualEx?.name_vi || '')} (${esc(swappedLog.swap_reason || 'Đổi bài')})</span></div>` : ''}
+          ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_vi || '')} → ${esc(actualEx?.name_vi || '')} (${esc(swapReasonLabel(swappedLog.swap_reason))})</span></div>` : ''}
           ${ls.length ? `<table style="width:100%;border-collapse:collapse;margin-top:4px" class="small"><tbody>${ls.map((l) => { const g = grade(it, l);
             const val = kind === 'run' ? `${l.distance_m ?? '–'} m · ${toClock(l.duration_sec) || '–'}${pace(l.distance_m, l.duration_sec) ? ' · ' + pace(l.distance_m, l.duration_sec) + '/km' : ''}${l.avg_hr ? ' · HR ' + l.avg_hr : ''}`
               : kind === 'timed' ? `${l.duration_sec ?? '–'} giây` : `${l.reps ?? '–'} rep${l.load_kg != null ? ' × ' + Number(l.load_kg) + ' kg' : ''}${l.rpe != null ? ' · RPE ' + Number(l.rpe) : ''}`;

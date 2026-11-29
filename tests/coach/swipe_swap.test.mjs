@@ -173,7 +173,7 @@ test('sessionLog.js: sessionStats tính bài e1RM tốt nhất theo bài thực 
 
   const logsByItem = {
     it_1: [
-      { set_no: 1, reps: 10, load_kg: 40, done: true, exercise_id: 'ex_swap', swapped_from: 'ex_orig', swap_reason: 'Kẹt máy' },
+      { set_no: 1, reps: 10, load_kg: 40, done: true, exercise_id: 'ex_swap', swapped_from: 'ex_orig', swap_reason: 'busy' },
     ],
   };
 

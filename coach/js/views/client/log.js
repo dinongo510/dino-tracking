@@ -14,6 +14,20 @@ import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../.
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard } from '../../router.js';
 
+export const SWAP_REASONS = [
+  { code: 'busy', label: 'Kẹt máy' },
+  { code: 'equipment', label: 'Không có dụng cụ' },
+  { code: 'pain', label: 'Đau/khó chịu' },
+  { code: 'other', label: 'Khác' },
+];
+export const REASON_VI = {
+  busy: 'Kẹt máy',
+  equipment: 'Không có dụng cụ',
+  pain: 'Đau/khó chịu',
+  other: 'Khác',
+};
+export const swapReasonLabel = (code) => REASON_VI[code] || code || 'Khác';
+
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const RPES = ['', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'];
 let tick = null; // đồng hồ đang chạy (nghỉ hoặc khối)
@@ -225,7 +239,7 @@ export async function clientSessionView({ params, profile }) {
     const origEx = exById.get(it.exercise_id);
     const sw = swaps[it.id];
     const ex = sw ? (exById.get(sw.exercise_id) || origEx) : origEx;
-    const isPainSwap = sw && (sw.swap_reason === 'Đau/khó chịu' || sw.swap_reason === 'pain');
+    const isPainSwap = sw && (sw.swap_reason === 'pain' || sw.swap_reason === 'Đau/khó chịu');
     const kind = rowKind(b, it, ex), total = TOTAL_BLOCKS.has(b.block_type);
     const head = kind === 'run' ? '<th>Cự ly (m)</th><th>Thời gian</th><th>HR TB</th><th>Pace</th>'
       : kind === 'timed' ? '<th>Giây</th>' : `<th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th>`;
@@ -237,7 +251,7 @@ export async function clientSessionView({ params, profile }) {
         </a>
         ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
       </div>
-      ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(origEx?.name_vi || '')} (${esc(sw.swap_reason)})</span></div>` : ''}
+      ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(origEx?.name_vi || '')} (${esc(swapReasonLabel(sw.swap_reason))})</span></div>` : ''}
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       <table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr class="small muted"><th style="width:44px">${b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp'}</th>${head}<th style="width:52px"></th></tr></thead>
       <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r)).join('')}</tbody></table></div>`;
@@ -315,8 +329,6 @@ export async function clientSessionView({ params, profile }) {
     return null;
   });
 
-  const SWAP_REASONS = ['Kẹt máy', 'Không có dụng cụ', 'Đau/khó chịu', 'Khác'];
-
   function openSwapSheet(itemId) {
     const it = items.find((x) => x.id === itemId);
     if (!it) return;
@@ -332,7 +344,12 @@ export async function clientSessionView({ params, profile }) {
       document.body.appendChild(dlg);
     }
 
-    let selectedReason = sw?.swap_reason || 'Kẹt máy';
+    let selectedReason = sw?.swap_reason || 'busy';
+    if (selectedReason === 'Kẹt máy') selectedReason = 'busy';
+    else if (selectedReason === 'Không có dụng cụ') selectedReason = 'equipment';
+    else if (selectedReason === 'Đau/khó chịu') selectedReason = 'pain';
+    else if (selectedReason === 'Khác') selectedReason = 'other';
+
     let searchQuery = '';
     const suggestions = suggestExerciseSwaps(origEx, exList);
 
@@ -375,8 +392,8 @@ export async function clientSessionView({ params, profile }) {
       <div class="small muted" style="margin-bottom:6px">Lý do đổi bài:</div>
       <div class="chips" style="margin-bottom:14px" id="swapReasonChips">
         ${SWAP_REASONS.map((r) => `
-          <button type="button" class="chip" data-reason="${esc(r)}" aria-pressed="${r === selectedReason ? 'true' : 'false'}">
-            ${esc(r)}
+          <button type="button" class="chip" data-reason="${r.code}" aria-pressed="${r.code === selectedReason ? 'true' : 'false'}">
+            ${esc(r.label)}
           </button>
         `).join('')}
       </div>
