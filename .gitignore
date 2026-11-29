@@ -1,3 +1,15 @@
 .vercel
 coach/img/art/sheet-*.png
 __pycache__/
+promo/clips/
+promo/out/
+promo/overlays/
+promo/segments/
+promo/sfx/
+promo/vo_parts/
+promo/*.mp3
+promo/*.wav
+promo/*.m4a
+promo/**/*.mp3
+promo/**/*.wav
+
