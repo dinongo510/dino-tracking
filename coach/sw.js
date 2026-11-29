@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v30';
+const VERSION = 'dcoach-v31';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -16,7 +16,7 @@ const SHELL = [
   '/coach/js/lib/packages.js', '/coach/js/lib/packageStore.js', '/coach/js/lib/ptDeduct.js', '/coach/js/views/coach/packages.js',
   '/coach/js/lib/readiness.js', '/coach/js/lib/prehab.js',
   '/coach/js/lib/tools.js', '/coach/js/lib/wods.js', '/coach/js/views/shared/tools.js', '/coach/js/lib/bodymap.js',
-  '/coach/js/lib/equivalents.js',
+  '/coach/js/lib/equivalents.js', '/coach/js/lib/achievements.js', '/coach/js/views/shared/achievements.js',
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',

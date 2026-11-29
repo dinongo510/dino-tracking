@@ -9,7 +9,16 @@ import { STEPS, getVal } from '../../lib/intake.js';
 
 export async function clientBodyView({ profile }) {
   clientTabs();
-  render(`<h1>Cơ thể</h1><a class="btn btn--primary btn--block" href="#/client/dash" style="margin:6px 0 10px">Xem biểu đồ tiến độ →</a><p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p><div id="body"></div><div id="photos"></div>`);
+  render(`
+    <h1>Cơ thể &amp; Tiến độ</h1>
+    <div class="row" style="gap:8px;margin:6px 0 14px">
+      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" style="flex:1;text-align:center">Biểu đồ tiến độ →</a>
+      <a class="btn" href="#/client/achievements" id="btnClientAchievements" style="flex:1;text-align:center">🏆 Thành tựu</a>
+    </div>
+    <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
+    <div id="body"></div>
+    <div id="photos"></div>
+  `);
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
 }

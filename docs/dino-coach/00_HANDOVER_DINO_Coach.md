@@ -237,7 +237,7 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
 
 ---
 
-## DINO-021 — Giao diện Sáng/Tối/Theo giờ + Ảnh đại diện + Quy đổi tổng tạ (BRANCH: feature/dino-coach-021-theme-avatar, sw v30)
+## DINO-021 — Giao diện Sáng/Tối/Theo giờ + Ảnh đại diện + Quy đổi tổng tạ (DEPLOYED main b3303a1, sw v30)
 
 - Mục tiêu:
   * **A. Theme Sáng / Tối / Theo giờ / Hệ thống (`coach/js/lib/theme.js`, `coach/css/coach.css`)**:
@@ -246,9 +246,9 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
     - Cập nhật `<meta name="theme-color">` theo theme thực tế (`#08080b` / `#F6F1EC`). Inline script ở `index.html` áp theme tức thì tránh chớp nháy giao diện.
     - Bộ chọn dạng segmented 4 lựa chọn (Tối / Sáng / Theo giờ / Hệ thống) trong Account Sheet và trang Hồ sơ (`#/client/profile`).
   * **B. Ảnh đại diện Avatar (`coach/js/lib/avatar.js`, `supabase/migrations/0014_avatars.sql`)**:
-    - Migration `0014_avatars.sql`: `profiles.avatar_path text null`, storage bucket `avatars` (private), policies user ghi/xóa trong thư mục `{auth.uid()}/`, đọc: chính mình + coach (`private.is_coach()`). Trigger `lock_profile_fields` cho phép khách tự sửa `avatar_path`.
-    - Upload & cắt ảnh: chọn ảnh từ máy → mở modal cắt ảnh tròn `#avatarCropDlg` (thu phóng slider 1x–3x, kéo pan mượt mà) → xuất canvas 256x256 WebP (chất lượng 0.88) → upload bucket `avatars` → signed URL có bộ nhớ đệm (cache 24h).
-    - Hiển thị avatar tròn ở: Topbar (`#btnAvatar`), danh sách khách của coach (`#/coach`), khung chat (`renderChat`), thẻ đại diện trang Hồ sơ (`#/client/profile`). Fallback hiển thị chữ viết tắt khi chưa có ảnh.
+    - Migration `0014_avatars.sql`: `profiles.avatar_path text null`, storage bucket `avatars` (private, giới hạn 1 MB, mime webp/jpeg/png); RLS: user ghi/xóa trong thư mục `{auth.uid()}/`, đọc: chính mình, coach, và mọi user đọc được avatar của coach. Trigger `lock_profile_fields` cho phép khách tự sửa `avatar_path`.
+    - Upload & cắt ảnh: chọn ảnh từ máy → mở modal cắt ảnh tròn `#avatarCropDlg` (thu phóng slider 1x–3x, kéo pan mượt mà) → xuất canvas 256x256 WebP (chất lượng 0.88, kiểm tra $\le 1$ MB) → upload bucket `avatars` → signed URL có bộ nhớ đệm (cache 24h).
+    - Hiển thị avatar tròn ở: Topbar (`#btnAvatar`), danh sách khách của coach (`#/coach`), khung chat (`renderChat`), thẻ đại diện trang Hồ sơ (`#/client/profile`), tin nhắn coach dặn trên trang chủ khách (`clientHomeView`). Fallback hiển thị chữ viết tắt khi chưa có ảnh.
   * **C. Quy đổi tổng tạ và cự ly cuối buổi tập (`coach/js/lib/equivalents.js`)**:
     - Các mốc tổng tạ Việt Nam: bao gạo 50 kg, xe máy Honda Wave ~100 kg, con trâu ~400 kg, xe ba gác ~700 kg, xe bán tải ~2.000 kg, xe buýt ~11.000 kg.
     - Các mốc cự ly chạy: cầu Long Biên 2,3 km, Bến Thành → Chợ Lớn 6 km, vòng Hồ Tây 17 km, Sài Gòn → Vũng Tàu 95 km, Hà Nội → Sài Gòn 1.700 km.
@@ -256,6 +256,52 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
 - Service Worker & Cache:
   * Nâng version `coach/sw.js` lên `dcoach-v30`, thêm cache `/coach/js/lib/equivalents.js` và `/coach/js/lib/avatar.js`.
 - Kết quả kiểm thử:
-  * 99 unit tests node: 99/99 PASS (thêm 7 tests mới trong `theme_avatar.test.mjs` kiểm tra theme mode, time logic, WCAG AA contrast >= 4.5:1, quy đổi tạ/km, avatar HTML).
+  * 99 unit tests node: 99/99 PASS.
   * E2E Playwright: `tests/coach/e2e_avatar.py` 14/14 PASS.
-  * Mọi test E2E cũ (`e2e_swap.py` 20/20, `e2e_log.py` 31/31, `e2e_ui_v2.py` 26/26, `e2e_plan.py` 29/29, `e2e_dash.py` 27/27, `e2e_checkin.py` 24/24, `e2e_nutrition.py` 26/26, `e2e_packages.py` 27/27, `e2e_readiness.py` 12/12, `e2e_tools.py` 23/23, `e2e_adhoc.py` 20/20) 100% PASS.
+  * Mọi test E2E cũ 100% PASS.
+- Production Deploy:
+  * Merge commit: `b3303a1`.
+  * Production Service Worker: `dcoach-v30` (HTTP 200). App cá nhân tại `/` nguyên vẹn (HTTP 200).
+
+---
+
+## DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET (BRANCH: feature/dino-coach-022-achievements, sw v31)
+
+- Mục tiêu:
+  * **A. Cấu trúc dữ liệu & Migration 0015 (`supabase/migrations/0015_achievements.sql`)**:
+    - Bảng `achievements(client_id, code, earned_at, value, primary key (client_id, code))`: lưu huy hiệu đã đạt, client insert của mình, coach đọc.
+    - Bảng `daily_steps(id, client_id, day, steps, unique(client_id, day))`: lưu số bước chân nhập tay mỗi ngày, client CRUD của mình, coach đọc.
+    - RLS đầy đủ, index theo `client_id` và `(client_id, day)`. **LƯU Ý: KHÔNG CHẠY TRÊN SUPABASE — Chờ Claude review**.
+  * **B. Logic & Định nghĩa Huy hiệu (`coach/js/lib/achievements.js`)**:
+    - **6 Cấp bậc (Tiers)**: Ly cà phê sữa đá (cấp 1) → Ổ bánh mì (cấp 2, $\ge 5$ huy hiệu) → Chiếc xe máy (cấp 3, $\ge 10$) → Đèn lồng Hội An (cấp 4, $\ge 18$) → Đỉnh Fansipan (cấp 5, $\ge 28$) → Trống đồng (cấp 6, $\ge 40$).
+    - **48 Huy hiệu (Badges)** chia làm 9 nhóm theo brief:
+      1. Buổi tập (`workouts`): 1, 10, 25, 50, 100, 200 buổi.
+      2. Nồi cơm nhà (`meal_streak`): 3, 7, 14, 30, 60, 100 ngày liên tiếp ghi nhận bữa ăn.
+      3. Giảm cân (`weight_loss`): 1, 3, 5, 10, 15, 20 kg.
+      4. Tăng cơ (`muscle_gain`): 0.5, 1, 2, 3, 5, 8 kg.
+      5. Kỷ lục PR (`prs`): 1, 5, 10, 25, 50, 100 kỷ lục.
+      6. Chạy tích lũy "Dọc chữ S" (`running_km`): 5, 21, 42, 100, 500, 1.700 km.
+      7. Chuỗi Check-in tuần (`checkin_streak`): 2, 4, 8, 12, 26, 52 tuần.
+      8. Bước chân ngày (`steps_day`): 5k, 8k, 10k, 15k bước.
+      9. Tổng bước chân (`steps_total`): 100k, 1M bước.
+    - Hàm đánh giá chỉ số `evaluateMetrics` & đánh giá trạng thái mở khóa `evaluateBadges`. Huy hiệu chưa đạt có thanh tiến độ và nhãn còn lại (ví dụ "còn 3 buổi nữa", "còn 5 km nữa", "còn 1.800 bước nữa").
+    - Mở khóa tự động `checkAndUnlockAchievements`: so sánh và insert các huy hiệu mới vào `achievements`, đồng thời hiển thị modal chúc mừng `#achievementCelebrationModal`.
+    - Modal vinh danh: hiệu ứng scale + quầng sáng neon đỏ-cam + hạt confetti CSS rơi nhẹ; tôn trọng `@media (prefers-reduced-motion: reduce)`.
+    - Âm báo WebAudio ngân vang (`playChime`): 2 nốt D5 (587 Hz) → A5 (880 Hz) tinh tế, zero file âm thanh bản quyền; nút bật/tắt âm báo `dcoach_sound`.
+    - Bộ SVG nét neon đỏ-cam (`svgBadgeIcon`) tự vẽ cho 6 cấp bậc và các nhóm biểu tượng.
+  * **C. Giao diện người dùng (`coach/js/views/shared/achievements.js`)**:
+    - Hỗ trợ cả Học viên (`#/client/achievements`) và Coach (`#/coach/client/:id/achievements`):
+      - Thẻ Cấp bậc hiện tại `#userTierCard` hiển thị biểu tượng cấp, tên cấp, mô tả và thanh tiến độ phần trăm tới cấp kế tiếp.
+      - Thẻ nhập bước chân hôm nay `#stepEntryCard` với ô nhập số, các chip bấm nhanh (+2.000, +5.000, +10.000), nút "Lưu bước" và hiển thị tổng bước chân tích lũy (chỉ hiện cho học viên).
+      - Hàng chip cuộn ngang lọc theo từng nhóm huy hiệu.
+      - Lưới hiển thị 48 huy hiệu: huy hiệu đạt có viền gradient neon + nhãn "✓ Đã đạt"; huy hiệu chưa đạt hiển thị mờ + tiến độ + nhãn còn lại.
+    - Điều hướng & liên kết:
+      - Tab Tiến độ (`#/client/body`): thêm nút `🏆 Thành tựu` song song với `Biểu đồ tiến độ`.
+      - Trang chi tiết khách của Coach (`#/coach/client/:id`): thêm nút `🏆 Thành tựu`.
+      - Tabbar khách (`clientTabs`): tab Tiến độ sáng cả khi đang ở `#/client/achievements`.
+- Service Worker & Cache:
+  * Nâng version `coach/sw.js` lên `dcoach-v31`, thêm cache `/coach/js/lib/achievements.js` và `/coach/js/views/shared/achievements.js`.
+- Kết quả kiểm thử:
+  * 105 unit tests node: 105/105 PASS (thêm 6 tests mới trong `achievements.test.mjs`).
+  * E2E Playwright: `tests/coach/e2e_achievements.py` (port 8787) 14/14 PASS.
+  * Mọi test E2E cũ (`e2e_avatar.py` 14/14, `e2e_swap.py` 20/20, `e2e_log.py` 31/31, `e2e_tools.py` 23/23, `e2e_ui_v2.py` 26/26) 100% PASS.

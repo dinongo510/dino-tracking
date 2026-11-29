@@ -31,6 +31,7 @@ import { phaseReportView } from './views/shared/phaseReport.js';
 import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
+import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initSwipe } from './lib/swipe.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
@@ -64,6 +65,9 @@ route('/phase/:id', phaseReportView, 'auth');
 route('/dash/:id', dashView, 'coach');
 route('/client/dash', clientDashView, 'client');
 route('/tools', toolsView, 'auth');
+route('/client/achievements', clientAchievementsView, 'client');
+route('/coach/client/:id/achievements', (ctx) => achievementsView({ params: { id: ctx.params.id }, profile: ctx.profile }), 'coach');
+route('/achievements/:id', achievementsView, 'auth');
 
 // DINO-014: khách hết gói quá 3 ngày → màn hình khóa (kiểm tra lại mỗi 60 giây)
 setSelfCheck(selfMode);

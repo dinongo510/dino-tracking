@@ -58,6 +58,7 @@ export async function coachClientView({ params, profile }) {
       <a class="btn" href="#/client/adhoc/new?client=${id}&mode=pt">+ Buổi ngoài lịch</a>
       <a class="btn" href="#/coach/client/${id}/checkins">Check-in tuần</a>
       <a class="btn" href="#/dash/${id}">Tiến độ & biểu đồ</a>
+      <a class="btn" href="#/coach/client/${id}/achievements">🏆 Thành tựu</a>
       <a class="btn btn--primary" href="#/coach/client/${id}/nutrition">Dinh dưỡng →</a></div>
     <h2>Gói tập & hình thức</h2><div id="pkg"></div>
     ${flags.length ? `<div class="card card--flag"><strong style="color:var(--danger)">Cờ đỏ — liên hệ khách trước khi giao bài</strong><ul class="small">${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
