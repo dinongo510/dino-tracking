@@ -35,7 +35,7 @@ B='http://localhost:8777/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{sessionStorage.clear();sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+'#/'); pg.goto(B+hash)
+    pg.evaluate("u=>{sessionStorage.clear();sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();ctx=b.new_context(viewport={'width':390,'height':844});errs=[]

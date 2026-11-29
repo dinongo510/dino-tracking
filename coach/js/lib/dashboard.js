@@ -314,7 +314,7 @@ export function groupRow({ client, phases = [], sessions = [], doneIds = new Set
   if (trainPct != null && trainPct < 70) reasons.push(`tập ${trainPct}%`);
   if (eatPct != null && eatPct < 70) reasons.push(`ăn ${eatPct}%`);
   if (since == null || since > 8) reasons.push(since == null ? 'chưa check-in' : `${since} ngày chưa check-in`);
-  return { id: client.id, name: client.full_name || '(chưa có tên)', status: client.status, phone: client.phone, created_at: client.created_at,
+  return { id: client.id, name: client.full_name || '(chưa có tên)', avatar_path: client.avatar_path, status: client.status, phone: client.phone, created_at: client.created_at,
     phaseName: ph?.name || null, week, weeks: ph?.weeks || null, trainPct, eatPct, trend: tr, alerts, lastCheckin, since, reasons, pkgWarn: pkg.length > 0, mode: client.coach_mode || 'online' };
 }
 

@@ -363,9 +363,9 @@ export function getBodymapPolygonStyle(slug, stats, isSelected = false) {
   }
 
   if (isSelected) {
-    stroke = '#ffffff';
+    stroke = 'var(--tint)';
     strokeWidth = '14';
-    filter = 'drop-shadow(0 0 10px #ffffff)';
+    filter = 'drop-shadow(0 0 10px var(--glow))';
   }
 
   return `fill:${fill};stroke:${stroke};stroke-width:${strokeWidth};cursor:pointer;transition:all .18s;${filter !== 'none' ? `filter:${filter};` : ''}`;

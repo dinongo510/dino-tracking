@@ -20,8 +20,8 @@ import { clientSessionView } from './views/client/log.js';
 import { coachReviewView } from './views/coach/review.js';
 import { coachInboxView } from './views/coach/inbox.js';
 import { flushPending } from './lib/logStore.js';
-import { applyHue, getHue } from './lib/theme.js';
-applyHue(getHue()); // màu giao diện người dùng đã chọn
+import { applyHue, getHue, initTheme } from './lib/theme.js';
+initTheme(); // khởi tạo màu & chế độ sáng/tối (DINO-021)
 import { coachNutritionView } from './views/coach/nutrition.js';
 import { coachFoodsView } from './views/coach/foods.js';
 import { clientEatView } from './views/client/eat.js';

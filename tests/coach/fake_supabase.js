@@ -1,8 +1,8 @@
 const KEY='dcoach_auth'; const sess=()=>JSON.parse(sessionStorage.getItem('fake_tab_auth')||localStorage.getItem(KEY)||'null');
 const users={'coach@x.vn':'c1','a@x.vn':'a1'};
 const DB=JSON.parse(localStorage.getItem('fakedb')||'null')||{
- profiles:[{id:'c1',role:'coach',full_name:'Dino',coach_id:null,status:'active',created_at:'2026-11-01'},
-           {id:'a1',role:'client',full_name:'Khách A',phone:'090',coach_id:'c1',status:'active',created_at:'2026-11-20'}],
+ profiles:[{id:'c1',role:'coach',full_name:'Dino',coach_id:null,status:'active',created_at:'2026-11-01',avatar_path:null},
+           {id:'a1',role:'client',full_name:'Khách A',phone:'090',coach_id:'c1',status:'active',created_at:'2026-11-20',avatar_path:null}],
  health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],
  exercises:[{id:'e1',name_vi:'Lăn foam cơ khép',corrective_step:'inhibit',tags:['ohsa:knees_in']},{id:'e2',name_vi:'Đi ngang với band',corrective_step:'activate',tags:['ohsa:knees_in']},{id:'e3',name_vi:'Squat với band quanh gối',corrective_step:'integrate',tags:['ohsa:knees_in']}]};
 const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));

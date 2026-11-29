@@ -217,17 +217,45 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
   * 86 unit tests node: 86/86 PASS.
   * 15 test suites E2E Playwright: 100% PASS (bao gồm `e2e_ui_v2.py` 26/26, `e2e_theme.py` 16/16, `e2e_dash.py` 27/27, `e2e_packages.py` 27/27, `e2e_adhoc.py` 20/20, `e2e_checkin.py` 24/24, `e2e_library.py` 16/16, `e2e_log.py` 31/31, `e2e_nutrition.py` 26/26, `e2e_photos.py` 17/17, `e2e_plan.py` 28/29, `e2e_readiness.py` 12/12, `e2e_tools.py` 20/20, `e2e_goal.py` 16/16, `e2e_dino007.py` 15/15).
 
-## DINO-020 — Vuốt điều hướng + Xác nhận thoát + Đổi bài trong buổi (BRANCH: feature/dino-coach-020-swipe-swap, sw v29)
+## DINO-020 — Vuốt điều hướng + Xác nhận thoát + Đổi bài trong buổi (DEPLOYED main c79b31a, sw v29)
 
 - Mục tiêu:
   * Thao tác vuốt điều hướng mượt mà (`coach/js/lib/swipe.js`): vuốt ngang chuyển tab (theo danh sách tab hiện tại), vuốt mép trái (<24px) gọi `history.back()`. Bỏ qua input/textarea/select/range/chips cuộn ngang/svg/dialog/[data-noswipe]. Trượt theo tay và có transform animation 200ms, tôn trọng `prefers-reduced-motion`.
   * Xác nhận rời trang khi có dữ liệu dở (`setLeaveGuard` trong `router.js`): áp dụng cho phiếu tập đang dở, soạn giáo án coach chưa lưu, form intake / check-in / gói tập đang sửa (dirty). Hiện modal tự vẽ "Ở lại" / "Thoát" (`confirmModal`), bắt `beforeunload`.
   * Phiếu tập tự lưu nháp `dcoach_draft_<sessionId>` mỗi lần nhập, mở lại khôi phục toàn bộ hiệp/bài đã đổi/kết quả. Xóa nháp khi hoàn thành buổi.
-  * Đổi bài trong buổi: nút "Đổi bài" cạnh mỗi bài trong phiếu tập mở bottom sheet gợi ý cùng nhóm cơ chính + cùng kiểu vận động (movement pattern `pattern:...`), ưu tiên dụng cụ khác, tìm kiếm không dấu toàn thư viện; 4 lý do (Kẹt máy, Không có dụng cụ, Đau/khó chịu, Khác). Giữ nguyên hiệp/rep/kg/RPE đã kê, không sửa giáo án gốc.
+  * Đổi bài trong buổi: nút "Đổi bài" cạnh mỗi bài trong phiếu tập mở bottom sheet gợi ý cùng nhóm cơ chính + cùng kiểu vận động (movement pattern `pattern:...`), ưu tiên dụng cụ khác, tìm kiếm không dấu toàn thư viện; 4 lý do (busy, equipment, pain, other). Giữ nguyên hiệp/rep/kg/RPE đã kê, không sửa giáo án gốc.
   * Phía Coach: review buổi và Hộp việc hiển thị nhãn "Đã đổi: A → B (lý do)"; lý do "Đau/khó chịu" đánh dấu cờ cảnh báo cần coach xem. Thống kê e1RM/volume tính theo bài thực tập.
-  * Migration `supabase/migrations/0013_exercise_swap.sql`: thêm `exercise_id`, `swapped_from`, `swap_reason` vào `set_logs`.
+  * Migration `supabase/migrations/0013_exercise_swap.sql`: thêm `exercise_id`, `swapped_from`, `swap_reason` vào `set_logs` (Claude đã chạy trên live Supabase).
 - Service Worker & Cache:
   * Nâng version `coach/sw.js` lên `dcoach-v29`, thêm cache cho `/coach/js/lib/swipe.js`.
 - Kết quả kiểm thử:
   * 92 unit tests node: 92/92 PASS (thêm 6 tests trong `swipe_swap.test.mjs`).
-  * E2E Playwright: `tests/coach/e2e_swap.py` 20/20 PASS. Mọi bộ test E2E cũ (`e2e_ui_v2.py`, `e2e_tools.py`, `e2e_adhoc.py`, `e2e_theme.py`, `e2e_readiness.py`, `e2e_packages.py`, `e2e_log.py`, `e2e_dash.py`, `e2e_checkin.py`, `e2e_nutrition.py`, `e2e_plan.py`) 100% PASS.
+  * E2E Playwright: `tests/coach/e2e_swap.py` 20/20 PASS. Mọi bộ test E2E cũ 100% PASS.
+- Production Deploy:
+  * Merge commit: `c79b31a`.
+  * Production Service Worker: `dcoach-v29` (HTTP 200). App cá nhân tại `/` nguyên vẹn (HTTP 200).
+
+---
+
+## DINO-021 — Giao diện Sáng/Tối/Theo giờ + Ảnh đại diện + Quy đổi tổng tạ (BRANCH: feature/dino-coach-021-theme-avatar, sw v30)
+
+- Mục tiêu:
+  * **A. Theme Sáng / Tối / Theo giờ / Hệ thống (`coach/js/lib/theme.js`, `coach/css/coach.css`)**:
+    - Chế độ theme: `dark` (mặc định), `light`, `time` (sáng 6:00–18:00, tối còn lại, tự kiểm tra mỗi 5 phút & khi focus/mở lại app), `system` (theo `prefers-color-scheme`).
+    - Bảng màu Sáng chuẩn WCAG AA: nền `#F6F1EC`, thẻ trắng `#FFFFFF`, chữ chính `#1D1416`, chữ phụ `#6B5A5C`, nút kính viền gradient đỏ→cam, chữ nút `#9A0F1A`. Tương phản chữ $\ge 4.5:1$ (chữ chính 16:1, chữ phụ 5.8:1 / 6.5:1, nút 7.4:1).
+    - Cập nhật `<meta name="theme-color">` theo theme thực tế (`#08080b` / `#F6F1EC`). Inline script ở `index.html` áp theme tức thì tránh chớp nháy giao diện.
+    - Bộ chọn dạng segmented 4 lựa chọn (Tối / Sáng / Theo giờ / Hệ thống) trong Account Sheet và trang Hồ sơ (`#/client/profile`).
+  * **B. Ảnh đại diện Avatar (`coach/js/lib/avatar.js`, `supabase/migrations/0014_avatars.sql`)**:
+    - Migration `0014_avatars.sql`: `profiles.avatar_path text null`, storage bucket `avatars` (private), policies user ghi/xóa trong thư mục `{auth.uid()}/`, đọc: chính mình + coach (`private.is_coach()`). Trigger `lock_profile_fields` cho phép khách tự sửa `avatar_path`.
+    - Upload & cắt ảnh: chọn ảnh từ máy → mở modal cắt ảnh tròn `#avatarCropDlg` (thu phóng slider 1x–3x, kéo pan mượt mà) → xuất canvas 256x256 WebP (chất lượng 0.88) → upload bucket `avatars` → signed URL có bộ nhớ đệm (cache 24h).
+    - Hiển thị avatar tròn ở: Topbar (`#btnAvatar`), danh sách khách của coach (`#/coach`), khung chat (`renderChat`), thẻ đại diện trang Hồ sơ (`#/client/profile`). Fallback hiển thị chữ viết tắt khi chưa có ảnh.
+  * **C. Quy đổi tổng tạ và cự ly cuối buổi tập (`coach/js/lib/equivalents.js`)**:
+    - Các mốc tổng tạ Việt Nam: bao gạo 50 kg, xe máy Honda Wave ~100 kg, con trâu ~400 kg, xe ba gác ~700 kg, xe bán tải ~2.000 kg, xe buýt ~11.000 kg.
+    - Các mốc cự ly chạy: cầu Long Biên 2,3 km, Bến Thành → Chợ Lớn 6 km, vòng Hồ Tây 17 km, Sài Gòn → Vũng Tàu 95 km, Hà Nội → Sài Gòn 1.700 km.
+    - Màn kết thúc buổi hoàn thành (`#workoutCelebration`): thẻ vinh danh nổi bật kèm hiệu ứng số chạy mượt mà `animateCounter`, câu quy đổi dí dỏm "Hôm nay bạn đã nâng 4.820 kg — bằng 48 chiếc Honda Wave" hoặc "xe bán tải", cự ly chạy tương đương mốc địa danh.
+- Service Worker & Cache:
+  * Nâng version `coach/sw.js` lên `dcoach-v30`, thêm cache `/coach/js/lib/equivalents.js` và `/coach/js/lib/avatar.js`.
+- Kết quả kiểm thử:
+  * 99 unit tests node: 99/99 PASS (thêm 7 tests mới trong `theme_avatar.test.mjs` kiểm tra theme mode, time logic, WCAG AA contrast >= 4.5:1, quy đổi tạ/km, avatar HTML).
+  * E2E Playwright: `tests/coach/e2e_avatar.py` 14/14 PASS.
+  * Mọi test E2E cũ (`e2e_swap.py` 20/20, `e2e_log.py` 31/31, `e2e_ui_v2.py` 26/26, `e2e_plan.py` 29/29, `e2e_dash.py` 27/27, `e2e_checkin.py` 24/24, `e2e_nutrition.py` 26/26, `e2e_packages.py` 27/27, `e2e_readiness.py` 12/12, `e2e_tools.py` 23/23, `e2e_adhoc.py` 20/20) 100% PASS.
