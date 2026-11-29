@@ -265,43 +265,58 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
 
 ---
 
-## DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET (BRANCH: feature/dino-coach-022-achievements, sw v31)
+## DINO-022 — Hệ thống Thành tựu & Gói hình ảnh nghệ thuật DINOMET (BRANCH: feature/dino-coach-022-achievements, sw v32, commit 1edfe98)
 
-- Mục tiêu:
+- Mục tiêu & Phạm vi hoàn thành:
   * **A. Cấu trúc dữ liệu & Migration 0015 (`supabase/migrations/0015_achievements.sql`)**:
-    - Bảng `achievements(client_id, code, earned_at, value, primary key (client_id, code))`: lưu huy hiệu đã đạt, client insert của mình, coach đọc.
-    - Bảng `daily_steps(id, client_id, day, steps, unique(client_id, day))`: lưu số bước chân nhập tay mỗi ngày, client CRUD của mình, coach đọc.
-    - RLS đầy đủ, index theo `client_id` và `(client_id, day)`. **LƯU Ý: KHÔNG CHẠY TRÊN SUPABASE — Chờ Claude review**.
-  * **B. Logic & Định nghĩa Huy hiệu (`coach/js/lib/achievements.js`)**:
-    - **6 Cấp bậc (Tiers)**: Ly cà phê sữa đá (cấp 1) → Ổ bánh mì (cấp 2, $\ge 5$ huy hiệu) → Chiếc xe máy (cấp 3, $\ge 10$) → Đèn lồng Hội An (cấp 4, $\ge 18$) → Đỉnh Fansipan (cấp 5, $\ge 28$) → Trống đồng (cấp 6, $\ge 40$).
-    - **48 Huy hiệu (Badges)** chia làm 9 nhóm theo brief:
-      1. Buổi tập (`workouts`): 1, 10, 25, 50, 100, 200 buổi.
-      2. Nồi cơm nhà (`meal_streak`): 3, 7, 14, 30, 60, 100 ngày liên tiếp ghi nhận bữa ăn.
-      3. Giảm cân (`weight_loss`): 1, 3, 5, 10, 15, 20 kg.
-      4. Tăng cơ (`muscle_gain`): 0.5, 1, 2, 3, 5, 8 kg.
-      5. Kỷ lục PR (`prs`): 1, 5, 10, 25, 50, 100 kỷ lục.
-      6. Chạy tích lũy "Dọc chữ S" (`running_km`): 5, 21, 42, 100, 500, 1.700 km.
-      7. Chuỗi Check-in tuần (`checkin_streak`): 2, 4, 8, 12, 26, 52 tuần.
-      8. Bước chân ngày (`steps_day`): 5k, 8k, 10k, 15k bước.
-      9. Tổng bước chân (`steps_total`): 100k, 1M bước.
-    - Hàm đánh giá chỉ số `evaluateMetrics` & đánh giá trạng thái mở khóa `evaluateBadges`. Huy hiệu chưa đạt có thanh tiến độ và nhãn còn lại (ví dụ "còn 3 buổi nữa", "còn 5 km nữa", "còn 1.800 bước nữa").
-    - Mở khóa tự động `checkAndUnlockAchievements`: so sánh và insert các huy hiệu mới vào `achievements`, đồng thời hiển thị modal chúc mừng `#achievementCelebrationModal`.
-    - Modal vinh danh: hiệu ứng scale + quầng sáng neon đỏ-cam + hạt confetti CSS rơi nhẹ; tôn trọng `@media (prefers-reduced-motion: reduce)`.
-    - Âm báo WebAudio ngân vang (`playChime`): 2 nốt D5 (587 Hz) → A5 (880 Hz) tinh tế, zero file âm thanh bản quyền; nút bật/tắt âm báo `dcoach_sound`.
-    - Bộ SVG nét neon đỏ-cam (`svgBadgeIcon`) tự vẽ cho 6 cấp bậc và các nhóm biểu tượng.
-  * **C. Giao diện người dùng (`coach/js/views/shared/achievements.js`)**:
-    - Hỗ trợ cả Học viên (`#/client/achievements`) và Coach (`#/coach/client/:id/achievements`):
-      - Thẻ Cấp bậc hiện tại `#userTierCard` hiển thị biểu tượng cấp, tên cấp, mô tả và thanh tiến độ phần trăm tới cấp kế tiếp.
-      - Thẻ nhập bước chân hôm nay `#stepEntryCard` với ô nhập số, các chip bấm nhanh (+2.000, +5.000, +10.000), nút "Lưu bước" và hiển thị tổng bước chân tích lũy (chỉ hiện cho học viên).
-      - Hàng chip cuộn ngang lọc theo từng nhóm huy hiệu.
-      - Lưới hiển thị 48 huy hiệu: huy hiệu đạt có viền gradient neon + nhãn "✓ Đã đạt"; huy hiệu chưa đạt hiển thị mờ + tiến độ + nhãn còn lại.
-    - Điều hướng & liên kết:
-      - Tab Tiến độ (`#/client/body`): thêm nút `🏆 Thành tựu` song song với `Biểu đồ tiến độ`.
-      - Trang chi tiết khách của Coach (`#/coach/client/:id`): thêm nút `🏆 Thành tựu`.
-      - Tabbar khách (`clientTabs`): tab Tiến độ sáng cả khi đang ở `#/client/achievements`.
+    - Claude đã cập nhật file migration chuẩn: khách chỉ `INSERT` huy hiệu của mình (không UPDATE/DELETE); chỉ coach mới được sửa/xóa; ràng buộc `daily_steps` steps 0–200.000. Claude đã chạy trên live Supabase.
+    - Code `achievements.js` tuân thủ nghiêm ngặt: ghi huy hiệu bằng `insert(..., { onConflict: 'client_id,code', ignoreDuplicates: true })` (không dùng upsert update). Ghi bước chân dùng upsert bình thường.
+  * **B. Cắt hình ảnh nghệ thuật DINOMET (`scripts/split_art_sheets.py`)**:
+    - Xử lý 9 tấm art sheets (`sheet-1..9.png`) thành 57 ảnh WebP chuẩn 512×512 vuông nền đen (chất lượng 85%), crop sát chủ thể + lề 8%:
+      - `tier/`: 6 cấp bậc Việt Nam (`1-ca-phe.webp` đến `6-trong-dong.webp`).
+      - `ach/`: 9 nhóm huy hiệu (`buoc-chan.webp`, `chay-bo.webp`, `pr.webp`, v.v.).
+      - `eq/`: 11 mốc quy đổi tổng tạ & cự ly (`con-trau.webp`, `xe-may.webp`, `ho-tay.webp`, v.v.).
+      - `type/`: 6 loại buổi tập (`suc-manh.webp`, `chay-bo.webp`, `wod.webp`, `phuc-hoi.webp`, `tap-bu.webp`, `khoa-goi.webp`).
+      - `tool/`: 6 công cụ hỗ trợ (`pace.webp`, `tinh-ta.webp`, `dinh-duong.webp`, `tim-mach.webp`, `wod-ngau-nhien.webp`, `khoi-dong.webp`).
+      - `state/`: 6 trạng thái app (`chua-co-lich.webp`, `ngay-nghi.webp`, `chua-co-tin-nhan.webp`, `mat-mang.webp`, `chao-mung.webp`, `ai-coach.webp`).
+      - `food/`: 12 nhóm thực phẩm (cắt sẵn cho DINO-023/024).
+    - Tạo `docs/dino-coach/art_preview.png` ghép tổng hợp toàn bộ 57 ảnh. Không commit `sheet-*.png` gốc (đã vào `.gitignore`).
+  * **C. Gắn hình ảnh & Hiệu ứng tương tác**:
+    - Màn hoàn thành buổi (`#workoutCelebration`): hình `eq/` hiển thị to (~60% bề ngang) với hiệu ứng `popScale` (0.3→1.08→1 trong 600ms), hào quang đỏ-cam `pulseGlow`, confetti rơi, counter số tạ/km chạy mượt mà, câu quy đổi tương đương.
+    - Thành tựu (`shared/achievements.js`): Thẻ cấp bậc dùng hình `tier/`, lưới 48 huy hiệu dùng hình `ach/` (chưa đạt grayscale + opacity 0.35). Modal chúc mừng dùng hình to cùng hiệu ứng vinh danh. Giữ SVG làm fallback.
+    - Thẻ buổi tập (Hôm nay, Lịch tập, đầu phiếu tập): banner nhỏ bên phải theo loại buổi (`type/`). Màn khóa gói dùng `type/khoa-goi.webp`.
+    - Trang Công cụ (`shared/tools.js`): mỗi thẻ dùng hình `tool/` tương ứng.
+    - Màn hình trống: gắn hình `state/` cho chưa có lịch, chưa có tin nhắn chat, ngày nghỉ, mất mạng.
+    - Xử lý nền đen: `mix-blend-mode: screen` trên nền tối; ở chế độ Sáng đặt hình trong khung tối bo tròn (`.art-frame`).
+  * **D. Bộ icon DINOMET & Xóa triệt để Emoji**:
+    - Vẽ lại toàn bộ bộ icon trong `coach/js/ui.js` nét 2.2px khỏe khoắn, chamfer góc sắc nét. Tab đang chọn có gradient viền `#tintGrad` đỏ→cam, quầng sáng và hiệu ứng nhịp nhẹ `tabBounce`.
+    - Xóa sạch 100% emoji và ký tự biểu tượng (`U+1F300–1FAFF` và `U+2600–27BF`, bao gồm ✓, ✕, ✗, ★, ⚠, 🟢🟡🔴) trong toàn bộ code `coach/js/`. Nút ✓ thay bằng SVG `icon('check')`, ✕/✗ bằng `icon('close')`, ★ bằng `icon('star')`, ⚠ bằng `icon('alert')`, chấm màu bằng span CSS `.dot--*`, `.rd-dot--*`.
+    - Viết test `tests/coach/no_emoji.test.mjs` quét tự động toàn bộ thư mục `coach/js/**` (100% clean).
+  * **E. Màn hình đăng nhập động "DINOMETRIC" (`coach/js/lib/dinometric.js`)**:
+    - Canvas nền đồ họa generative < 30 KB chạy mượt mà phía sau login card.
+    - Chùm tia và khối isometric 3D xoay góc nghiêng, nhịp co giãn theo nhịp thở êm dịu, đường lưới isometric mờ neon đỏ-cam.
+    - Tự động tạm dừng animation (`requestAnimationFrame`) khi tab ẩn hoặc mất focus (`visibilitychange`), vẽ 1 khung tĩnh nếu người dùng bật `prefers-reduced-motion`.
 - Service Worker & Cache:
-  * Nâng version `coach/sw.js` lên `dcoach-v31`, thêm cache `/coach/js/lib/achievements.js` và `/coach/js/views/shared/achievements.js`.
+  * Nâng version `coach/sw.js` lên `dcoach-v32`, nạp precache toàn bộ 57 ảnh WebP và các module mới.
 - Kết quả kiểm thử:
-  * 105 unit tests node: 105/105 PASS (thêm 6 tests mới trong `achievements.test.mjs`).
-  * E2E Playwright: `tests/coach/e2e_achievements.py` (port 8787) 14/14 PASS.
-  * Mọi test E2E cũ (`e2e_avatar.py` 14/14, `e2e_swap.py` 20/20, `e2e_log.py` 31/31, `e2e_tools.py` 23/23, `e2e_ui_v2.py` 26/26) 100% PASS.
+  * 106 unit tests node: 106/106 PASS (bao gồm `no_emoji.test.mjs`).
+  * E2E Playwright: 100% PASS trên tất cả các suites:
+    - `e2e_achievements.py`: 14/14 PASS.
+    - `e2e_plan.py`: 29/29 PASS.
+    - `e2e_log.py`: 31/31 PASS.
+    - `e2e_theme.py`: 16/16 PASS.
+    - `e2e_ui_v2.py`: 26/26 PASS.
+    - `e2e_adhoc.py`: 20/20 PASS.
+    - `e2e_tools.py`: 23/23 PASS.
+    - `e2e_avatar.py`: 14/14 PASS.
+    - `e2e_swap.py`: 20/20 PASS.
+    - `e2e_dash.py`: 27/27 PASS.
+    - `e2e_checkin.py`: 24/24 PASS.
+    - `e2e_nutrition.py`: 26/26 PASS.
+    - `e2e_packages.py`: 27/27 PASS.
+    - `e2e_readiness.py`: 12/12 PASS.
+    - `e2e_photos.py`: 17/17 PASS.
+    - `e2e_library.py`: 16/16 PASS.
+    - `e2e_goal.py`: 5/5 PASS.
+    - `e2e_dino007.py`: 15/15 PASS.
+- Trạng thái: Sẵn sàng UAT trên nhánh `feature/dino-coach-022-achievements` (commit `1edfe98`). Không merge main, chờ Dino và Claude duyệt.
