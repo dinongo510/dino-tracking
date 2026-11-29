@@ -1,7 +1,7 @@
 // DINO-009 / DINO-017 — Khách: lịch tập theo tuần (giai đoạn đã phát hành + buổi ngoài lịch)
-import { render, $, esc } from '../../ui.js';
+import { render, $, esc, icon } from '../../ui.js';
 import { clientTabs } from './home.js';
-import { DAY_VI, SESSION_TYPE_VI, addDays, todayISO } from '../../lib/plan.js';
+import { DAY_VI, SESSION_TYPE_VI, addDays, todayISO, sessionTypeArt } from '../../lib/plan.js';
 import { reportOpen } from '../../lib/checkin.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { feedbackFor, unreadBySession } from '../../lib/logStore.js';
@@ -43,19 +43,29 @@ export async function clientPlanView({ profile }) {
         <h2 style="font-size:16px;margin:12px 0 6px">Buổi tự do (${adhocAll.length})</h2>
         <ul class="list">${adhocAll.map((s) => `
           <li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
-            <a href="#/client/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-              <strong>${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>
-              <span class="badge">Ngoài lịch</span>
-              ${done.has(s.id) ? ' <span class="badge badge--ok">✓ Đã tập</span>' : ''}
-              <div>${esc(s.title || 'Buổi tự do')}</div>
-              <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+            <a href="#/client/session/${s.id}" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
+              <div style="flex:1;min-width:0">
+                <strong>${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>
+                <span class="badge">Ngoài lịch</span>
+                ${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}
+                <div>${esc(s.title || 'Buổi tự do')}</div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+              </div>
+              <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
+                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+              </div>
             </a>
             ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit" style="align-self:center">Sửa</a>` : ''}
           </li>
         `).join('')}</ul>
       ` : ''}
-      <div class="card" style="margin-top:14px"><p><strong>Chưa có lịch tập.</strong></p>
-        <p class="muted small">Coach đang chuẩn bị giáo án cho bạn. Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p></div>
+      <div class="card center" style="margin-top:14px;padding:24px 16px;text-align:center">
+        <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
+          <img src="/coach/img/art/state/chua-co-lich.webp" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        </div>
+        <p style="margin:0 0 4px"><strong>Chưa có lịch tập.</strong></p>
+        <p class="muted small" style="margin:0">Coach đang chuẩn bị giáo án cho bạn. Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p>
+      </div>
     `);
     return;
   }
@@ -85,23 +95,34 @@ export async function clientPlanView({ profile }) {
       ${nextLink ? `<a class="btn btn--ghost small" href="#/client/plan${nextLink}">Tuần sau →</a>` : '<span></span>'}
     </div>
     <ul class="list">${ss.map((s) => `<li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
-      <a href="#/client/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-        <strong>${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>${done.has(s.id) ? ' <span class="badge badge--ok">✓ Đã tập</span>' : ''}${unread[s.id] ? ` <span class="badge badge--hot">${unread[s.id].length} tin mới</span>` : ''}
-        <div>${esc(s.title || 'Buổi tập')}</div>
-        <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div></a></li>`).join('')
-      || '<li class="small muted">Tuần này không có buổi tập theo lịch — nghỉ ngơi hồi phục.</li>'}</ul>
+      <a href="#/client/session/${s.id}" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
+        <div style="flex:1;min-width:0">
+          <strong>${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}${unread[s.id] ? ` <span class="badge badge--hot">${unread[s.id].length} tin mới</span>` : ''}
+          <div>${esc(s.title || 'Buổi tập')}</div>
+          <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
+        </div>
+        <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
+          <img src="${sessionTypeArt(s.session_type, false, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        </div>
+      </a></li>`).join('')
+      || `<li class="small muted" style="display:flex;align-items:center;gap:10px;padding:12px 10px"><div class="art-frame" style="width:40px;height:40px;flex-shrink:0"><img src="/coach/img/art/state/ngay-nghi.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Tuần này không có buổi tập theo lịch — nghỉ ngơi hồi phục.</span></li>`}</ul>
 
     ${adhocThisWeek.length ? `
       <h2 style="font-size:16px;margin:16px 0 6px">Buổi tự do tuần này (${adhocThisWeek.length})</h2>
       <ul class="list">
         ${adhocThisWeek.map((s) => `
           <li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
-            <a href="#/client/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-              <strong>${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>
-              <span class="badge">Ngoài lịch</span>
-              ${done.has(s.id) ? ' <span class="badge badge--ok">✓ Đã tập</span>' : ''}
-              <div>${esc(s.title || 'Buổi tự do')}</div>
-              <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+            <a href="#/client/session/${s.id}" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
+              <div style="flex:1;min-width:0">
+                <strong>${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>
+                <span class="badge">Ngoài lịch</span>
+                ${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}
+                <div>${esc(s.title || 'Buổi tự do')}</div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+              </div>
+              <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
+                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+              </div>
             </a>
             ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit" style="align-self:center">Sửa</a>` : ''}
           </li>

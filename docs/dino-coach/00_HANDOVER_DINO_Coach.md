@@ -237,7 +237,7 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
 
 ---
 
-## DINO-021 — Giao diện Sáng/Tối/Theo giờ + Ảnh đại diện + Quy đổi tổng tạ (BRANCH: feature/dino-coach-021-theme-avatar, sw v30)
+## DINO-021 — Giao diện Sáng/Tối/Theo giờ + Ảnh đại diện + Quy đổi tổng tạ (DEPLOYED main b3303a1, sw v30)
 
 - Mục tiêu:
   * **A. Theme Sáng / Tối / Theo giờ / Hệ thống (`coach/js/lib/theme.js`, `coach/css/coach.css`)**:
@@ -246,9 +246,9 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
     - Cập nhật `<meta name="theme-color">` theo theme thực tế (`#08080b` / `#F6F1EC`). Inline script ở `index.html` áp theme tức thì tránh chớp nháy giao diện.
     - Bộ chọn dạng segmented 4 lựa chọn (Tối / Sáng / Theo giờ / Hệ thống) trong Account Sheet và trang Hồ sơ (`#/client/profile`).
   * **B. Ảnh đại diện Avatar (`coach/js/lib/avatar.js`, `supabase/migrations/0014_avatars.sql`)**:
-    - Migration `0014_avatars.sql`: `profiles.avatar_path text null`, storage bucket `avatars` (private), policies user ghi/xóa trong thư mục `{auth.uid()}/`, đọc: chính mình + coach (`private.is_coach()`). Trigger `lock_profile_fields` cho phép khách tự sửa `avatar_path`.
-    - Upload & cắt ảnh: chọn ảnh từ máy → mở modal cắt ảnh tròn `#avatarCropDlg` (thu phóng slider 1x–3x, kéo pan mượt mà) → xuất canvas 256x256 WebP (chất lượng 0.88) → upload bucket `avatars` → signed URL có bộ nhớ đệm (cache 24h).
-    - Hiển thị avatar tròn ở: Topbar (`#btnAvatar`), danh sách khách của coach (`#/coach`), khung chat (`renderChat`), thẻ đại diện trang Hồ sơ (`#/client/profile`). Fallback hiển thị chữ viết tắt khi chưa có ảnh.
+    - Migration `0014_avatars.sql`: `profiles.avatar_path text null`, storage bucket `avatars` (private, giới hạn 1 MB, mime webp/jpeg/png); RLS: user ghi/xóa trong thư mục `{auth.uid()}/`, đọc: chính mình, coach, và mọi user đọc được avatar của coach. Trigger `lock_profile_fields` cho phép khách tự sửa `avatar_path`.
+    - Upload & cắt ảnh: chọn ảnh từ máy → mở modal cắt ảnh tròn `#avatarCropDlg` (thu phóng slider 1x–3x, kéo pan mượt mà) → xuất canvas 256x256 WebP (chất lượng 0.88, kiểm tra $\le 1$ MB) → upload bucket `avatars` → signed URL có bộ nhớ đệm (cache 24h).
+    - Hiển thị avatar tròn ở: Topbar (`#btnAvatar`), danh sách khách của coach (`#/coach`), khung chat (`renderChat`), thẻ đại diện trang Hồ sơ (`#/client/profile`), tin nhắn coach dặn trên trang chủ khách (`clientHomeView`). Fallback hiển thị chữ viết tắt khi chưa có ảnh.
   * **C. Quy đổi tổng tạ và cự ly cuối buổi tập (`coach/js/lib/equivalents.js`)**:
     - Các mốc tổng tạ Việt Nam: bao gạo 50 kg, xe máy Honda Wave ~100 kg, con trâu ~400 kg, xe ba gác ~700 kg, xe bán tải ~2.000 kg, xe buýt ~11.000 kg.
     - Các mốc cự ly chạy: cầu Long Biên 2,3 km, Bến Thành → Chợ Lớn 6 km, vòng Hồ Tây 17 km, Sài Gòn → Vũng Tàu 95 km, Hà Nội → Sài Gòn 1.700 km.
@@ -256,6 +256,67 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
 - Service Worker & Cache:
   * Nâng version `coach/sw.js` lên `dcoach-v30`, thêm cache `/coach/js/lib/equivalents.js` và `/coach/js/lib/avatar.js`.
 - Kết quả kiểm thử:
-  * 99 unit tests node: 99/99 PASS (thêm 7 tests mới trong `theme_avatar.test.mjs` kiểm tra theme mode, time logic, WCAG AA contrast >= 4.5:1, quy đổi tạ/km, avatar HTML).
+  * 99 unit tests node: 99/99 PASS.
   * E2E Playwright: `tests/coach/e2e_avatar.py` 14/14 PASS.
-  * Mọi test E2E cũ (`e2e_swap.py` 20/20, `e2e_log.py` 31/31, `e2e_ui_v2.py` 26/26, `e2e_plan.py` 29/29, `e2e_dash.py` 27/27, `e2e_checkin.py` 24/24, `e2e_nutrition.py` 26/26, `e2e_packages.py` 27/27, `e2e_readiness.py` 12/12, `e2e_tools.py` 23/23, `e2e_adhoc.py` 20/20) 100% PASS.
+  * Mọi test E2E cũ 100% PASS.
+- Production Deploy:
+  * Merge commit: `b3303a1`.
+  * Production Service Worker: `dcoach-v30` (HTTP 200). App cá nhân tại `/` nguyên vẹn (HTTP 200).
+
+---
+
+## DINO-022 — Hệ thống Thành tựu & Gói hình ảnh nghệ thuật DINOMET (BRANCH: feature/dino-coach-022-achievements, sw v32, commit 1edfe98)
+
+- Mục tiêu & Phạm vi hoàn thành:
+  * **A. Cấu trúc dữ liệu & Migration 0015 (`supabase/migrations/0015_achievements.sql`)**:
+    - Claude đã cập nhật file migration chuẩn: khách chỉ `INSERT` huy hiệu của mình (không UPDATE/DELETE); chỉ coach mới được sửa/xóa; ràng buộc `daily_steps` steps 0–200.000. Claude đã chạy trên live Supabase.
+    - Code `achievements.js` tuân thủ nghiêm ngặt: ghi huy hiệu bằng `insert(..., { onConflict: 'client_id,code', ignoreDuplicates: true })` (không dùng upsert update). Ghi bước chân dùng upsert bình thường.
+  * **B. Cắt hình ảnh nghệ thuật DINOMET (`scripts/split_art_sheets.py`)**:
+    - Xử lý 9 tấm art sheets (`sheet-1..9.png`) thành 57 ảnh WebP chuẩn 512×512 vuông nền đen (chất lượng 85%), crop sát chủ thể + lề 8%:
+      - `tier/`: 6 cấp bậc Việt Nam (`1-ca-phe.webp` đến `6-trong-dong.webp`).
+      - `ach/`: 9 nhóm huy hiệu (`buoc-chan.webp`, `chay-bo.webp`, `pr.webp`, v.v.).
+      - `eq/`: 11 mốc quy đổi tổng tạ & cự ly (`con-trau.webp`, `xe-may.webp`, `ho-tay.webp`, v.v.).
+      - `type/`: 6 loại buổi tập (`suc-manh.webp`, `chay-bo.webp`, `wod.webp`, `phuc-hoi.webp`, `tap-bu.webp`, `khoa-goi.webp`).
+      - `tool/`: 6 công cụ hỗ trợ (`pace.webp`, `tinh-ta.webp`, `dinh-duong.webp`, `tim-mach.webp`, `wod-ngau-nhien.webp`, `khoi-dong.webp`).
+      - `state/`: 6 trạng thái app (`chua-co-lich.webp`, `ngay-nghi.webp`, `chua-co-tin-nhan.webp`, `mat-mang.webp`, `chao-mung.webp`, `ai-coach.webp`).
+      - `food/`: 12 nhóm thực phẩm (cắt sẵn cho DINO-023/024).
+    - Tạo `docs/dino-coach/art_preview.png` ghép tổng hợp toàn bộ 57 ảnh. Không commit `sheet-*.png` gốc (đã vào `.gitignore`).
+  * **C. Gắn hình ảnh & Hiệu ứng tương tác**:
+    - Màn hoàn thành buổi (`#workoutCelebration`): hình `eq/` hiển thị to (~60% bề ngang) với hiệu ứng `popScale` (0.3→1.08→1 trong 600ms), hào quang đỏ-cam `pulseGlow`, confetti rơi, counter số tạ/km chạy mượt mà, câu quy đổi tương đương.
+    - Thành tựu (`shared/achievements.js`): Thẻ cấp bậc dùng hình `tier/`, lưới 48 huy hiệu dùng hình `ach/` (chưa đạt grayscale + opacity 0.35). Modal chúc mừng dùng hình to cùng hiệu ứng vinh danh. Giữ SVG làm fallback.
+    - Thẻ buổi tập (Hôm nay, Lịch tập, đầu phiếu tập): banner nhỏ bên phải theo loại buổi (`type/`). Màn khóa gói dùng `type/khoa-goi.webp`.
+    - Trang Công cụ (`shared/tools.js`): mỗi thẻ dùng hình `tool/` tương ứng.
+    - Màn hình trống: gắn hình `state/` cho chưa có lịch, chưa có tin nhắn chat, ngày nghỉ, mất mạng.
+    - Xử lý nền đen: `mix-blend-mode: screen` trên nền tối; ở chế độ Sáng đặt hình trong khung tối bo tròn (`.art-frame`).
+  * **D. Bộ icon DINOMET & Xóa triệt để Emoji**:
+    - Vẽ lại toàn bộ bộ icon trong `coach/js/ui.js` nét 2.2px khỏe khoắn, chamfer góc sắc nét. Tab đang chọn có gradient viền `#tintGrad` đỏ→cam, quầng sáng và hiệu ứng nhịp nhẹ `tabBounce`.
+    - Xóa sạch 100% emoji và ký tự biểu tượng (`U+1F300–1FAFF` và `U+2600–27BF`, bao gồm ✓, ✕, ✗, ★, ⚠, 🟢🟡🔴) trong toàn bộ code `coach/js/`. Nút ✓ thay bằng SVG `icon('check')`, ✕/✗ bằng `icon('close')`, ★ bằng `icon('star')`, ⚠ bằng `icon('alert')`, chấm màu bằng span CSS `.dot--*`, `.rd-dot--*`.
+    - Viết test `tests/coach/no_emoji.test.mjs` quét tự động toàn bộ thư mục `coach/js/**` (100% clean).
+  * **E. Màn hình đăng nhập động "DINOMETRIC" (`coach/js/lib/dinometric.js`)**:
+    - Canvas nền đồ họa generative < 30 KB chạy mượt mà phía sau login card.
+    - Chùm tia và khối isometric 3D xoay góc nghiêng, nhịp co giãn theo nhịp thở êm dịu, đường lưới isometric mờ neon đỏ-cam.
+    - Tự động tạm dừng animation (`requestAnimationFrame`) khi tab ẩn hoặc mất focus (`visibilitychange`), vẽ 1 khung tĩnh nếu người dùng bật `prefers-reduced-motion`.
+- Service Worker & Cache:
+  * Nâng version `coach/sw.js` lên `dcoach-v32`, nạp precache toàn bộ 57 ảnh WebP và các module mới.
+- Kết quả kiểm thử:
+  * 106 unit tests node: 106/106 PASS (bao gồm `no_emoji.test.mjs`).
+  * E2E Playwright: 100% PASS trên tất cả các suites:
+    - `e2e_achievements.py`: 14/14 PASS.
+    - `e2e_plan.py`: 29/29 PASS.
+    - `e2e_log.py`: 31/31 PASS.
+    - `e2e_theme.py`: 16/16 PASS.
+    - `e2e_ui_v2.py`: 26/26 PASS.
+    - `e2e_adhoc.py`: 20/20 PASS.
+    - `e2e_tools.py`: 23/23 PASS.
+    - `e2e_avatar.py`: 14/14 PASS.
+    - `e2e_swap.py`: 20/20 PASS.
+    - `e2e_dash.py`: 27/27 PASS.
+    - `e2e_checkin.py`: 24/24 PASS.
+    - `e2e_nutrition.py`: 26/26 PASS.
+    - `e2e_packages.py`: 27/27 PASS.
+    - `e2e_readiness.py`: 12/12 PASS.
+    - `e2e_photos.py`: 17/17 PASS.
+    - `e2e_library.py`: 16/16 PASS.
+    - `e2e_goal.py`: 5/5 PASS.
+    - `e2e_dino007.py`: 15/15 PASS.
+- Trạng thái: Sẵn sàng UAT trên nhánh `feature/dino-coach-022-achievements` (commit `1edfe98`). Không merge main, chờ Dino và Claude duyệt.

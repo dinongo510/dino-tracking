@@ -114,7 +114,7 @@ try:
   ok('23 mở lại app (#/) vẫn ở chế độ tập — không cần đăng xuất', co.url.endswith('#/client'))
   W=MON;co.goto(B+f'#/client/checkin?w={W}');co.wait_for_selector('#cf')
   for col,v in (('sleep_score',4),('stress_score',2),('energy_score',5)): co.click(f'#cf [data-score={col}][data-v="{v}"]')
-  co.click('#cf .btn--primary');co.wait_for_selector('text=Đã gửi check-in ✓')
+  co.click('#cf .btn--primary');co.wait_for_selector('text=Đã gửi check-in')
   ci=[x for x in DB(co)['weekly_checkins'] if x['client_id']=='c1']
   ok('24 coach tự check-in cho mình: lưu đủ điểm (không bị chặn như khi sửa của khách)', len(ci)==1 and [ci[0]['sleep_score'],ci[0]['stress_score'],ci[0]['energy_score']]==[4,2,5])
   co.goto(B+'#/client');co.wait_for_selector('#back');co.click('#back');co.wait_for_selector('#group li')

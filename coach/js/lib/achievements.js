@@ -1,0 +1,586 @@
+// DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET
+import { sb } from '../supabaseClient.js';
+import { esc } from '../ui.js';
+
+// Cấp bậc người dùng (Tiers) theo phong cách đời sống & văn hóa Việt Nam
+export const TIERS = [
+  { level: 1, name: 'Ly cà phê sữa đá', minBadges: 1, icon: 'coffee', desc: 'Đậm đà khởi đầu ngày mới' },
+  { level: 2, name: 'Ổ bánh mì', minBadges: 5, icon: 'banhmi', desc: 'Năng lượng giòn rụm vững bước' },
+  { level: 3, name: 'Chiếc xe máy', minBadges: 10, icon: 'motorbike', desc: 'Lướt băng băng qua mọi cung đường' },
+  { level: 4, name: 'Đèn lồng Hội An', minBadges: 18, icon: 'lantern', desc: 'Tỏa sáng rực rỡ và kiên định' },
+  { level: 5, name: 'Đỉnh Fansipan', minBadges: 28, icon: 'mountain', desc: 'Chinh phục nóc nhà Đông Dương' },
+  { level: 6, name: 'Trống đồng', minBadges: 40, icon: 'drum', desc: 'Biểu tượng sức mạnh trường tồn' },
+];
+
+/**
+ * Xác định cấp bậc hiện tại và tiến độ tới cấp kế tiếp
+ * @param {number} count - Số lượng huy hiệu đã đạt
+ */
+export function getUserTier(count = 0) {
+  let cur = TIERS[0];
+  let next = TIERS[1];
+  for (let i = TIERS.length - 1; i >= 0; i--) {
+    if (count >= TIERS[i].minBadges) {
+      cur = TIERS[i];
+      next = TIERS[i + 1] || null;
+      break;
+    }
+  }
+  const pct = next
+    ? Math.min(100, Math.max(0, Math.round(((count - cur.minBadges) / (next.minBadges - cur.minBadges)) * 100)))
+    : 100;
+  return { current: cur, next, progress: pct, count };
+}
+
+// Nhóm huy hiệu
+export const GROUPS = {
+  workouts: { key: 'workouts', name: 'Buổi tập', icon: 'dumbbell', unit: 'buổi' },
+  meal_streak: { key: 'meal_streak', name: 'Nồi cơm nhà', icon: 'rice', unit: 'ngày' },
+  weight_loss: { key: 'weight_loss', name: 'Giảm cân', icon: 'scale', unit: 'kg' },
+  muscle_gain: { key: 'muscle_gain', name: 'Tăng cơ', icon: 'bicep', unit: 'kg' },
+  prs: { key: 'prs', name: 'Kỷ lục PR', icon: 'trophy', unit: 'kỷ lục' },
+  running_km: { key: 'running_km', name: 'Dọc chữ S (Chạy)', icon: 'running', unit: 'km' },
+  checkin_streak: { key: 'checkin_streak', name: 'Chuỗi Check-in', icon: 'calendar', unit: 'tuần' },
+  steps_day: { key: 'steps_day', name: 'Bước chân ngày', icon: 'footsteps', unit: 'bước' },
+  steps_total: { key: 'steps_total', name: 'Tổng bước chân', icon: 'map', unit: 'bước' },
+};
+
+// Danh sách định nghĩa 48 huy hiệu theo brief DINO-022
+export const BADGES = [
+  // 1. Buổi tập (1 / 10 / 25 / 50 / 100 / 200)
+  { code: 'workout_1', group: 'workouts', threshold: 1, unit: 'buổi', name: 'Khởi đầu mới', desc: 'Hoàn thành buổi tập đầu tiên cùng DINO' },
+  { code: 'workout_10', group: 'workouts', threshold: 10, unit: 'buổi', name: 'Vào guồng', desc: 'Chạm mốc 10 buổi tập đều đặn' },
+  { code: 'workout_25', group: 'workouts', threshold: 25, unit: 'buổi', name: 'Thói quen thép', desc: '25 buổi rèn luyện không ngừng nghỉ' },
+  { code: 'workout_50', group: 'workouts', threshold: 50, unit: 'buổi', name: 'Nửa trăm kiên định', desc: '50 buổi tập đẫm mồ hôi' },
+  { code: 'workout_100', group: 'workouts', threshold: 100, unit: 'buổi', name: 'Chiến binh 100', desc: '100 buổi nâng tầm thể lực' },
+  { code: 'workout_200', group: 'workouts', threshold: 200, unit: 'buổi', name: 'Kỷ nguyên 200', desc: '200 buổi khẳng định bản lĩnh vô song' },
+
+  // 2. Chuỗi check bữa ("Nồi cơm nhà": 3 / 7 / 14 / 30 / 60 / 100 ngày)
+  { code: 'meal_streak_3', group: 'meal_streak', threshold: 3, unit: 'ngày', name: 'Nồi cơm mới', desc: '3 ngày liên tiếp ghi nhận bữa ăn' },
+  { code: 'meal_streak_7', group: 'meal_streak', threshold: 7, unit: 'ngày', name: 'Cơm dẻo canh ngọt', desc: 'Trọn vẹn 1 tuần kỷ luật bàn ăn' },
+  { code: 'meal_streak_14', group: 'meal_streak', threshold: 14, unit: 'ngày', name: 'Bếp ấm lửa đều', desc: '2 tuần ăn uống đúng kế hoạch' },
+  { code: 'meal_streak_30', group: 'meal_streak', threshold: 30, unit: 'ngày', name: 'Kỷ luật bàn ăn', desc: '1 tháng gắn liền với nồi cơm nhà lành mạnh' },
+  { code: 'meal_streak_60', group: 'meal_streak', threshold: 60, unit: 'ngày', name: 'Bền bỉ bếp nhà', desc: '60 ngày duy trì lối sống dinh dưỡng sạch' },
+  { code: 'meal_streak_100', group: 'meal_streak', threshold: 100, unit: 'ngày', name: 'Trùm bếp nhà', desc: '100 ngày kỷ luật vàng tuyệt đối' },
+
+  // 3. Giảm cân (1 / 3 / 5 / 10 / 15 / 20 kg)
+  { code: 'weight_loss_1', group: 'weight_loss', threshold: 1, unit: 'kg', name: 'Nhẹ bước đầu tiên', desc: 'Giảm thành công 1 kg mỡ thừa' },
+  { code: 'weight_loss_3', group: 'weight_loss', threshold: 3, unit: 'kg', name: 'Gọn gàng 3 kg', desc: 'Cơ thể nhẹ nhàng hơn 3 kg' },
+  { code: 'weight_loss_5', group: 'weight_loss', threshold: 5, unit: 'kg', name: 'Bứt phá 5 kg', desc: 'Giảm 5 kg — vóc dáng đổi thay rõ rệt' },
+  { code: 'weight_loss_10', group: 'weight_loss', threshold: 10, unit: 'kg', name: 'Biến chuyển 10 kg', desc: 'Mốc 10 kg thần kỳ — một con người mới' },
+  { code: 'weight_loss_15', group: 'weight_loss', threshold: 15, unit: 'kg', name: 'Lột xác 15 kg', desc: 'Giảm 15 kg — kỳ tích của sự bền bỉ' },
+  { code: 'weight_loss_20', group: 'weight_loss', threshold: 20, unit: 'kg', name: 'Kỳ tích 20 kg', desc: 'Giảm ngoạn mục 20 kg — đỉnh cao kỷ luật' },
+
+  // 4. Tăng cơ (0.5 / 1 / 2 / 3 / 5 / 8 kg)
+  { code: 'muscle_gain_0_5', group: 'muscle_gain', threshold: 0.5, unit: 'kg', name: 'Chớm nét cơ bắp', desc: 'Xây dựng 0,5 kg khối cơ nạc đầu tiên' },
+  { code: 'muscle_gain_1', group: 'muscle_gain', threshold: 1, unit: 'kg', name: 'Săn chắc 1 kg cơ', desc: 'Tăng 1 kg cơ bắp săn chắc' },
+  { code: 'muscle_gain_2', group: 'muscle_gain', threshold: 2, unit: 'kg', name: 'Vạm vỡ 2 kg cơ', desc: 'Khung xương vững vàng thêm 2 kg cơ nạc' },
+  { code: 'muscle_gain_3', group: 'muscle_gain', threshold: 3, unit: 'kg', name: 'Cơ bắp thép 3 kg', desc: 'Đậm nét khối cơ với 3 kg cơ tăng thêm' },
+  { code: 'muscle_gain_5', group: 'muscle_gain', threshold: 5, unit: 'kg', name: 'Lực sĩ 5 kg cơ', desc: 'Tăng 5 kg cơ — thể hình lực lưỡng' },
+  { code: 'muscle_gain_8', group: 'muscle_gain', threshold: 8, unit: 'kg', name: 'Khổng lồ 8 kg cơ', desc: '8 kg cơ nạc — vóc dáng vạm vỡ phi thường' },
+
+  // 5. PR kỷ lục cá nhân (1 / 5 / 10 / 25 / 50 / 100)
+  { code: 'pr_1', group: 'prs', threshold: 1, unit: 'kỷ lục', name: 'PR đầu đời', desc: 'Xác lập kỷ lục cá nhân 1RM đầu tiên' },
+  { code: 'pr_5', group: 'prs', threshold: 5, unit: 'kỷ lục', name: 'Nâng tầm 5 PR', desc: '5 lần vượt qua mức tạ cao nhất cũ' },
+  { code: 'pr_10', group: 'prs', threshold: 10, unit: 'kỷ lục', name: 'Vượt giới hạn 10 PR', desc: '10 lần phá vỡ giới hạn sức mạnh' },
+  { code: 'pr_25', group: 'prs', threshold: 25, unit: 'kỷ lục', name: 'Chiến binh PR', desc: 'Bộ sưu tập 25 lần phá kỷ lục' },
+  { code: 'pr_50', group: 'prs', threshold: 50, unit: 'kỷ lục', name: 'Thách thức mọi mức tạ', desc: '50 lần chinh phục nấc tạ mới' },
+  { code: 'pr_100', group: 'prs', threshold: 100, unit: 'kỷ lục', name: 'Bất bại 100 PR', desc: '100 kỷ lục cá nhân — tượng đài sức mạnh' },
+
+  // 6. Km chạy tích lũy ("Dọc chữ S": 5 / 21 / 42 / 100 / 500 / 1700 km)
+  { code: 'run_5', group: 'running_km', threshold: 5, unit: 'km', name: 'Chạy dạo phố 5 km', desc: 'Hoàn thành 5 km chạy đầu tiên' },
+  { code: 'run_21', group: 'running_km', threshold: 21, unit: 'km', name: 'Bán marathon (21 km)', desc: 'Tích lũy 21 km chạy bộ' },
+  { code: 'run_42', group: 'running_km', threshold: 42, unit: 'km', name: 'Full Marathon (42 km)', desc: 'Chạm mốc 42 km kiêu hãnh' },
+  { code: 'run_100', group: 'running_km', threshold: 100, unit: 'km', name: 'Chân chạy cự phách 100 km', desc: 'Vượt qua 100 km đường chạy' },
+  { code: 'run_500', group: 'running_km', threshold: 500, unit: 'km', name: 'Vạn dặm 500 km', desc: '500 km bền bỉ lướt gió' },
+  { code: 'run_1700', group: 'running_km', threshold: 1700, unit: 'km', name: 'Dọc chữ S (1.700 km)', desc: 'Chạy dọc chiều dài đất nước Việt Nam' },
+
+  // 7. Chuỗi check-in tuần (2 / 4 / 8 / 12 / 26 / 52)
+  { code: 'checkin_streak_2', group: 'checkin_streak', threshold: 2, unit: 'tuần', name: 'Kết nối (2 tuần)', desc: '2 tuần liên tiếp cập nhật check-in' },
+  { code: 'checkin_streak_4', group: 'checkin_streak', threshold: 4, unit: 'tuần', name: 'Đều đặn 1 tháng', desc: 'Tròn 1 tháng check-in đúng hẹn' },
+  { code: 'checkin_streak_8', group: 'checkin_streak', threshold: 8, unit: 'tuần', name: 'Thấu hiểu cơ thể', desc: '2 tháng liên tục theo dõi sát sao cùng Coach' },
+  { code: 'checkin_streak_12', group: 'checkin_streak', threshold: 12, unit: 'tuần', name: 'Đồng hành 1 quý', desc: '12 tuần kỷ luật báo cáo thể trạng' },
+  { code: 'checkin_streak_26', group: 'checkin_streak', threshold: 26, unit: 'tuần', name: 'Nửa năm kiên định', desc: '26 tuần gắn bó không bỏ sót lần nào' },
+  { code: 'checkin_streak_52', group: 'checkin_streak', threshold: 52, unit: 'tuần', name: 'Tròn 1 năm gắn bó', desc: 'Trọn vẹn 52 tuần đồng hành bền chặt' },
+
+  // 8. Bước chân trong ngày (5k / 8k / 10k / 15k)
+  { code: 'steps_5k', group: 'steps_day', threshold: 5000, unit: 'bước', name: 'Tản bộ 5.000 bước', desc: 'Đạt 5.000 bước chân trong một ngày' },
+  { code: 'steps_8k', group: 'steps_day', threshold: 8000, unit: 'bước', name: 'Năng động 8.000 bước', desc: '8.000 bước vận động mỗi ngày' },
+  { code: 'steps_10k', group: 'steps_day', threshold: 10000, unit: 'bước', name: 'Mục tiêu vàng 10.000 bước', desc: 'Chuẩn năng lượng 10.000 bước chân' },
+  { code: 'steps_15k', group: 'steps_day', threshold: 15000, unit: 'bước', name: 'Bền bỉ 15.000 bước', desc: 'Khám phá thành phố với 15.000 bước' },
+
+  // 9. Tổng bước chân tích lũy (100k / 1M)
+  { code: 'steps_total_100k', group: 'steps_total', threshold: 100000, unit: 'bước', name: '100.000 bước chân', desc: 'Tích lũy 100.000 bước chân đầu tiên' },
+  { code: 'steps_total_1m', group: 'steps_total', threshold: 1000000, unit: 'bước', name: '1 Triệu bước chân', desc: 'Chạm mốc 1.000.000 bước chân vĩ đại' },
+];
+
+/**
+ * Trả về chuỗi SVG cho icon nét neon đỏ-cam
+ * @param {string} name
+ * @param {number} size
+ */
+export function svgBadgeIcon(name, size = 32) {
+  const common = `width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+  switch (name) {
+    case 'coffee':
+      return `<svg ${common}><path d="M6 10h14v9a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V10z"/><path d="M20 12h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M9 4v3M13 3v4M17 4v3"/><path d="M4 27h18"/></svg>`;
+    case 'banhmi':
+      return `<svg ${common}><ellipse cx="16" cy="16" rx="13" ry="7" transform="rotate(-15 16 16)"/><path d="M10 14l3-2M15 16l3-2M20 18l3-2"/></svg>`;
+    case 'motorbike':
+      return `<svg ${common}><circle cx="8" cy="22" r="4"/><circle cx="24" cy="22" r="4"/><path d="M8 22l6-8h4l4 8M14 14l2-6h3M12 18h8"/></svg>`;
+    case 'lantern':
+      return `<svg ${common}><line x1="16" y1="2" x2="16" y2="6"/><path d="M12 6h8l3 7-3 8h-8l-3-8z"/><circle cx="16" cy="14" r="3"/><line x1="16" y1="21" x2="16" y2="30"/><line x1="13" y1="27" x2="13" y2="29"/><line x1="19" y1="27" x2="19" y2="29"/></svg>`;
+    case 'mountain':
+      return `<svg ${common}><path d="M4 26L14 8l5 8 3-4 6 14H4z"/><path d="M11 14l3 3 3-2"/></svg>`;
+    case 'drum':
+      return `<svg ${common}><ellipse cx="16" cy="9" rx="12" ry="5"/><path d="M4 9v11c0 2.8 5.4 5 12 5s12-2.2 12-5V9"/><ellipse cx="16" cy="9" rx="4" ry="1.8"/><line x1="16" y1="7.2" x2="16" y2="10.8"/><line x1="12" y1="9" x2="20" y2="9"/><path d="M7 16l18 0"/></svg>`;
+    case 'dumbbell':
+      return `<svg ${common}><path d="M5 10v12M9 7v18M5 16h18M23 7v18M27 10v12"/></svg>`;
+    case 'rice':
+      return `<svg ${common}><path d="M5 15h22a11 11 0 0 1-22 0z"/><path d="M10 26h12"/><path d="M10 11c1-2 2-4 2-5M16 11c1-2 1.5-4 1-6M22 11c0-2-1-4-2-5"/></svg>`;
+    case 'scale':
+      return `<svg ${common}><rect x="5" y="5" width="22" height="22" rx="4"/><circle cx="16" cy="13" r="4"/><path d="M16 13l2-2M10 22h12"/></svg>`;
+    case 'bicep':
+      return `<svg ${common}><path d="M6 24c2-6 6-9 11-9 4 0 7 2 9 6"/><path d="M14 11a4 4 0 0 1 6 0c2 2 2 4 1 6-2 3-5 4-8 3-3-1-3-4-1-6z"/><path d="M6 24h20"/></svg>`;
+    case 'trophy':
+      return `<svg ${common}><path d="M8 6h16v6a8 8 0 0 1-16 0V6z"/><path d="M8 8H4a3 3 0 0 0 3 3h1M24 8h4a3 3 0 0 1-3 3h-1M16 14v7M10 25h12"/></svg>`;
+    case 'running':
+      return `<svg ${common}><circle cx="19" cy="6" r="3"/><path d="M14 13l4 3 4-2M10 25l4-7 3 2 3 6M17 16l-3 4-6-1"/></svg>`;
+    case 'calendar':
+      return `<svg ${common}><rect x="4" y="6" width="24" height="22" rx="3"/><line x1="4" y1="12" x2="28" y2="12"/><line x1="9" y1="3" x2="9" y2="7"/><line x1="23" y1="3" x2="23" y2="7"/><path d="M10 18l3 3 6-6"/></svg>`;
+    case 'footsteps':
+      return `<svg ${common}><ellipse cx="12" cy="18" rx="3" ry="6" transform="rotate(-10 12 18)"/><circle cx="11" cy="9" r="1.5"/><ellipse cx="20" cy="12" rx="3" ry="6" transform="rotate(10 20 12)"/><circle cx="21" cy="4" r="1.5"/></svg>`;
+    case 'map':
+      return `<svg ${common}><polygon points="4 7 11 4 21 8 28 5 28 25 21 28 11 24 4 27 4 7"/><line x1="11" y1="4" x2="11" y2="24"/><line x1="21" y1="8" x2="21" y2="28"/></svg>`;
+    case 'lock':
+      return `<svg ${common}><rect x="6" y="12" width="20" height="15" rx="3"/><path d="M10 12V8a6 6 0 0 1 12 0v4"/><circle cx="16" cy="19" r="2"/></svg>`;
+    default:
+      return `<svg ${common}><circle cx="16" cy="16" r="10"/><path d="M12 16l3 3 5-6"/></svg>`;
+  }
+}
+
+/**
+ * Trạng thái âm báo (mặc định 'on')
+ */
+export function getSoundEnabled() {
+  try {
+    return localStorage.getItem('dcoach_sound') !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundEnabled(val) {
+  try {
+    localStorage.setItem('dcoach_sound', val ? 'on' : 'off');
+  } catch {}
+}
+
+/**
+ * Phát âm thanh 'ting' WebAudio khi mở khóa huy hiệu (Zero external audio file)
+ */
+export function playChime() {
+  if (typeof window === 'undefined') return;
+  if (!getSoundEnabled()) return;
+
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+
+    // Âm nốt 1: 587.33 Hz (D5) lướt nhẹ
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(587.33, now);
+    gain1.gain.setValueAtTime(0, now);
+    gain1.gain.linearRampToValueAtTime(0.2, now + 0.02);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.35);
+
+    // Âm nốt 2 (ting ngân vang): 880 Hz (A5)
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(880, now + 0.12);
+    gain2.gain.setValueAtTime(0, now + 0.12);
+    gain2.gain.linearRampToValueAtTime(0.28, now + 0.14);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.12);
+    osc2.stop(now + 0.9);
+  } catch (err) {
+    // Trình duyệt có thể chặn khi chưa có tương tác
+  }
+}
+
+/**
+ * Tính toán các chỉ số hiện tại từ kho dữ liệu khách
+ * @param {object} data
+ * @param {Array} data.sessions - Danh sách buổi tập
+ * @param {Array} data.mealChecks - Danh sách check bữa ăn
+ * @param {Array} data.measurements - Lịch sử số đo / cân nặng
+ * @param {Array} data.checkins - Lịch sử check-in tuần
+ * @param {Array} data.personalRecords - Danh sách PR
+ * @param {Array} data.dailySteps - Danh sách bước chân ngày
+ * @param {number} [data.initialWeight] - Cân nặng ban đầu (intake hoặc lần đo đầu)
+ * @param {number} [data.initialMuscle] - Khối lượng cơ ban đầu
+ * @param {number} [data.runningKm] - Tổng số km chạy
+ */
+export function evaluateMetrics({
+  sessions = [],
+  mealChecks = [],
+  measurements = [],
+  checkins = [],
+  personalRecords = [],
+  dailySteps = [],
+  initialWeight = null,
+  initialMuscle = null,
+  runningKm = null,
+} = {}) {
+  // 1. Số buổi tập đã hoàn thành
+  const completedWorkouts = sessions.filter(
+    (s) => s.status === 'completed' || s.completed_at || s.is_completed
+  ).length;
+
+  // 2. Chuỗi check bữa (ngày liên tiếp có level > 0)
+  const mealDates = [
+    ...new Set(
+      mealChecks
+        .filter((c) => c.level > 0 && c.check_date)
+        .map((c) => c.check_date)
+    ),
+  ].sort();
+
+  let maxMealStreak = 0;
+  let curMealStreak = 0;
+  let prevDate = null;
+  for (const dStr of mealDates) {
+    if (!prevDate) {
+      curMealStreak = 1;
+    } else {
+      const p = new Date(prevDate);
+      p.setDate(p.getDate() + 1);
+      const exp = p.toISOString().slice(0, 10);
+      if (dStr === exp) {
+        curMealStreak++;
+      } else {
+        curMealStreak = 1;
+      }
+    }
+    if (curMealStreak > maxMealStreak) maxMealStreak = curMealStreak;
+    prevDate = dStr;
+  }
+
+  // 3. Giảm cân: Cân ban đầu - Cân thấp nhất hiện tại
+  let weightLoss = 0;
+  const weights = measurements.map((m) => m.weight_kg).filter((w) => w != null && w > 0);
+  const startW = initialWeight || weights[0] || 0;
+  if (startW > 0 && weights.length > 0) {
+    const minW = Math.min(...weights);
+    if (startW > minW) {
+      weightLoss = Math.round((startW - minW) * 10) / 10;
+    }
+  }
+
+  // 4. Tăng cơ: Cơ cao nhất - Cơ ban đầu (hoặc từ measurements.muscle_kg / inbody)
+  let muscleGain = 0;
+  const muscles = measurements.map((m) => m.muscle_mass_kg || m.muscle_kg || m.lean_mass_kg).filter((m) => m != null && m > 0);
+  const startM = initialMuscle || muscles[0] || 0;
+  if (startM > 0 && muscles.length > 0) {
+    const maxM = Math.max(...muscles);
+    if (maxM > startM) {
+      muscleGain = Math.round((maxM - startM) * 10) / 10;
+    }
+  }
+
+  // 5. Số kỷ lục PR
+  const totalPRs = personalRecords.length;
+
+  // 6. Km chạy tích lũy
+  let totalRunningKm = runningKm || 0;
+  if (runningKm == null) {
+    // Tính tổng km từ log nếu có
+    totalRunningKm = sessions.reduce((sum, s) => {
+      const blocks = s.blocks || [];
+      const dist = blocks.reduce((bsum, b) => {
+        const items = b.items || [];
+        return bsum + items.reduce((isum, it) => isum + (Number(it.distance_km) || 0), 0);
+      }, 0);
+      return sum + dist;
+    }, 0);
+  }
+
+  // 7. Chuỗi check-in tuần
+  const checkinWeeks = [...new Set(checkins.map((c) => c.week_start).filter(Boolean))].sort();
+  let maxCheckinStreak = 0;
+  let curCheckinStreak = 0;
+  let prevWeek = null;
+  for (const wStr of checkinWeeks) {
+    if (!prevWeek) {
+      curCheckinStreak = 1;
+    } else {
+      const p = new Date(prevWeek);
+      p.setDate(p.getDate() + 7);
+      const exp = p.toISOString().slice(0, 10);
+      if (wStr === exp) {
+        curCheckinStreak++;
+      } else {
+        curCheckinStreak = 1;
+      }
+    }
+    if (curCheckinStreak > maxCheckinStreak) maxCheckinStreak = curCheckinStreak;
+    prevWeek = wStr;
+  }
+
+  // 8 & 9. Bước chân ngày và tổng bước chân
+  let maxStepsDay = 0;
+  let totalSteps = 0;
+  for (const row of dailySteps) {
+    const s = Number(row.steps) || 0;
+    if (s > maxStepsDay) maxStepsDay = s;
+    totalSteps += s;
+  }
+
+  return {
+    workouts: completedWorkouts,
+    meal_streak: maxMealStreak,
+    weight_loss: weightLoss,
+    muscle_gain: muscleGain,
+    prs: totalPRs,
+    running_km: Math.round(totalRunningKm * 10) / 10,
+    checkin_streak: maxCheckinStreak,
+    steps_day: maxStepsDay,
+    steps_total: totalSteps,
+  };
+}
+
+/**
+ * Đánh giá trạng thái từng huy hiệu (đã đạt / tiến độ còn lại / huy hiệu mới)
+ * @param {object} metrics - Chỉ số từ evaluateMetrics
+ * @param {Set<string>|Array<string>} existingCodes - Các mã huy hiệu đã lưu trong DB
+ */
+export function evaluateBadges(metrics, existingCodes = []) {
+  const codeSet = existingCodes instanceof Set ? existingCodes : new Set(existingCodes);
+
+  return BADGES.map((b) => {
+    const val = metrics[b.group] ?? 0;
+    const unlocked = val >= b.threshold;
+    const isNew = unlocked && !codeSet.has(b.code);
+    const progress = Math.min(100, Math.max(0, Math.round((val / b.threshold) * 100)));
+    const remaining = Math.max(0, b.threshold - val);
+
+    let remainingLabel = '';
+    if (!unlocked) {
+      const remFmt = b.unit === 'kg' || b.unit === 'km' ? Math.round(remaining * 10) / 10 : Math.round(remaining).toLocaleString('vi-VN');
+      remainingLabel = `còn ${remFmt} ${b.unit} nữa`;
+    }
+
+    return {
+      ...b,
+      current: val,
+      unlocked,
+      isNew,
+      progress,
+      remaining,
+      remainingLabel,
+    };
+  });
+}
+
+/**
+ * Lấy danh sách huy hiệu từ database
+ * @param {string} clientId
+ */
+export async function fetchAchievements(clientId) {
+  try {
+    const client = await sb();
+    const { data, error } = await client
+      .from('achievements')
+      .select('code, earned_at, value')
+      .eq('client_id', clientId)
+      .order('earned_at', { ascending: false });
+    if (error) {
+      console.warn('Lỗi đọc achievements:', error);
+      return [];
+    }
+    return data || [];
+  } catch (err) {
+    console.warn('Lỗi fetchAchievements:', err);
+    return [];
+  }
+}
+
+/**
+ * Lấy danh sách bước chân của khách
+ * @param {string} clientId
+ * @param {string} [fromDay]
+ * @param {string} [toDay]
+ */
+export async function fetchDailySteps(clientId, fromDay, toDay) {
+  try {
+    const client = await sb();
+    let q = client.from('daily_steps').select('id, day, steps, created_at').eq('client_id', clientId).order('day', { ascending: false });
+    if (fromDay) q = q.gte('day', fromDay);
+    if (toDay) q = q.lte('day', toDay);
+    const { data, error } = await q;
+    if (error) return [];
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Lưu hoặc cập nhật số bước chân ngày
+ * @param {string} clientId
+ * @param {string} day - YYYY-MM-DD
+ * @param {number} steps
+ */
+export async function logDailySteps(clientId, day, steps) {
+  const val = Math.max(0, Math.min(200000, Number(steps) || 0));
+  const client = await sb();
+  const { data, error } = await client.from('daily_steps').upsert(
+    { client_id: clientId, day, steps: val },
+    { onConflict: 'client_id,day' }
+  );
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Kiểm tra và tự động mở khóa huy hiệu mới, lưu vào DB và kích hoạt modal chúc mừng
+ * @param {string} clientId
+ * @param {object} data - Dữ liệu đánh giá
+ */
+export async function checkAndUnlockAchievements(clientId, data) {
+  if (!clientId) return [];
+  const existing = await fetchAchievements(clientId);
+  const existingCodes = new Set(existing.map((a) => a.code));
+  const metrics = evaluateMetrics(data);
+  const evaluated = evaluateBadges(metrics, existingCodes);
+  const newBadges = evaluated.filter((b) => b.isNew);
+
+  if (newBadges.length > 0) {
+    try {
+      const client = await sb();
+      const rows = newBadges.map((b) => ({
+        client_id: clientId,
+        code: b.code,
+        value: b.threshold,
+        earned_at: new Date().toISOString(),
+      }));
+      await client.from('achievements').insert(rows, { onConflict: 'client_id,code', ignoreDuplicates: true });
+    } catch (err) {
+      console.warn('Lỗi ghi achievements:', err);
+    }
+
+    // Hiển thị modal chúc mừng & phát âm ting
+    showAchievementModal(newBadges);
+  }
+
+  return newBadges;
+}
+
+/**
+ * Hiển thị Modal chúc mừng mở khóa thành tựu mới với hiệu ứng scale + glow + confetti + ting WebAudio
+ * @param {Array} newBadges
+ */
+export function showAchievementModal(newBadges) {
+  if (!newBadges || !newBadges.length) return;
+  if (typeof document === 'undefined') return;
+
+  playChime();
+
+  let dlg = document.getElementById('achievementCelebrationModal');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'achievementCelebrationModal';
+    dlg.className = 'sheet';
+    dlg.style.maxWidth = '420px';
+    dlg.style.padding = '24px 20px';
+    dlg.style.borderRadius = '24px';
+    dlg.style.textAlign = 'center';
+    dlg.style.border = '1px solid rgba(255, 60, 60, 0.4)';
+    dlg.style.background = 'radial-gradient(circle at 50% 20%, rgba(220, 38, 38, 0.18), transparent 70%), var(--surface-1, #121217)';
+    dlg.style.boxShadow = '0 0 40px rgba(220, 38, 38, 0.35)';
+    document.body.appendChild(dlg);
+  }
+
+  const b = newBadges[0];
+  const groupInfo = GROUPS[b.group] || {};
+  const iconSvg = svgBadgeIcon(groupInfo.icon || 'trophy', 56);
+  const extraCount = newBadges.length - 1;
+
+  // Tạo hiệu ứng confetti chấm tròn nhẹ bằng CSS
+  let confettiHtml = '';
+  for (let i = 0; i < 20; i++) {
+    const left = Math.floor(Math.random() * 90) + 5;
+    const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
+    const delay = (Math.random() * 0.4).toFixed(2);
+    const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
+    const col = colors[i % colors.length];
+    confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
+  }
+
+  dlg.innerHTML = `
+    <style>
+      @keyframes celebrateScale {
+        0% { transform: scale(0.6); opacity: 0; }
+        60% { transform: scale(1.12); }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      @keyframes badgeFall {
+        0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(180px) rotate(360deg); opacity: 0; }
+      }
+      .badge-confetti {
+        position: absolute;
+        top: 0;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .badge-confetti { display: none !important; }
+        .celebrate-anim { animation: none !important; }
+      }
+    </style>
+    <div style="position:relative;overflow:hidden">
+      ${confettiHtml}
+      <div class="celebrate-anim" style="animation: celebrateScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;margin: 10px auto 16px;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 30px var(--glow);color:var(--tint)">
+        ${iconSvg}
+      </div>
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);margin-bottom:6px">
+        THÀNH TỰU MỚI MỞ KHÓA!
+      </div>
+      <h2 style="margin:0 0 8px;font-size:22px;color:var(--text)">${esc(b.name)}</h2>
+      <div class="small muted" style="margin-bottom:12px;font-size:14px;line-height:1.4">
+        ${esc(b.desc)}
+      </div>
+      ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-bottom:16px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
+      <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:8px">
+        Tuyệt vời!
+      </button>
+    </div>
+  `;
+
+  dlg.querySelector('#btnCloseCelebration').onclick = () => {
+    dlg.close();
+  };
+
+  try {
+    dlg.showModal();
+  } catch {
+    dlg.setAttribute('open', 'true');
+  }
+}

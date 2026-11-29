@@ -31,6 +31,7 @@ import { phaseReportView } from './views/shared/phaseReport.js';
 import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
+import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initSwipe } from './lib/swipe.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
@@ -64,6 +65,9 @@ route('/phase/:id', phaseReportView, 'auth');
 route('/dash/:id', dashView, 'coach');
 route('/client/dash', clientDashView, 'client');
 route('/tools', toolsView, 'auth');
+route('/client/achievements', clientAchievementsView, 'client');
+route('/coach/client/:id/achievements', (ctx) => achievementsView({ params: { id: ctx.params.id }, profile: ctx.profile }), 'coach');
+route('/achievements/:id', achievementsView, 'auth');
 
 // DINO-014: khách hết gói quá 3 ngày → màn hình khóa (kiểm tra lại mỗi 60 giây)
 setSelfCheck(selfMode);
@@ -77,7 +81,8 @@ setClientGuard(async (profile) => {
   const { tabbar } = await import('./ui.js'); tabbar(null);
   const d = st.lastEnd ? `${st.lastEnd.slice(8, 10)}/${st.lastEnd.slice(5, 7)}/${st.lastEnd.slice(0, 4)}` : '';
   render(`<div class="card card--flag" style="margin-top:40px;text-align:center" id="locked">
-    <div style="font-size:42px">🔒</div><h1>Gói tập đã hết hạn</h1>
+    <div class="art-frame center" style="margin:0 auto 12px;width:120px;height:120px"><img src="/coach/img/art/type/khoa-goi.webp" width="120" height="120" alt="Khóa gói" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div>
+    <h1>Gói tập đã hết hạn</h1>
     <p class="muted">${d ? `Gói của bạn hết hạn ngày ${d}. ` : ''}Liên hệ Coach để gia hạn — dữ liệu của bạn vẫn được giữ nguyên.</p>
     <button class="btn btn--block" id="lout" style="margin-top:12px">Đăng xuất</button></div>`);
   const { signOut } = await import('./auth.js');

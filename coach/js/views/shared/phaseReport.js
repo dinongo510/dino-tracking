@@ -33,7 +33,7 @@ export async function phaseReportView({ params, profile }) {
     <p class="small"><a href="${back}">← ${coach ? 'Giáo án' : 'Lịch tập'}</a></p>
     <h1>Báo cáo giai đoạn</h1>
     <p class="muted small" style="margin-top:-4px">${esc(client?.full_name || '')} · ${esc(phase.name)} · ${fmtDate(phase.start_date)} → ${fmtDate(phase.end_date)}</p>
-    ${rv?.status === 'agreed' ? '<div class="card card--hi"><strong>Hai bên đã thống nhất ✓</strong></div>' : ''}
+    ${rv?.status === 'agreed' ? '<div class="card card--hi"><strong>Hai bên đã thống nhất</strong></div>' : ''}
     ${r.missing.length ? `<div class="card card--flag"><strong>Còn thiếu dữ liệu cuối giai đoạn</strong>
       <p class="small" style="margin:4px 0 0">${esc(r.missing.join(', '))}. ${coach ? 'Nhắc khách cập nhật để so sánh chính xác.' : '<a href="#/client/body">Cập nhật ở tab Cơ thể →</a>'}</p></div>` : ''}
 
@@ -65,9 +65,9 @@ export async function phaseReportView({ params, profile }) {
       <label class="field" style="margin:0"><span>Nhận xét của Khách</span><textarea name="client_feedback" rows="3" ${coach ? 'readonly' : ''} placeholder="${coach ? 'Khách chưa viết' : 'Bạn thấy giai đoạn này thế nào? Muốn thay đổi gì?'}">${esc(rv?.client_feedback || '')}</textarea></label>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn" name="save">Lưu</button>
-        <button type="button" class="btn btn--primary" id="agree" ${(coach ? agreedC : agreedK) ? 'disabled' : ''}>${(coach ? agreedC : agreedK) ? 'Bạn đã đồng ý ✓' : 'Đồng ý'}</button>
+        <button type="button" class="btn btn--primary" id="agree" ${(coach ? agreedC : agreedK) ? 'disabled' : ''}>${(coach ? agreedC : agreedK) ? 'Bạn đã đồng ý' : 'Đồng ý'}</button>
       </div>
-      <div class="small muted">Coach: ${agreedC ? '<span style="color:var(--tint)">đã đồng ý ✓</span>' : 'chưa đồng ý'} · Khách: ${agreedK ? '<span style="color:var(--tint)">đã đồng ý ✓</span>' : 'chưa đồng ý'} · Coach sửa tóm tắt sau khi khách đồng ý thì khách đồng ý lại.</div>
+      <div class="small muted">Coach: ${agreedC ? '<span style="color:var(--tint)">đã đồng ý</span>' : 'chưa đồng ý'} · Khách: ${agreedK ? '<span style="color:var(--tint)">đã đồng ý</span>' : 'chưa đồng ý'} · Coach sửa tóm tắt sau khi khách đồng ý thì khách đồng ý lại.</div>
     </form>
     ${coach && rv?.status === 'agreed' ? '<button class="btn btn--primary btn--block" id="next" style="min-height:54px">Tạo giai đoạn tiếp (bản nháp) →</button>' : ''}
     <div id="chat"></div>

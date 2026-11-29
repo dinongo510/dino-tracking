@@ -1,5 +1,5 @@
 // DINO-008 — Thư viện bài tập (Coach): tìm, lọc, sửa, thêm, dán danh sách hàng loạt
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises, clearExerciseCache, filterExercises, parseImport, CATEGORY_VI, MUSCLE_VI, EQUIP_VI, STEP_VI, vi } from '../../lib/exercises.js';
@@ -41,7 +41,7 @@ export async function coachLibraryView() {
     <div class="chips" style="overflow-x:auto;padding-bottom:4px;flex-wrap:nowrap;-webkit-overflow-scrolling:touch">
       <label class="chip" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;flex:none">
         <input type="checkbox" id="ff" style="display:none">
-        <span id="ffStar">★ Hay dùng</span>
+        <span id="ffStar" style="display:inline-flex;align-items:center;gap:3px">${icon('star', 13)} Hay dùng</span>
       </label>
       <select id="fc" class="chip" style="cursor:pointer;flex:none"><option value="">Nhóm: Tất cả</option>${opts(CATEGORY_VI)}</select>
       <select id="fm" class="chip" style="cursor:pointer;flex:none"><option value="">Cơ: Tất cả</option>${opts(MUSCLE_VI)}</select>
@@ -63,14 +63,14 @@ export async function coachLibraryView() {
       <label class="field"><span>Lưu ý kỹ thuật (cue)</span><textarea name="cues" rows="3"></textarea></label>
       <label class="field"><span>Link video YouTube</span><input class="input" name="video_url" type="url" placeholder="https://youtu.be/…"></label>
       <label class="field"><span>Nhãn (dấu phẩy)</span><input class="input" name="tags"></label>
-      <label class="row" style="margin-bottom:12px"><input type="checkbox" name="featured"> Bài hay dùng ★ (hiện đầu danh sách)</label>
+      <label class="row" style="margin-bottom:12px"><input type="checkbox" name="featured"> Bài hay dùng (hiện đầu danh sách)</label>
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>
 
     <dialog id="di"><form method="dialog" id="if">
       <h2>Dán danh sách bài</h2>
       <p class="small muted">Mỗi dòng: <code>tên tiếng Anh;tên tiếng Việt;link video;cue</code> (cue không bắt buộc). Có thể dán thẳng từ Google Sheets (cột cách nhau bằng tab).
-        Bài khớp tên sẽ được cập nhật và đánh dấu ★; bài chưa có sẽ được tạo mới.</p>
+        Bài khớp tên sẽ được cập nhật và đánh dấu hay dùng; bài chưa có sẽ được tạo mới.</p>
       <textarea id="it" rows="8" placeholder="Barbell Full Squat;Squat tạ đòn;https://youtu.be/xxxx;Siết core, gối theo mũi chân"></textarea>
       <div class="row" style="margin:8px 0"><button type="button" class="btn" id="ip">Xem trước</button></div>
       <div id="ipv" class="small"></div>
@@ -85,7 +85,7 @@ export async function coachLibraryView() {
         ${e.image_urls?.[0] ? `<img src="${esc(e.image_urls[0])}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:14px;background:#fff;flex:none">`
           : `<div style="width:56px;height:56px;border-radius:14px;background:var(--surface-2);flex:none;display:flex;align-items:center;justify-content:center" class="small muted">${esc((vi(CATEGORY_VI, e.category) || '').slice(0, 6))}</div>`}
         <a href="#/exercise/${esc(e.id)}" style="flex:1;color:var(--text);text-decoration:none;min-width:0">
-          <strong>${e.featured ? '★ ' : ''}${esc(e.name_vi)}</strong>
+          <strong>${e.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${esc(e.name_vi)}</strong>
           <div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.name_en || '')}${(e.primary_muscles || []).length ? ' · ' + esc(e.primary_muscles.map((m) => vi(MUSCLE_VI, m)).join(', ')) : ''}</div></a>
         <button class="btn btn--ghost btn-icon small" data-edit="${esc(e.id)}" aria-label="Sửa bài ${esc(e.name_vi)}">⋯</button></li>`).join('') || '<li class="muted">Không có bài nào khớp.</li>';
     $('#more').hidden = rows.length <= st.shown;

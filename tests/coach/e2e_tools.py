@@ -215,13 +215,13 @@ try:
 
     co.click('#rsound')
     sound_val1 = co.evaluate("localStorage.getItem('dcoach_sound')")
-    icon1 = co.inner_text('#rsound')
-    ok(f'20 Bấm nút âm thanh đổi sang tắt ({icon1}, localStorage={sound_val1})', sound_val1 == '0' and icon1 == '🔕')
+    has_svg1 = co.locator('#rsound svg').count() == 1
+    ok(f'20 Bấm nút âm thanh đổi sang tắt (svg={has_svg1}, localStorage={sound_val1})', sound_val1 == '0' and has_svg1)
 
     co.click('#rsound')
     sound_val2 = co.evaluate("localStorage.getItem('dcoach_sound')")
-    icon2 = co.inner_text('#rsound')
-    ok(f'21 Bấm lần nữa đổi sang bật ({icon2}, localStorage={sound_val2})', sound_val2 == '1' and icon2 == '🔔')
+    has_svg2 = co.locator('#rsound svg').count() == 1
+    ok(f'21 Bấm lần nữa đổi sang bật (svg={has_svg2}, localStorage={sound_val2})', sound_val2 == '1' and has_svg2)
     co.click('#rskip')
 
     # 5. Kiểm tra tràn ngang và lỗi JS

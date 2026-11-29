@@ -1,15 +1,23 @@
 import { themePickerHtml, bindThemePicker } from '../../lib/theme.js';
-import { render, $ } from '../../ui.js';
+import { render, $, esc, icon } from '../../ui.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
 import { loadIntake } from './intake.js';
-import { esc } from '../../ui.js';
 import { STEPS, getVal } from '../../lib/intake.js';
 
 export async function clientBodyView({ profile }) {
   clientTabs();
-  render(`<h1>Cơ thể</h1><a class="btn btn--primary btn--block" href="#/client/dash" style="margin:6px 0 10px">Xem biểu đồ tiến độ →</a><p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p><div id="body"></div><div id="photos"></div>`);
+  render(`
+    <h1>Cơ thể &amp; Tiến độ</h1>
+    <div class="row" style="gap:8px;margin:6px 0 14px">
+      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" style="flex:1;text-align:center">Biểu đồ tiến độ →</a>
+      <a class="btn" href="#/client/achievements" id="btnClientAchievements" style="flex:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
+    </div>
+    <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
+    <div id="body"></div>
+    <div id="photos"></div>
+  `);
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
 }
@@ -40,14 +48,14 @@ export async function clientProfileView({ profile }) {
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(profile.full_name || 'Học viên')}</div>
           <div class="small muted" style="margin-bottom:8px">${esc(profile.phone || '')}</div>
-          <button type="button" class="btn btn--ghost small" id="btnChangeAvatar" style="padding:4px 12px;font-size:13px">
-            📷 Đổi ảnh đại diện
+          <button type="button" class="btn btn--ghost small" id="btnChangeAvatar" style="padding:4px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px">
+            ${icon('camera', 15)} Đổi ảnh đại diện
           </button>
           <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
         </div>
       </div>
     </div>
-    <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="margin:10px 0 16px;text-align:center">🛠️ Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
+    <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="margin:10px 0 16px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
     ${themePickerHtml()}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')

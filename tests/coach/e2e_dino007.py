@@ -19,7 +19,12 @@ try:
   pg.click('button.btn--primary');pg.wait_for_selector('#toast:not([hidden])');ok('2 thiếu liên hệ khẩn cấp -> báo lỗi','khẩn cấp' in pg.inner_text('#toast'))
   pg.fill('[data-k="emergency_contact"]','Vợ - 091');pg.click('button.btn--primary');pg.wait_for_selector('text=Bước 2/5')
   # thoát giữa chừng rồi vào lại
-  pg.goto(B+'#/client');pg.wait_for_selector('text=Bước 2/5');ok('3 thoát giữa chừng -> tiếp tục bước 2',True)
+  pg.goto(B+'#/client')
+  try:
+    pg.wait_for_selector('#dlgConfirm', timeout=1000)
+    pg.click('#dlgConfirm')
+  except: pass
+  pg.wait_for_selector('text=Bước 2/5');ok('3 thoát giữa chừng -> tiếp tục bước 2',True)
   pg.fill('[data-k="active_days_60min"]','1');pg.select_option('[data-k="lifestyle.experience"]','none')
   pg.eval_on_selector('[data-k="goal_ratings.fat_loss"]',"e=>{e.value=9;e.dispatchEvent(new Event('input'))}")
   pg.click('button.btn--primary');pg.wait_for_selector('text=Bước 3/5')

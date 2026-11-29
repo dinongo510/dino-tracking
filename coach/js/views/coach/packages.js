@@ -21,7 +21,7 @@ export async function renderPackages(el, client) {
         <span class="badge${s.ended ? '' : s.warn.length ? ' badge--warn' : ' badge--ok'}">${s.ended ? 'Đã kết thúc' : s.notStarted ? 'Chưa bắt đầu' : s.expired ? (s.inGrace ? 'Hết hạn (ân hạn)' : 'Hết hạn') : 'Đang dùng'}</span></div>
       <div class="small muted">Từ ${dm(p.start_date)}${p.end_date ? ` đến ${dm(p.end_date)}` : ' · không thời hạn'}</div>
       <div style="font-size:18px;font-weight:700;margin:6px 0 2px" class="pkg-line">${esc(pkgLine(p, s))}</div>
-      <div class="small">${p.price_vnd != null ? `Giá ${fmtVnd(p.price_vnd)} · đã trả ${fmtVnd(p.paid_vnd || 0)}${s.owe ? ` · <strong style="color:var(--warn)">còn nợ ${fmtVnd(s.owe)}</strong>` : ' · <span style="color:var(--tint)">đã trả đủ ✓</span>'}` : '<span class="muted">Chưa nhập giá</span>'}</div>
+      <div class="small">${p.price_vnd != null ? `Giá ${fmtVnd(p.price_vnd)} · đã trả ${fmtVnd(p.paid_vnd || 0)}${s.owe ? ` · <strong style="color:var(--warn)">còn nợ ${fmtVnd(s.owe)}</strong>` : ' · <span style="color:var(--tint)">đã trả đủ</span>'}` : '<span class="muted">Chưa nhập giá</span>'}</div>
       ${p.note ? `<div class="small muted">${esc(p.note)}</div>` : ''}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
         ${!s.ended ? `<button class="btn small btn--primary" data-use="${p.id}">− Trừ 1 buổi</button>` : ''}
@@ -36,7 +36,7 @@ export async function renderPackages(el, client) {
   el.innerHTML = `
     <div class="card"><label class="field" style="margin:0"><span>Hình thức coaching</span>
       <select id="cmode">${Object.entries(MODE_VI).map(([k, v]) => `<option value="${k}"${(client.coach_mode || 'online') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      ${lk.locked ? `<p class="small" style="color:var(--danger);margin:10px 0 0">⛔ App của khách đang khóa — gói hết hạn ${dm(lk.lastEnd)} (quá 3 ngày). Thêm gói mới hoặc gia hạn để mở.</p>`
+      ${lk.locked ? `<p class="small" style="color:var(--danger);margin:10px 0 0">App của khách đang khóa — gói hết hạn ${dm(lk.lastEnd)} (quá 3 ngày). Thêm gói mới hoặc gia hạn để mở.</p>`
         : lk.graceLeft ? `<p class="small" style="color:var(--warn);margin:10px 0 0">Gói hết hạn ${dm(lk.lastEnd)} — app khách sẽ khóa sau ${lk.graceLeft} ngày.</p>` : ''}
     </div>
     ${sorted.map(card).join('') || '<div class="card"><p class="muted small" style="margin:0">Chưa có gói. Khách không có gói thì app không bị khóa.</p></div>'}

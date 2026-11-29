@@ -4,7 +4,7 @@ import { signOut } from '../../auth.js';
 import { go } from '../../router.js';
 import { loadIntake } from './intake.js';
 import { publishedSessions, loadSession, loadAdhocSessions } from '../../lib/planStore.js';
-import { todayISO, addDays, mondayOf, pickNext, SESSION_TYPE_VI, DAY_VI } from '../../lib/plan.js';
+import { todayISO, addDays, mondayOf, pickNext, SESSION_TYPE_VI, DAY_VI, sessionTypeArt } from '../../lib/plan.js';
 import { weeklyAvg } from '../../lib/formulas.js';
 import { adherenceRange } from '../../lib/nutrition.js';
 import { unreadBySession } from '../../lib/logStore.js';
@@ -17,7 +17,7 @@ export const clientTabs = () => tabbar([
   { href: '#/client', label: 'Hôm nay', icon: 'home' },
   { href: '#/client/plan', label: 'Lịch tập', icon: 'plan', also: ['#/client/session'] },
   { href: '#/client/eat', label: 'Ăn', icon: 'eat' },
-  { href: '#/client/body', label: 'Tiến độ', icon: 'body', also: ['#/client/dash'] },
+  { href: '#/client/body', label: 'Tiến độ', icon: 'body', also: ['#/client/dash', '#/client/achievements'] },
   { href: '#/client/profile', label: 'Hồ sơ', icon: 'user', also: ['#/tools'] },
 ]);
 
@@ -98,12 +98,19 @@ export async function clientHomeView({ profile }) {
 
     ${adhocToday.length ? adhocToday.map((s) => `
       <div class="card" style="margin-top:14px;padding:16px;border:1px solid rgba(255,255,255,.14)">
-        <div class="row row--between">
-          <span style="font-size:13px;font-weight:600;color:var(--tint)">Buổi tự do hôm nay</span>
-          ${done.has(s.id) ? '<span class="badge badge--ok">✓ Đã tập xong</span>' : s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : '<span class="badge">Ngoài lịch</span>'}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="flex:1;min-width:0">
+            <div class="row row--between" style="margin-bottom:2px">
+              <span style="font-size:13px;font-weight:600;color:var(--tint)">Buổi tự do hôm nay</span>
+              ${done.has(s.id) ? `<span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập xong</span>` : s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : '<span class="badge">Ngoài lịch</span>'}
+            </div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title || 'Buổi tự do')}</div>
+            <div class="small muted">${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+          </div>
+          <div class="art-frame" style="width:48px;height:48px;flex-shrink:0">
+            <img src="${sessionTypeArt(s.session_type, true, false)}" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+          </div>
         </div>
-        <div style="font-size:20px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title || 'Buổi tự do')}</div>
-        <div class="small muted">${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
         <div class="row" style="gap:8px;margin-top:12px">
           <a class="btn ${done.has(s.id) ? 'btn--ghost' : 'btn--primary'} small" href="#/client/session/${s.id}">${done.has(s.id) ? 'Xem lại phiếu tập' : 'Vào tập ngay →'}</a>
           ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit">Sửa</a>` : ''}
@@ -112,12 +119,19 @@ export async function clientHomeView({ profile }) {
     `).join('') : ''}
 
     ${nx.main ? `<div class="card card--hi" style="margin-top:14px;padding:18px">
-      <div class="row row--between">
-        <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[nx.kind]}</span>
-        <span class="small muted">Tuần ${nx.main.week_no} · ${when}</span>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="flex:1;min-width:0">
+          <div class="row row--between">
+            <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[nx.kind]}</span>
+            <span class="small muted">Tuần ${nx.main.week_no} · ${when}</span>
+          </div>
+          <div style="font-size:22px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nx.main.title || 'Buổi tập')}</div>
+          ${items.length ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${esc(items.slice(0, 3).map((i) => exName(i.exercise_id)).filter(Boolean).join(' · '))}${items.length > 3 ? ` · +${items.length - 3} bài` : ''}</div>` : ''}
+        </div>
+        <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
+          <img src="${sessionTypeArt(nx.main.session_type, false, nx.kind === 'makeup')}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        </div>
       </div>
-      <div style="font-size:22px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nx.main.title || 'Buổi tập')}</div>
-      ${items.length ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${esc(items.slice(0, 3).map((i) => exName(i.exercise_id)).filter(Boolean).join(' · '))}${items.length > 3 ? ` · +${items.length - 3} bài` : ''}</div>` : ''}
       <div class="row" style="gap:18px;margin:12px 0 14px">
         <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">~${Math.round(sets * 2.5 + items.length * 2)}</span><span class="small muted">phút</span></div>
         <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${items.length}</span><span class="small muted">bài</span></div>
@@ -129,8 +143,12 @@ export async function clientHomeView({ profile }) {
       </div>
       <a class="btn btn--primary btn--block" href="#/client/session/${nx.main.id}" style="min-height:48px;font-size:15px">${nx.kind === 'upcoming' ? 'Xem trước buổi tập' : 'Bắt đầu tập'} →</a>
       ${nx.kind === 'today' && otherMissed.length ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Lỡ buổi ${dm(otherMissed[0].scheduled_on)}? <a href="#/client/session/${otherMissed[0].id}">Tập bù "${esc(otherMissed[0].title || 'buổi đó')}"</a></p>` : ''}
-      ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong ✓ — đây là buổi lỡ trong tuần.</p>' : ''}
-    </div>` : `<div class="card" style="margin-top:14px"><p><strong>${nx.doneToday ? 'Hôm nay đã tập xong ✓' : 'Chưa có buổi tập theo lịch.'}</strong></p>
+      ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>' : ''}
+    </div>` : `<div class="card center" style="margin-top:14px;padding:24px 16px;text-align:center">
+      <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
+        <img src="/coach/img/art/state/${nx.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp'}" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+      </div>
+      <p style="margin:0 0 4px"><strong>${nx.doneToday ? 'Hôm nay đã tập xong' : 'Chưa có buổi tập theo lịch.'}</strong></p>
       <p class="muted small" style="margin:0">${nx.doneToday ? 'Nghỉ ngơi tốt nhé hoặc bấm nút nổi góc dưới để tập thêm buổi tự do.' : 'Xem cả tuần ở tab <a href="#/client/plan">Lịch tập</a>, hoặc bấm nút nổi góc dưới để tự tạo buổi tập.'}</p>
     </div>`}
 
@@ -154,7 +172,7 @@ export async function clientHomeView({ profile }) {
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}</strong> kcal` : ''}</span></div>
       <div style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${Math.round((eatenToday / slots.length) * 100)}%,rgba(255,255,255,.08) ${Math.round((eatenToday / slots.length) * 100)}%)"></div>
-      <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}</strong> bữa · ${eatenToday >= slots.length ? 'đủ bữa hôm nay ✓' : 'bấm để check bữa tiếp theo'}</div></a>` : ''}
+      <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}</strong> bữa · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'bấm để check bữa tiếp theo'}</div></a>` : ''}
 
     ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
       <strong>${esc(pkgLine(curPkg, pkgSt))}</strong></span>${pkgSt.warn.length ? `<span class="badge badge--warn">${esc(pkgSt.warn[0])}</span>` : ''}</div>` : ''}
@@ -181,7 +199,9 @@ export async function clientHomeView({ profile }) {
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 
     <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
-      <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none;font-size:18px">🛠️</div>
+      <div class="art-frame" style="width:40px;height:40px;flex:none">
+        <img src="/coach/img/art/tool/tinh-ta.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+      </div>
       <div style="flex:1;min-width:0">
         <strong style="font-size:15px;color:var(--text)">Công cụ hỗ trợ</strong>
         <div class="small muted">Pace ⇄ km/h, 1RM, đĩa tạ, quay WOD</div>

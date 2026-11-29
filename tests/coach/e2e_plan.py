@@ -74,7 +74,7 @@ try:
   same=[i for i in mine if i['id']==old_item['id']]
   ok(f'13 lưu: giữ nguyên id bài cũ + tải 80 kg, tổng {len(mine)} bài', len(same)==1 and same[0]['load_kg']==80 and len(mine)==1+2+2)
   # Xóa 1 bài rồi lưu: chỉ bài đó bị xóa
-  pg.click('[data-blk="1"] [data-it="0"] [data-idel]');pg.click('#save');pg.wait_for_selector('text=Đã lưu ✓');d=D(pg)
+  pg.click('[data-blk="1"] [data-it="0"] [data-idel]');pg.click('#save');pg.wait_for_selector('#save:has-text("Đã lưu")');d=D(pg)
   mine2=[i for i in d['block_items'] if any(b['id']==i['block_id'] and b['session_id']==w1['id'] for b in d['session_blocks'])]
   ok('14 xóa 1 bài: còn 4, id khác giữ nguyên', len(mine2)==4 and old_item['id'] in [i['id'] for i in mine2])
   # 5. Sinh lại tuần 2–4 (ghi đè) → tuần 2 có khối corrective

@@ -1,5 +1,5 @@
 // DINO-010 — Hộp việc (Coach): cảnh báo → tin chưa đọc → buổi vừa xong chưa xem
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { DAY_VI, addDays, mondayOf, todayISO } from '../../lib/plan.js';
@@ -92,7 +92,7 @@ export async function coachInboxView({ profile }) {
       </li>`;
     }).join('')}</ul></div>` : ''}
     ${alerts.length ? `<h2>Cảnh báo (${alerts.length})</h2><div class="card card--flag"><ul class="list">${alerts.map((a) => `<li>
-        <div style="flex:1"><span class="badge badge--hot">⚠ ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
+        <div style="flex:1"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
           <div class="small">${esc(a.message)}</div>
           ${a.ref_id ? `<a class="small" href="#/coach/review/${a.ref_id}">${sLabel(a.ref_id)} →</a>` : `<a class="small" href="#/coach/client/${a.client_id}/plan">Mở giáo án →</a>`}</div>
         <button class="btn btn--ghost small" data-resolve="${a.id}">Đã xử lý</button></li>`).join('')}</ul></div>` : ''}

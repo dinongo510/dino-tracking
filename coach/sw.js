@@ -1,10 +1,10 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v30';
+const VERSION = 'dcoach-v33';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
-  '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/swipe.js',
+  '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/swipe.js', '/coach/js/lib/dinometric.js',
   '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js',
   '/coach/js/views/coach/client.js', '/coach/js/views/client/intake.js', '/coach/js/views/client/body.js',
   '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
@@ -16,10 +16,30 @@ const SHELL = [
   '/coach/js/lib/packages.js', '/coach/js/lib/packageStore.js', '/coach/js/lib/ptDeduct.js', '/coach/js/views/coach/packages.js',
   '/coach/js/lib/readiness.js', '/coach/js/lib/prehab.js',
   '/coach/js/lib/tools.js', '/coach/js/lib/wods.js', '/coach/js/views/shared/tools.js', '/coach/js/lib/bodymap.js',
-  '/coach/js/lib/equivalents.js',
+  '/coach/js/lib/equivalents.js', '/coach/js/lib/achievements.js', '/coach/js/views/shared/achievements.js',
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',
+  // DINO-022 Gói hình ảnh nghệ thuật (57 webp)
+  '/coach/img/art/ach/buoc-chan.webp', '/coach/img/art/ach/buoi-tap.webp', '/coach/img/art/ach/chay-bo.webp',
+  '/coach/img/art/ach/check-bua.webp', '/coach/img/art/ach/check-in.webp', '/coach/img/art/ach/chuoi-lua.webp',
+  '/coach/img/art/ach/giam-can.webp', '/coach/img/art/ach/pr.webp', '/coach/img/art/ach/tang-co.webp',
+  '/coach/img/art/eq/bao-gao.webp', '/coach/img/art/eq/cau-long-bien.webp', '/coach/img/art/eq/cho-ben-thanh.webp',
+  '/coach/img/art/eq/chu-s.webp', '/coach/img/art/eq/con-trau.webp', '/coach/img/art/eq/hai-dang-vung-tau.webp',
+  '/coach/img/art/eq/ho-tay.webp', '/coach/img/art/eq/huy-chuong.webp', '/coach/img/art/eq/xe-ba-gac.webp',
+  '/coach/img/art/eq/xe-ban-tai.webp', '/coach/img/art/eq/xe-buyt.webp', '/coach/img/art/eq/xe-may.webp',
+  '/coach/img/art/food/banhmi.webp', '/coach/img/art/food/bo.webp', '/coach/img/art/food/ca-haisan.webp',
+  '/coach/img/art/food/chay.webp', '/coach/img/art/food/com.webp', '/coach/img/art/food/ga.webp',
+  '/coach/img/art/food/heo.webp', '/coach/img/art/food/mi-bun-pho.webp', '/coach/img/art/food/nui.webp',
+  '/coach/img/art/food/salad.webp', '/coach/img/art/food/sinh-to.webp', '/coach/img/art/food/trung.webp',
+  '/coach/img/art/state/ai-coach.webp', '/coach/img/art/state/chao-mung.webp', '/coach/img/art/state/chua-co-lich.webp',
+  '/coach/img/art/state/chua-co-tin-nhan.webp', '/coach/img/art/state/mat-mang.webp', '/coach/img/art/state/ngay-nghi.webp',
+  '/coach/img/art/tier/1-ca-phe.webp', '/coach/img/art/tier/2-banh-mi.webp', '/coach/img/art/tier/3-xe-may.webp',
+  '/coach/img/art/tier/4-den-long.webp', '/coach/img/art/tier/5-fansipan.webp', '/coach/img/art/tier/6-trong-dong.webp',
+  '/coach/img/art/tool/dinh-duong.webp', '/coach/img/art/tool/khoi-dong.webp', '/coach/img/art/tool/pace.webp',
+  '/coach/img/art/tool/tim-mach.webp', '/coach/img/art/tool/tinh-ta.webp', '/coach/img/art/tool/wod-ngau-nhien.webp',
+  '/coach/img/art/type/chay-bo.webp', '/coach/img/art/type/khoa-goi.webp', '/coach/img/art/type/phuc-hoi.webp',
+  '/coach/img/art/type/suc-manh.webp', '/coach/img/art/type/tap-bu.webp', '/coach/img/art/type/wod.webp',
 ];
 
 self.addEventListener('install', (e) => {

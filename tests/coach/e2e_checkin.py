@@ -55,7 +55,7 @@ try:
   cl.click('#cf .btn--primary');cl.wait_for_selector('text=Chấm điểm giấc ngủ')
   ok('4 chưa chấm điểm → nhắc', True)
   for col,v in (('sleep_score',4),('stress_score',2),('energy_score',4)): cl.click(f'#cf [data-score={col}][data-v="{v}"]')
-  cl.fill('#cf [name=hardest]','Tăng ca 3 tối');cl.click('#cf .btn--primary');cl.wait_for_selector('text=Đã gửi check-in ✓')
+  cl.fill('#cf [name=hardest]','Tăng ca 3 tối');cl.click('#cf .btn--primary');cl.wait_for_selector('text=Đã gửi check-in')
   ok(f'5 khách check-in < 2 phút ({time.time()-t0:.1f} giây tự động)', time.time()-t0<120)
   ci=[c for c in DB(cl)['weekly_checkins'] if c['client_id']==A][0]
   ok('6 lưu: cân 70, ngủ 4 / stress 2 / năng lượng 4, % ăn 100, % buổi', ci['avg_weight_kg']==70 and [ci['sleep_score'],ci['stress_score'],ci['energy_score']]==[4,2,4] and ci['eat_pct']==100 and ci['sessions_pct'] is not None)
@@ -95,10 +95,10 @@ try:
   ok('17 UAT(4): cân 72 → 70,02 (↓ 2), eo 86 → 82', '72 → 70' in t and '↓ 2' in t and '86 → 82' in t)
   ok('18 ảnh đầu / cuối đủ 2 mốc', co.locator('figure img').count()==2)
   ok('19 buổi đã tập 2/5, top tăng 1RM Squat 80 → 88,7, chạy 5 km', '2/5' in t.replace('\n','') and 'Squat' in t and '88,7' in t and '5 km' in t.replace('\n',' '))
-  co.fill('#rf [name=coach_summary]','Giảm 2 kg, eo −4 cm. Squat tăng 11%.');co.click('#agree');co.wait_for_selector('text=Bạn đã đồng ý ✓')
+  co.fill('#rf [name=coach_summary]','Giảm 2 kg, eo −4 cm. Squat tăng 11%.');co.click('#agree');co.wait_for_selector('text=Bạn đã đồng ý')
   cl.goto(B+'#/phase/ph1');cl.wait_for_selector('#rf')
   ok('20 khách chỉ đọc phần coach, được viết nhận xét', cl.get_attribute('#rf [name=coach_summary]','readonly') is not None and cl.get_attribute('#rf [name=client_feedback]','readonly') is None)
-  cl.fill('#rf [name=client_feedback]','Em thấy khỏe hơn, muốn chạy nhiều hơn.');cl.click('#agree');cl.wait_for_selector('text=Hai bên đã thống nhất ✓')
+  cl.fill('#rf [name=client_feedback]','Em thấy khỏe hơn, muốn chạy nhiều hơn.');cl.click('#agree');cl.wait_for_selector('text=Hai bên đã thống nhất')
   rv=DB(cl)['phase_reviews'][0]
   ok('21 hai bên đồng ý → agreed (nhận xét của khách không làm mất đồng ý của coach)', rv['status']=='agreed' and rv['coach_agreed_at'] and rv['client_agreed_at'])
   co.reload();co.wait_for_selector('#next');co.click('#next');co.wait_for_url('**/plan?phase=*')

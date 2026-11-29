@@ -50,7 +50,7 @@ try:
   pg.evaluate("()=>{const d=JSON.parse(localStorage.getItem('fakedb'));d.session_feedback=[{id:'f1',client_id:'a1',session_id:'today',completed:true}];localStorage.setItem('fakedb',JSON.stringify(d))}")
   pg.reload();pg.wait_for_selector('main .card--hi')
   t=pg.inner_text('main .card--hi')
-  ok('6 xong buổi hôm nay → ' + ('Tập bù "Buổi lỡ"' if missed else 'Buổi kế tiếp "Buổi tới"'), (('Tập bù' in t or 'TẬP BÙ' in t) and 'Buổi lỡ' in t and 'đã xong ✓' in t) if missed else (('Buổi kế tiếp' in t or 'BUỔI KẾ TIẾP' in t) and 'Buổi tới' in t and 'Xem trước' in t))
+  ok('6 xong buổi hôm nay → ' + ('Tập bù "Buổi lỡ"' if missed else 'Buổi kế tiếp "Buổi tới"'), (('Tập bù' in t or 'TẬP BÙ' in t) and 'Buổi lỡ' in t and 'đã xong' in t) if missed else (('Buổi kế tiếp' in t or 'BUỔI KẾ TIẾP' in t) and 'Buổi tới' in t and 'Xem trước' in t))
   # chọn màu ở Hồ sơ
   pg.click('.tabbar a[href="#/client/profile"]');pg.wait_for_selector('#themePick')
   pg.click('#themePick [data-hue="217"]')
