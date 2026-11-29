@@ -174,6 +174,13 @@ def main():
                     y2 = int((r + 1) * ch)
 
                     cell_raw = sheet_img.crop((x1, y1, x2, y2))
+                    # Xóa ngôi sao watermark Gemini ✦ ở góc dưới-phải ô cuối mỗi sheet
+                    if r == rows - 1 and c == cols - 1:
+                        draw_cell = ImageDraw.Draw(cell_raw)
+                        draw_cell.rectangle(
+                            [cell_raw.width - 165, cell_raw.height - 165, cell_raw.width, cell_raw.height],
+                            fill=(0, 0, 0)
+                        )
                     out_img = crop_and_square(cell_raw, target_size=512)
 
                     out_path = os.path.join(ART_DIR, f"{rel_name}.webp")
