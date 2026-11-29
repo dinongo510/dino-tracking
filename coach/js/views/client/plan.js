@@ -52,7 +52,7 @@ export async function clientPlanView({ profile }) {
                 <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
               </div>
               <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
-                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
               </div>
             </a>
             ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit" style="align-self:center">Sửa</a>` : ''}
@@ -61,7 +61,7 @@ export async function clientPlanView({ profile }) {
       ` : ''}
       <div class="card center" style="margin-top:14px;padding:24px 16px;text-align:center">
         <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
-          <img src="/coach/img/art/state/chua-co-lich.webp" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+          <img src="/coach/img/art/state/chua-co-lich.webp" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
         <p style="margin:0 0 4px"><strong>Chưa có lịch tập.</strong></p>
         <p class="muted small" style="margin:0">Coach đang chuẩn bị giáo án cho bạn. Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p>
@@ -102,10 +102,10 @@ export async function clientPlanView({ profile }) {
           <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
         </div>
         <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
-          <img src="${sessionTypeArt(s.session_type, false, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+          <img src="${sessionTypeArt(s.session_type, false, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
       </a></li>`).join('')
-      || `<li class="small muted" style="display:flex;align-items:center;gap:10px;padding:12px 10px"><div class="art-frame" style="width:40px;height:40px;flex-shrink:0"><img src="/coach/img/art/state/ngay-nghi.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Tuần này không có buổi tập theo lịch — nghỉ ngơi hồi phục.</span></li>`}</ul>
+      || `<li class="small muted" style="display:flex;align-items:center;gap:10px;padding:12px 10px"><div class="art-frame" style="width:40px;height:40px;flex-shrink:0"><img src="/coach/img/art/state/ngay-nghi.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain"></div><span>Tuần này không có buổi tập theo lịch — nghỉ ngơi hồi phục.</span></li>`}</ul>
 
     ${adhocThisWeek.length ? `
       <h2 style="font-size:16px;margin:16px 0 6px">Buổi tự do tuần này (${adhocThisWeek.length})</h2>
@@ -121,7 +121,7 @@ export async function clientPlanView({ profile }) {
                 <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
               </div>
               <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
-                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+                <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
               </div>
             </a>
             ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit" style="align-self:center">Sửa</a>` : ''}

@@ -108,7 +108,7 @@ export async function clientHomeView({ profile }) {
             <div class="small muted">${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
           </div>
           <div class="art-frame" style="width:48px;height:48px;flex-shrink:0">
-            <img src="${sessionTypeArt(s.session_type, true, false)}" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+            <img src="${sessionTypeArt(s.session_type, true, false)}" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
           </div>
         </div>
         <div class="row" style="gap:8px;margin-top:12px">
@@ -129,7 +129,7 @@ export async function clientHomeView({ profile }) {
           ${items.length ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${esc(items.slice(0, 3).map((i) => exName(i.exercise_id)).filter(Boolean).join(' · '))}${items.length > 3 ? ` · +${items.length - 3} bài` : ''}</div>` : ''}
         </div>
         <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
-          <img src="${sessionTypeArt(nx.main.session_type, false, nx.kind === 'makeup')}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+          <img src="${sessionTypeArt(nx.main.session_type, false, nx.kind === 'makeup')}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
       </div>
       <div class="row" style="gap:18px;margin:12px 0 14px">
@@ -146,7 +146,7 @@ export async function clientHomeView({ profile }) {
       ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>' : ''}
     </div>` : `<div class="card center" style="margin-top:14px;padding:24px 16px;text-align:center">
       <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
-        <img src="/coach/img/art/state/${nx.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp'}" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        <img src="/coach/img/art/state/${nx.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp'}" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>
       <p style="margin:0 0 4px"><strong>${nx.doneToday ? 'Hôm nay đã tập xong' : 'Chưa có buổi tập theo lịch.'}</strong></p>
       <p class="muted small" style="margin:0">${nx.doneToday ? 'Nghỉ ngơi tốt nhé hoặc bấm nút nổi góc dưới để tập thêm buổi tự do.' : 'Xem cả tuần ở tab <a href="#/client/plan">Lịch tập</a>, hoặc bấm nút nổi góc dưới để tự tạo buổi tập.'}</p>
@@ -200,7 +200,7 @@ export async function clientHomeView({ profile }) {
 
     <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:40px;height:40px;flex:none">
-        <img src="/coach/img/art/tool/tinh-ta.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        <img src="/coach/img/art/tool/tinh-ta.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>
       <div style="flex:1;min-width:0">
         <strong style="font-size:15px;color:var(--text)">Công cụ hỗ trợ</strong>
