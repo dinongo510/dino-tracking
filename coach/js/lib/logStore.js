@@ -3,7 +3,7 @@ import { sb } from '../supabaseClient.js';
 import { queuePut, queueRead, queueDrop } from './sessionLog.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
-const LOG_COLS = ['client_id', 'block_item_id', 'set_no', 'reps', 'load_kg', 'rpe', 'distance_m', 'duration_sec', 'avg_hr', 'done'];
+const LOG_COLS = ['client_id', 'block_item_id', 'set_no', 'reps', 'load_kg', 'rpe', 'distance_m', 'duration_sec', 'avg_hr', 'done', 'exercise_id', 'swapped_from', 'swap_reason'];
 const clean = (r) => Object.fromEntries(LOG_COLS.map((k) => [k, r[k] ?? null]));
 
 export async function loadLogs(itemIds) {

@@ -64,7 +64,10 @@ export function sessionStats(session, logsByItem, exById) {
     for (const l of logs) { const g = grade(it, l); if (g) counts[g]++; }
     const top = logs.filter((l) => l.load_kg && l.reps).map((l) => ({ v: e1rm(Number(l.load_kg), l.reps), l }))
       .sort((a, c) => c.v - a.v)[0];
-    if (top) best.push({ item: it, ex: exById.get(it.exercise_id), e1rm: top.v, kg: Number(top.l.load_kg), reps: top.l.reps });
+    if (top) {
+      const actualExId = top.l.exercise_id || it.exercise_id;
+      best.push({ item: it, ex: exById.get(actualExId), e1rm: top.v, kg: Number(top.l.load_kg), reps: top.l.reps });
+    }
   }
   return { volume: Math.round(volume), km: Math.round(km * 100) / 100, counts, best: best.sort((a, c) => c.e1rm - a.e1rm) };
 }

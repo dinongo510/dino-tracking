@@ -40,6 +40,53 @@ export function filterExercises(list, { q = '', category = '', muscle = '', equi
   }).sort((a, b) => (b.featured - a.featured) || a.name_vi.localeCompare(b.name_vi, 'vi'));
 }
 
+/**
+ * DINO-020: Gợi ý đổi bài: cùng nhóm cơ chính + cùng kiểu vận động (movement pattern),
+ * ưu tiên dụng cụ khác, loại bỏ chính bài đang xét.
+ */
+export function suggestExerciseSwaps(origEx, allExercises) {
+  if (!origEx || !Array.isArray(allExercises)) return [];
+  const origMuscles = origEx.primary_muscles || [];
+  const origPattern = (origEx.tags || []).find((t) => t.startsWith('pattern:')) || null;
+  const origEquip = origEx.equipment || [];
+
+  const candidates = [];
+  for (const e of allExercises) {
+    if (e.id === origEx.id) continue;
+    let score = 0;
+
+    const eMuscles = e.primary_muscles || [];
+    const sharedMuscles = origMuscles.filter((m) => eMuscles.includes(m));
+    if (sharedMuscles.length > 0) {
+      score += sharedMuscles.length * 10;
+    } else if (origMuscles.length === 0 && e.category === origEx.category) {
+      score += 5;
+    } else {
+      continue;
+    }
+
+    const ePattern = (e.tags || []).find((t) => t.startsWith('pattern:'));
+    if (origPattern && ePattern && origPattern === ePattern) {
+      score += 15;
+    }
+
+    const eEquip = e.equipment || [];
+    const sameEquip = origEquip.some((eq) => eEquip.includes(eq));
+    if (!sameEquip && eEquip.length > 0) {
+      score += 8;
+    } else if (sameEquip) {
+      score += 2;
+    }
+
+    if (e.featured) score += 2;
+    candidates.push({ exercise: e, score });
+  }
+
+  return candidates
+    .sort((a, b) => b.score - a.score || a.exercise.name_vi.localeCompare(b.exercise.name_vi, 'vi'))
+    .map((c) => c.exercise);
+}
+
 /** Link YouTube → link nhúng (watch?v=, youtu.be/, shorts/). Không phải video cụ thể → null. */
 export function youtubeEmbed(url) {
   if (!url) return null;

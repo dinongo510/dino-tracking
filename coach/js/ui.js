@@ -62,8 +62,12 @@ const ICONS = {
 };
 export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
+let currentTabs = null;
+export const getCurrentTabs = () => currentTabs;
+
 /** Thanh tab nổi: mọi tab hiện biểu tượng + nhãn dưới biểu tượng; tab đang chọn tô màu nhấn */
 export function tabbar(items) {
+  currentTabs = items;
   const nav = $('#tabbar');
   if (!items) { nav.hidden = true; nav.innerHTML = ''; return; }
   const cur = location.hash.split('?')[0];
@@ -175,4 +179,36 @@ export function watchOnline() {
   const b = $('#offline');
   const upd = () => (b.hidden = navigator.onLine);
   addEventListener('online', upd); addEventListener('offline', upd); upd();
+}
+
+/** Modal xác nhận dùng chung DINOMET (thay thế window.confirm) */
+export function confirmModal({ title, body, confirmText = 'Thoát', cancelText = 'Ở lại', danger = true }) {
+  return new Promise((resolve) => {
+    let dlg = document.getElementById('confirmModal');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'confirmModal';
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `
+      <h3 style="margin:0 0 8px">${esc(title)}</h3>
+      <p class="muted" style="margin:0 0 20px;font-size:14px;line-height:1.5">${esc(body)}</p>
+      <div class="row" style="gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn--ghost" id="dlgCancel" style="flex:1">${esc(cancelText)}</button>
+        <button type="button" class="btn ${danger ? 'btn--primary' : ''}" id="dlgConfirm" style="flex:1">${esc(confirmText)}</button>
+      </div>
+    `;
+    let settled = false;
+    const clean = (val) => {
+      if (settled) return;
+      settled = true;
+      try { dlg.close(); } catch { /* */ }
+      resolve(val);
+    };
+    dlg.querySelector('#dlgCancel').onclick = () => clean(false);
+    dlg.querySelector('#dlgConfirm').onclick = () => clean(true);
+    dlg.oncancel = (e) => { e.preventDefault(); clean(false); };
+    dlg.onclick = (e) => { if (e.target === dlg) clean(false); };
+    try { dlg.showModal(); } catch { clean(true); }
+  });
 }

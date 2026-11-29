@@ -1,11 +1,12 @@
 // DINO-009 — Soạn 1 buổi tập (Coach): khối → bài, tải/RPE/%1RM, quy tắc tăng tải, corrective từ OHSA, HYROX
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, confirmModal } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { SESSION_MODE_VI } from '../../lib/packages.js';
 import { coachTabs } from './home.js';
 import { loadExercises, filterExercises, norm, CATEGORY_VI, vi } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, BLOCK_VI, BLOCK_FIELDS, RULE_VI, ruleKey, ruleFromKey, sessionDate, correctiveFromOhsa, interleaveCompromised, itemSummary } from '../../lib/plan.js';
 import { loadSession, saveSession, deleteSessions, latestOhsa } from '../../lib/planStore.js';
+import { setLeaveGuard } from '../../router.js';
 
 const clone = (x) => structuredClone(x);
 const BF_VI = { rounds: 'Số vòng', work_sec: 'Làm (giây)', rest_sec: 'Nghỉ giữa vòng (giây)', time_cap_sec: 'Thời gian (giây)' };
@@ -29,6 +30,13 @@ export async function coachSessionView({ params }) {
   let cur = clone(session), prev = clone(session), dirty = false;
   const back = `#/coach/client/${session.client_id}/plan?phase=${phase.id}`;
   const mark = () => { dirty = true; $('#save').classList.add('btn--primary'); $('#save').textContent = 'Lưu buổi •'; };
+
+  setLeaveGuard(() => dirty ? {
+    title: 'Thay đổi chưa lưu',
+    body: 'Bạn có thay đổi trong buổi tập chưa lưu. Rời khỏi trang sẽ mất các thay đổi này.',
+    confirmText: 'Rời đi',
+    cancelText: 'Ở lại',
+  } : null);
 
   render(`
     <p class="small"><a href="${back}" id="back">← ${esc(phase.name)}</a> · <a href="#/coach/review/${session.id}">Xem kết quả khách ghi →</a></p>
@@ -185,9 +193,16 @@ export async function coachSessionView({ params }) {
     if (saved) { $('#save').classList.remove('btn--primary'); $('#save').textContent = 'Đã lưu ✓'; }
   };
   $('#delS').onclick = async (e) => {
-    if (!confirm(`Xóa buổi "${cur.title}"? Không hoàn tác được.`)) return;
+    const ok = await confirmModal({
+      title: 'Xóa buổi tập',
+      body: `Xóa buổi "${cur.title}"? Không hoàn tác được.`,
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      danger: true,
+    });
+    if (!ok) return;
     await busy(e.currentTarget, async () => {
-      try { await deleteSessions([cur.id]); dirty = false; toast('Đã xóa buổi.'); location.hash = back; } catch (err) { toast(viError(err), 'error'); }
+      try { await deleteSessions([cur.id]); dirty = false; setLeaveGuard(null); toast('Đã xóa buổi.'); location.hash = back; } catch (err) { toast(viError(err), 'error'); }
     });
   };
   drawBlocks();
