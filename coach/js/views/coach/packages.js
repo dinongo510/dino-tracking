@@ -43,12 +43,12 @@ export async function renderPackages(el, client) {
     <button class="btn btn--block" id="newpkg">+ Gói mới</button>
     <dialog id="pdlg"><form id="pf" method="dialog"><h2 id="ptitle">Gói mới</h2>
       <label class="field"><span>Tên gói (để trống = tự đặt)</span><input class="input" name="name" placeholder="VD: 12 buổi PT"></label>
-      <div class="row"><label class="field" style="flex:1"><span>Số buổi</span><input class="input" name="total" type="number" min="1" inputmode="numeric" placeholder="Trống = không giới hạn"></label>
+      <div class="row"><label class="field" style="flex:1"><span>Số buổi</span><input class="input num" name="total" type="number" min="1" inputmode="numeric" placeholder="Trống = không giới hạn" style="text-align:center;font-size:20px"></label>
         <label class="field" style="flex:1"><span>Bắt đầu</span><input class="input" name="start" type="date" required></label></div>
       <div class="row"><label class="field" style="flex:1"><span>Thời hạn</span><select name="dur">${DUR.map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <label class="field" style="flex:1" id="endwrap" hidden><span>Hết hạn ngày</span><input class="input" name="end" type="date"></label></div>
-      <div class="row"><label class="field" style="flex:1"><span>Giá</span><input class="input" name="price" inputmode="decimal" placeholder="VD 3tr, 3.000.000"></label>
-        <label class="field" style="flex:1"><span>Đã trả</span><input class="input" name="paid" inputmode="decimal" placeholder="0"></label></div>
+      <div class="row"><label class="field" style="flex:1"><span>Giá</span><input class="input num" name="price" inputmode="decimal" placeholder="VD 3tr, 3.000.000" style="text-align:center;font-size:20px"></label>
+        <label class="field" style="flex:1"><span>Đã trả</span><input class="input num" name="paid" inputmode="decimal" placeholder="0" style="text-align:center;font-size:20px"></label></div>
       <label class="field"><span>Ghi chú</span><input class="input" name="note"></label>
       <p class="small muted" id="pprev"></p>
       <div class="row"><button type="button" class="btn btn--ghost" id="pcancel">Hủy</button><button class="btn btn--primary" style="flex:1">Lưu gói</button></div>

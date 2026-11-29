@@ -53,15 +53,15 @@ export async function toolsView({ profile }) {
             <div style="flex:1;min-width:140px">
               <label class="small muted">Pace (phút : giây / km)</label>
               <div class="row" style="gap:6px;margin-top:4px;align-items:center">
-                <input class="input small" id="p_m" type="text" inputmode="numeric" value="${paceMin}" style="min-width:64px;width:100%;text-align:center;padding:4px 6px">
+                <input class="input small num" id="p_m" type="text" inputmode="numeric" value="${paceMin}" style="min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
                 <span style="font-weight:700;line-height:36px">:</span>
-                <input class="input small" id="p_s" type="text" inputmode="numeric" value="${String(paceSec).padStart(2, '0')}" style="min-width:64px;width:100%;text-align:center;padding:4px 6px">
+                <input class="input small num" id="p_s" type="text" inputmode="numeric" value="${String(paceSec).padStart(2, '0')}" style="min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
               </div>
             </div>
             <div style="display:flex;align-items:center;padding-bottom:10px;font-size:18px;color:var(--tint)">⇄</div>
             <div style="flex:1;min-width:120px">
               <label class="small muted">Vận tốc (km/h)</label>
-              <input class="input small" id="p_spd" type="text" inputmode="decimal" value="${fmtNum(speedKmH, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;padding:4px 6px">
+              <input class="input small num" id="p_spd" type="text" inputmode="decimal" value="${fmtNum(speedKmH, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
             </div>
           </div>
 
@@ -70,16 +70,16 @@ export async function toolsView({ profile }) {
             <div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
               <span class="small muted">Căn cứ:</span>
               <div class="row" style="gap:4px;align-items:center">
-                <input class="input small" id="t_dist" type="text" inputmode="decimal" value="${fmtNum(testDistKm, 1)}" style="min-width:64px;width:72px;text-align:center;padding:4px 6px">
+                <input class="input small num" id="t_dist" type="text" inputmode="decimal" value="${fmtNum(testDistKm, 1)}" style="min-width:64px;width:72px;text-align:center;font-size:20px;padding:4px 6px">
                 <span class="small muted">km</span>
               </div>
               <span class="small muted">hết</span>
               <div class="row" style="gap:4px;align-items:center">
-                <input class="input small" id="t_min" type="text" inputmode="numeric" value="${testMin}" style="min-width:64px;width:68px;text-align:center;padding:4px 6px">
+                <input class="input small num" id="t_min" type="text" inputmode="numeric" value="${testMin}" style="min-width:64px;width:68px;text-align:center;font-size:20px;padding:4px 6px">
                 <span class="small muted">p</span>
               </div>
               <div class="row" style="gap:4px;align-items:center">
-                <input class="input small" id="t_sec" type="text" inputmode="numeric" value="${testSec}" style="min-width:64px;width:68px;text-align:center;padding:4px 6px">
+                <input class="input small num" id="t_sec" type="text" inputmode="numeric" value="${testSec}" style="min-width:64px;width:68px;text-align:center;font-size:20px;padding:4px 6px">
                 <span class="small muted">s</span>
               </div>
             </div>
@@ -106,11 +106,11 @@ export async function toolsView({ profile }) {
           <div class="row" style="gap:10px;flex-wrap:wrap">
             <div style="flex:1;min-width:120px">
               <label class="small muted">Mức tạ (kg)</label>
-              <input class="input small" id="rm_kg" type="text" inputmode="decimal" value="${fmtNum(rmLoad, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;padding:4px 6px">
+              <input class="input small num" id="rm_kg" type="text" inputmode="decimal" value="${fmtNum(rmLoad, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
             </div>
             <div style="flex:1;min-width:120px">
               <label class="small muted">Số rep (lần)</label>
-              <input class="input small" id="rm_reps" type="text" inputmode="numeric" value="${rmReps}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;padding:4px 6px">
+              <input class="input small num" id="rm_reps" type="text" inputmode="numeric" value="${rmReps}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
             </div>
           </div>
 
@@ -147,7 +147,7 @@ export async function toolsView({ profile }) {
           <div class="row" style="gap:10px;flex-wrap:wrap">
             <div style="flex:1;min-width:130px">
               <label class="small muted">Mức tạ mục tiêu (kg)</label>
-              <input class="input small" id="pl_target" type="text" inputmode="decimal" value="${fmtNum(plateTarget, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;padding:4px 6px">
+              <input class="input small num" id="pl_target" type="text" inputmode="decimal" value="${fmtNum(plateTarget, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
             </div>
             <div style="flex:1;min-width:130px">
               <label class="small muted">Đòn tạ</label>

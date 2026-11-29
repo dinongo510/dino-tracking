@@ -34,7 +34,7 @@ export async function clientCheckinView({ profile }) {
     </div>
     ${editing ? `<form id="cf" class="card card--hi stack">
       <label class="field" style="margin:0"><span>Cân trung bình tuần (kg)${avg != null ? ' — app tính từ các lần cân, sửa nếu cần' : ''}</span>
-        <input class="input" name="w" type="number" step="0.1" min="20" max="300" inputmode="decimal" value="${num(ci?.avg_weight_kg ?? avg)}" placeholder="Ví dụ 68,4"></label>
+        <input class="input num" name="w" type="number" step="0.1" min="20" max="300" inputmode="decimal" value="${num(ci?.avg_weight_kg ?? avg)}" placeholder="Ví dụ 68,4" style="text-align:center;font-size:20px"></label>
       ${ROWS.map(([k, l, col]) => `<div><div class="small muted" style="margin-bottom:6px">${l}</div>
         <div class="row" style="gap:6px" role="radiogroup" aria-label="${l}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="btn${vals[col] === n ? ' lvl--on' : ''}" data-score="${col}" data-v="${n}" aria-pressed="${vals[col] === n}" title="${SCORE_VI[k][n - 1]}" style="flex:1;padding:0;min-width:0">${n}</button>`).join('')}</div>
         <div class="small muted" style="display:flex;justify-content:space-between;margin-top:2px"><span>${SCORE_VI[k][0]}</span><span>${SCORE_VI[k][4]}</span></div></div>`).join('')}
