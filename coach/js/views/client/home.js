@@ -79,7 +79,7 @@ export async function clientHomeView({ profile }) {
   render(`
     <div class="row row--between" style="margin-top:2px;margin-bottom:14px;align-items:flex-start">
       <div>
-        <div class="small muted" style="font-weight:600">${dateStr}${profile.full_name ? ` · ${esc(profile.full_name)}` : ''}</div>
+        <div class="small muted" style="font-weight:600">${dateStr}</div>
         <h1 style="margin:2px 0 0">${hi} ${esc(shortName(profile.full_name))}</h1>
         <div class="small muted">Coach: ${esc(coach?.full_name || 'Dino')}</div>
       </div>
@@ -90,7 +90,7 @@ export async function clientHomeView({ profile }) {
     ${adhocToday.length ? adhocToday.map((s) => `
       <div class="card" style="margin-top:14px;padding:16px;border:1px solid rgba(255,255,255,.14)">
         <div class="row row--between">
-          <span style="font-size:13px;font-weight:600;color:var(--tint)"><span class="sr-only">BUỔI TỰ DO HÔM NAY </span>Buổi tự do hôm nay</span>
+          <span style="font-size:13px;font-weight:600;color:var(--tint)">Buổi tự do hôm nay</span>
           ${done.has(s.id) ? '<span class="badge badge--ok">✓ Đã tập xong</span>' : s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : '<span class="badge">Ngoài lịch</span>'}
         </div>
         <div style="font-size:20px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title || 'Buổi tự do')}</div>
@@ -104,7 +104,7 @@ export async function clientHomeView({ profile }) {
 
     ${nx.main ? `<div class="card card--hi" style="margin-top:14px;padding:18px">
       <div class="row row--between">
-        <span style="font-size:13px;font-weight:600;color:var(--tint)"><span class="sr-only">${nx.kind === 'today' ? 'BUỔI HÔM NAY ' : nx.kind === 'makeup' ? 'TẬP BÙ ' : 'BUỔI KẾ TIẾP '}</span>${LABEL[nx.kind]}</span>
+        <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[nx.kind]}</span>
         <span class="small muted">Tuần ${nx.main.week_no} · ${when}</span>
       </div>
       <div style="font-size:22px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nx.main.title || 'Buổi tập')}</div>
@@ -152,7 +152,7 @@ export async function clientHomeView({ profile }) {
     ${ciWeek ? `<a class="card row" href="#/client/checkin?w=${ciWeek}" style="gap:14px;align-items:center">
       <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none">${icon('plan', 20)}</div>
       <div style="flex:1;min-width:0">
-        <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)"><span class="sr-only">CHECK-IN TUẦN </span>Check-in tuần</span><span class="small muted">~1 phút</span></div>
+        <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Check-in tuần</span><span class="small muted">~1 phút</span></div>
         <div style="font-weight:700;font-size:15px;margin-top:2px">Tuần ${ciWeek.slice(8, 10)}/${ciWeek.slice(5, 7)} của bạn thế nào?</div>
         <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cân TB, giấc ngủ, stress, năng lượng — Coach dùng để chỉnh kế hoạch.</div>
       </div>
@@ -161,7 +161,7 @@ export async function clientHomeView({ profile }) {
       <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none;position:relative">${icon('inbox', 20)}<span class="dot-new" style="position:absolute;top:6px;right:6px"></span></div>
       <div style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach đã trả lời check-in</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(lastReply.coach_reply)}</span></div>
       <span style="color:var(--muted)">→</span></a>` : ''}
-    ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)"><span class="sr-only">BÁO CÁO GIAI ĐOẠN </span>Báo cáo giai đoạn</span>
+    ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)">Báo cáo giai đoạn</span>
       <div style="font-weight:700;margin-top:4px">${esc(curPhase.name)} sắp kết thúc — xem kết quả &amp; góp ý</div>
       <div class="small muted">${review?.coach_agreed_at ? 'Coach đã viết tóm tắt, chờ bạn đồng ý.' : 'Nhớ cập nhật cân, số đo và ảnh cuối giai đoạn.'}</div></a>` : ''}
     ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" style="gap:12px">
@@ -181,6 +181,7 @@ export async function clientHomeView({ profile }) {
     <div class="card"><p class="small muted" style="margin:0">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như một ứng dụng
       (Safari: Chia sẻ → Thêm vào MH chính · Chrome: ⋮ → Cài đặt ứng dụng). Đổi màu giao diện ở menu tài khoản góc trên.</p></div>
 
+    <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" aria-label="Buổi tự do">+ Buổi tự do</a>
   `);
   if (self) {

@@ -186,17 +186,17 @@ export async function clientSessionView({ params, profile }) {
     const head = kind === 'run' ? '<th>Cự ly (m)</th><th>Thời gian</th><th>HR TB</th><th>Pace</th>'
       : kind === 'timed' ? '<th>Giây</th>' : `<th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th>`;
     return `<div data-item="${it.id}" style="margin-top:12px">
-      <div class="row row--between"><a href="#/exercise/${it.exercise_id}" style="color:var(--text)"><strong>${esc(ex?.name_vi || 'Bài tập')}</strong></a></div>
+      <div class="row row--between"><a href="#/exercise/${it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><span>${esc(ex?.name_vi || 'Bài tập')}</span><span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span></a></div>
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       <table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr class="small muted"><th style="width:44px">${b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp'}</th>${head}<th style="width:52px"></th></tr></thead>
       <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r)).join('')}</tbody></table></div>`;
   }
   function rowHtml(kind, r) {
-    const n = (k, w = 64, step = 'any') => `<td><input class="input" data-k="${k}" type="number" inputmode="decimal" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px"></td>`;
+    const n = (k, w = 64, step = 'any') => `<td><input class="input num" data-k="${k}" type="number" inputmode="decimal" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
     const cells = kind === 'run'
-      ? `${n('distance_m', 80)}<td><input class="input" data-k="duration" value="${toClock(r.duration_sec)}" placeholder="mm:ss" style="width:100%;max-width:80px;padding:6px"></td>${n('avg_hr', 60)}<td class="small" data-pace>${pace(r.distance_m, r.duration_sec) || ''}</td>`
+      ? `${n('distance_m', 80)}<td><input class="input num" data-k="duration" value="${toClock(r.duration_sec)}" placeholder="mm:ss" style="width:100%;max-width:80px;padding:6px;text-align:center;font-size:20px"></td>${n('avg_hr', 60)}<td class="small" data-pace>${pace(r.distance_m, r.duration_sec) || ''}</td>`
       : kind === 'timed' ? n('duration_sec', 80)
-        : `${n('reps', 56, 1)}${n('load_kg', 70)}<td><select data-k="rpe" style="padding:6px">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select></td>`;
+        : `${n('reps', 56, 1)}${n('load_kg', 70)}<td><select data-k="rpe" class="num" style="padding:6px;text-align:center;text-align-last:center;font-size:20px">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select></td>`;
     return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
       <td><button class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}">✓</button></td></tr>`;
   }

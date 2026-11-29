@@ -38,7 +38,7 @@ try:
   ok('0b manifest có tên DINOMET và 3 icons', mf.get('name')=='DINOMET' and len(mf.get('icons',[]))==3)
   login(pg,A,'#/client');pg.wait_for_selector('main .card--hi')
   t=pg.inner_text('main .card--hi')
-  ok('1 Hôm nay: BUỔI HÔM NAY "Buổi nay" + nút Bắt đầu tập', 'BUỔI HÔM NAY' in t and 'Buổi nay' in t and 'Bắt đầu tập' in t)
+  ok('1 Hôm nay: Buổi hôm nay "Buổi nay" + nút Bắt đầu tập', ('Buổi hôm nay' in t or 'BUỔI HÔM NAY' in t) and 'Buổi nay' in t and 'Bắt đầu tập' in t)
   ok('2 nhắc tập bù buổi lỡ trong tuần' if missed else '2 (thứ Hai: không có buổi lỡ)', ('Tập bù "Buổi lỡ"' in t) if missed else ('Tập bù' not in t))
   m=pg.inner_text('main')
   ok('3 cân TB tuần 69,5 ↓ 0,5 kg + tin coach', '69,5' in m and '↓ 0,5 kg' in m and 'Nhớ khởi động kỹ' in m)
@@ -50,7 +50,7 @@ try:
   pg.evaluate("()=>{const d=JSON.parse(localStorage.getItem('fakedb'));d.session_feedback=[{id:'f1',client_id:'a1',session_id:'today',completed:true}];localStorage.setItem('fakedb',JSON.stringify(d))}")
   pg.reload();pg.wait_for_selector('main .card--hi')
   t=pg.inner_text('main .card--hi')
-  ok('6 xong buổi hôm nay → ' + ('TẬP BÙ "Buổi lỡ"' if missed else 'BUỔI KẾ TIẾP "Buổi tới"'), ('TẬP BÙ' in t and 'Buổi lỡ' in t and 'đã xong ✓' in t) if missed else ('BUỔI KẾ TIẾP' in t and 'Buổi tới' in t and 'Xem trước' in t))
+  ok('6 xong buổi hôm nay → ' + ('Tập bù "Buổi lỡ"' if missed else 'Buổi kế tiếp "Buổi tới"'), (('Tập bù' in t or 'TẬP BÙ' in t) and 'Buổi lỡ' in t and 'đã xong ✓' in t) if missed else (('Buổi kế tiếp' in t or 'BUỔI KẾ TIẾP' in t) and 'Buổi tới' in t and 'Xem trước' in t))
   # chọn màu ở Hồ sơ
   pg.click('.tabbar a[href="#/client/profile"]');pg.wait_for_selector('#themePick')
   pg.click('#themePick [data-hue="217"]')

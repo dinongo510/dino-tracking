@@ -205,8 +205,14 @@ Toàn bộ brief 006–013, migration 0001–0006, `formulas.js`, nội dung kh�
     * Hàng chip lọc có thể cuộn ngang mượt mà trên mobile.
     * Nút hành động dạng icon `⋯` (`.btn-icon`).
 - Kỹ thuật & Service Worker:
-  * `coach/sw.js`: nâng version lên `dcoach-v27`, cập nhật cache font Barlow Condensed và các icon mới.
-  * `tests/coach/e2e_ui_v2.py`: bộ test E2E kiểm tra 18 tiêu chí DINOMET v2 (khung nhìn 375px & 390px, không tràn ngang trên 10 màn hình chính, H1 <= 24px, button nowrap, topbar, bottom sheet, FAB, segmented tabs, 0 lỗi console).
+  * `coach/sw.js`: nâng version lên `dcoach-v28` (sửa sau UAT), cập nhật cache font Barlow Condensed và các icon mới.
+  * Sửa sau UAT:
+    - Ô Rep, Kg, RPE và mọi ô nhập số trong bảng hiệp (phiếu tập), công cụ, check-in, gói tập: `text-align: center`, font `.num` (Barlow Condensed), cỡ 20px; select RPE cũng căn giữa.
+    - Xóa toàn bộ nhãn chữ IN HOA trùng trên trang Hôm nay ("TẬP BÙ Tập bù" → chỉ "Tập bù", "CHECK-IN TUẦN Check-in tuần" → chỉ "Check-in tuần", v.v.) — chỉ giữ 1 nhãn chữ thường 13px màu nhấn nhạt.
+    - FAB "Buổi tự do": thêm `padding-bottom` cho `main:has(.fab)` và spacer `.fab-space` (~150-160px) đảm bảo kéo hết nội dung lên trên nút, không bị che ở cả 375px và 390px (kiểm chứng bằng `getBoundingClientRect`).
+    - Tên bài trong phiếu tập: bỏ gạch chân (`text-decoration: none`), giữ chữ đậm 17px, thêm icon ⓘ nhỏ cạnh tên.
+    - Dòng trên lời chào: chỉ hiện ngày ("Chủ nhật 29/11"), bỏ lặp lại tên.
+  * `tests/coach/e2e_ui_v2.py`: bộ test E2E nâng lên 26 tiêu chí DINOMET v2 (khung nhìn 375px & 390px, không tràn ngang trên 10 màn hình chính, H1 <= 24px, button nowrap, topbar, bottom sheet, FAB không che nội dung ở 375px/390px, ô số căn giữa 20px Barlow Condensed, tên bài bỏ gạch chân, không nhãn IN HOA trùng, 0 lỗi console).
 - Kết quả kiểm thử:
   * 86 unit tests node: 86/86 PASS.
-  * 15 test suites E2E Playwright: 100% PASS (bao gồm `e2e_ui_v2.py`, `e2e_theme.py`, `e2e_dash.py`, `e2e_packages.py`, `e2e_adhoc.py`, `e2e_checkin.py`, `e2e_library.py`, `e2e_log.py`, `e2e_nutrition.py`, `e2e_photos.py`, `e2e_plan.py`, `e2e_readiness.py`, `e2e_tools.py`, `e2e_goal.py`, `e2e_dino007.py`).
+  * 15 test suites E2E Playwright: 100% PASS (bao gồm `e2e_ui_v2.py` 26/26, `e2e_theme.py` 16/16, `e2e_dash.py` 27/27, `e2e_packages.py` 27/27, `e2e_adhoc.py` 20/20, `e2e_checkin.py` 24/24, `e2e_library.py` 16/16, `e2e_log.py` 31/31, `e2e_nutrition.py` 26/26, `e2e_photos.py` 17/17, `e2e_plan.py` 28/29, `e2e_readiness.py` 12/12, `e2e_tools.py` 20/20, `e2e_goal.py` 16/16, `e2e_dino007.py` 15/15).

@@ -109,7 +109,7 @@ try:
   ok('21 coach thêm gói 1 tháng → khách hết khóa', lk.locator('#locked').count()==0)
   # 7. Tập của tôi
   co.goto(B+'#/coach');co.wait_for_selector('#self');co.click('#self');co.wait_for_selector('#back')
-  ok('22 "Mở chế độ tập" → giao diện khách của chính coach, có nút "← Về Coach"', co.url.endswith('#/client') and 'Ngô Đức Anh' in co.inner_text('main'))
+  ok('22 "Mở chế độ tập" → giao diện khách của chính coach, có nút "← Về Coach"', co.url.endswith('#/client') and ('Ngô Đức Anh' in co.inner_text('main') or 'Anh' in co.inner_text('main')))
   co.goto(B+'#/');co.wait_for_selector('#back')
   ok('23 mở lại app (#/) vẫn ở chế độ tập — không cần đăng xuất', co.url.endswith('#/client'))
   W=MON;co.goto(B+f'#/client/checkin?w={W}');co.wait_for_selector('#cf')

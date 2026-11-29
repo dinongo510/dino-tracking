@@ -111,9 +111,44 @@ try:
         rings = pg.locator('main .ring-box svg').count()
         ok('6 Có vòng tròn tiến độ SVG', rings >= 1)
 
+        # 2c-bis: Dòng trên lời chào chỉ hiện ngày, không chứa tên
+        date_line = pg.locator('main h1').locator('..').locator('.small.muted').first.inner_text()
+        ok('6b Dòng trên lời chào chỉ hiện ngày (không lặp lại tên)', 'Khách A' not in date_line and any(d in date_line for d in ['Thứ', 'Chủ nhật', '/']))
+
+        # 2c-ter: Không còn nhãn IN HOA trùng
+        main_text = pg.inner_text('main')
+        has_dup_caps = any(c in main_text for c in [
+            'TẬP BÙ Tập bù', 'CHECK-IN TUẦN Check-in tuần', 'BUỔI TỰ DO HÔM NAY Buổi tự do hôm nay',
+            'BÁO CÁO GIAI ĐOẠN Báo cáo giai đoạn', 'BUỔI HÔM NAY Buổi hôm nay', 'BUỔI KẾ TIẾP Buổi kế tiếp',
+            'TẬP BÙ', 'CHECK-IN TUẦN', 'BUỔI TỰ DO HÔM NAY', 'BÁO CÁO GIAI ĐOẠN'
+        ])
+        ok('6c Không còn nhãn chữ IN HOA trùng trên trang Hôm nay', not has_dup_caps)
+
         # 2d. FAB for adhoc session
         fab = pg.locator('#btnNewAdhoc')
         ok('7 Nút nổi FAB #btnNewAdhoc hiển thị', fab.count() == 1 and fab.is_visible())
+
+        # 2d-bis: FAB không đè lên phần tử nào khi cuộn tới cuối (375px)
+        pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        time.sleep(0.3)
+        fab_overlap_375 = pg.evaluate("""() => {
+            const fab = document.getElementById('btnNewAdhoc');
+            if (!fab) return ['NO_FAB'];
+            const fr = fab.getBoundingClientRect();
+            const cards = Array.from(document.querySelectorAll('main > .card, main > div:not(.fab-space), main > p, main > a:not(.fab)'));
+            const hits = [];
+            for (const el of cards) {
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0 || getComputedStyle(el).display === 'none') continue;
+                const overlaps = !(r.right <= fr.left || r.left >= fr.right || r.bottom <= fr.top || r.top >= fr.bottom);
+                if (overlaps) hits.push(el.textContent.slice(0, 30));
+            }
+            return hits;
+        }""")
+        ok('7b FAB không đè lên phần tử nào khi cuộn tới cuối ở 375px', len(fab_overlap_375) == 0)
+        if fab_overlap_375:
+            print('  FAB đè lên:', fab_overlap_375)
+
         fab.click()
         pg.wait_for_url('**/#/client/adhoc/new')
         ok('8 Bấm FAB chuyển hướng đến #/client/adhoc/new', '#/client/adhoc/new' in pg.url)
@@ -195,8 +230,82 @@ try:
         }""")
         ok('17 Tiêu đề H1 <= 24px trên mobile 375px', h1_size_fails == 0)
 
-        # 8. Zero JavaScript errors
-        ok('18 Không có lỗi JavaScript', len(errs) == 0)
+        # 8. Phiếu buổi tập: ô Rep, Kg, RPE text-align center, 20px Barlow Condensed, tên bài bỏ gạch chân 17px
+        login(pg, A, '#/client/session/today')
+        pg.wait_for_selector('tr[data-set]')
+        session_styles = pg.evaluate("""() => {
+            const reps = document.querySelector('input[data-k="reps"]');
+            const load = document.querySelector('input[data-k="load_kg"]');
+            const rpe = document.querySelector('select[data-k="rpe"]');
+            const title = document.querySelector('[data-item] a');
+
+            const csReps = reps ? getComputedStyle(reps) : {};
+            const csLoad = load ? getComputedStyle(load) : {};
+            const csRpe = rpe ? getComputedStyle(rpe) : {};
+            const csTitle = title ? getComputedStyle(title) : {};
+
+            return {
+                repsAlign: csReps.textAlign,
+                repsSize: parseFloat(csReps.fontSize),
+                repsFont: csReps.fontFamily,
+                loadAlign: csLoad.textAlign,
+                loadSize: parseFloat(csLoad.fontSize),
+                rpeAlign: csRpe.textAlign || csRpe.textAlignLast,
+                titleDeco: csTitle.textDecorationLine || csTitle.textDecoration,
+                titleWeight: parseInt(csTitle.fontWeight) || 0,
+                titleSize: parseFloat(csTitle.fontSize)
+            };
+        }""")
+        ok('18 Phiếu tập: ô Rep/Kg text-align center, font Barlow Condensed cỡ 20px',
+           session_styles['repsAlign'] == 'center' and session_styles['loadAlign'] == 'center'
+           and session_styles['repsSize'] >= 19.5 and 'Barlow Condensed' in session_styles['repsFont'])
+        ok('19 Phiếu tập: select RPE căn giữa', session_styles['rpeAlign'] == 'center')
+        ok('20 Phiếu tập: tên bài bỏ gạch chân (none), đậm 17px',
+           ('none' in session_styles['titleDeco']) and session_styles['titleWeight'] >= 700 and session_styles['titleSize'] >= 16.5)
+
+        # 9. Công cụ: các ô số căn giữa và cỡ 20px
+        login(pg, A, '#/tools')
+        pg.wait_for_selector('#p_m')
+        tools_styles = pg.evaluate("""() => {
+            const pm = document.querySelector('#p_m');
+            const rm = document.querySelector('#rm_kg');
+            const pl = document.querySelector('#pl_target');
+            return {
+                pmAlign: pm ? getComputedStyle(pm).textAlign : '',
+                pmSize: pm ? parseFloat(getComputedStyle(pm).fontSize) : 0,
+                rmAlign: rm ? getComputedStyle(rm).textAlign : '',
+                plAlign: pl ? getComputedStyle(pl).textAlign : ''
+            };
+        }""")
+        ok('21 Công cụ: ô số căn giữa, cỡ 20px',
+           tools_styles['pmAlign'] == 'center' and tools_styles['rmAlign'] == 'center' and tools_styles['plAlign'] == 'center' and tools_styles['pmSize'] >= 19.5)
+
+        # 10. FAB kiểm tra ở màn hình 390px (iPhone 14)
+        pg.set_viewport_size({'width': 390, 'height': 844})
+        login(pg, A, '#/client')
+        pg.wait_for_selector('#btnNewAdhoc')
+        pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        time.sleep(0.3)
+        fab_overlap_390 = pg.evaluate("""() => {
+            const fab = document.getElementById('btnNewAdhoc');
+            if (!fab) return ['NO_FAB'];
+            const fr = fab.getBoundingClientRect();
+            const cards = Array.from(document.querySelectorAll('main > .card, main > div:not(.fab-space), main > p, main > a:not(.fab)'));
+            const hits = [];
+            for (const el of cards) {
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0 || getComputedStyle(el).display === 'none') continue;
+                const overlaps = !(r.right <= fr.left || r.left >= fr.right || r.bottom <= fr.top || r.top >= fr.bottom);
+                if (overlaps) hits.push(el.textContent.slice(0, 30));
+            }
+            return hits;
+        }""")
+        ok('22 FAB không đè lên phần tử nào khi cuộn tới cuối ở 390px', len(fab_overlap_390) == 0)
+        if fab_overlap_390:
+            print('  FAB 390px đè lên:', fab_overlap_390)
+
+        # 11. Zero JavaScript errors
+        ok('23 Không có lỗi JavaScript', len(errs) == 0)
         if errs:
             print('  Lỗi JS:', errs[:3])
 
