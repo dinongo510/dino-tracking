@@ -116,6 +116,9 @@ function readImageFile(file) {
     if (!file || !file.type.startsWith('image/')) {
       return reject(new Error('Vui lòng chọn file hình ảnh (JPG, PNG, WebP).'));
     }
+    if (file.size > 10 * 1024 * 1024) {
+      return reject(new Error('Ảnh gốc vượt quá 10 MB. Vui lòng chọn ảnh nhỏ hơn.'));
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -265,8 +268,15 @@ export async function openAvatarCropModal(file) {
       outCanvas.toBlob(
         (blob) => {
           dlg.close();
-          if (blob) resolve(blob);
-          else reject(new Error('Không tạo được file ảnh cắt.'));
+          if (blob) {
+            if (blob.size > 1048576) {
+              reject(new Error('Dung lượng ảnh vượt quá 1 MB.'));
+            } else {
+              resolve(blob);
+            }
+          } else {
+            reject(new Error('Không tạo được file ảnh cắt.'));
+          }
         },
         'image/webp',
         0.88
@@ -281,6 +291,9 @@ export async function openAvatarCropModal(file) {
  * @param {Blob} blob
  */
 export async function uploadAvatar(userId, blob) {
+  if (blob.size > 1048576) {
+    throw new Error('Dung lượng ảnh vượt quá 1 MB.');
+  }
   const client = await sb();
   const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${userId}/avatar_${Date.now()}.${ext}`;
