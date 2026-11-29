@@ -1,9 +1,9 @@
 // DINO-010 / DINO-015 — Phiếu buổi tập (Khách): ghi từng hiệp, readiness & khởi động, đồng hồ nghỉ / khối, hoàn thành buổi, chat với coach
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
-import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary } from '../../lib/plan.js';
+import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
@@ -119,7 +119,7 @@ export async function clientSessionView({ params, profile }) {
       return `
         <div class="card ${readiness.level === 'red' ? 'card--flag' : readiness.level === 'yellow' ? 'lvl--near' : 'lvl--on'}" id="rdSummaryCard">
           <div class="row row--between">
-            <strong style="font-size:15px">Readiness: ${readiness.score}/100 · ${readiness.level === 'green' ? '🟢' : readiness.level === 'yellow' ? '🟡' : '🔴'} ${esc(LEVEL_LABEL_VI[readiness.level] || '')}</strong>
+            <strong style="font-size:15px;display:flex;align-items:center;gap:6px">Readiness: ${readiness.score}/100 · <span class="rd-dot rd-dot--${readiness.level}"></span> ${esc(LEVEL_LABEL_VI[readiness.level] || '')}</strong>
           </div>
           <p style="margin:6px 0 3px"><strong>Gợi ý:</strong> ${esc(adjustment(readiness.level))}</p>
           <div class="small muted">Ngủ ${readiness.sleep}/5 · Mỏi ${readiness.soreness}/5 · Stress ${readiness.stress}/5 · Năng lượng ${readiness.energy}/5${readiness.pain?.length ? ' · <span style="color:var(--danger)">Đau: ' + esc(readiness.pain.join(', ')) + '</span>' : ''}</div>
@@ -130,7 +130,7 @@ export async function clientSessionView({ params, profile }) {
             <strong>Khởi động & chỉnh tư thế (~${totalMin} phút)</strong>
             <label class="row small" style="cursor:pointer;gap:6px">
               <input type="checkbox" id="warmupDone" ${readiness.warmup_done ? 'checked' : ''}>
-              <span id="warmupDoneTxt">${readiness.warmup_done ? 'Đã khởi động xong ✓' : 'Đã khởi động xong'}</span>
+              <span id="warmupDoneTxt">${readiness.warmup_done ? 'Đã khởi động xong' : 'Đã khởi động xong'}</span>
             </label>
           </div>
           <div class="stack" style="margin-top:10px;gap:8px">
@@ -138,7 +138,7 @@ export async function clientSessionView({ params, profile }) {
               <div class="card" style="padding:10px;background:var(--bg)">
                 <div class="row row--between">
                   <strong>${esc(st.label)}</strong>
-                  <button type="button" class="btn btn--ghost small" data-wtimer="${i}">⏱ ${st.sec}s</button>
+                  <button type="button" class="btn btn--ghost small" data-wtimer="${i}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} ${st.sec}s</button>
                 </div>
                 <ul class="list small" style="margin-top:4px">
                   ${st.items.map((it) => `<li><span>${esc(it.name_vi)}</span><span class="muted">${esc(it.dose)}</span></li>`).join('')}
@@ -208,29 +208,51 @@ export async function clientSessionView({ params, profile }) {
     render(`<div id="log">
     <p class="small">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
-    <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
-    <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${fb?.completed ? ' · <strong style="color:var(--tint)">Đã hoàn thành ✓</strong>' : ''}</p>
-    ${s.coach_note ? `<div class="card"><strong>Coach dặn:</strong> ${esc(s.coach_note).replace(/\n/g, '<br>')}</div>` : ''}
-    ${fb?.completed && completedStats ? `
-      <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:20px 16px">
-        <div style="font-size:28px;margin-bottom:2px">🎉</div>
-        <div style="font-weight:700;font-size:17px;margin-bottom:6px">Buổi tập đã hoàn thành!</div>
-        ${completedStats.volume > 0 ? `
-          <div style="font-size:15px;line-height:1.6">
-            Hôm nay bạn đã nâng <span class="num" id="animTonnage" style="font-size:24px;color:var(--tint)">${completedStats.volume.toLocaleString('vi-VN')}</span> kg
-            <div style="margin-top:2px;font-weight:600;color:var(--text)" id="tonnageEqText">— bằng <strong>${esc(eqTonnage.text)}</strong> ${eqTonnage.milestone?.icon || ''}</div>
-          </div>
-        ` : ''}
-        ${completedStats.km > 0 ? `
-          <div style="font-size:15px;line-height:1.6;margin-top:6px">
-            Chạy <span class="num" id="animDistance" style="font-size:20px;color:var(--tint)">${completedStats.km.toLocaleString('vi-VN')}</span> km
-            <div style="margin-top:2px;font-weight:600;color:var(--text)">— bằng <strong>${esc(eqDist.text)}</strong> ${eqDist.milestone?.icon || ''}</div>
-          </div>
-        ` : ''}
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:0">
+        <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
+        <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</p>
       </div>
-    ` : ''}
+      <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
+        <img src="${sessionTypeArt(s.session_type, s.adhoc)}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+      </div>
+    </div>
+    ${s.coach_note ? `<div class="card"><strong>Coach dặn:</strong> ${esc(s.coach_note).replace(/\n/g, '<br>')}</div>` : ''}
+    ${fb?.completed && completedStats ? (() => {
+      const eqImg = eqTonnage?.milestone?.image || eqDist?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp';
+      let confettiHtml = '';
+      for (let i = 0; i < 18; i++) {
+        const left = Math.floor(Math.random() * 90) + 5;
+        const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
+        const delay = (Math.random() * 0.4).toFixed(2);
+        const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
+        const col = colors[i % colors.length];
+        confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
+      }
+      return `
+        <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:22px 16px;position:relative;overflow:hidden">
+          ${confettiHtml}
+          <div class="art-frame center" style="margin: 0 auto 10px; display:flex; justify-content:center;">
+            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate" width="200" height="200" loading="lazy">
+          </div>
+          <div style="font-weight:700;font-size:18px;margin-bottom:8px">Buổi tập đã hoàn thành!</div>
+          ${completedStats.volume > 0 ? `
+            <div style="font-size:15px;line-height:1.6">
+              Hôm nay bạn đã nâng <span class="num" id="animTonnage" style="font-size:24px;color:var(--tint)">${completedStats.volume.toLocaleString('vi-VN')}</span> kg
+              <div style="margin-top:2px;font-weight:600;color:var(--text)" id="tonnageEqText">— bằng <strong>${esc(eqTonnage.text)}</strong></div>
+            </div>
+          ` : ''}
+          ${completedStats.km > 0 ? `
+            <div style="font-size:15px;line-height:1.6;margin-top:6px">
+              Chạy <span class="num" id="animDistance" style="font-size:20px;color:var(--tint)">${completedStats.km.toLocaleString('vi-VN')}</span> km
+              <div style="margin-top:2px;font-weight:600;color:var(--text)">— bằng <strong>${esc(eqDist.text)}</strong></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    })() : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm <strong>✓</strong> hiệp đó — chỉ sửa số khi bạn làm khác.</p>
+    <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
@@ -293,7 +315,7 @@ export async function clientSessionView({ params, profile }) {
       : kind === 'timed' ? n('duration_sec', 80)
         : `${n('reps', 56, 1)}${n('load_kg', 70)}<td><select data-k="rpe" class="num" style="padding:6px;text-align:center;text-align-last:center;font-size:20px">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select></td>`;
     return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
-      <td><button class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}">✓</button></td></tr>`;
+      <td><button class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
   }
 
   // ---------- Ghi hiệp ----------
@@ -416,7 +438,7 @@ export async function clientSessionView({ params, profile }) {
       <div class="sheet-handle"></div>
       <div class="row row--between" style="align-items:center;margin-bottom:12px">
         <h3 style="margin:0;font-size:17px">Đổi bài: ${esc(origEx?.name_vi || 'Bài tập')}</h3>
-        <button type="button" class="btn btn--ghost small" id="closeSwapSheet">✕</button>
+        <button type="button" class="btn btn--ghost small" id="closeSwapSheet" aria-label="Đóng" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>
       </div>
 
       <div class="small muted" style="margin-bottom:6px">Lý do đổi bài:</div>
@@ -586,7 +608,7 @@ export async function clientSessionView({ params, profile }) {
         if (!readiness) return;
         readiness.warmup_done = wmChk.checked;
         const txt = $('#warmupDoneTxt', box);
-        if (txt) txt.textContent = readiness.warmup_done ? 'Đã khởi động xong ✓' : 'Đã khởi động xong';
+        if (txt) txt.textContent = readiness.warmup_done ? 'Đã khởi động xong' : 'Đã khởi động xong';
         const row = {
           client_id: s.client_id,
           session_id: s.id,
@@ -597,7 +619,7 @@ export async function clientSessionView({ params, profile }) {
         try {
           await saveFeedback(row);
           localStorage.removeItem(offKey);
-          toast(readiness.warmup_done ? 'Đã ghi nhận khởi động ✓' : 'Đã bỏ ghi nhận khởi động.');
+          toast(readiness.warmup_done ? 'Đã ghi nhận khởi động' : 'Đã bỏ ghi nhận khởi động.');
         } catch {
           localStorage.setItem(offKey, JSON.stringify(row));
         }
@@ -661,13 +683,13 @@ export async function clientSessionView({ params, profile }) {
     let soundOn = localStorage.getItem('dcoach_sound') !== '0';
     document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="soft" style="position:fixed;left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 28px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:20;border-radius:32px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:10px;color:var(--text);background:linear-gradient(rgba(16,16,20,.94),rgba(16,16,20,.94)) padding-box,var(--grad) border-box;border:1.5px solid transparent;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 24px -6px var(--glow);backdrop-filter:blur(20px)">
       <span>${esc(title)}</span><strong id="rleft" style="font-size:24px;font-variant-numeric:tabular-nums">${toClock(left)}</strong><span style="flex:1"></span>
-      <button class="btn small" id="rsound" title="Bật/tắt âm báo" aria-label="Bật/tắt âm báo">${soundOn ? '🔔' : '🔕'}</button>
+      <button class="btn small" id="rsound" title="Bật/tắt âm báo" aria-label="Bật/tắt âm báo" style="display:inline-flex;align-items:center;justify-content:center">${soundOn ? icon('bell', 16) : icon('bellOff', 16)}</button>
       <button class="btn small" id="rplus">+15s</button><button class="btn small" id="rskip">Bỏ qua</button></div>`);
     const stop = () => { clearInterval(tick); tick = null; document.getElementById('restbar')?.remove(); };
     $('#rsound').onclick = () => {
       soundOn = !soundOn;
       localStorage.setItem('dcoach_sound', soundOn ? '1' : '0');
-      $('#rsound').textContent = soundOn ? '🔔' : '🔕';
+      $('#rsound').innerHTML = soundOn ? icon('bell', 16) : icon('bellOff', 16);
     };
     $('#rplus').onclick = () => { left += 15; $('#rleft').textContent = toClock(left); };
     $('#rskip').onclick = stop;

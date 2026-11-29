@@ -58,7 +58,7 @@ try:
   ok('7 gợi ý ra 3 lựa chọn', sug.count()==3)
   co.click(f'[data-slot="{sl[1]["id"]}"] [data-pick="0"]');co.wait_for_selector('text=Đã thêm phương án.')
   co.wait_for_timeout(400);card=co.inner_text(f'[data-slot="{sl[1]["id"]}"]')
-  ok('8 phương án gợi ý được lưu và hiện ✓ vừa khung', card.count('✓ vừa khung')>=1 and len([o for o in DB(co)['meal_options'] if o['slot_id']==sl[1]['id']])==2)
+  ok('8 phương án gợi ý được lưu và hiện vừa khung', card.count('vừa khung')>=1 and len([o for o in DB(co)['meal_options'] if o['slot_id']==sl[1]['id']])==2)
   # 4. Soạn tay phương án bữa Tối
   co.click(f'[data-slot="{sl[2]["id"]}"] [data-build]');co.wait_for_selector('#dob[open]')
   co.fill('#obQ','than bo');co.click('#obRes [data-add=bo]');co.fill('#obQ','com');co.click('#obRes [data-add=com]')

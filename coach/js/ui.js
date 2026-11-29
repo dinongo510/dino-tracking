@@ -51,16 +51,38 @@ export function ringSvg(pct, size = 68, stroke = 6) {
 
 /** Tab bar: items = [{href, label, disabled, dot, badge}] ; null để ẩn */
 const ICONS = {
-  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  plan: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
-  eat: '<path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2M6 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
-  body: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
-  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20z"/>',
+  plan: '<path d="M6 4v16M18 4v16M2 8v8M22 8v8M6 12h12"/>',
+  eat: '<path d="M4 3v6a2.5 2.5 0 0 0 2.5 2.5H8A2.5 2.5 0 0 0 10.5 9V3M7 3v18M20 14V3a4 4 0 0 0-4 4v7a2 2 0 0 0 2 2h2zm0 0v5"/>',
+  body: '<path d="M3 4v16h17M7 15l4-5 4 4 5-7"/>',
+  user: '<circle cx="12" cy="7.5" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/>',
+  users: '<path d="M16 20.5v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1.5"/><circle cx="9" cy="7" r="4"/><path d="M22 20.5v-1.5a4 4 0 0 0-3-3.8M16 3.2a4 4 0 0 1 0 7.6"/>',
+  book: '<path d="M4 19.5v-15A2 2 0 0 1 6 2.5H20v18H6a2 2 0 0 1-2-1zM20 16.5H6a2 2 0 0 0-2 1"/>',
+  inbox: '<path d="M21 12h-5l-2 3h-4l-2-3H3"/><path d="M5.5 5 2 12v6.5a1.5 1.5 0 0 0 1.5 1.5h17a1.5 1.5 0 0 0 1.5-1.5V12l-3.5-7z"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a3 3 0 0 0 3 3h1M17 6h4v2a3 3 0 0 1-3 3h-1"/>',
+  tool: '<path d="m14.7 6.3 3 3-9.5 9.5a2.1 2.1 0 0 1-3-3zM15 6l2-2a2.8 2.8 0 0 1 4 4l-2 2M5 19l-2 2"/>',
+  dumbbell: '<path d="M6 5v14M18 5v14M2 8v8M22 8v8M6 12h12"/>',
+  lightning: '<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  dice: '<rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8" cy="16" r="1.2"/><circle cx="16" cy="16" r="1.2"/>',
+  lock: '<rect width="16" height="11" x="4" y="10" rx="2"/><path d="M8 10V6.5a4 4 0 0 1 8 0V10"/>',
+  camera: '<path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  bellOff: '<path d="M8.66 8.66A6 6 0 0 0 6 8c0 7-3 9-3 9h14.5M10.27 2.18A6 6 0 0 1 18 8c0 2.22-.5 4.12-1.35 5.65M13.73 21a2 2 0 0 1-3.46 0M2 2l20 20"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/>',
+  check: '<path d="m4.5 12.5 5 5 10-10"/>',
+  close: '<path d="m18 6-12 12M6 6l12 12"/>',
+  arrowLeft: '<path d="m15 19-7-7 7-7"/>',
+  arrowRight: '<path d="m9 5 7 7-7 7"/>',
+  party: '<path d="m4 20 5-16 11 11zM14.5 8.5l4 4M9 14l-5 6M21 3l-1.5 1.5M17 2l-.5 2M22 7l-2 .5"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  scale: '<path d="m16 16 3-8 3 8a3 3 0 0 1-6 0zM2 16l3-8 3 8a3 3 0 0 1-6 0zM7 21h10M12 3v18M3 7h18"/>',
+  running: '<path d="m13 4 2 3-3 4 3 4M6 9l4 2-1 5-4 3M17 11l4 2"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
 };
-export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
 let currentTabs = null;
 export const getCurrentTabs = () => currentTabs;

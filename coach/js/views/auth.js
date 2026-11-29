@@ -2,19 +2,38 @@ import { render, $, toast, busy, tabbar } from '../ui.js';
 import { signIn, sendReset, setPassword, getProfile, homeFor, getSession } from '../auth.js';
 import { viError } from '../supabaseClient.js';
 import { go } from '../router.js';
+import { initDinometric } from '../lib/dinometric.js';
+
+let dinometricHandle = null;
+addEventListener('hashchange', () => {
+  if (dinometricHandle) {
+    dinometricHandle.destroy();
+    dinometricHandle = null;
+  }
+});
 
 export async function loginView() {
   tabbar(null);
   if (await getSession()) return go(homeFor(await getProfile()));
+  if (dinometricHandle) {
+    dinometricHandle.destroy();
+    dinometricHandle = null;
+  }
   render(`
-    <div class="center" style="padding-bottom:16px"><img src="/coach/icons/logo-full.png" alt="DINOMET" style="width:180px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Đăng nhập để xem kế hoạch của bạn</p></div>
-    <form id="f" class="card" novalidate>
-      <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
-      <label class="field"><span>Mật khẩu</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
-      <button class="btn btn--primary btn--block">Đăng nhập</button>
-    </form>
-    <p class="center small" style="padding:8px 0"><a href="#/forgot">Quên mật khẩu?</a></p>
-    <p class="center small muted" style="padding:0">Chưa có tài khoản? Liên hệ Coach Dino để nhận link mời.</p>`);
+    <canvas id="dinometricBg" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.75"></canvas>
+    <div style="position:relative;z-index:1">
+      <div class="center" style="padding-bottom:16px"><img src="/coach/icons/logo-full.png" alt="DINOMET" style="width:180px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Đăng nhập để xem kế hoạch của bạn</p></div>
+      <form id="f" class="card" novalidate>
+        <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
+        <label class="field"><span>Mật khẩu</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn--primary btn--block">Đăng nhập</button>
+      </form>
+      <p class="center small" style="padding:8px 0"><a href="#/forgot">Quên mật khẩu?</a></p>
+      <p class="center small muted" style="padding:0">Chưa có tài khoản? Liên hệ Coach Dino để nhận link mời.</p>
+    </div>`);
+
+  const cvs = document.getElementById('dinometricBg');
+  if (cvs) dinometricHandle = initDinometric(cvs);
   $('#f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);

@@ -13,7 +13,7 @@ import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'rgba(255,255,255,.03)' };
-const GRADE_VI = { hit: '✓ Đạt', over: '↑ Vượt', under: '✕ Hụt' };
+const GRADE_VI = { hit: 'Đạt', over: '↑ Vượt', under: 'Hụt' };
 const REASON_VI = { busy: 'Kẹt máy', equipment: 'Không có dụng cụ', pain: 'Đau/khó chịu', other: 'Khác' };
 const swapReasonLabel = (code) => REASON_VI[code] || code || 'Khác';
 
@@ -28,7 +28,7 @@ export async function coachReviewView({ params, profile }) {
   const use = s.mode === 'pt' ? await useForSession(s.id).catch(() => null) : null;
   const anyLog = Object.values(logs).some((a) => a.some((l) => l.done !== false));
   const rd = fb?.readiness;
-  const rdIcon = rd?.level === 'green' ? '🟢' : rd?.level === 'yellow' ? '🟡' : '🔴';
+  const rdIcon = `<span class="rd-dot rd-dot--${rd?.level || 'green'}"></span>`;
   const swappedList = Object.values(logs).flat().filter((l) => l.swapped_from);
   const hasPainSwap = swappedList.some((l) => l.swap_reason === 'Đau/khó chịu' || l.swap_reason === 'pain');
 
@@ -37,18 +37,18 @@ export async function coachReviewView({ params, profile }) {
     <h1 style="margin-bottom:0">${esc(client?.full_name || 'Khách')} · ${esc(s.title || 'Buổi tập')}</h1>
     <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.adhoc ? ' · <span class="badge">Ngoài lịch</span>' : ` · tuần ${s.week_no} · ${esc(phase?.name || '')}`}</p>
     ${s.mode === 'pt' ? `<div class="card card--hi row row--between" style="flex-wrap:wrap"><span><strong style="color:var(--tint)">Buổi PT tại chỗ</strong>
-      <span class="small muted">· ${use ? `đã trừ gói ngày ${dm(use.used_on)} ✓` : 'chưa trừ gói'}</span></span>
+      <span class="small muted">· ${use ? `đã trừ gói ngày ${dm(use.used_on)}` : 'chưa trừ gói'}</span></span>
       <a class="btn btn--primary small" href="#/client/session/${s.id}">${fb?.completed ? 'Sửa kết quả' : 'Ghi kết quả buổi PT →'}</a></div>` : ''}
 
     <div class="card ${fb?.pain?.length || hasPainSwap ? 'card--flag' : ''}">
-      ${fb?.completed ? `<div class="row row--between"><strong>Khách đã hoàn thành ✓</strong>
+      ${fb?.completed ? `<div class="row row--between"><strong>Khách đã hoàn thành</strong>
           ${fb.coach_reviewed ? '<span class="badge badge--ok">Đã xem</span>' : '<button class="btn btn--primary small" id="seen">Đã xem</button>'}</div>`
         : `<div class="row row--between"><p class="muted" style="margin:0">${anyLog ? 'Khách đang ghi dở, chưa bấm hoàn thành.' : 'Khách chưa ghi buổi này.'}</p>
           ${fb?.coach_reviewed ? '<span class="badge badge--ok">Đã xem</span>' : '<button class="btn btn--primary small" id="seen">Đã xem</button>'}</div>`}
       ${rd || fb?.completed || hasPainSwap ? `<ul class="list small" style="margin-top:6px">
         ${rd ? `<li><span class="muted">Readiness</span><span><strong>${rd.score}/100</strong> · ${rdIcon} ${esc(LEVEL_LABEL_VI[rd.level] || rd.level)}</span></li>
           <li><span class="muted">Chi tiết</span><span>Ngủ ${rd.sleep}/5 · Mỏi ${rd.soreness}/5 · Stress ${rd.stress}/5 · Năng lượng ${rd.energy}/5${rd.pain?.length ? ' · <strong style="color:var(--danger)">Đau: ' + esc(rd.pain.join(', ')) + '</strong>' : ''}</span></li>
-          <li><span class="muted">Khởi động</span><span>${rd.warmup_done ? '<strong style="color:var(--tint)">Đã khởi động ✓</strong>' : '<span class="muted">Chưa khởi động</span>'}</span></li>` : ''}
+          <li><span class="muted">Khởi động</span><span>${rd.warmup_done ? '<strong style="color:var(--tint)">Đã khởi động</strong>' : '<span class="muted">Chưa khởi động</span>'}</span></li>` : ''}
         ${fb?.completed ? `<li><span class="muted">RPE cả buổi</span><strong>${fb.session_rpe ?? '—'}</strong></li>
           <li><span class="muted">Đau</span><strong style="${fb.pain?.length ? 'color:var(--danger)' : ''}">${fb.pain?.length ? esc(fb.pain.map((p) => `${p.area} ${p.level}/5`).join(', ')) : 'Không'}</strong></li>
           ${fb.note ? `<li><span class="muted">Ghi chú</span><span>${esc(fb.note)}</span></li>` : ''}` : ''}
@@ -98,7 +98,7 @@ export async function coachReviewView({ params, profile }) {
         const nx = await nextItemFor(s.client_id, s, g.item.exercise_id);
         if (!nx) { out.textContent = 'Không tìm thấy buổi sau nào có bài này.'; return; }
         await setItemLoad(nx.item.id, g.loadKg);
-        out.innerHTML = `✓ Đã đặt ${g.loadKg} kg cho <a href="#/coach/session/${nx.session.id}">tuần ${nx.session.week_no} · ${DAY_VI[nx.session.day_no - 1]} ${dm(nx.session.scheduled_on)}</a>`;
+        out.innerHTML = `Đã đặt ${g.loadKg} kg cho <a href="#/coach/session/${nx.session.id}">tuần ${nx.session.week_no} · ${DAY_VI[nx.session.day_no - 1]} ${dm(nx.session.scheduled_on)}</a>`;
         toast('Đã áp dụng cho buổi sau.');
       } catch (err) { toast(viError(err), 'error'); }
     });

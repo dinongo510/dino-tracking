@@ -43,7 +43,7 @@ export async function clientCheckinView({ profile }) {
       <label class="field" style="margin:0"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(ci?.client_note || '')}</textarea></label>
       <button class="btn btn--primary btn--block" style="min-height:54px">${ci ? 'Cập nhật check-in' : 'Gửi check-in'}</button>
     </form>` : `<div class="card card--hi">
-      <div class="row row--between"><strong>Đã gửi check-in ✓</strong><a class="small" href="#/client/checkin?w=${week}&edit=1">Sửa</a></div>
+      <div class="row row--between"><strong>Đã gửi check-in</strong><a class="small" href="#/client/checkin?w=${week}&edit=1">Sửa</a></div>
       <ul class="list small" style="margin-top:6px">
         <li><span class="muted">Cân TB</span><strong>${ci.avg_weight_kg != null ? num(Number(ci.avg_weight_kg)).replace('.', ',') + ' kg' : '—'}</strong></li>
         ${ROWS.map(([k, l, col]) => `<li><span class="muted">${l}</span><strong>${ci[col] ?? '—'}${ci[col] ? ` · ${SCORE_VI[k][ci[col] - 1]}` : ''}</strong></li>`).join('')}

@@ -48,17 +48,32 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
    return false;
  };
  const exec=()=>{ if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
-  if(op==='insert'){const out=arr.map(p=>({id:uid(),created_at:new Date().toISOString(),entered_by:me,measured_on:new Date().toISOString().slice(0,10),scanned_on:new Date().toISOString().slice(0,10),...p}));
-    for(const r of out){if(DB[t].some(x=>x.id===r.id))return{data:null,error:{message:'duplicate key value violates unique constraint'}};}
-    if(t==='messages')for(const r of out){r.author_id=me;r.read_at=null;}for(const r of out)guardRow(t,r,null);DB[t].push(...out);persist();if(t==='messages')for(const r of out)RT.postMessage({table:t,row:r});return{data:Array.isArray(payload)?out:out[0],error:null};}
+  if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
+  if(op==='insert'){
+    const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const toAdd=[];
+    for(const p of arr){
+      if(keys.length&&ignoreDup&&DB[t].some(x=>keys.every(k=>x[k]===p[k]))) continue;
+      const r={id:uid(),created_at:new Date().toISOString(),entered_by:me,measured_on:new Date().toISOString().slice(0,10),scanned_on:new Date().toISOString().slice(0,10),...p};
+      if(DB[t].some(x=>x.id===r.id))return{data:null,error:{message:'duplicate key value violates unique constraint'}};
+      if(keys.length&&!ignoreDup&&DB[t].some(x=>keys.every(k=>x[k]===r[k])))return{data:null,error:{message:'duplicate key value violates unique constraint'}};
+      if(t==='messages'){r.author_id=me;r.read_at=null;}
+      guardRow(t,r,null);
+      toAdd.push(r);
+    }
+    DB[t].push(...toAdd);persist();
+    if(t==='messages')for(const r of toAdd)RT.postMessage({table:t,row:r});
+    return{data:Array.isArray(payload)?toAdd:(toAdd[0]||null),error:null};
+  }
   if(op==='upsert'){const keys=(conf||'id').split(',');const out=[];for(const p of arr){const ex=DB[t].find(x=>keys.every(k=>x[k]===p[k]));if(ex){if(!ignoreDup){const o={...ex};Object.assign(ex,p);guardRow(t,ex,o);}out.push(ex);}else{const r={id:uid(),created_at:new Date().toISOString(),entered_by:me,...p};guardRow(t,r,null);DB[t].push(r);out.push(r);}}if(t==='session_feedback')out.forEach(feedbackTrigger);persist();return{data:out,error:null};}
   if(op==='update'){rows().forEach(x=>{const o={...x};Object.assign(x,payload);guardRow(t,x,o);});persist();return{error:null};}
   if(op==='delete'){const del=rows();DB[t]=DB[t].filter(x=>!del.includes(x));cascade(t,del.map(x=>x.id));persist();return{error:null};}
   return{data:structuredClone(rows()),error:null};};
  const api={select(){return api},eq(k,v){f.push(x=>x[k]===v);return api},in(k,arr){f.push(x=>arr.includes(x[k]));return api},gte(k,v){f.push(x=>x[k]>=v);return api},lte(k,v){f.push(x=>x[k]<=v);return api},gt(k,v){f.push(x=>x[k]>v);return api},lt(k,v){f.push(x=>x[k]<v);return api},neq(k,v){f.push(x=>x[k]!==v);return api},is(k,v){f.push(x=>v===null?x[k]==null:x[k]===v);return api},not(k,o,v){f.push(x=>o==='is'&&v===null?x[k]!=null:x[k]!==v);return api},overlaps(k,arr){f.push(x=>(x[k]||[]).some(v=>arr.includes(v)));return api},
   order(k,o={}){ords.push({k,asc:o.ascending!==false});return api},limit(l){lim=l;return api},
-  insert(p){op='insert';payload=p;return api},upsert(p,o={}){op='upsert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},update(p){op='update';payload=p;return api},delete(){op='delete';return api},
+  insert(p,o={}){op='insert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},upsert(p,o={}){op='upsert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},update(p){op='update';payload=p;return api},delete(){op='delete';return api},
   single(){const x=exec();if(x.error)return Promise.resolve(x);const r=[].concat(x.data??[]);return Promise.resolve(r.length===1?{data:r[0],error:null}:{data:null,error:{message:'not found'}})},
   maybeSingle(){const x=exec();return Promise.resolve({data:[].concat(x.data??[])[0]||null,error:x.error})},
   then(res,rej){return new Promise(r=>r(exec())).then(res,rej)}};return api;}
@@ -95,7 +110,7 @@ function guardRow(t,n,o){const me=sess()?.user.id,coach=DB.profiles.find(p=>p.id
 
 // ---- Storage giả lập: lưu dataURL trong localStorage, áp luật thư mục đầu = client_id ----
 const SKEY='fakestore'; const store=()=>JSON.parse(localStorage.getItem(SKEY)||'{}'); const saveStore=(o)=>localStorage.setItem(SKEY,JSON.stringify(o));
-function canPath(path){const me=sess()?.user.id; const cid=path.split('/')[0]; const c=DB.profiles.find(p=>p.id===cid); return cid===me||c?.coach_id===me;}
+function canPath(path){if(!path||typeof path!=='string') return false; const me=sess()?.user.id; const cid=path.split('/')[0]; const c=DB.profiles.find(p=>p.id===cid); return cid===me||c?.coach_id===me;}
 const toDataURL=(blob)=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});
 const storageApi={from:(bucket)=>({
   async upload(path,blob,opts){ if(!canPath(path)) return {error:{message:'new row violates row-level security policy'}}; const s=store(); if(s[path]&&!opts?.upsert) return {error:{message:'The resource already exists'}}; s[path]={type:blob.type,size:blob.size,data:await toDataURL(blob)}; saveStore(s); return {data:{path},error:null}; },

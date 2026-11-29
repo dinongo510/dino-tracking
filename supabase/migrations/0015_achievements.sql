@@ -1,5 +1,5 @@
 -- Migration 0015: Thành tựu (Achievements) & Bước chân hàng ngày (daily_steps) — DINO-022
--- KHÔNG CHẠY TRÊN SUPABASE — Chờ Claude review và phê duyệt.
+-- Claude review: huy hiệu chỉ coach được sửa/xóa; bước chân tối đa 200.000/ngày.
 
 -- 1. Bảng achievements: lưu huy hiệu đã đạt của học viên
 create table if not exists public.achievements (
@@ -31,28 +31,19 @@ create policy achievements_insert on public.achievements for insert to authentic
 
 drop policy if exists achievements_update on public.achievements;
 create policy achievements_update on public.achievements for update to authenticated
-  using (
-    (select auth.uid()) = client_id
-    or private.is_coach()
-  )
-  with check (
-    (select auth.uid()) = client_id
-    or private.is_coach()
-  );
+  using (private.is_coach())
+  with check (private.is_coach());
 
 drop policy if exists achievements_delete on public.achievements;
 create policy achievements_delete on public.achievements for delete to authenticated
-  using (
-    (select auth.uid()) = client_id
-    or private.is_coach()
-  );
+  using (private.is_coach());
 
 -- 2. Bảng daily_steps: lưu số bước chân nhập tay mỗi ngày
 create table if not exists public.daily_steps (
   id uuid primary key default gen_random_uuid(),
   client_id uuid not null references public.profiles(id) on delete cascade,
   day date not null,
-  steps int not null check (steps >= 0),
+  steps int not null check (steps between 0 and 200000),
   created_at timestamptz not null default now(),
   unique (client_id, day)
 );
@@ -94,6 +85,4 @@ create policy daily_steps_delete on public.daily_steps for delete to authenticat
 grant select, insert, update, delete on public.achievements to authenticated;
 grant select, insert, update, delete on public.daily_steps to authenticated;
 
--- Test verification queries (để dành kiểm tra RLS):
--- select * from public.achievements where client_id = auth.uid();
--- select * from public.daily_steps where client_id = auth.uid();
+select (select count(*) from pg_policies where tablename in ('achievements','daily_steps')) as n_policies;

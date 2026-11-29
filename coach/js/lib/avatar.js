@@ -152,7 +152,7 @@ export async function openAvatarCropModal(file) {
       <div class="sheet-handle"></div>
       <div class="row row--between" style="margin-bottom:12px">
         <strong>Cắt ảnh đại diện</strong>
-        <button type="button" class="btn btn--ghost small" id="cropCancel">✕ Hủy</button>
+        <button type="button" class="btn btn--ghost small" id="cropCancel">Hủy</button>
       </div>
       
       <div style="position:relative;width:260px;height:260px;margin:0 auto 16px;overflow:hidden;border-radius:50%;border:2px solid var(--tint);box-shadow:0 0 20px var(--glow);background:#000">

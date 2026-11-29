@@ -123,10 +123,10 @@ try:
            fb1['readiness']['score'] == 25 and
            fb1['readiness']['warmup_done'] is False)
 
-        # 3. Level đúng màu (red, card--flag, 🔴)
+        # 3. Level đúng màu (red, card--flag, .rd-dot--red)
         card_cls = co.get_attribute('#rdSummaryCard', 'class') or ''
         card_txt = co.inner_text('#rdSummaryCard')
-        ok('3 level đúng màu', fb1['readiness']['level'] == 'red' and 'card--flag' in card_cls and '🔴' in card_txt)
+        ok('3 level đúng màu', fb1['readiness']['level'] == 'red' and 'card--flag' in card_cls and (bool(co.query_selector('.rd-dot--red')) or '🔴' in card_txt))
 
         # 4. Thẻ khởi động hiện đúng bài theo OHSA mẫu
         co.wait_for_selector('#warmupCard')
@@ -138,7 +138,7 @@ try:
 
         # 5. Tick "Đã khởi động" lưu warmup_done
         co.click('#warmupDone')
-        co.wait_for_selector('text=Đã khởi động xong ✓')
+        co.wait_for_selector('text=Đã khởi động xong')
         fb1_wm = [x for x in DB(co).get('session_feedback', []) if x['session_id'] == 's1'][0]
         ok('5 tick "Đã khởi động" lưu warmup_done', fb1_wm['readiness']['warmup_done'] is True)
 
@@ -176,7 +176,7 @@ try:
         co.wait_for_selector('#rv')
         rv_txt = co.inner_text('#rv')
         ok('9 coach xem review thấy readiness',
-           'Readiness' in rv_txt and '25/100' in rv_txt and 'Đã khởi động ✓' in rv_txt)
+           'Readiness' in rv_txt and '25/100' in rv_txt and 'Đã khởi động' in rv_txt)
 
         # 10. Inbox có nhãn "Readiness thấp" với buổi red
         co.goto(B + '#/coach/inbox')

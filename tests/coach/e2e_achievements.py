@@ -149,7 +149,7 @@ try:
 
         # 9. Huy hiệu đã mở khóa hiển thị nhãn ✓ Đã đạt
         unlocked_card = pg.query_selector('.badge-card--unlocked')
-        ok("9 Huy hiệu đã mở khóa hiển thị trạng thái đã đạt", bool(unlocked_card) and '✓ Đã đạt' in unlocked_card.text_content())
+        ok("9 Huy hiệu đã mở khóa hiển thị trạng thái đã đạt", bool(unlocked_card) and 'Đã đạt' in unlocked_card.text_content())
 
         # 10. Huy hiệu chưa mở khóa hiển thị mờ và có nhãn còn lại
         locked_card = pg.query_selector('.badge-card--locked')

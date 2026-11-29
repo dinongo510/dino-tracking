@@ -72,7 +72,7 @@ export async function coachHomeView({ profile }) {
               <div class="row row--between" style="flex-wrap:wrap;gap:6px">
                 <div class="row" style="gap:6px">
                   <a href="#/coach/client/${r.id}" style="color:var(--text);text-decoration:none"><strong>${esc(r.name)}</strong></a>
-                  ${r.alerts ? `<span class="badge badge--hot">⚠ ${r.alerts}</span>` : ''}
+                  ${r.alerts ? `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>` : ''}
                 </div>
                 <div class="row" style="gap:4px">
                   <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>

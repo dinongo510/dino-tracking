@@ -1,5 +1,5 @@
 // DINO-009 — Soạn 1 buổi tập (Coach): khối → bài, tải/RPE/%1RM, quy tắc tăng tải, corrective từ OHSA, HYROX
-import { render, $, esc, toast, busy, confirmModal } from '../../ui.js';
+import { render, $, esc, toast, busy, confirmModal, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { SESSION_MODE_VI } from '../../lib/packages.js';
 import { coachTabs } from './home.js';
@@ -82,7 +82,7 @@ export async function coachSessionView({ params }) {
           <span style="flex:1"></span>
           <button class="btn btn--ghost small" data-bmv="-1" ${bi === 0 ? 'disabled' : ''} aria-label="Lên">↑</button>
           <button class="btn btn--ghost small" data-bmv="1" ${bi === cur.blocks.length - 1 ? 'disabled' : ''} aria-label="Xuống">↓</button>
-          <button class="btn btn--ghost small" data-bdel aria-label="Xóa khối">✕</button>
+          <button class="btn btn--ghost small" data-bdel aria-label="Xóa khối" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>
         </div>
         ${BLOCK_FIELDS[b.block_type].length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${BLOCK_FIELDS[b.block_type].map((k) => `
           <label class="field" style="flex:1;min-width:110px"><span>${BF_VI[k]}</span><input class="input" type="number" min="0" data-bk="${k}" value="${b[k] ?? ''}"></label>`).join('')}</div>` : ''}
@@ -103,7 +103,7 @@ export async function coachSessionView({ params }) {
         <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? `<strong>${esc(ex.name_vi)}</strong>` : '<em>Chọn bài…</em>'}</button>
         <button class="btn btn--ghost small" data-imv="-1" ${ii === 0 ? 'disabled' : ''}>↑</button>
         <button class="btn btn--ghost small" data-imv="1" ${ii === b.items.length - 1 ? 'disabled' : ''}>↓</button>
-        <button class="btn btn--ghost small" data-idel>✕</button>
+        <button class="btn btn--ghost small" data-idel aria-label="Xóa bài" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:6px">
         ${fieldsFor(b, ex).map((k) => `<label class="field" style="margin:0"><span class="small">${F_VI[k]}</span><input class="input" data-ik="${k}" ${TEXT_F.has(k) ? '' : 'type="number" step="any" min="0"'} value="${esc(it[k] ?? '')}"></label>`).join('')}
@@ -171,7 +171,7 @@ export async function coachSessionView({ params }) {
   const drawEx = () => {
     const rows = filterExercises(exList, { q: $('#exq').value, category: $('#exc').value }).slice(0, 60);
     $('#exl').innerHTML = rows.map((x) => `<li><button class="btn btn--ghost" data-id="${x.id}" style="width:100%;justify-content:flex-start;text-align:left">
-      ${x.featured ? '★ ' : ''}${esc(x.name_vi)} <span class="small muted">· ${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
+      ${x.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${esc(x.name_vi)} <span class="small muted">· ${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
   };
   $('#exq').oninput = drawEx; $('#exc').onchange = drawEx;
   $('#exl').onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; onPick(b.dataset.id); dex.close(); mark(); drawBlocks(); };
@@ -190,7 +190,7 @@ export async function coachSessionView({ params }) {
       try { await saveSession(cur, prev); prev = clone(cur); dirty = false; saved = true; toast('Đã lưu buổi tập.'); }
       catch (err) { toast(viError(err), 'error'); }
     });
-    if (saved) { $('#save').classList.remove('btn--primary'); $('#save').textContent = 'Đã lưu ✓'; }
+    if (saved) { $('#save').classList.remove('btn--primary'); $('#save').textContent = 'Đã lưu'; }
   };
   $('#delS').onclick = async (e) => {
     const ok = await confirmModal({

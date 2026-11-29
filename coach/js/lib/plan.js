@@ -6,6 +6,20 @@ export const DAY_VI = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export const MODEL_VI = { linear: 'Tuyến tính', undulating: 'Phi tuyến tính (DUP)', block: 'Block', custom: 'Tự do' };
 export const GOAL_VI = { fat_loss: 'Giảm mỡ', recomp: 'Recomp / sức khỏe', muscle_gain: 'Tăng cơ', performance: 'Thành tích' };
 export const SESSION_TYPE_VI = { strength: 'Sức mạnh', run: 'Chạy', hyrox: 'HYROX', circuit: 'Circuit', corrective: 'Corrective', mixed: 'Kết hợp' };
+
+export function sessionTypeArt(type, isAdhoc = false, isMakeup = false) {
+  if (isMakeup || isAdhoc) return '/coach/img/art/type/tap-bu.webp';
+  switch (type) {
+    case 'strength': return '/coach/img/art/type/suc-manh.webp';
+    case 'run': return '/coach/img/art/type/chay-bo.webp';
+    case 'hyrox':
+    case 'circuit':
+    case 'mixed': return '/coach/img/art/type/wod.webp';
+    case 'corrective':
+    case 'recovery': return '/coach/img/art/type/phuc-hoi.webp';
+    default: return '/coach/img/art/type/suc-manh.webp';
+  }
+}
 export const BLOCK_VI = { straight: 'Thường', superset: 'Superset', circuit: 'Circuit', emom: 'EMOM', amrap: 'AMRAP', for_time: 'For time', run: 'Chạy', hyrox: 'HYROX', corrective: 'Corrective' };
 export const BLOCK_FIELDS = { // trường riêng của khối hiện trên form
   straight: [], superset: [], corrective: [], run: [],

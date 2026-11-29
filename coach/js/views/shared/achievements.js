@@ -1,5 +1,5 @@
 // DINO-022 — Màn hình Thành tựu & Huy hiệu (Dành cho cả Khách & Coach)
-import { render, $, esc, toast } from '../../ui.js';
+import { render, $, esc, toast, icon } from '../../ui.js';
 import { fmtNum } from '../../lib/charts.js';
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 import { sb } from '../../supabaseClient.js';
@@ -124,7 +124,7 @@ export async function achievementsView({ params, profile }) {
         </a>
         ${isSelf ? `
           <button type="button" class="btn btn--ghost small" id="btnToggleSound" style="display:inline-flex;align-items:center;gap:6px">
-            ${soundOn ? '🔊 Âm báo: Bật' : '🔇 Âm báo: Tắt'}
+            ${soundOn ? `${icon('bell', 16)} Âm báo: Bật` : `${icon('bellOff', 16)} Âm báo: Tắt`}
           </button>
         ` : ''}
       </div>
@@ -137,8 +137,11 @@ export async function achievementsView({ params, profile }) {
       <!-- Card Cấp bậc hiện tại (Tier) -->
       <div class="card" id="userTierCard" style="margin-bottom:18px;position:relative;overflow:hidden;border:1.5px solid rgba(220, 38, 38, 0.45);background:radial-gradient(circle at 85% 20%, rgba(220, 38, 38, 0.16), transparent 60%), var(--surface-1, #121217);box-shadow:0 4px 20px rgba(0,0,0,0.3)">
         <div class="row" style="gap:16px;align-items:center">
-          <div style="width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.3), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 20px var(--glow);color:var(--tint);flex:none">
-            ${svgBadgeIcon(tierInfo.current.icon, 38)}
+          <div class="art-frame" style="width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.3), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 20px var(--glow);flex:none;overflow:hidden">
+            <img src="${tierInfo.current.image}" width="56" height="56" alt="${esc(tierInfo.current.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--tint)">
+              ${svgBadgeIcon(tierInfo.current.icon, 38)}
+            </div>
           </div>
           <div style="flex:1;min-width:0">
             <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--tint)">
@@ -210,11 +213,14 @@ export async function achievementsView({ params, profile }) {
           return `
             <div class="card badge-card ${isUnlocked ? 'badge-card--unlocked' : 'badge-card--locked'}" data-code="${esc(b.code)}" style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;${isUnlocked ? 'border:1.5px solid rgba(220, 38, 38, 0.45);background:linear-gradient(145deg, rgba(220, 38, 38, 0.12), rgba(255,255,255,0.02));box-shadow:0 4px 16px rgba(220, 38, 38, 0.15)' : 'opacity:0.55;border:1px dashed var(--line);background:var(--surface-2, rgba(255,255,255,0.02))'}">
               <div class="row row--between" style="align-items:flex-start">
-                <div style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;${isUnlocked ? 'background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:1.5px solid var(--tint);box-shadow:0 0 14px var(--glow);color:var(--tint)' : 'background:rgba(255,255,255,0.05);color:var(--muted)'}">
-                  ${isUnlocked ? svgBadgeIcon(groupMeta.icon || 'trophy', 26) : svgBadgeIcon('lock', 22)}
+                <div class="art-frame" style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;${isUnlocked ? 'background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:1.5px solid var(--tint);box-shadow:0 0 14px var(--glow)' : 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)'}">
+                  <img src="${groupMeta.image || '/coach/img/art/ach/buoi-tap.webp'}" width="40" height="40" alt="${esc(groupMeta.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;${isUnlocked ? '' : 'filter:grayscale(1);opacity:0.45'}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                  <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:${isUnlocked ? 'var(--tint)' : 'var(--muted)'}">
+                    ${isUnlocked ? svgBadgeIcon(groupMeta.icon || 'trophy', 26) : svgBadgeIcon('lock', 22)}
+                  </div>
                 </div>
                 ${isUnlocked
-                  ? '<span class="badge badge--ok" style="font-size:11px;padding:2px 8px">✓ Đã đạt</span>'
+                  ? `<span class="badge badge--ok" style="font-size:11px;padding:2px 8px;display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã đạt</span>`
                   : `<span class="small muted" style="font-size:12px;font-weight:600">${esc(b.remainingLabel)}</span>`}
               </div>
 
@@ -252,7 +258,7 @@ export async function achievementsView({ params, profile }) {
       btnSound.onclick = () => {
         const nextState = !getSoundEnabled();
         setSoundEnabled(nextState);
-        toast(nextState ? 'Đã bật âm báo thành tựu 🔊' : 'Đã tắt âm báo 🔇');
+        toast(nextState ? 'Đã bật âm báo thành tựu' : 'Đã tắt âm báo');
         renderView();
       };
     }
@@ -270,7 +276,7 @@ export async function achievementsView({ params, profile }) {
         btnSaveSteps.textContent = 'Đang lưu…';
         try {
           await logDailySteps(clientId, today, val);
-          toast('Đã lưu số bước chân hôm nay! 👟');
+          toast('Đã lưu số bước chân hôm nay!');
 
           // Kiểm tra và tự động mở khóa huy hiệu mới nếu đạt mốc
           const updatedSteps = await fetchDailySteps(clientId);

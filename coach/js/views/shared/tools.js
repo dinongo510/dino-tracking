@@ -1,5 +1,5 @@
 // DINO-016 / DINO-016b — Tab Công cụ hỗ trợ: Đổi pace ⇄ km/h, Riegel dự đoán giải chạy, 1RM & % tạ, Lắp đĩa tạ, Quay WOD ngẫu nhiên
-import { render, $, esc } from '../../ui.js';
+import { render, $, esc, icon } from '../../ui.js';
 import { coachTabs } from '../coach/home.js';
 import { clientTabs } from '../client/home.js';
 import { fmtNum } from '../../lib/charts.js';
@@ -45,7 +45,7 @@ export async function toolsView({ profile }) {
         <!-- 1. Pace & Dự đoán giải chạy -->
         <div class="card" id="cardPace" style="margin-top:12px">
           <div class="row row--between">
-            <h2 style="margin:0;font-size:16px"><span style="color:var(--tint)">⚡</span> Pace & Dự đoán giải chạy</h2>
+            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/pace.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Pace &amp; Dự đoán giải chạy</span></h2>
           </div>
           <p class="small muted" style="margin:4px 0 10px">Quy đổi giữa pace (phút:giây/km) và vận tốc chạy máy (km/h), dự đoán thời gian hoàn thành các cự ly theo công thức Riegel.</p>
           
@@ -99,7 +99,7 @@ export async function toolsView({ profile }) {
         <!-- 2. 1RM & % tạ -->
         <div class="card" id="card1RM" style="margin-top:14px">
           <div class="row row--between">
-            <h2 style="margin:0;font-size:16px"><span style="color:var(--tint)">🏋️</span> 1RM & Bảng phần trăm tạ</h2>
+            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/tinh-ta.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>1RM &amp; Bảng phần trăm tạ</span></h2>
           </div>
           <p class="small muted" style="margin:4px 0 10px">Tính mức tạ 1 rep tối đa (1RM) từ số rep thực tế và bảng tỷ lệ % sức mạnh.</p>
 
@@ -140,7 +140,7 @@ export async function toolsView({ profile }) {
         <!-- 3. Lắp đĩa tạ -->
         <div class="card" id="cardPlates" style="margin-top:14px">
           <div class="row row--between">
-            <h2 style="margin:0;font-size:16px"><span style="color:var(--tint)">🎯</span> Máy tính lắp đĩa tạ (Plate Calculator)</h2>
+            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/khoi-dong.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Máy tính lắp đĩa tạ (Plate Calculator)</span></h2>
           </div>
           <p class="small muted" style="margin:4px 0 10px">Chia đều đĩa tạ tiêu chuẩn (25, 20, 15, 10, 5, 2.5, 1.25 kg) vào 2 bên đòn.</p>
 
@@ -171,8 +171,8 @@ export async function toolsView({ profile }) {
             ` : '<p class="small muted" style="margin:6px 0 0">Chỉ dùng thanh đòn rỗng, không cần lắp thêm đĩa.</p>'}
 
             ${pl.remainder > 0 ? `
-              <div class="small" style="color:var(--warn);margin-top:8px">
-                ⚠ Dư <strong>${fmtNum(pl.remainder, 2)} kg</strong> không lắp được bằng đĩa chuẩn (thực tế lắp được: ${fmtNum(pl.totalLoaded, 2)} kg).
+              <div class="small" style="color:var(--warn);margin-top:8px;display:flex;align-items:center;gap:4px">
+                ${icon('alert', 16)} Dư <strong>${fmtNum(pl.remainder, 2)} kg</strong> không lắp được bằng đĩa chuẩn (thực tế lắp được: ${fmtNum(pl.totalLoaded, 2)} kg).
               </div>
             ` : ''}
           </div>
@@ -181,7 +181,7 @@ export async function toolsView({ profile }) {
         <!-- 4. WOD ngẫu nhiên -->
         <div class="card" id="cardWod" style="margin-top:14px">
           <div class="row row--between">
-            <h2 style="margin:0;font-size:16px"><span style="color:var(--tint)">🎲</span> WOD ngẫu nhiên (50+ WOD Roulette)</h2>
+            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/wod-ngau-nhien.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>WOD ngẫu nhiên (50+ WOD Roulette)</span></h2>
           </div>
           <p class="small muted" style="margin:4px 0 10px">Quay ngẫu nhiên từ kho 50+ bài tập kinh điển (CrossFit Benchmark Girls, Heroes, Hyrox & Chippers).</p>
 
@@ -199,7 +199,7 @@ export async function toolsView({ profile }) {
             </select>
           </div>
 
-          <button type="button" class="btn btn--primary btn--block" id="spinWod" style="margin-bottom:12px">🎲 Quay WOD khác</button>
+          <button type="button" class="btn btn--primary btn--block" id="spinWod" style="margin-bottom:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('dice', 18)} Quay WOD khác</button>
 
           <div id="wodCard" class="card" style="background:var(--bg);padding:14px;border:1px solid var(--tint)">
             ${curWod ? `
@@ -310,8 +310,8 @@ export async function toolsView({ profile }) {
           </div>
         ` : '<p class="small muted" style="margin:6px 0 0">Chỉ dùng thanh đòn rỗng, không cần lắp thêm đĩa.</p>'}
         ${res.remainder > 0 ? `
-          <div class="small" style="color:var(--warn);margin-top:8px">
-            ⚠ Dư <strong>${fmtNum(res.remainder, 2)} kg</strong> không lắp được bằng đĩa chuẩn (thực tế lắp được: ${fmtNum(res.totalLoaded, 2)} kg).
+          <div class="small" style="color:var(--warn);margin-top:8px;display:flex;align-items:center;gap:4px">
+            ${icon('alert', 16)} Dư <strong>${fmtNum(res.remainder, 2)} kg</strong> không lắp được bằng đĩa chuẩn (thực tế lắp được: ${fmtNum(res.totalLoaded, 2)} kg).
           </div>
         ` : ''}
       `;

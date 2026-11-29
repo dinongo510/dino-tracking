@@ -1,20 +1,20 @@
 // DINO-021 — Quy đổi tổng tạ và cự ly cuối buổi tập (chất Việt Nam)
 
 export const TONNAGE_MILESTONES = [
-  { key: 'bus', name: 'chiếc xe buýt', weight: 11000, unit: 'chiếc', icon: '🚌' },
-  { key: 'pickup', name: 'chiếc xe bán tải', weight: 2000, unit: 'chiếc', icon: '🛻' },
-  { key: 'cart', name: 'xe ba gác chở đầy', weight: 700, unit: 'chiếc', icon: '🛺' },
-  { key: 'buffalo', name: 'con trâu', weight: 400, unit: 'con', icon: '🐃' },
-  { key: 'wave', name: 'chiếc Honda Wave', weight: 100, unit: 'chiếc', icon: '🛵' },
-  { key: 'rice_bag', name: 'bao gạo', weight: 50, unit: 'bao', icon: '🌾' },
+  { key: 'bus', name: 'chiếc xe buýt', weight: 11000, unit: 'chiếc', image: '/coach/img/art/eq/xe-buyt.webp' },
+  { key: 'pickup', name: 'chiếc xe bán tải', weight: 2000, unit: 'chiếc', image: '/coach/img/art/eq/xe-ban-tai.webp' },
+  { key: 'cart', name: 'xe ba gác chở đầy', weight: 700, unit: 'chiếc', image: '/coach/img/art/eq/xe-ba-gac.webp' },
+  { key: 'buffalo', name: 'con trâu', weight: 400, unit: 'con', image: '/coach/img/art/eq/con-trau.webp' },
+  { key: 'wave', name: 'chiếc Honda Wave', weight: 100, unit: 'chiếc', image: '/coach/img/art/eq/xe-may.webp' },
+  { key: 'rice_bag', name: 'bao gạo', weight: 50, unit: 'bao', image: '/coach/img/art/eq/bao-gao.webp' },
 ];
 
 export const DISTANCE_MILESTONES = [
-  { key: 'vn', name: 'chặng Hà Nội → Sài Gòn', dist: 1700, unit: 'chặng', icon: '✈️' },
-  { key: 'sg_vt', name: 'chặng Sài Gòn → Vũng Tàu', dist: 95, unit: 'chặng', icon: '🏖️' },
-  { key: 'west_lake', name: 'vòng Hồ Tây', dist: 17, unit: 'vòng', icon: '🌊' },
-  { key: 'bt_cl', name: 'chặng Bến Thành → Chợ Lớn', dist: 6, unit: 'chặng', icon: '🏙️' },
-  { key: 'long_bien', name: 'lần qua cầu Long Biên', dist: 2.3, unit: 'lần', icon: '🌉' },
+  { key: 'vn', name: 'chặng Hà Nội → Sài Gòn', dist: 1700, unit: 'chặng', image: '/coach/img/art/eq/chu-s.webp' },
+  { key: 'sg_vt', name: 'chặng Sài Gòn → Vũng Tàu', dist: 95, unit: 'chặng', image: '/coach/img/art/eq/hai-dang-vung-tau.webp' },
+  { key: 'west_lake', name: 'vòng Hồ Tây', dist: 17, unit: 'vòng', image: '/coach/img/art/eq/ho-tay.webp' },
+  { key: 'bt_cl', name: 'chặng Bến Thành → Chợ Lớn', dist: 6, unit: 'chặng', image: '/coach/img/art/eq/cho-ben-thanh.webp' },
+  { key: 'long_bien', name: 'lần qua cầu Long Biên', dist: 2.3, unit: 'lần', image: '/coach/img/art/eq/cau-long-bien.webp' },
 ];
 
 /**

@@ -1,5 +1,5 @@
 // DINO-013 — Dashboard 1 khách: coach xem mọi khách của mình (#/dash/:id), khách xem của mình (#/client/dash).
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { coachTabs } from '../coach/home.js';
 import { clientTabs } from '../client/home.js';
@@ -45,7 +45,7 @@ export async function dashView({ params, profile }) {
       ${tile('Ăn đúng 7 ngày', l7.eatPct != null ? `${l7.eatPct}%` : '—')}
       ${tile('Check-in gần nhất', D.lastCheckin ? dm(D.lastCheckin.week_start) : 'chưa có', D.lastCheckin ? (D.lastCheckin.coach_reply ? 'đã trả lời' : 'chờ coach') : '')}
     </div>
-    ${coach && D.alerts.length ? `<a class="card card--flag row" href="#/coach/inbox" style="gap:10px"><span class="badge badge--hot">⚠ ${D.alerts.length}</span>
+    ${coach && D.alerts.length ? `<a class="card card--flag row" href="#/coach/inbox" style="gap:10px"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${D.alerts.length}</span>
       <span class="small" style="flex:1">${esc(D.alerts.slice(0, 2).map((a) => a.message).join(' · '))}</span><span>→</span></a>` : ''}
     <div class="chips no-print" role="group" aria-label="Khoảng thời gian">${Object.entries(RANGE_VI).map(([k, v]) => `<button class="chip" data-range="${k}" aria-pressed="${k === RANGE}">${v}</button>`).join('')}</div>
     <div id="charts"></div>

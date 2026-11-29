@@ -446,9 +446,10 @@ export async function fetchDailySteps(clientId, fromDay, toDay) {
  * @param {number} steps
  */
 export async function logDailySteps(clientId, day, steps) {
+  const val = Math.max(0, Math.min(200000, Number(steps) || 0));
   const client = await sb();
   const { data, error } = await client.from('daily_steps').upsert(
-    { client_id: clientId, day, steps: Number(steps) || 0 },
+    { client_id: clientId, day, steps: val },
     { onConflict: 'client_id,day' }
   );
   if (error) throw error;
@@ -477,7 +478,7 @@ export async function checkAndUnlockAchievements(clientId, data) {
         value: b.threshold,
         earned_at: new Date().toISOString(),
       }));
-      await client.from('achievements').insert(rows);
+      await client.from('achievements').insert(rows, { onConflict: 'client_id,code', ignoreDuplicates: true });
     } catch (err) {
       console.warn('Lỗi ghi achievements:', err);
     }

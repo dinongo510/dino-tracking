@@ -1,5 +1,5 @@
 // DINO-011 — Tab "Ăn" (Khách): mục tiêu ngày, chọn phương án mỗi bữa, check Đúng / Gần đúng / Lệch + ảnh + ghi chú
-import { render, $, esc, toast } from '../../ui.js';
+import { render, $, esc, toast, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { addDays, todayISO, DAY_VI } from '../../lib/plan.js';
@@ -7,7 +7,7 @@ import { LEVEL_VI, slotTargets, totalsOf, adherenceRange } from '../../lib/nutri
 import { loadNutrition, listChecks, saveCheck } from '../../lib/nutritionStore.js';
 import { uploadClientImage, signedUrls } from '../../lib/files.js';
 
-const LEVEL_ICON = { on: '✓', near: '≈', off: '✕' };
+const LEVEL_ICON_MAP = { on: 'check', near: '', off: 'close' };
 const fmtQty = (q) => String(q).replace('.', ',');
 const dowVi = (iso) => { const d = new Date(iso + 'T00:00:00Z').getUTCDay(); return DAY_VI[(d + 6) % 7]; };
 
@@ -48,9 +48,9 @@ export async function clientEatView({ profile }) {
         <input type="radio" name="opt-${s.id}" value="${o.id}"${o.id === chosen ? ' checked' : ''} style="margin-top:4px">
         <span><strong>${esc(o.label || 'Phương án')}</strong><div class="small">${o.items.map((it) => `${esc(foodById.get(it.food_id)?.name_vi || '')} ×${fmtQty(it.qty)}${foodById.get(it.food_id)?.serving ? ` <span class="muted">(${esc(foodById.get(it.food_id).serving)})</span>` : ''}`).join(' · ')}</div>
           <div class="small muted">${tot.kcal} kcal · P ${tot.proteinG} · C ${tot.carbG} · F ${tot.fatG}</div></span></label>`; }).join('') || '<p class="small muted">Coach chưa thêm phương án cho bữa này.</p>'}</div>
-      <div class="row" style="gap:6px;margin-top:8px">${['on', 'near', 'off'].map((l) => `<button class="btn small${c?.level === l ? ' lvl--' + l : ''}" data-level="${l}" aria-pressed="${c?.level === l}" style="flex:1">${LEVEL_ICON[l]} ${LEVEL_VI[l]}</button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px">${['on', 'near', 'off'].map((l) => `<button class="btn small${c?.level === l ? ' lvl--' + l : ''}" data-level="${l}" aria-pressed="${c?.level === l}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px">${LEVEL_ICON_MAP[l] ? icon(LEVEL_ICON_MAP[l], 14) : '≈'} ${LEVEL_VI[l]}</button>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:6px;align-items:center">
-        <label class="btn btn--ghost small" style="cursor:pointer">📷 Ảnh<input type="file" accept="image/*" capture="environment" data-photo hidden></label>
+        <label class="btn btn--ghost small" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">${icon('camera', 14)} Ảnh<input type="file" accept="image/*" capture="environment" data-photo hidden></label>
         ${c?.photo_path && urls[c.photo_path] ? `<img src="${urls[c.photo_path]}" alt="Ảnh bữa ${esc(s.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">` : ''}
         <input class="input" data-note placeholder="Ghi chú (ăn thêm gì, đổi món…)" value="${esc(c?.note || '')}" style="flex:1">
       </div>

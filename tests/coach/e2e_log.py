@@ -104,8 +104,8 @@ try:
   d=DB(cl);fb=[f for f in d['session_feedback'] if f['session_id']=='s1'][0]
   ok('16 hoàn thành: completed, RPE 8, đau Gối trái 3', fb['completed'] and fb['session_rpe']==8 and fb['pain']==[{'area':'Gối trái','level':3}])
   ok('17 cảnh báo đau tự tạo', any(a['kind']=='pain' and 'Gối trái (3/5)' in a['message'] for a in d.get('alerts',[])))
-  cl.wait_for_selector('text=✓ Đã tập')
-  ok('18 lịch tập hiện ✓ Đã tập', cl.locator('main li:has-text("Buổi hôm nay") >> text=✓ Đã tập').count()==1)
+  cl.wait_for_selector('.badge--ok:has-text("Đã tập")')
+  ok('18 lịch tập hiện Đã tập', cl.locator('main li:has-text("Buổi hôm nay") >> text=Đã tập').count()==1)
   # 8. Hộp việc
   co.goto(B+'#/coach/inbox');co.wait_for_selector('h1:has-text("Hộp việc")');co.wait_for_selector('text=Cảnh báo')
   t=co.inner_text('main')

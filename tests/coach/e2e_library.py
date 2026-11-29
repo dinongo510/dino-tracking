@@ -26,7 +26,7 @@ try:
   ok('1 tab Thư viện đã bật', pg.get_attribute('.tabbar a:has-text("Thư viện")','aria-disabled') is None)
   pg.click('.tabbar a:has-text("Thư viện")');pg.wait_for_selector('#ls li')
   ok(f'2 hiện 40 bài đầu + nút Xem thêm ({pg.locator("#ls li").count()})', pg.locator('#ls li').count()==40 and pg.is_visible('#more'))
-  ok('3 bài hay dùng ★ đứng đầu', pg.inner_text('#ls li >> nth=0').startswith('★ Squat'))
+  ok('3 bài hay dùng ★ đứng đầu', 'Squat' in pg.inner_text('#ls li >> nth=0') and pg.locator('#ls li').first.locator('svg').count() >= 1)
   t0=time.time();pg.fill('#q','day nguc');pg.wait_for_function("document.querySelectorAll('#ls li').length===1");dt=time.time()-t0
   ok(f'4 gõ không dấu "day nguc" -> Đẩy ngực tạ đòn ({dt*1000:.0f} ms)', 'Đẩy ngực tạ đòn' in pg.inner_text('#ls') and dt<1)
   pg.fill('#q','');pg.select_option('#ft','ohsa:');pg.wait_for_function("document.querySelectorAll('#ls li').length===1")
