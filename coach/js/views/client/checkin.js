@@ -6,6 +6,7 @@ import { addDays, mondayOf, todayISO } from '../../lib/plan.js';
 import { SCORE_VI, checkinWeekFor, weekAvgs, weekStats } from '../../lib/checkin.js';
 import { listCheckins, saveCheckin, clientSnapshot } from '../../lib/checkinStore.js';
 import { renderChat } from '../shared/chat.js';
+import { setLeaveGuard } from '../../router.js';
 
 const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const num = (x) => (x == null ? '' : String(Math.round(x * 10) / 10));
@@ -60,8 +61,17 @@ export async function clientCheckinView({ profile }) {
     await renderChat($('#chat'), { clientId: me, contextId: ci.id, type: 'checkin', title: 'Trao đổi về check-in', me, names: { [me]: 'Bạn', [profile.coach_id]: 'Coach' } });
     return;
   }
+  let isDirty = false;
+  setLeaveGuard(() => isDirty ? {
+    title: 'Check-in chưa gửi',
+    body: 'Bạn có thông tin check-in chưa gửi. Bạn có chắc muốn rời đi?',
+    confirmText: 'Rời đi',
+    cancelText: 'Ở lại',
+  } : null);
+  $('#cf').addEventListener('input', () => { isDirty = true; });
   $('#cf').addEventListener('click', (e) => {
     const b = e.target.closest('[data-score]'); if (!b) return;
+    isDirty = true;
     vals[b.dataset.score] = Number(b.dataset.v);
     b.parentElement.querySelectorAll('[data-score]').forEach((x) => { const on = x === b; x.classList.toggle('lvl--on', on); x.setAttribute('aria-pressed', String(on)); });
   });
@@ -73,6 +83,8 @@ export async function clientCheckinView({ profile }) {
       try {
         await saveCheckin({ client_id: me, week_start: week, avg_weight_kg: f.w.value ? Number(f.w.value) : null, ...vals,
           hardest: f.hardest.value.trim() || null, client_note: f.note.value.trim() || null, sessions_pct: st.sessionsPct, eat_pct: st.eatPct });
+        isDirty = false;
+        setLeaveGuard(null);
         toast('Đã gửi check-in. Coach sẽ trả lời sớm.');
         const h = `#/client/checkin?w=${week}`;
         if (location.hash === h) clientCheckinView({ profile }); else location.hash = h;

@@ -2,6 +2,7 @@
 import { render, $, esc, toast, busy, tabbar } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { getProfile } from '../../auth.js';
+import { setLeaveGuard } from '../../router.js';
 import { go } from '../../router.js';
 import { STEPS, getVal, setVal, deriveGoal, deriveFlag, suggestActivityFactor } from '../../lib/intake.js';
 
@@ -80,6 +81,13 @@ async function save(profile, state, lastWeight, finish) {
 
 export async function intakeView({ profile, params = {} }) {
   tabbar(null);
+  let isDirty = false;
+  setLeaveGuard(() => isDirty ? {
+    title: 'Hồ sơ chưa lưu',
+    body: 'Bạn đang điền hồ sơ dở. Bạn có chắc muốn rời đi?',
+    confirmText: 'Rời đi',
+    cancelText: 'Ở lại',
+  } : null);
   let { state, lastWeight } = await loadState(profile);
   // Tiếp tục đúng bước đã dừng (lưu ở lifestyle.wizard_step); nếu thiếu câu bắt buộc ở bước trước thì quay về bước đó
   const saved = state.lifestyle?.wizard_step;
@@ -96,7 +104,8 @@ export async function intakeView({ profile, params = {} }) {
         <div class="row" style="margin-top:8px">${i > 0 ? '<button type="button" id="back" class="btn btn--ghost">Quay lại</button>' : ''}
         <button class="btn btn--primary" style="flex:1">${i === STEPS.length - 1 ? 'Hoàn thành' : 'Lưu & tiếp tục'}</button></div>
       </form>`);
-    document.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { r.dataset.touched = '1'; $('#' + r.id + '_v').textContent = r.value; }));
+    document.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { r.dataset.touched = '1'; $('#' + r.id + '_v').textContent = r.value; isDirty = true; }));
+    $('#f').addEventListener('input', () => { isDirty = true; });
     $('#back')?.addEventListener('click', () => { readStep(step, state); i--; draw(); });
     $('#f').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -109,6 +118,8 @@ export async function intakeView({ profile, params = {} }) {
           if (!last && !state.updated_at) setVal(state, 'lifestyle.wizard_step', i + 1);
           lastWeight = await save(profile, state, lastWeight, last);
           if (!last) { i++; draw(); return; }
+          isDirty = false;
+          setLeaveGuard(null);
           await getProfile(true);
           const flags = deriveFlag(state);
           render(`<div class="card ${flags.length ? 'card--flag' : ''}"><h1>Cảm ơn bạn!</h1>

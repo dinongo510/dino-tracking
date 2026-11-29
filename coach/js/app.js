@@ -31,6 +31,7 @@ import { phaseReportView } from './views/shared/phaseReport.js';
 import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
+import { initSwipe } from './lib/swipe.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
 route('/login', loginView, 'public');
@@ -85,6 +86,7 @@ setClientGuard(async (profile) => {
 });
 
 watchOnline();
+initSwipe();
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
 if ('serviceWorker' in navigator) {
   // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay

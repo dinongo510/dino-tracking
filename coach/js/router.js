@@ -1,12 +1,37 @@
 // Hash router đơn giản + chặn theo vai trò
 import { getSession, getProfile, homeFor } from './auth.js';
-import { render, esc, topbar } from './ui.js';
+import { render, esc, topbar, confirmModal } from './ui.js';
 
 const routes = []; // {pattern: RegExp, keys, view, access: 'public'|'auth'|'coach'|'client'}
 let clientGuard = null; // DINO-014: khóa app khách khi hết gói — trả true nếu đã chặn (tự vẽ màn hình khóa)
 let selfCheck = () => false; // DINO-014: coach đang ở chế độ "Tập của tôi"
+let leaveGuard = null; // DINO-020: xác nhận rời trang khi có dữ liệu chưa lưu
+let currentHash = typeof location !== 'undefined' ? (location.hash || '#/') : '#/';
+let isReverting = false;
+
 export const setClientGuard = (fn) => { clientGuard = fn; };
 export const setSelfCheck = (fn) => { selfCheck = fn; };
+export const setLeaveGuard = (fn) => { leaveGuard = fn; };
+export const getLeaveGuard = () => leaveGuard;
+
+export async function checkLeaveGuard() {
+  if (!leaveGuard) return true;
+  let res = null;
+  try { res = leaveGuard(); } catch { return true; }
+  if (!res || (!res.title && !res.body)) return true;
+
+  const confirmed = await confirmModal({
+    title: res.title || 'Rời khỏi trang?',
+    body: res.body || 'Thay đổi chưa lưu có thể bị mất.',
+    confirmText: res.confirmText || 'Thoát',
+    cancelText: res.cancelText || 'Ở lại',
+  });
+  if (confirmed) {
+    leaveGuard = null;
+    return true;
+  }
+  return false;
+}
 
 export function route(path, view, access = 'auth') {
   const keys = [];
@@ -14,10 +39,39 @@ export function route(path, view, access = 'auth') {
   routes.push({ pattern, keys, view, access });
 }
 
-export const go = (hash) => { if (location.hash === hash) resolve(); else location.hash = hash; };
+export const go = async (hash) => {
+  if (location.hash === hash) return resolve();
+  const allowed = await checkLeaveGuard();
+  if (!allowed) return;
+  currentHash = hash;
+  location.hash = hash;
+};
+
+export async function onHashChange() {
+  if (isReverting) {
+    isReverting = false;
+    return;
+  }
+  const newHash = location.hash || '#/';
+  if (newHash === currentHash) {
+    return resolve();
+  }
+  if (leaveGuard) {
+    const allowed = await checkLeaveGuard();
+    if (!allowed) {
+      isReverting = true;
+      location.hash = currentHash;
+      return;
+    }
+  }
+  currentHash = newHash;
+  return resolve();
+}
 
 export async function resolve() {
-  const path = (location.hash.replace(/^#/, '') || '/').split('?')[0];
+  currentHash = location.hash || '#/';
+  leaveGuard = null; // Đổi sang view mới thì reset guard của view cũ
+  const path = (currentHash.replace(/^#/, '') || '/').split('?')[0];
   const r = routes.find((x) => x.pattern.test(path));
   if (!r) return go('#/');
   const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(path.match(r.pattern)[i + 1])]));
@@ -44,6 +98,17 @@ export async function resolve() {
 }
 
 export function start() {
-  addEventListener('hashchange', resolve);
+  currentHash = location.hash || '#/';
+  addEventListener('hashchange', onHashChange);
   return resolve();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (e) => {
+    if (leaveGuard && leaveGuard()) {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    }
+  });
 }

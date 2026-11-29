@@ -59,6 +59,17 @@ export async function coachInboxView({ profile }) {
   const adhocFbMap = new Map(adhocFbs.map((f) => [f.session_id, f]));
   const unreviewedAdhoc = adhocCandidates.filter((s) => !adhocFbMap.get(s.id)?.coach_reviewed);
 
+  // DINO-020: Đánh dấu các buổi có bài đổi vì đau
+  const painSwapSessions = new Set();
+  try {
+    const swLogs = must(await db.from('set_logs').select('block_item_id, swap_reason').in('swap_reason', ['Đau/khó chịu', 'pain']));
+    if (swLogs.length) {
+      const bItems = must(await db.from('block_items').select('id, block_id').in('id', swLogs.map((l) => l.block_item_id)));
+      const bBlocks = must(await db.from('session_blocks').select('id, session_id').in('id', bItems.map((b) => b.block_id)));
+      for (const bb of bBlocks) painSwapSessions.add(bb.session_id);
+    }
+  } catch { /* */ }
+
   const fbs = fbsRaw.filter((f) => !unreviewedAdhoc.some((a) => a.id === f.session_id) && (f.completed || (f.readiness?.level === 'red' && (f.readiness.at || f.created_at || '').slice(0, 10) >= sevenDaysAgo)));
   const sids = [...new Set([...Object.keys(unread), ...fbs.map((f) => f.session_id), ...alerts.map((a) => a.ref_id).filter(Boolean), ...unreviewedAdhoc.map((s) => s.id)])];
   const sess = sids.length ? must(await db.from('sessions').select('id, title, day_no, scheduled_on').in('id', sids)) : [];
@@ -76,7 +87,7 @@ export async function coachInboxView({ profile }) {
       return `<li>
         <a href="#/coach/review/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
           <strong>${esc(name(s.client_id))}</strong> · ${sLabel(s.id)}
-          <div class="small muted">${afb?.completed ? `Đã hoàn thành · RPE ${afb.session_rpe ?? '—'}` : 'Chưa bấm hoàn thành'} · <span class="badge">Ngoài lịch</span></div>
+          <div class="small muted">${afb?.completed ? `Đã hoàn thành · RPE ${afb.session_rpe ?? '—'}` : 'Chưa bấm hoàn thành'} · <span class="badge">Ngoài lịch</span>${painSwapSessions.has(s.id) ? ' · <span class="badge badge--flag" style="font-size:10px">Đổi bài vì đau</span>' : ''}</div>
         </a>
       </li>`;
     }).join('')}</ul></div>` : ''}
@@ -96,7 +107,7 @@ export async function coachInboxView({ profile }) {
           <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}%</div></a></li>`).join('')}</ul></div>` : ''}
     ${fbs.length ? `<h2>Buổi vừa xong chưa xem (${fbs.length})</h2><div class="card"><ul class="list">${fbs.map((f) => `<li>
         <a href="#/coach/review/${f.session_id}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(f.client_id))}</strong> · ${sLabel(f.session_id)}
-          <div class="small muted">${f.readiness?.level === 'red' ? '<span class="badge badge--hot" style="margin-right:6px">Readiness thấp</span> ' : ''}${f.completed ? `RPE ${f.session_rpe ?? '—'}` : 'Chưa hoàn thành'}${f.pain?.length ? ' · <span style="color:var(--danger)">có đau</span>' : ''}</div></a></li>`).join('')}</ul></div>` : ''}`);
+          <div class="small muted">${f.readiness?.level === 'red' ? '<span class="badge badge--hot" style="margin-right:6px">Readiness thấp</span> ' : ''}${f.completed ? `RPE ${f.session_rpe ?? '—'}` : 'Chưa hoàn thành'}${f.pain?.length ? ' · <span style="color:var(--danger)">có đau</span>' : ''}${painSwapSessions.has(f.session_id) ? ' · <span class="badge badge--flag" style="font-size:10px">Đổi bài vì đau</span>' : ''}</div></a></li>`).join('')}</ul></div>` : ''}`);
 
   document.querySelectorAll('[data-resolve]').forEach((b) => (b.onclick = async () => {
     await busy(b, async () => { try { await resolveAlert(b.dataset.resolve); toast('Đã đóng cảnh báo.'); coachInboxView({ profile }); } catch (err) { toast(viError(err), 'error'); } });

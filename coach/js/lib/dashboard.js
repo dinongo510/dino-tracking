@@ -52,7 +52,7 @@ export function logRows(setLogs, items) {
   const it = new Map(items.map((i) => [i.id, i]));
   return setLogs.filter((l) => l.done !== false && it.has(l.block_item_id)).map((l) => {
     const i = it.get(l.block_item_id);
-    return { exercise_id: i.exercise_id, day: l.logged_at ? todayISO(new Date(l.logged_at)) : null, reps: num(l.reps), load_kg: num(l.load_kg), distance_m: num(l.distance_m), duration_sec: num(l.duration_sec), hr_zone: i.hr_zone ?? null };
+    return { exercise_id: l.exercise_id || i.exercise_id, day: l.logged_at ? todayISO(new Date(l.logged_at)) : null, reps: num(l.reps), load_kg: num(l.load_kg), distance_m: num(l.distance_m), duration_sec: num(l.duration_sec), hr_zone: i.hr_zone ?? null };
   }).filter((r) => r.day);
 }
 const inWeek = (day, m) => day >= m && day < addDays(m, 7);

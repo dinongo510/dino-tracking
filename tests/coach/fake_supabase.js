@@ -71,6 +71,12 @@ const RTin=new BroadcastChannel('fake-rt'); RTin.onmessage=(e)=>{const {table,ro
 function feedbackTrigger(fb){if(!fb.completed)return;DB.alerts||=[];const add=(kind,message)=>{const ex=DB.alerts.find(a=>a.client_id===fb.client_id&&a.kind===kind&&a.ref_key===fb.session_id);
   if(ex){ex.message=message;ex.resolved_at=null;}else DB.alerts.push({id:uid(),client_id:fb.client_id,kind,ref_id:fb.session_id,ref_key:fb.session_id,message,created_at:new Date().toISOString(),resolved_at:null});};
   if(fb.pain?.length)add('pain','Khách báo đau: '+fb.pain.map(p=>`${p.area} (${p.level}/5)`).join(', '));
+  const painSwap = (DB.set_logs || []).find(l => {
+    const b = (DB.block_items || []).find(it => it.id === l.block_item_id);
+    const blk = (DB.session_blocks || []).find(sb => sb.id === b?.block_id);
+    return blk?.session_id === fb.session_id && (l.swap_reason === 'Đau/khó chịu' || l.swap_reason === 'pain');
+  });
+  if (painSwap) add('pain', 'Khách đổi bài do đau/khó chịu');
   if(fb.session_rpe>=9.5){const day=id=>DB.sessions?.find(s=>s.id===id)?.scheduled_on||'';const prev=(DB.session_feedback||[]).filter(f=>f.client_id===fb.client_id&&f.completed&&f.session_id!==fb.session_id&&day(f.session_id)<=day(fb.session_id)).sort((a,b)=>day(b.session_id).localeCompare(day(a.session_id)))[0];
     if(prev?.session_rpe>=9.5)add('high_rpe','RPE buổi ≥ 9,5 hai buổi liên tiếp');}}
 

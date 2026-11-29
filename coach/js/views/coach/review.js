@@ -27,6 +27,8 @@ export async function coachReviewView({ params, profile }) {
   const anyLog = Object.values(logs).some((a) => a.some((l) => l.done !== false));
   const rd = fb?.readiness;
   const rdIcon = rd?.level === 'green' ? '🟢' : rd?.level === 'yellow' ? '🟡' : '🔴';
+  const swappedList = Object.values(logs).flat().filter((l) => l.swapped_from);
+  const hasPainSwap = swappedList.some((l) => l.swap_reason === 'Đau/khó chịu' || l.swap_reason === 'pain');
 
   render(`<div id="rv">
     <p class="small"><a href="#/coach/inbox">← Hộp việc</a> · ${phase ? `<a href="#/coach/client/${s.client_id}/plan?phase=${phase.id}">Giáo án</a>` : `<a href="#/coach/client/${s.client_id}/plan">Giáo án</a>`} · <a href="#/coach/session/${s.id}">Sửa buổi này</a></p>
@@ -36,18 +38,19 @@ export async function coachReviewView({ params, profile }) {
       <span class="small muted">· ${use ? `đã trừ gói ngày ${dm(use.used_on)} ✓` : 'chưa trừ gói'}</span></span>
       <a class="btn btn--primary small" href="#/client/session/${s.id}">${fb?.completed ? 'Sửa kết quả' : 'Ghi kết quả buổi PT →'}</a></div>` : ''}
 
-    <div class="card ${fb?.pain?.length ? 'card--flag' : ''}">
+    <div class="card ${fb?.pain?.length || hasPainSwap ? 'card--flag' : ''}">
       ${fb?.completed ? `<div class="row row--between"><strong>Khách đã hoàn thành ✓</strong>
           ${fb.coach_reviewed ? '<span class="badge badge--ok">Đã xem</span>' : '<button class="btn btn--primary small" id="seen">Đã xem</button>'}</div>`
         : `<div class="row row--between"><p class="muted" style="margin:0">${anyLog ? 'Khách đang ghi dở, chưa bấm hoàn thành.' : 'Khách chưa ghi buổi này.'}</p>
           ${fb?.coach_reviewed ? '<span class="badge badge--ok">Đã xem</span>' : '<button class="btn btn--primary small" id="seen">Đã xem</button>'}</div>`}
-      ${rd || fb?.completed ? `<ul class="list small" style="margin-top:6px">
+      ${rd || fb?.completed || hasPainSwap ? `<ul class="list small" style="margin-top:6px">
         ${rd ? `<li><span class="muted">Readiness</span><span><strong>${rd.score}/100</strong> · ${rdIcon} ${esc(LEVEL_LABEL_VI[rd.level] || rd.level)}</span></li>
           <li><span class="muted">Chi tiết</span><span>Ngủ ${rd.sleep}/5 · Mỏi ${rd.soreness}/5 · Stress ${rd.stress}/5 · Năng lượng ${rd.energy}/5${rd.pain?.length ? ' · <strong style="color:var(--danger)">Đau: ' + esc(rd.pain.join(', ')) + '</strong>' : ''}</span></li>
           <li><span class="muted">Khởi động</span><span>${rd.warmup_done ? '<strong style="color:var(--tint)">Đã khởi động ✓</strong>' : '<span class="muted">Chưa khởi động</span>'}</span></li>` : ''}
         ${fb?.completed ? `<li><span class="muted">RPE cả buổi</span><strong>${fb.session_rpe ?? '—'}</strong></li>
           <li><span class="muted">Đau</span><strong style="${fb.pain?.length ? 'color:var(--danger)' : ''}">${fb.pain?.length ? esc(fb.pain.map((p) => `${p.area} ${p.level}/5`).join(', ')) : 'Không'}</strong></li>
           ${fb.note ? `<li><span class="muted">Ghi chú</span><span>${esc(fb.note)}</span></li>` : ''}` : ''}
+        ${hasPainSwap ? `<li><span class="muted">Đổi bài vì đau</span><strong style="color:var(--danger)">Khách đổi bài do đau/khó chịu</strong></li>` : ''}
       </ul>` : ''}
     </div>
 
@@ -65,8 +68,16 @@ export async function coachReviewView({ params, profile }) {
 
     <h2>Chi tiết</h2>
     ${s.blocks.map((b) => `<div class="card"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
-      ${b.items.map((it) => { const ex = exById.get(it.exercise_id), kind = rowKind(b, it, ex), ls = (logs[it.id] || []).filter((l) => l.done !== false).sort((a, c) => a.set_no - c.set_no);
-        return `<div style="margin-top:10px"><strong>${esc(ex?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span>
+      ${b.items.map((it) => {
+        const origEx = exById.get(it.exercise_id);
+        const ls = (logs[it.id] || []).filter((l) => l.done !== false).sort((a, c) => a.set_no - c.set_no);
+        const swappedLog = ls.find((l) => l.swapped_from);
+        const actualEx = swappedLog ? (exById.get(swappedLog.exercise_id) || origEx) : origEx;
+        const isPainSwap = swappedLog && (swappedLog.swap_reason === 'Đau/khó chịu' || swappedLog.swap_reason === 'pain');
+        const kind = rowKind(b, it, actualEx);
+        return `<div style="margin-top:10px">
+          <div><strong>${esc(actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span></div>
+          ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_vi || '')} → ${esc(actualEx?.name_vi || '')} (${esc(swappedLog.swap_reason || 'Đổi bài')})</span></div>` : ''}
           ${ls.length ? `<table style="width:100%;border-collapse:collapse;margin-top:4px" class="small"><tbody>${ls.map((l) => { const g = grade(it, l);
             const val = kind === 'run' ? `${l.distance_m ?? '–'} m · ${toClock(l.duration_sec) || '–'}${pace(l.distance_m, l.duration_sec) ? ' · ' + pace(l.distance_m, l.duration_sec) + '/km' : ''}${l.avg_hr ? ' · HR ' + l.avg_hr : ''}`
               : kind === 'timed' ? `${l.duration_sec ?? '–'} giây` : `${l.reps ?? '–'} rep${l.load_kg != null ? ' × ' + Number(l.load_kg) + ' kg' : ''}${l.rpe != null ? ' · RPE ' + Number(l.rpe) : ''}`;

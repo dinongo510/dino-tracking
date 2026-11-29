@@ -71,7 +71,12 @@ try:
   ok('7 pace tự tính 5:00', cl.inner_text('[data-item=i_run] [data-pace]').strip()=='5:00')
   cl.click('[data-item=i_run] [data-done]');cl.wait_for_selector('#sync:not([hidden])')
   ok('8 mất mạng: báo "Chưa đồng bộ 1 hiệp", chưa ghi lên máy chủ', 'Chưa đồng bộ 1' in cl.inner_text('#sync') and not [l for l in DB(cl)['set_logs'] if l['block_item_id']=='i_run'])
-  cl.evaluate("location.hash='#/client/plan'");cl.wait_for_selector('h1:has-text("Lịch tập")')
+  cl.evaluate("location.hash='#/client/plan'")
+  try:
+    cl.wait_for_selector('#dlgConfirm', timeout=1500)
+    cl.click('#dlgConfirm')
+  except: pass
+  cl.wait_for_selector('h1:has-text("Lịch tập")')
   cl.evaluate("location.hash='#/client/session/s1'");cl.wait_for_selector('[data-item=i_run] [data-done]')
   ok('9 rời phiếu rồi quay lại khi mất mạng: hiệp vẫn còn (đã tick)', 'btn--primary' in cl.get_attribute('[data-item=i_run] [data-done]','class'))
   ctx.set_offline(False);cl.wait_for_selector('#sync',state='hidden',timeout=8000)

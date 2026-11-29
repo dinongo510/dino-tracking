@@ -2,7 +2,7 @@
 import { render, $, esc, toast, busy } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
-import { loadExercises } from '../../lib/exercises.js';
+import { loadExercises, suggestExerciseSwaps, filterExercises, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
@@ -12,6 +12,7 @@ import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedba
 import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { warmupPlan } from '../../lib/prehab.js';
+import { setLeaveGuard } from '../../router.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const RPES = ['', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'];
@@ -56,9 +57,44 @@ export async function clientSessionView({ params, profile }) {
   }
   let skipped = sessionStorage.getItem('dcoach_skip_rd_' + s.id) === '1';
   const hasCorrectiveBlock = s.blocks.some((b) => b.block_type === 'corrective');
-  const rowsOf = {}; for (const b of s.blocks) for (const it of b.items) rowsOf[it.id] = buildRows(b, it, logs[it.id]);
   const clientName = coachPT ? ((await (await sb()).from('profiles').select('full_name').eq('id', s.client_id).maybeSingle()).data?.full_name || 'Khách') : '';
   const coachName = profile.coach_id ? ((await (await sb()).from('profiles').select('full_name').eq('id', profile.coach_id).maybeSingle()).data?.full_name || 'Coach') : 'Coach';
+
+  // DINO-020: Đổi bài trong buổi tập
+  const swaps = {}; // it.id -> { exercise_id, swapped_from, swap_reason }
+  for (const it of items) {
+    const swRow = (logs[it.id] || []).find((l) => l.swapped_from && l.exercise_id);
+    if (swRow) swaps[it.id] = { exercise_id: swRow.exercise_id, swapped_from: swRow.swapped_from, swap_reason: swRow.swap_reason };
+  }
+
+  // Khôi phục nháp nếu có
+  const draftKey = 'dcoach_draft_' + s.id;
+  let draft = null;
+  if (!fb?.completed) {
+    try { const raw = localStorage.getItem(draftKey); if (raw) draft = JSON.parse(raw); } catch { /* */ }
+  }
+  if (draft?.swaps) Object.assign(swaps, draft.swaps);
+
+  const rowsOf = {};
+  for (const b of s.blocks) {
+    for (const it of b.items) {
+      rowsOf[it.id] = buildRows(b, it, logs[it.id]);
+      if (draft?.inputs?.[it.id]) {
+        for (const r of rowsOf[it.id]) {
+          const dRow = draft.inputs[it.id][r.set_no];
+          if (dRow) {
+            if (dRow.reps !== undefined && dRow.reps !== null) r.reps = dRow.reps;
+            if (dRow.load_kg !== undefined && dRow.load_kg !== null) r.load_kg = dRow.load_kg;
+            if (dRow.rpe !== undefined && dRow.rpe !== null) r.rpe = dRow.rpe;
+            if (dRow.distance_m !== undefined && dRow.distance_m !== null) r.distance_m = dRow.distance_m;
+            if (dRow.duration_sec !== undefined && dRow.duration_sec !== null) r.duration_sec = dRow.duration_sec;
+            if (dRow.avg_hr !== undefined && dRow.avg_hr !== null) r.avg_hr = dRow.avg_hr;
+            if (dRow.done !== undefined && dRow.done !== null) r.done = dRow.done;
+          }
+        }
+      }
+    }
+  }
 
   let curPlan = [];
   function renderReadinessBox() {
@@ -146,7 +182,11 @@ export async function clientSessionView({ params, profile }) {
     return '';
   }
 
-  render(`<div id="log">
+    const finRpe = draft?.fin?.rpe != null && draft.fin.rpe !== '' ? draft.fin.rpe : (fb?.session_rpe != null ? String(fb.session_rpe) : '');
+    const finNote = draft?.fin?.note != null ? draft.fin.note : (fb?.note || '');
+    const finPainList = draft?.fin?.pain || fb?.pain || [];
+
+    render(`<div id="log">
     <p class="small">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
     <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
@@ -159,12 +199,12 @@ export async function clientSessionView({ params, profile }) {
     <h2>Kết thúc buổi</h2>
     <form id="fin" class="card stack">
       <label class="field"><span>Cả buổi nặng cỡ nào? (RPE 1–10)</span>
-        <select name="rpe">${['', ...Array.from({ length: 19 }, (_, i) => String(1 + i * 0.5))].map((v) => `<option value="${v}"${fb?.session_rpe != null && Number(v) === Number(fb.session_rpe) && v !== '' ? ' selected' : ''}>${v || '— chọn —'}</option>`).join('')}</select></label>
+        <select name="rpe">${['', ...Array.from({ length: 19 }, (_, i) => String(1 + i * 0.5))].map((v) => `<option value="${v}"${finRpe != null && Number(v) === Number(finRpe) && v !== '' ? ' selected' : ''}>${v || '— chọn —'}</option>`).join('')}</select></label>
       <div class="field"><span>Có đau / khó chịu chỗ nào không?</span>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${PAIN_AREAS.map((a) => { const p = (fb?.pain || []).find((x) => x.area === a); return `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-pain="${esc(a)}"${p ? ' checked' : ''}> ${esc(a)}
+        <div class="row" style="flex-wrap:wrap;gap:6px">${PAIN_AREAS.map((a) => { const p = finPainList.find((x) => x.area === a); return `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-pain="${esc(a)}"${p ? ' checked' : ''}> ${esc(a)}
           <select data-lvl="${esc(a)}" ${p ? '' : 'hidden'}>${[1, 2, 3, 4, 5].map((n) => `<option${p?.level === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`; }).join('')}</div>
         <span class="small muted">Mức đau 1 (nhẹ) – 5 (rất đau). Có đau thì Coach sẽ liên hệ.</span></div>
-      <label class="field"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(fb?.note || '')}</textarea></label>
+      <label class="field"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(finNote)}</textarea></label>
       <button class="btn btn--primary">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
     </form>
     <div id="chat"></div></div>`);
@@ -182,11 +222,22 @@ export async function clientSessionView({ params, profile }) {
     </div>`;
   }
   function itemHtml(b, it) {
-    const ex = exById.get(it.exercise_id), kind = rowKind(b, it, ex), total = TOTAL_BLOCKS.has(b.block_type);
+    const origEx = exById.get(it.exercise_id);
+    const sw = swaps[it.id];
+    const ex = sw ? (exById.get(sw.exercise_id) || origEx) : origEx;
+    const isPainSwap = sw && (sw.swap_reason === 'Đau/khó chịu' || sw.swap_reason === 'pain');
+    const kind = rowKind(b, it, ex), total = TOTAL_BLOCKS.has(b.block_type);
     const head = kind === 'run' ? '<th>Cự ly (m)</th><th>Thời gian</th><th>HR TB</th><th>Pace</th>'
       : kind === 'timed' ? '<th>Giây</th>' : `<th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th>`;
     return `<div data-item="${it.id}" style="margin-top:12px">
-      <div class="row row--between"><a href="#/exercise/${it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><span>${esc(ex?.name_vi || 'Bài tập')}</span><span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span></a></div>
+      <div class="row row--between" style="align-items:center">
+        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px">
+          <span>${esc(ex?.name_vi || 'Bài tập')}</span>
+          <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
+        </a>
+        ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
+      </div>
+      ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(origEx?.name_vi || '')} (${esc(sw.swap_reason)})</span></div>` : ''}
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       <table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr class="small muted"><th style="width:44px">${b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp'}</th>${head}<th style="width:52px"></th></tr></thead>
       <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r)).join('')}</tbody></table></div>`;
@@ -202,6 +253,198 @@ export async function clientSessionView({ params, profile }) {
   }
 
   // ---------- Ghi hiệp ----------
+  let isDirty = !!draft;
+
+  function saveDraft() {
+    if (fb?.completed) return;
+    const inputs = {};
+    document.querySelectorAll('#log [data-item]').forEach((itemEl) => {
+      const itemId = itemEl.dataset.item;
+      inputs[itemId] = {};
+      itemEl.querySelectorAll('tr[data-set]').forEach((tr) => {
+        const setNo = Number(tr.dataset.set);
+        const done = tr.querySelector('[data-done]')?.classList.contains('btn--primary') || false;
+        const v = (k) => { const el = tr.querySelector(`[data-k="${k}"]`); return el && el.value !== '' ? Number(el.value) : null; };
+        const durEl = tr.querySelector('[data-k="duration"]');
+        const durSec = durEl ? fromClock(durEl.value) : v('duration_sec');
+        inputs[itemId][setNo] = {
+          reps: v('reps'),
+          load_kg: v('load_kg'),
+          rpe: v('rpe'),
+          distance_m: v('distance_m'),
+          duration_sec: durSec,
+          avg_hr: v('avg_hr'),
+          done,
+        };
+      });
+    });
+
+    const finEl = $('#fin');
+    const fin = finEl ? {
+      rpe: finEl.rpe?.value || '',
+      note: finEl.note?.value || '',
+      pain: [...document.querySelectorAll('[data-pain]:checked')].map((c) => ({
+        area: c.dataset.pain,
+        level: Number(document.querySelector(`[data-lvl="${CSS.escape(c.dataset.pain)}"]`)?.value || 1),
+      })),
+    } : null;
+
+    const draftData = {
+      sessionId: s.id,
+      savedAt: Date.now(),
+      swaps,
+      inputs,
+      fin,
+    };
+    isDirty = true;
+    try { localStorage.setItem(draftKey, JSON.stringify(draftData)); } catch { /* */ }
+  }
+
+  setLeaveGuard(() => {
+    if (fb?.completed) return null;
+    const hasDone = document.querySelectorAll('[data-done].btn--primary').length > 0;
+    const hasDraft = !!localStorage.getItem(draftKey);
+    if (hasDone || isDirty || hasDraft) {
+      return {
+        title: 'Buổi tập chưa hoàn thành',
+        body: 'Bạn có chắc muốn rời đi? Dữ liệu đã nhập vẫn được giữ nháp.',
+        confirmText: 'Thoát',
+        cancelText: 'Ở lại',
+      };
+    }
+    return null;
+  });
+
+  const SWAP_REASONS = ['Kẹt máy', 'Không có dụng cụ', 'Đau/khó chịu', 'Khác'];
+
+  function openSwapSheet(itemId) {
+    const it = items.find((x) => x.id === itemId);
+    if (!it) return;
+    const origEx = exById.get(it.exercise_id);
+    const sw = swaps[it.id];
+    const currentEx = sw ? (exById.get(sw.exercise_id) || origEx) : origEx;
+
+    let dlg = document.getElementById('swapSheet');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'swapSheet';
+      dlg.className = 'sheet';
+      document.body.appendChild(dlg);
+    }
+
+    let selectedReason = sw?.swap_reason || 'Kẹt máy';
+    let searchQuery = '';
+    const suggestions = suggestExerciseSwaps(origEx, exList);
+
+    function renderList() {
+      const q = searchQuery.trim();
+      const list = q ? filterExercises(exList, { q }).slice(0, 25) : suggestions.slice(0, 10);
+      const listEl = dlg.querySelector('#swapExList');
+      if (!listEl) return;
+      if (!list.length) {
+        listEl.innerHTML = '<div class="muted small" style="text-align:center;padding:16px">Không tìm thấy bài phù hợp.</div>';
+        return;
+      }
+      listEl.innerHTML = list.map((e) => {
+        const isCurrent = e.id === currentEx.id;
+        const muscles = (e.primary_muscles || []).map((m) => MUSCLE_VI[m] || m).join(', ');
+        const equip = (e.equipment || []).map((eq) => EQUIP_VI[eq] || eq).join(', ');
+        return `
+          <div class="card" style="padding:10px;margin-bottom:8px;cursor:pointer;border:${isCurrent ? '1.5px solid var(--tint)' : '1px solid var(--line)'}" data-pick-ex="${e.id}">
+            <div class="row row--between" style="align-items:center">
+              <div>
+                <strong>${esc(e.name_vi)}</strong>
+                <div class="small muted" style="margin-top:2px">${esc(muscles)}${equip ? ' · ' + esc(equip) : ''}</div>
+              </div>
+              <button type="button" class="btn small ${isCurrent ? 'btn--primary' : 'btn--ghost'}" style="pointer-events:none">
+                ${isCurrent ? 'Đang chọn' : 'Chọn'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    dlg.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="row row--between" style="align-items:center;margin-bottom:12px">
+        <h3 style="margin:0;font-size:17px">Đổi bài: ${esc(origEx?.name_vi || 'Bài tập')}</h3>
+        <button type="button" class="btn btn--ghost small" id="closeSwapSheet">✕</button>
+      </div>
+
+      <div class="small muted" style="margin-bottom:6px">Lý do đổi bài:</div>
+      <div class="chips" style="margin-bottom:14px" id="swapReasonChips">
+        ${SWAP_REASONS.map((r) => `
+          <button type="button" class="chip" data-reason="${esc(r)}" aria-pressed="${r === selectedReason ? 'true' : 'false'}">
+            ${esc(r)}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="field" style="margin-bottom:12px">
+        <input class="input" id="swapSearchInput" placeholder="Tìm bài khác trong thư viện (không cần dấu)…" autocomplete="off">
+      </div>
+
+      <div class="small muted" style="margin-bottom:6px" id="swapListTitle">${searchQuery ? 'Kết quả tìm kiếm' : 'Gợi ý tương đương (cùng nhóm cơ & chuyển động)'}:</div>
+      <div id="swapExList" style="max-height:45vh;overflow-y:auto;padding-right:2px"></div>
+    `;
+
+    renderList();
+
+    dlg.querySelectorAll('#swapReasonChips [data-reason]').forEach((btn) => {
+      btn.onclick = () => {
+        selectedReason = btn.dataset.reason;
+        dlg.querySelectorAll('#swapReasonChips [data-reason]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.reason === selectedReason ? 'true' : 'false'));
+      };
+    });
+
+    const searchInp = dlg.querySelector('#swapSearchInput');
+    searchInp.oninput = (e) => {
+      searchQuery = e.target.value;
+      const titleEl = dlg.querySelector('#swapListTitle');
+      if (titleEl) titleEl.textContent = searchQuery.trim() ? 'Kết quả tìm kiếm' : 'Gợi ý tương đương (cùng nhóm cơ & chuyển động):';
+      renderList();
+    };
+
+    dlg.querySelector('#swapExList').onclick = async (e) => {
+      const card = e.target.closest('[data-pick-ex]');
+      if (!card) return;
+      const newExId = card.dataset.pickEx;
+      const newEx = exById.get(newExId);
+      if (!newEx) return;
+
+      swaps[it.id] = {
+        exercise_id: newEx.id,
+        swapped_from: origEx.id,
+        swap_reason: selectedReason,
+      };
+
+      const existingLogs = logs[it.id] || [];
+      for (const l of existingLogs) {
+        l.exercise_id = newEx.id;
+        l.swapped_from = origEx.id;
+        l.swap_reason = selectedReason;
+        if (l.done) saveLog(l).catch(() => {});
+      }
+
+      const blk = s.blocks.find((b) => b.items.some((x) => x.id === it.id));
+      const itemContainer = document.querySelector(`[data-item="${it.id}"]`);
+      if (itemContainer && blk) {
+        const temp = document.createElement('div');
+        temp.innerHTML = itemHtml(blk, it);
+        itemContainer.replaceWith(temp.firstElementChild);
+      }
+
+      saveDraft();
+      dlg.close();
+      toast(`Đã đổi sang: ${newEx.name_vi}`);
+    };
+
+    dlg.querySelector('#closeSwapSheet').onclick = () => dlg.close();
+    dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+    dlg.showModal();
+  }
+
   const sync = () => { const n = pendingCount(), el = $('#sync'); if (!el) return; el.style.display = n ? '' : 'none'; el.textContent = `Chưa đồng bộ ${n} hiệp`; };
   sync();
   const onOnline = async () => {
@@ -328,19 +571,33 @@ export async function clientSessionView({ params, profile }) {
     const tr = e.target.closest('tr[data-set]'); if (!tr) return;
     const pc = tr.querySelector('[data-pace]');
     if (pc) pc.textContent = pace(Number(tr.querySelector('[data-k=distance_m]').value), fromClock(tr.querySelector('[data-k=duration]').value)) || '';
+    saveDraft();
   });
+  $('#fin').addEventListener('input', () => saveDraft());
+  $('#fin').addEventListener('change', () => saveDraft());
+
   $('#log').addEventListener('click', async (e) => {
+    const swapBtn = e.target.closest('[data-swap]');
+    if (swapBtn) {
+      openSwapSheet(swapBtn.dataset.swap);
+      return;
+    }
     const btn = e.target.closest('[data-done]');
     if (btn) {
       const tr = btn.closest('tr'), itemId = btn.closest('[data-item]').dataset.item, it = items.find((x) => x.id === itemId);
       const done = !btn.classList.contains('btn--primary');
       const v = (k) => { const el = tr.querySelector(`[data-k=${k}]`); return el && el.value !== '' ? Number(el.value) : null; };
+      const sw = swaps[itemId];
       const row = { client_id: s.client_id, block_item_id: itemId, set_no: +tr.dataset.set, done,
         reps: v('reps'), load_kg: v('load_kg'), rpe: v('rpe'), distance_m: v('distance_m'), avg_hr: v('avg_hr'),
-        duration_sec: tr.querySelector('[data-k=duration]') ? fromClock(tr.querySelector('[data-k=duration]').value) : v('duration_sec') };
+        duration_sec: tr.querySelector('[data-k=duration]') ? fromClock(tr.querySelector('[data-k=duration]').value) : v('duration_sec'),
+        exercise_id: sw ? sw.exercise_id : (it.exercise_id || null),
+        swapped_from: sw ? sw.swapped_from : null,
+        swap_reason: sw ? sw.swap_reason : null };
       btn.classList.toggle('btn--primary', done); tr.classList.toggle('row-done', done);
+      saveDraft();
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
-      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); return; }
+      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
       if (done && it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
       return;
     }
@@ -409,6 +666,8 @@ export async function clientSessionView({ params, profile }) {
         const left = await flushPending(); sync();
         if (left) return toast(`Còn ${left} hiệp chưa đồng bộ — có mạng rồi bấm lại nhé.`, 'error');
         await saveFeedback({ client_id: s.client_id, session_id: s.id, completed: true, session_rpe: f.rpe.value ? Number(f.rpe.value) : null, pain: pain.length ? pain : null, note: f.note.value.trim() || null, coach_reviewed: isCoach, readiness: readiness || fb?.readiness || null });
+        localStorage.removeItem(draftKey);
+        setLeaveGuard(null);
         if (coachPT) {
           const msg = await deductForSession(s);
           toast(msg); setTimeout(() => (location.hash = `#/coach/review/${s.id}`), 1200); return;
