@@ -50,7 +50,7 @@ export async function renderChat(el, { clientId, sessionId, contextId = sessionI
     box.scrollTop = box.scrollHeight;
   };
   const list = await listMessages(contextId, type);
-  if (!list.length) box.innerHTML = '<div class="empty center" style="padding:16px 8px;text-align:center"><div class="art-frame center" style="margin:0 auto 6px;width:56px;height:56px"><img src="/coach/img/art/state/chua-co-tin-nhan.webp" width="56" height="56" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><p class="small muted" style="margin:0">Chưa có tin nào.</p></div>';
+  if (!list.length) box.innerHTML = '<div class="empty center" style="padding:16px 8px;text-align:center"><div class="art-frame center" style="margin:0 auto 6px;width:56px;height:56px"><img src="/coach/img/art/state/chua-co-tin-nhan.webp" width="56" height="56" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain"></div><p class="small muted" style="margin:0">Chưa có tin nào.</p></div>';
   list.forEach(add);
   markRead(contextId, me).catch(() => {});
   if (stopWatch) stopWatch();

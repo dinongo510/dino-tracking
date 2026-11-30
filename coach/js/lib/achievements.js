@@ -4,12 +4,12 @@ import { esc } from '../ui.js';
 
 // Cấp bậc người dùng (Tiers) theo phong cách đời sống & văn hóa Việt Nam
 export const TIERS = [
-  { level: 1, name: 'Ly cà phê sữa đá', minBadges: 1, icon: 'coffee', desc: 'Đậm đà khởi đầu ngày mới' },
-  { level: 2, name: 'Ổ bánh mì', minBadges: 5, icon: 'banhmi', desc: 'Năng lượng giòn rụm vững bước' },
-  { level: 3, name: 'Chiếc xe máy', minBadges: 10, icon: 'motorbike', desc: 'Lướt băng băng qua mọi cung đường' },
-  { level: 4, name: 'Đèn lồng Hội An', minBadges: 18, icon: 'lantern', desc: 'Tỏa sáng rực rỡ và kiên định' },
-  { level: 5, name: 'Đỉnh Fansipan', minBadges: 28, icon: 'mountain', desc: 'Chinh phục nóc nhà Đông Dương' },
-  { level: 6, name: 'Trống đồng', minBadges: 40, icon: 'drum', desc: 'Biểu tượng sức mạnh trường tồn' },
+  { level: 1, name: 'Ly cà phê sữa đá', minBadges: 1, icon: 'coffee', desc: 'Đậm đà khởi đầu ngày mới', image: '/coach/img/art/tier/1-ca-phe.webp' },
+  { level: 2, name: 'Ổ bánh mì', minBadges: 5, icon: 'banhmi', desc: 'Năng lượng giòn rụm vững bước', image: '/coach/img/art/tier/2-banh-mi.webp' },
+  { level: 3, name: 'Chiếc xe máy', minBadges: 10, icon: 'motorbike', desc: 'Lướt băng băng qua mọi cung đường', image: '/coach/img/art/tier/3-xe-may.webp' },
+  { level: 4, name: 'Đèn lồng Hội An', minBadges: 18, icon: 'lantern', desc: 'Tỏa sáng rực rỡ và kiên định', image: '/coach/img/art/tier/4-den-long.webp' },
+  { level: 5, name: 'Đỉnh Fansipan', minBadges: 28, icon: 'mountain', desc: 'Chinh phục nóc nhà Đông Dương', image: '/coach/img/art/tier/5-fansipan.webp' },
+  { level: 6, name: 'Trống đồng', minBadges: 40, icon: 'drum', desc: 'Biểu tượng sức mạnh trường tồn', image: '/coach/img/art/tier/6-trong-dong.webp' },
 ];
 
 /**
@@ -34,15 +34,15 @@ export function getUserTier(count = 0) {
 
 // Nhóm huy hiệu
 export const GROUPS = {
-  workouts: { key: 'workouts', name: 'Buổi tập', icon: 'dumbbell', unit: 'buổi' },
-  meal_streak: { key: 'meal_streak', name: 'Nồi cơm nhà', icon: 'rice', unit: 'ngày' },
-  weight_loss: { key: 'weight_loss', name: 'Giảm cân', icon: 'scale', unit: 'kg' },
-  muscle_gain: { key: 'muscle_gain', name: 'Tăng cơ', icon: 'bicep', unit: 'kg' },
-  prs: { key: 'prs', name: 'Kỷ lục PR', icon: 'trophy', unit: 'kỷ lục' },
-  running_km: { key: 'running_km', name: 'Dọc chữ S (Chạy)', icon: 'running', unit: 'km' },
-  checkin_streak: { key: 'checkin_streak', name: 'Chuỗi Check-in', icon: 'calendar', unit: 'tuần' },
-  steps_day: { key: 'steps_day', name: 'Bước chân ngày', icon: 'footsteps', unit: 'bước' },
-  steps_total: { key: 'steps_total', name: 'Tổng bước chân', icon: 'map', unit: 'bước' },
+  workouts: { key: 'workouts', name: 'Buổi tập', icon: 'dumbbell', unit: 'buổi', image: '/coach/img/art/ach/buoi-tap.webp' },
+  meal_streak: { key: 'meal_streak', name: 'Nồi cơm nhà', icon: 'rice', unit: 'ngày', image: '/coach/img/art/ach/check-bua.webp' },
+  weight_loss: { key: 'weight_loss', name: 'Giảm cân', icon: 'scale', unit: 'kg', image: '/coach/img/art/ach/giam-can.webp' },
+  muscle_gain: { key: 'muscle_gain', name: 'Tăng cơ', icon: 'bicep', unit: 'kg', image: '/coach/img/art/ach/tang-co.webp' },
+  prs: { key: 'prs', name: 'Kỷ lục PR', icon: 'trophy', unit: 'kỷ lục', image: '/coach/img/art/ach/pr.webp' },
+  running_km: { key: 'running_km', name: 'Dọc chữ S (Chạy)', icon: 'running', unit: 'km', image: '/coach/img/art/ach/chay-bo.webp' },
+  checkin_streak: { key: 'checkin_streak', name: 'Chuỗi Check-in', icon: 'calendar', unit: 'tuần', image: '/coach/img/art/ach/check-in.webp' },
+  steps_day: { key: 'steps_day', name: 'Bước chân ngày', icon: 'footsteps', unit: 'bước', image: '/coach/img/art/ach/buoc-chan.webp' },
+  steps_total: { key: 'steps_total', name: 'Tổng bước chân', icon: 'map', unit: 'bước', image: '/coach/img/art/ach/chuoi-lua.webp' },
 };
 
 // Danh sách định nghĩa 48 huy hiệu theo brief DINO-022
@@ -504,14 +504,7 @@ export function showAchievementModal(newBadges) {
   if (!dlg) {
     dlg = document.createElement('dialog');
     dlg.id = 'achievementCelebrationModal';
-    dlg.className = 'sheet';
-    dlg.style.maxWidth = '420px';
-    dlg.style.padding = '24px 20px';
-    dlg.style.borderRadius = '24px';
-    dlg.style.textAlign = 'center';
-    dlg.style.border = '1px solid rgba(255, 60, 60, 0.4)';
-    dlg.style.background = 'radial-gradient(circle at 50% 20%, rgba(220, 38, 38, 0.18), transparent 70%), var(--surface-1, #121217)';
-    dlg.style.boxShadow = '0 0 40px rgba(220, 38, 38, 0.35)';
+    dlg.className = 'sheet modal-celebrate';
     document.body.appendChild(dlg);
   }
 
@@ -557,18 +550,18 @@ export function showAchievementModal(newBadges) {
     </style>
     <div style="position:relative;overflow:hidden">
       ${confettiHtml}
-      <div class="celebrate-anim" style="animation: celebrateScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;margin: 10px auto 16px;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 30px var(--glow);color:var(--tint)">
-        ${iconSvg}
+      <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
+        <img src="${groupInfo.image || '/coach/img/art/ach/pr.webp'}" alt="${esc(b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:58%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
       </div>
-      <div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);margin-bottom:6px">
+      <div class="modal-label" style="margin-top:24px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
         THÀNH TỰU MỚI MỞ KHÓA!
       </div>
-      <h2 style="margin:0 0 8px;font-size:22px;color:var(--text)">${esc(b.name)}</h2>
-      <div class="small muted" style="margin-bottom:12px;font-size:14px;line-height:1.4">
+      <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</h2>
+      <div class="modal-desc small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
         ${esc(b.desc)}
       </div>
-      ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-bottom:16px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
-      <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:8px">
+      ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-top:12px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
+      <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:18px">
         Tuyệt vời!
       </button>
     </div>

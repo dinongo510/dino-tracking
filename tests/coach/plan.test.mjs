@@ -1,7 +1,7 @@
 // Chạy từ gốc repo: node --test tests/coach/plan.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, sessionDate, phaseEnd, mondayOf, generateWeeks, templateToTree, treeToTemplate, correctiveFromOhsa, interleaveCompromised, itemSummary, ruleKey, ruleFromKey } from '../../coach/js/lib/plan.js';
+import { addDays, sessionDate, phaseEnd, mondayOf, generateWeeks, templateToTree, treeToTemplate, correctiveFromOhsa, interleaveCompromised, itemSummary, ruleKey, ruleFromKey, sessionTypeArt } from '../../coach/js/lib/plan.js';
 
 test('ngày tháng: cộng ngày qua tháng/năm, ngày buổi tập, thứ Hai', () => {
   assert.equal(addDays('2026-11-30', 1), '2026-12-01');
@@ -110,4 +110,29 @@ test('buổi kế tiếp: hôm nay → tập bù trong tuần → sắp tới; b
   r = pickNext(S, new Set(['mon', 'wed', 'fri', 'sat', 'nmon']), '2026-11-28');
   assert.equal(r.kind, 'none');
   assert.ok(!pickNext(S, new Set(), '2026-11-28').missed.some((s) => s.id === 'lw'));
+});
+
+
+test('sessionTypeArt: ánh xạ loại buổi tập đúng file hình', () => {
+  // Sức mạnh
+  assert.equal(sessionTypeArt('strength'), '/coach/img/art/type/suc-manh.webp');
+  // Chạy bộ / Cardio / Conditioning
+  assert.equal(sessionTypeArt('run'), '/coach/img/art/type/chay-bo.webp');
+  assert.equal(sessionTypeArt('conditioning'), '/coach/img/art/type/chay-bo.webp');
+  assert.equal(sessionTypeArt('cardio'), '/coach/img/art/type/chay-bo.webp');
+  // WOD / HIIT / Circuit / HYROX
+  assert.equal(sessionTypeArt('hyrox'), '/coach/img/art/type/wod.webp');
+  assert.equal(sessionTypeArt('circuit'), '/coach/img/art/type/wod.webp');
+  assert.equal(sessionTypeArt('hiit'), '/coach/img/art/type/wod.webp');
+  assert.equal(sessionTypeArt('mixed'), '/coach/img/art/type/wod.webp');
+  // Phục hồi / Giãn cơ
+  assert.equal(sessionTypeArt('corrective'), '/coach/img/art/type/phuc-hoi.webp');
+  assert.equal(sessionTypeArt('recovery'), '/coach/img/art/type/phuc-hoi.webp');
+  assert.equal(sessionTypeArt('mobility'), '/coach/img/art/type/phuc-hoi.webp');
+  // Default -> Sức mạnh
+  assert.equal(sessionTypeArt('unknown'), '/coach/img/art/type/suc-manh.webp');
+  assert.equal(sessionTypeArt(undefined), '/coach/img/art/type/suc-manh.webp');
+  // Adhoc / Makeup
+  assert.equal(sessionTypeArt('strength', true), '/coach/img/art/type/tap-bu.webp');
+  assert.equal(sessionTypeArt('run', false, true), '/coach/img/art/type/tap-bu.webp');
 });

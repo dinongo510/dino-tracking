@@ -214,7 +214,7 @@ export async function clientSessionView({ params, profile }) {
         <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</p>
       </div>
       <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
-        <img src="${sessionTypeArt(s.session_type, s.adhoc)}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen">
+        <img src="${sessionTypeArt(s.session_type, s.adhoc)}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>
     </div>
     ${s.coach_note ? `<div class="card"><strong>Coach dặn:</strong> ${esc(s.coach_note).replace(/\n/g, '<br>')}</div>` : ''}
@@ -230,23 +230,33 @@ export async function clientSessionView({ params, profile }) {
         confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
       }
       return `
-        <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:22px 16px;position:relative;overflow:hidden">
+        <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:24px 16px;position:relative;overflow:hidden">
           ${confettiHtml}
-          <div class="art-frame center" style="margin: 0 auto 10px; display:flex; justify-content:center;">
-            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate" width="200" height="200" loading="lazy">
+          <div class="celebrate-label small muted" style="letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;font-weight:700;color:var(--tint)">
+            Buổi tập đã hoàn thành!
           </div>
-          <div style="font-weight:700;font-size:18px;margin-bottom:8px">Buổi tập đã hoàn thành!</div>
+          <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
+            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate" width="200" height="200" loading="lazy" style="width:58%;max-width:220px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+          </div>
           ${completedStats.volume > 0 ? `
-            <div style="font-size:15px;line-height:1.6">
-              Hôm nay bạn đã nâng <span class="num" id="animTonnage" style="font-size:24px;color:var(--tint)">${completedStats.volume.toLocaleString('vi-VN')}</span> kg
-              <div style="margin-top:2px;font-weight:600;color:var(--text)" id="tonnageEqText">— bằng <strong>${esc(eqTonnage.text)}</strong></div>
+            <div class="num" id="animTonnage" style="margin-top:24px;font-size:36px;font-weight:800;color:var(--tint);line-height:1.1">
+              ${completedStats.volume.toLocaleString('vi-VN')} <span style="font-size:18px;font-weight:500;color:var(--text)">kg</span>
+            </div>
+            <div class="celebrate-title" id="tonnageEqText" style="margin-top:12px;font-size:16px;font-weight:600;color:var(--text);line-height:1.4">
+              — bằng <strong>${esc(eqTonnage.text)}</strong>
             </div>
           ` : ''}
           ${completedStats.km > 0 ? `
-            <div style="font-size:15px;line-height:1.6;margin-top:6px">
-              Chạy <span class="num" id="animDistance" style="font-size:20px;color:var(--tint)">${completedStats.km.toLocaleString('vi-VN')}</span> km
-              <div style="margin-top:2px;font-weight:600;color:var(--text)">— bằng <strong>${esc(eqDist.text)}</strong></div>
+            <div class="num" id="animDistance" style="margin-top:${completedStats.volume > 0 ? '20px' : '24px'};font-size:32px;font-weight:800;color:var(--tint);line-height:1.1">
+              ${completedStats.km.toLocaleString('vi-VN')} <span style="font-size:16px;font-weight:500;color:var(--text)">km</span>
             </div>
+            <div class="celebrate-title" style="margin-top:12px;font-size:16px;font-weight:600;color:var(--text);line-height:1.4">
+              — bằng <strong>${esc(eqDist.text)}</strong>
+            </div>
+          ` : ''}
+          ${completedStats.volume <= 0 && completedStats.km <= 0 ? `
+            <div class="celebrate-label" style="margin-top:24px;font-size:24px;font-weight:800;color:var(--tint)">Xuất sắc!</div>
+            <div class="celebrate-desc" style="margin-top:12px;font-size:15px;color:var(--text);line-height:1.4">Bạn đã hoàn thành trọn vẹn buổi tập hôm nay.</div>
           ` : ''}
         </div>
       `;

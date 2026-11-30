@@ -66,6 +66,36 @@ test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu S�
 
   const rBtnCard = contrastRatio(btnText, card);
   assert.ok(rBtnCard >= 4.5, `Chữ nút trên thẻ trắng (${rBtnCard.toFixed(2)}) phải >= 4.5:1`);
+
+  // DINO-022b: Thẻ cấp bậc (.card--hi) chế độ Sáng dùng nền trắng → chữ phải đủ tương phản
+  const tierCardBg = '#FFFFFF'; // card--hi light mode gradient effectively white
+  const tierTitle = '#1D1416';  // --text in light
+  const tierTint = '#9A0F1A';   // --tint in light (nhãn cấp bậc)
+  const tierMuted = '#6B5A5C';  // --muted in light
+
+  const rTierTitle = contrastRatio(tierTitle, tierCardBg);
+  assert.ok(rTierTitle >= 4.5, `Thẻ cấp bậc: tiêu đề trên nền trắng (${rTierTitle.toFixed(2)}) phải >= 4.5:1`);
+
+  const rTierTint = contrastRatio(tierTint, tierCardBg);
+  assert.ok(rTierTint >= 4.5, `Thẻ cấp bậc: nhãn tint trên nền trắng (${rTierTint.toFixed(2)}) phải >= 4.5:1`);
+
+  const rTierMuted = contrastRatio(tierMuted, tierCardBg);
+  assert.ok(rTierMuted >= 4.5, `Thẻ cấp bậc: chữ phụ trên nền trắng (${rTierMuted.toFixed(2)}) phải >= 4.5:1`);
+
+  // DINO-022b: Modal mở khóa huy hiệu (#achievementCelebrationModal) & #workoutCelebration chế độ Sáng
+  const modalBg = '#FFFFFF';
+  const modalTitle = '#1D1416';
+  const modalLabel = '#9A0F1A';
+  const modalDesc = '#6B5A5C';
+
+  const rModalTitle = contrastRatio(modalTitle, modalBg);
+  assert.ok(rModalTitle >= 4.5, `Modal: tiêu đề trên nền trắng (${rModalTitle.toFixed(2)}) phải >= 4.5:1`);
+
+  const rModalLabel = contrastRatio(modalLabel, modalBg);
+  assert.ok(rModalLabel >= 4.5, `Modal: nhãn trên nền trắng (${rModalLabel.toFixed(2)}) phải >= 4.5:1`);
+
+  const rModalDesc = contrastRatio(modalDesc, modalBg);
+  assert.ok(rModalDesc >= 4.5, `Modal: mô tả trên nền trắng (${rModalDesc.toFixed(2)}) phải >= 4.5:1`);
 });
 
 test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu Tối', () => {

@@ -43,13 +43,16 @@ export async function toolsView({ profile }) {
         <p class="muted small" style="margin-top:2px">Tính toán pace, dự đoán giải chạy, tính 1RM, lắp đĩa tạ và quay WOD ngẫu nhiên.</p>
 
         <!-- 1. Pace & Dự đoán giải chạy -->
-        <div class="card" id="cardPace" style="margin-top:12px">
-          <div class="row row--between">
-            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/pace.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Pace &amp; Dự đoán giải chạy</span></h2>
+        <div class="card" id="cardPace" style="margin-top:12px;padding:20px 16px;text-align:center">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/pace.webp" width="72" height="72" alt="Pace" style="width:100%;height:100%;object-fit:contain">
           </div>
-          <p class="small muted" style="margin:4px 0 10px">Quy đổi giữa pace (phút:giây/km) và vận tốc chạy máy (km/h), dự đoán thời gian hoàn thành các cự ly theo công thức Riegel.</p>
+          <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Pace &amp; Dự đoán giải chạy</h2>
+          <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+            Quy đổi giữa pace (phút:giây/km) và vận tốc chạy máy (km/h), dự đoán thời gian hoàn thành cự ly.
+          </p>
           
-          <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;text-align:left">
             <div style="flex:1;min-width:140px">
               <label class="small muted">Pace (phút : giây / km)</label>
               <div class="row" style="gap:6px;margin-top:4px;align-items:center">
@@ -65,7 +68,7 @@ export async function toolsView({ profile }) {
             </div>
           </div>
 
-          <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:12px">
+          <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:12px;text-align:left">
             <div class="small"><strong>Dự đoán giải chạy (Riegel formula):</strong></div>
             <div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
               <span class="small muted">Căn cứ:</span>
@@ -97,13 +100,16 @@ export async function toolsView({ profile }) {
         </div>
 
         <!-- 2. 1RM & % tạ -->
-        <div class="card" id="card1RM" style="margin-top:14px">
-          <div class="row row--between">
-            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/tinh-ta.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>1RM &amp; Bảng phần trăm tạ</span></h2>
+        <div class="card" id="card1RM" style="margin-top:14px;padding:20px 16px;text-align:center">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/tinh-ta.webp" width="72" height="72" alt="1RM" style="width:100%;height:100%;object-fit:contain">
           </div>
-          <p class="small muted" style="margin:4px 0 10px">Tính mức tạ 1 rep tối đa (1RM) từ số rep thực tế và bảng tỷ lệ % sức mạnh.</p>
+          <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">1RM &amp; Bảng phần trăm tạ</h2>
+          <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+            Tính mức tạ 1 rep tối đa (1RM) từ số rep thực tế và bảng tỷ lệ % sức mạnh.
+          </p>
 
-          <div class="row" style="gap:10px;flex-wrap:wrap">
+          <div class="row" style="gap:10px;flex-wrap:wrap;text-align:left">
             <div style="flex:1;min-width:120px">
               <label class="small muted">Mức tạ (kg)</label>
               <input class="input small num" id="rm_kg" type="text" inputmode="decimal" value="${fmtNum(rmLoad, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
@@ -126,7 +132,7 @@ export async function toolsView({ profile }) {
             </div>
           </div>
 
-          <details style="margin-top:10px">
+          <details style="margin-top:10px;text-align:left">
             <summary class="small" style="cursor:pointer;color:var(--tint)">Xem bảng tỷ lệ % 1RM (${fmtNum(rm.epley, 1)} kg)</summary>
             <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px" id="rmTable">
               <thead><tr class="muted"><th style="text-align:left;padding:4px">Tỷ lệ</th><th style="padding:4px">Mức tạ</th><th style="text-align:right;padding:4px">Rep ước tính</th></tr></thead>
@@ -138,13 +144,16 @@ export async function toolsView({ profile }) {
         </div>
 
         <!-- 3. Lắp đĩa tạ -->
-        <div class="card" id="cardPlates" style="margin-top:14px">
-          <div class="row row--between">
-            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/khoi-dong.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>Máy tính lắp đĩa tạ (Plate Calculator)</span></h2>
+        <div class="card" id="cardPlates" style="margin-top:14px;padding:20px 16px;text-align:center">
+          <div style="margin:0 auto 16px;width:56px;height:56px;border-radius:50%;background:rgba(220,38,38,0.12);border:1.5px solid var(--tint);display:flex;align-items:center;justify-content:center;color:var(--tint)">
+            ${icon('disc', 28)}
           </div>
-          <p class="small muted" style="margin:4px 0 10px">Chia đều đĩa tạ tiêu chuẩn (25, 20, 15, 10, 5, 2.5, 1.25 kg) vào 2 bên đòn.</p>
+          <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Máy tính lắp đĩa tạ</h2>
+          <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+            Chia đều đĩa tạ tiêu chuẩn (25, 20, 15, 10, 5, 2.5, 1.25 kg) vào 2 bên đòn.
+          </p>
 
-          <div class="row" style="gap:10px;flex-wrap:wrap">
+          <div class="row" style="gap:10px;flex-wrap:wrap;text-align:left">
             <div style="flex:1;min-width:130px">
               <label class="small muted">Mức tạ mục tiêu (kg)</label>
               <input class="input small num" id="pl_target" type="text" inputmode="decimal" value="${fmtNum(plateTarget, 1)}" style="margin-top:4px;min-width:64px;width:100%;text-align:center;font-size:20px;padding:4px 6px">
@@ -158,7 +167,7 @@ export async function toolsView({ profile }) {
             </div>
           </div>
 
-          <div class="card" style="margin-top:12px;background:var(--bg);padding:12px" id="plResultBox">
+          <div class="card" style="margin-top:12px;background:var(--bg);padding:12px;text-align:left" id="plResultBox">
             <div class="small muted">Mỗi bên lắp:</div>
             ${pl.eachSide.length ? `
               <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
@@ -179,13 +188,16 @@ export async function toolsView({ profile }) {
         </div>
 
         <!-- 4. WOD ngẫu nhiên -->
-        <div class="card" id="cardWod" style="margin-top:14px">
-          <div class="row row--between">
-            <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:8px"><div class="art-frame" style="width:32px;height:32px;flex-shrink:0"><img src="/coach/img/art/tool/wod-ngau-nhien.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;mix-blend-mode:screen"></div><span>WOD ngẫu nhiên (50+ WOD Roulette)</span></h2>
+        <div class="card" id="cardWod" style="margin-top:14px;padding:20px 16px;text-align:center">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/wod-ngau-nhien.webp" width="72" height="72" alt="WOD Roulette" style="width:100%;height:100%;object-fit:contain">
           </div>
-          <p class="small muted" style="margin:4px 0 10px">Quay ngẫu nhiên từ kho 50+ bài tập kinh điển (CrossFit Benchmark Girls, Heroes, Hyrox & Chippers).</p>
+          <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">WOD ngẫu nhiên (50+ WOD)</h2>
+          <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+            Quay ngẫu nhiên từ kho bài tập kinh điển (CrossFit Benchmark Girls, Heroes, Hyrox & Chippers).
+          </p>
 
-          <div class="row" style="gap:8px;margin-bottom:10px">
+          <div class="row" style="gap:8px;margin-bottom:10px;text-align:left">
             <select class="input small" id="wod_type" style="flex:1">
               ${WOD_TYPES.map((t) => `<option value="${t.key}" ${curWodType === t.key ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
             </select>
@@ -201,7 +213,7 @@ export async function toolsView({ profile }) {
 
           <button type="button" class="btn btn--primary btn--block" id="spinWod" style="margin-bottom:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('dice', 18)} Quay WOD khác</button>
 
-          <div id="wodCard" class="card" style="background:var(--bg);padding:14px;border:1px solid var(--tint)">
+          <div id="wodCard" class="card" style="background:var(--bg);padding:14px;border:1px solid var(--tint);text-align:left">
             ${curWod ? `
               <div class="row row--between">
                 <strong style="font-size:17px;color:var(--tint)">${esc(curWod.name)}</strong>
