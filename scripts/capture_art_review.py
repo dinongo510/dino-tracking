@@ -190,21 +190,38 @@ try:
             shots[("06_modal_huy_hieu", mode)] = path
             print(f"[OK] 06_modal_huy_hieu_{mode} (modal visible: {bool(modal and modal.is_visible())})", flush=True)
 
-            # === 7. Màn trống: Chat chưa có tin nhắn ===
-            login(pg, A, '#/client/session/s0')
-            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
-            pg.wait_for_selector('.empty', timeout=5000)
-            # Scroll xuống phần chat trống
+            # Đóng và xóa sạch modal khỏi DOM trước khi chuyển sang màn khác
             pg.evaluate("""() => {
-                const el = document.querySelector('.empty');
-                if (el) el.scrollIntoView({ behavior: 'instant', block: 'center' });
+                const dlg = document.getElementById('achievementCelebrationModal');
+                if (dlg) {
+                    try { dlg.close(); } catch(e) {}
+                    dlg.remove();
+                }
+            }""")
+            pg.wait_for_timeout(400)
+
+            # === 7. Màn trống: Chat chưa có tin nhắn ===
+            # Đóng modal + reload trang trước khi chụp ô 7:
+            pg.goto(B + '#/client/session/s0')
+            pg.reload()
+            pg.wait_for_timeout(800)
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); localStorage.setItem('dcoach_theme', t); }}", mode)
+            pg.wait_for_selector('.empty', timeout=5000)
+
+            # Đảm bảo không còn modal nào sót lại
+            pg.evaluate("""() => {
+                const dlg = document.getElementById('achievementCelebrationModal');
+                if (dlg) dlg.remove();
+                const empty = document.querySelector('.empty');
+                if (empty) empty.scrollIntoView({ behavior: 'instant', block: 'center' });
             }""")
             pg.wait_for_timeout(600)
             path = os.path.join(temp_dir, f"07_man_trong_{mode}.png")
             pg.screenshot(path=path)
             shots[("07_man_trong", mode)] = path
             empty_el = pg.query_selector('.empty')
-            print(f"[OK] 07_man_trong_{mode} (empty visible: {bool(empty_el and empty_el.is_visible())})", flush=True)
+            modal_leftover = pg.query_selector('#achievementCelebrationModal')
+            print(f"[OK] 07_man_trong_{mode} (empty visible: {bool(empty_el and empty_el.is_visible())}, modal leftover: {bool(modal_leftover)})", flush=True)
 
         browser.close()
 finally:
@@ -254,6 +271,41 @@ for row, (tid, label) in enumerate(SCREENS):
 out_path = os.path.join(ROOT, 'docs', 'dino-coach', 'art_review.png')
 canvas.save(out_path, format='PNG', optimize=True)
 print(f"\nDone! art_review.png saved ({total_w}x{total_h})")
+
+# === Ghép ảnh riêng 2 ô 6 và 7: art_review_fix.png ===
+FIX_SCREENS = [
+    ("06_modal_huy_hieu", "6. Modal huy hiệu"),
+    ("07_man_trong",      "7. Màn trống (Chat)")
+]
+fix_total_h = (img_h + header_h) * len(FIX_SCREENS) + gap * (len(FIX_SCREENS) + 1)
+canvas_fix = Image.new('RGB', (total_w, fix_total_h), color=(20, 20, 24))
+draw_fix = ImageDraw.Draw(canvas_fix)
+
+for row, (tid, label) in enumerate(FIX_SCREENS):
+    y = gap + row * (img_h + header_h + gap)
+
+    for col, mode in enumerate(['dark', 'light']):
+        x = gap + col * (img_w + gap)
+
+        mode_label = "TỐI" if mode == 'dark' else "SÁNG"
+        hdr = f"{label} · {mode_label}"
+        hdr_bg = (30, 30, 38) if mode == 'dark' else (60, 55, 50)
+        draw_fix.rectangle([x, y, x + img_w, y + header_h], fill=hdr_bg)
+        draw_fix.text((x + 16, y + 28), hdr, fill=(255, 255, 255), font=font)
+
+        key = (tid, mode)
+        if key in shots and os.path.exists(shots[key]):
+            img = Image.open(shots[key])
+            if img.width != img_w or img.height != img_h:
+                img = img.resize((img_w, img_h), Image.Resampling.LANCZOS)
+            canvas_fix.paste(img, (x, y + header_h))
+        else:
+            draw_fix.rectangle([x, y + header_h, x + img_w, y + header_h + img_h], fill=(40, 10, 10))
+            draw_fix.text((x + 16, y + header_h + 60), "MISSING", fill=(255, 60, 60), font=font)
+
+fix_out_path = os.path.join(ROOT, 'docs', 'dino-coach', 'art_review_fix.png')
+canvas_fix.save(fix_out_path, format='PNG', optimize=True)
+print(f"Done! art_review_fix.png saved ({total_w}x{fix_total_h})")
 
 # Dọn dẹp
 import shutil

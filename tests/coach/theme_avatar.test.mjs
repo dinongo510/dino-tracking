@@ -81,6 +81,21 @@ test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu S�
 
   const rTierMuted = contrastRatio(tierMuted, tierCardBg);
   assert.ok(rTierMuted >= 4.5, `Thẻ cấp bậc: chữ phụ trên nền trắng (${rTierMuted.toFixed(2)}) phải >= 4.5:1`);
+
+  // DINO-022b: Modal mở khóa huy hiệu (#achievementCelebrationModal) & #workoutCelebration chế độ Sáng
+  const modalBg = '#FFFFFF';
+  const modalTitle = '#1D1416';
+  const modalLabel = '#9A0F1A';
+  const modalDesc = '#6B5A5C';
+
+  const rModalTitle = contrastRatio(modalTitle, modalBg);
+  assert.ok(rModalTitle >= 4.5, `Modal: tiêu đề trên nền trắng (${rModalTitle.toFixed(2)}) phải >= 4.5:1`);
+
+  const rModalLabel = contrastRatio(modalLabel, modalBg);
+  assert.ok(rModalLabel >= 4.5, `Modal: nhãn trên nền trắng (${rModalLabel.toFixed(2)}) phải >= 4.5:1`);
+
+  const rModalDesc = contrastRatio(modalDesc, modalBg);
+  assert.ok(rModalDesc >= 4.5, `Modal: mô tả trên nền trắng (${rModalDesc.toFixed(2)}) phải >= 4.5:1`);
 });
 
 test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu Tối', () => {

@@ -401,6 +401,50 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
   filter: saturate(1.5) contrast(1.15) brightness(0.92) drop-shadow(0 4px 16px rgba(180, 20, 30, 0.35));
 }
 
+/* Modal thành tựu & Khối chúc mừng hoàn thành buổi tập */
+#achievementCelebrationModal {
+  max-width: 420px;
+  width: 90%;
+  padding: 24px 20px;
+  border-radius: 24px;
+  text-align: center;
+  border: 1px solid rgba(255, 60, 60, 0.4);
+  background: radial-gradient(circle at 50% 20%, rgba(220, 38, 38, 0.18), transparent 70%), var(--solid, #121216);
+  box-shadow: 0 0 40px rgba(220, 38, 38, 0.35);
+  margin: auto;
+}
+[data-theme="light"] #achievementCelebrationModal {
+  background: linear-gradient(160deg, #FFFFFF, #FDF8F6) padding-box,
+              linear-gradient(140deg, var(--a1), rgba(29,20,22,.08) 42%, var(--a2)) border-box;
+  border: 1.5px solid transparent;
+  box-shadow: 0 20px 48px rgba(80, 20, 20, .18);
+  color: #1D1416;
+}
+#workoutCelebration {
+  border: 1.5px solid rgba(220, 38, 38, 0.45);
+  background: radial-gradient(circle at 50% 15%, rgba(220, 38, 38, 0.16), transparent 70%), var(--surface-1, #121217);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+[data-theme="light"] #workoutCelebration {
+  background: linear-gradient(160deg, #FFFFFF, #FDF8F6) padding-box,
+              linear-gradient(140deg, var(--a1), rgba(29,20,22,.08) 42%, var(--a2)) border-box;
+  border: 1.5px solid transparent;
+  box-shadow: 0 12px 28px -12px rgba(179,18,31,.25);
+  color: #1D1416;
+}
+[data-theme="light"] #achievementCelebrationModal .modal-label,
+[data-theme="light"] #workoutCelebration .celebrate-label {
+  color: #9A0F1A !important;
+}
+[data-theme="light"] #achievementCelebrationModal .modal-title,
+[data-theme="light"] #workoutCelebration .celebrate-title {
+  color: #1D1416 !important;
+}
+[data-theme="light"] #achievementCelebrationModal .modal-desc,
+[data-theme="light"] #workoutCelebration .celebrate-desc {
+  color: #6B5A5C !important;
+}
+
 /* Chấm độ sẵn sàng phát sáng (.rd-dot) */
 .rd-dot {
   display: inline-block;

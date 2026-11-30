@@ -504,14 +504,7 @@ export function showAchievementModal(newBadges) {
   if (!dlg) {
     dlg = document.createElement('dialog');
     dlg.id = 'achievementCelebrationModal';
-    dlg.className = 'sheet';
-    dlg.style.maxWidth = '420px';
-    dlg.style.padding = '24px 20px';
-    dlg.style.borderRadius = '24px';
-    dlg.style.textAlign = 'center';
-    dlg.style.border = '1px solid rgba(255, 60, 60, 0.4)';
-    dlg.style.background = 'radial-gradient(circle at 50% 20%, rgba(220, 38, 38, 0.18), transparent 70%), var(--surface-1, #121217)';
-    dlg.style.boxShadow = '0 0 40px rgba(220, 38, 38, 0.35)';
+    dlg.className = 'sheet modal-celebrate';
     document.body.appendChild(dlg);
   }
 
@@ -560,11 +553,11 @@ export function showAchievementModal(newBadges) {
       <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
         <img src="${groupInfo.image || '/coach/img/art/ach/pr.webp'}" alt="${esc(b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:58%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
       </div>
-      <div style="margin-top:24px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
+      <div class="modal-label" style="margin-top:24px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
         THÀNH TỰU MỚI MỞ KHÓA!
       </div>
-      <h2 style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</h2>
-      <div class="small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+      <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</h2>
+      <div class="modal-desc small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
         ${esc(b.desc)}
       </div>
       ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-top:12px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
