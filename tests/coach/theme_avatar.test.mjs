@@ -66,6 +66,21 @@ test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu S�
 
   const rBtnCard = contrastRatio(btnText, card);
   assert.ok(rBtnCard >= 4.5, `Chữ nút trên thẻ trắng (${rBtnCard.toFixed(2)}) phải >= 4.5:1`);
+
+  // DINO-022b: Thẻ cấp bậc (.card--hi) chế độ Sáng dùng nền trắng → chữ phải đủ tương phản
+  const tierCardBg = '#FFFFFF'; // card--hi light mode gradient effectively white
+  const tierTitle = '#1D1416';  // --text in light
+  const tierTint = '#9A0F1A';   // --tint in light (nhãn cấp bậc)
+  const tierMuted = '#6B5A5C';  // --muted in light
+
+  const rTierTitle = contrastRatio(tierTitle, tierCardBg);
+  assert.ok(rTierTitle >= 4.5, `Thẻ cấp bậc: tiêu đề trên nền trắng (${rTierTitle.toFixed(2)}) phải >= 4.5:1`);
+
+  const rTierTint = contrastRatio(tierTint, tierCardBg);
+  assert.ok(rTierTint >= 4.5, `Thẻ cấp bậc: nhãn tint trên nền trắng (${rTierTint.toFixed(2)}) phải >= 4.5:1`);
+
+  const rTierMuted = contrastRatio(tierMuted, tierCardBg);
+  assert.ok(rTierMuted >= 4.5, `Thẻ cấp bậc: chữ phụ trên nền trắng (${rTierMuted.toFixed(2)}) phải >= 4.5:1`);
 });
 
 test('Theme: Kiểm tra độ tương phản WCAG AA >= 4.5:1 cho bảng màu Tối', () => {

@@ -135,7 +135,7 @@ export async function achievementsView({ params, profile }) {
       </p>
 
       <!-- Card Cấp bậc hiện tại (Tier) -->
-      <div class="card" id="userTierCard" style="margin-bottom:18px;position:relative;overflow:hidden;border:1.5px solid rgba(220, 38, 38, 0.45);background:radial-gradient(circle at 50% 15%, rgba(220, 38, 38, 0.16), transparent 70%), var(--surface-1, #121217);box-shadow:0 4px 20px rgba(0,0,0,0.3);text-align:center;padding:20px 16px">
+      <div class="card card--hi" id="userTierCard" style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
         <div class="art-frame" style="width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.3), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 20px var(--glow);margin:0 auto 16px;overflow:hidden">
           <img src="${tierInfo.current.image}" width="72" height="72" alt="${esc(tierInfo.current.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
           <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--tint)">
@@ -156,7 +156,7 @@ export async function achievementsView({ params, profile }) {
             <span style="font-weight:600">${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
             <span class="muted">${tierInfo.next ? `Cấp sau: ${esc(tierInfo.next.name)} (${tierInfo.next.minBadges} huy hiệu)` : 'Đã đạt cấp tối đa'}</span>
           </div>
-          <div style="width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden">
+          <div style="width:100%;height:8px;border-radius:999px;background:var(--surface-2, rgba(255,255,255,0.08));overflow:hidden">
             <div style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:linear-gradient(90deg, var(--tint), var(--accent, #ff7a00));transition:width 0.4s ease"></div>
           </div>
         </div>

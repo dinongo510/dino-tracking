@@ -44,8 +44,8 @@ export async function toolsView({ profile }) {
 
         <!-- 1. Pace & Dự đoán giải chạy -->
         <div class="card" id="cardPace" style="margin-top:12px;padding:20px 16px;text-align:center">
-          <div class="art-frame center" style="margin:0 auto 16px;width:72px;height:72px">
-            <img src="/coach/img/art/tool/pace.webp" width="72" height="72" alt="Pace" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/pace.webp" width="72" height="72" alt="Pace" style="width:100%;height:100%;object-fit:contain">
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Pace &amp; Dự đoán giải chạy</h2>
           <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -101,8 +101,8 @@ export async function toolsView({ profile }) {
 
         <!-- 2. 1RM & % tạ -->
         <div class="card" id="card1RM" style="margin-top:14px;padding:20px 16px;text-align:center">
-          <div class="art-frame center" style="margin:0 auto 16px;width:72px;height:72px">
-            <img src="/coach/img/art/tool/tinh-ta.webp" width="72" height="72" alt="1RM" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/tinh-ta.webp" width="72" height="72" alt="1RM" style="width:100%;height:100%;object-fit:contain">
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">1RM &amp; Bảng phần trăm tạ</h2>
           <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -145,7 +145,7 @@ export async function toolsView({ profile }) {
 
         <!-- 3. Lắp đĩa tạ -->
         <div class="card" id="cardPlates" style="margin-top:14px;padding:20px 16px;text-align:center">
-          <div class="center" style="margin:0 auto 16px;width:56px;height:56px;border-radius:50%;background:rgba(220,38,38,0.12);border:1.5px solid var(--tint);display:flex;align-items:center;justify-content:center;color:var(--tint)">
+          <div style="margin:0 auto 16px;width:56px;height:56px;border-radius:50%;background:rgba(220,38,38,0.12);border:1.5px solid var(--tint);display:flex;align-items:center;justify-content:center;color:var(--tint)">
             ${icon('disc', 28)}
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Máy tính lắp đĩa tạ</h2>
@@ -189,8 +189,8 @@ export async function toolsView({ profile }) {
 
         <!-- 4. WOD ngẫu nhiên -->
         <div class="card" id="cardWod" style="margin-top:14px;padding:20px 16px;text-align:center">
-          <div class="art-frame center" style="margin:0 auto 16px;width:72px;height:72px">
-            <img src="/coach/img/art/tool/wod-ngau-nhien.webp" width="72" height="72" alt="WOD Roulette" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/wod-ngau-nhien.webp" width="72" height="72" alt="WOD Roulette" style="width:100%;height:100%;object-fit:contain">
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">WOD ngẫu nhiên (50+ WOD)</h2>
           <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">

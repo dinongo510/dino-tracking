@@ -11,12 +11,16 @@ export function sessionTypeArt(type, isAdhoc = false, isMakeup = false) {
   if (isMakeup || isAdhoc) return '/coach/img/art/type/tap-bu.webp';
   switch (type) {
     case 'strength': return '/coach/img/art/type/suc-manh.webp';
-    case 'run': return '/coach/img/art/type/chay-bo.webp';
+    case 'run':
+    case 'conditioning':
+    case 'cardio': return '/coach/img/art/type/chay-bo.webp';
     case 'hyrox':
     case 'circuit':
+    case 'hiit':
     case 'mixed': return '/coach/img/art/type/wod.webp';
     case 'corrective':
-    case 'recovery': return '/coach/img/art/type/phuc-hoi.webp';
+    case 'recovery':
+    case 'mobility': return '/coach/img/art/type/phuc-hoi.webp';
     default: return '/coach/img/art/type/suc-manh.webp';
   }
 }

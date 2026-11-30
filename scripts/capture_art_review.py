@@ -1,7 +1,7 @@
-# Script chụp ảnh duyệt hình ảnh cho DINO-022b (art_review.png)
-# Viewport 390px, chụp đủ 7 màn ở cả chế độ Tối và Sáng, ghép thành 1 ảnh có nhãn.
+# DINO-022b — Chụp ảnh duyệt hình ảnh cho art_review.png
+# Viewport 390px, chụp 7 màn ở cả chế độ Tối và Sáng, ghép thành 1 ảnh có nhãn.
 
-import subprocess, time, os, sys, datetime
+import subprocess, time, os, sys, datetime, json
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
@@ -25,31 +25,30 @@ db = {
         {"id": "c1", "role": "coach", "full_name": "Ngô Đức Anh", "coach_id": None, "status": "active", "created_at": "2026-11-01", "avatar_path": None},
         {"id": A, "role": "client", "full_name": "Trần Văn Dino", "phone": "0901234567", "coach_id": "c1", "status": "active", "created_at": "2026-11-20", "avatar_path": None}
     ],
-    "health_intakes": [{"id": "h1", "client_id": A, "updated_at": "2026-11-25", "weight": 75, "initial_weight": 80, "parq": {}, "lifestyle": {}, "diet": {}}],
+    "health_intakes": [{"id": "h1", "client_id": A, "updated_at": "2026-11-25", "weight": 75, "initial_weight": 80, "parq": {}, "lifestyle": {}, "diet": {}, "goal": "recomp"}],
     "exercises": [
         {"id": "e_bench", "name_vi": "Đẩy ngực tạ đòn", "category": "strength", "primary_muscles": ["chest"], "equipment": ["barbell"], "tags": ["pattern:push_h"], "featured": True},
         {"id": "e_squat", "name_vi": "Squat tạ đòn", "category": "strength", "primary_muscles": ["quadriceps"], "equipment": ["barbell"], "tags": ["pattern:squat"], "featured": True}
     ],
     "programs": [{"id": "pr1", "client_id": A, "name": "Gói Nền Tảng", "model": "linear", "status": "published", "start_date": MON.isoformat()}],
-    "phases": [{"id": "ph1", "client_id": A, "program_id": "pr1", "order_no": 1, "name": "Giai đoạn 1: Sức mạnh", "weeks": 4, "start_date": MON.isoformat(), "end_date": D(30), "status": "published"}],
+    "phases": [{"id": "ph1", "client_id": A, "program_id": "pr1", "order_no": 1, "name": "Giai đoạn 1", "weeks": 4, "start_date": MON.isoformat(), "end_date": D(30), "status": "published"}],
     "sessions": [
-        {"id": "s1", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 1, "scheduled_on": D(0), "title": "Sức mạnh thân trên", "session_type": "strength", "status": "completed", "completed_at": D(0) + "T10:00:00Z"},
-        {"id": "s2", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 3, "scheduled_on": D(2), "title": "Sức mạnh thân dưới", "session_type": "strength", "status": "pending"},
-        {"id": "s3", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 5, "scheduled_on": D(4), "title": "Cardio & Thể lực", "session_type": "conditioning", "status": "pending"}
+        {"id": "s0", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 1, "scheduled_on": D(0), "title": "Sức mạnh thân trên", "session_type": "strength", "status": "completed", "completed_at": D(0) + "T10:00:00Z",
+         "blocks": [{"id": "b0", "block_type": "main", "order_no": 1, "title": "Chính", "items": [
+             {"id": "it0", "exercise_id": "e_bench", "order_no": 1, "sets": 3, "reps_min": 10, "reps_max": 10, "load_kg": 60, "rest_sec": 90}
+         ]}]},
+        {"id": "s2", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 3, "scheduled_on": D(2), "title": "Sức mạnh thân dưới", "session_type": "strength", "status": "pending",
+         "blocks": [{"id": "b2", "block_type": "main", "order_no": 1, "title": "Chính", "items": [
+             {"id": "it2", "exercise_id": "e_squat", "order_no": 1, "sets": 3, "reps_min": 8, "reps_max": 8, "load_kg": 80, "rest_sec": 120}
+         ]}]},
     ],
-    "session_blocks": [
-        {"id": "b1", "session_id": "s1", "block_type": "main", "order_no": 1, "title": "Chính"}
+    "set_logs": [
+        {"id": "sl1", "client_id": A, "block_item_id": "it0", "set_no": 1, "reps": 10, "load_kg": 60, "done": True, "created_at": D(0) + "T09:30:00Z"},
+        {"id": "sl2", "client_id": A, "block_item_id": "it0", "set_no": 2, "reps": 10, "load_kg": 60, "done": True, "created_at": D(0) + "T09:35:00Z"},
+        {"id": "sl3", "client_id": A, "block_item_id": "it0", "set_no": 3, "reps": 10, "load_kg": 60, "done": True, "created_at": D(0) + "T09:40:00Z"}
     ],
-    "block_items": [
-        {"id": "it1", "session_block_id": "b1", "exercise_id": "e_bench", "order_no": 1, "reps": "8", "load_pct": 75, "target_rpe": 8}
-    ],
-    "workout_logs": [
-        {"id": "wl1", "client_id": A, "session_id": "s1", "block_item_id": "it1", "set_num": 1, "reps": 10, "load_kg": 60, "completed": True, "entered_at": D(0) + "T09:30:00Z"},
-        {"id": "wl2", "client_id": A, "session_id": "s1", "block_item_id": "it1", "set_num": 2, "reps": 10, "load_kg": 60, "completed": True, "entered_at": D(0) + "T09:35:00Z"},
-        {"id": "wl3", "client_id": A, "session_id": "s1", "block_item_id": "it1", "set_num": 3, "reps": 10, "load_kg": 60, "completed": True, "entered_at": D(0) + "T09:40:00Z"}
-    ],
-    "feedbacks": [
-        {"id": "fb1", "session_id": "s1", "client_id": A, "completed": True, "rpe": 8, "notes": "Tập rất tốt", "created_at": D(0) + "T10:00:00Z"}
+    "session_feedback": [
+        {"id": "fb1", "session_id": "s0", "client_id": A, "completed": True, "session_rpe": 8, "note": "Tập rất tốt!", "created_at": D(0) + "T10:00:00Z"}
     ],
     "meal_checks": [
         {"id": "mc1", "client_id": A, "check_date": D(-3), "level": 1},
@@ -76,138 +75,186 @@ db = {
     "messages": []
 }
 
-screens_captured = []
-temp_dir = os.path.join(ROOT, 'docs', 'dino-coach', 'review_shots')
-os.makedirs(temp_dir, exist_ok=True)
-
 B = f'http://127.0.0.1:{PORT}/coach/'
 
 def login(pg, uid, route_hash):
     pg.evaluate("u => { sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
     pg.goto(B + route_hash)
-    pg.wait_for_timeout(600)
+    pg.wait_for_timeout(800)
 
-targets = [
-    ("01_hom_nay", "#/client", "1. Hôm nay (Trang chủ)"),
-    ("02_lich_tap", "#/client/plan", "2. Lịch tập (Tuần)"),
-    ("03_cong_cu", "#/tools", "3. Công cụ hỗ trợ"),
-    ("04_thanh_tuu", "#/client/achievements", "4. Cấp bậc & Huy hiệu"),
-    ("05_hoan_thanh", "#/client/session/s1", "5. Màn hoàn thành buổi"),
-    ("06_modal_badge", "#/client/achievements", "6. Modal mở khóa huy hiệu"),
-    ("07_man_trong", "#/client/session/s1", "7. Màn trống (Chưa có tin)")
+def close_modals(pg):
+    """Đóng mọi modal/dialog đang mở."""
+    for sel in ['#btnCloseCelebration', '#achievementCelebrationModal button']:
+        btn = pg.query_selector(sel)
+        if btn and btn.is_visible():
+            btn.click()
+            pg.wait_for_timeout(300)
+
+temp_dir = os.path.join(ROOT, 'docs', 'dino-coach', 'review_shots')
+os.makedirs(temp_dir, exist_ok=True)
+
+SCREENS = [
+    ("01_hom_nay",    "1. Hôm nay"),
+    ("02_lich_tap",   "2. Lịch tập"),
+    ("03_cong_cu",    "3. Công cụ"),
+    ("04_thanh_tuu",  "4. Thành tựu"),
+    ("05_hoan_thanh", "5. Hoàn thành buổi"),
+    ("06_modal_huy_hieu", "6. Modal huy hiệu"),
+    ("07_man_trong",  "7. Màn trống (Chat)"),
 ]
+
+shots = {}  # (tid, mode) -> path
 
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(
-            viewport={'width': 390, 'height': 844},
-            device_scale_factor=2
-        )
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake_js))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
-        
+
         pg = ctx.new_page()
         pg.goto(B)
         pg.evaluate("d => { localStorage.clear(); localStorage.setItem('fakedb', JSON.stringify(d)); }", db)
 
         for mode in ['dark', 'light']:
-            theme_attr = 'dark' if mode == 'dark' else 'light'
+            # Đặt theme vào localStorage trước
+            pg.evaluate(f"() => localStorage.setItem('dcoach_theme', '{mode}')")
 
-            for tid, hash_url, label in targets:
-                pg.evaluate(f"""t => {{
-                    localStorage.setItem('dcoach_theme', t);
-                    document.documentElement.setAttribute('data-theme', t);
-                }}""", theme_attr)
+            # === 1. Hôm nay ===
+            login(pg, A, '#/client')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_timeout(600)
+            close_modals(pg)
+            path = os.path.join(temp_dir, f"01_hom_nay_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("01_hom_nay", mode)] = path
+            print(f"[OK] 01_hom_nay_{mode}", flush=True)
 
-                login(pg, A, hash_url)
-                pg.evaluate(f"""t => {{
-                    localStorage.setItem('dcoach_theme', t);
-                    document.documentElement.setAttribute('data-theme', t);
-                }}""", theme_attr)
-                pg.wait_for_timeout(800)
+            # === 2. Lịch tập ===
+            login(pg, A, '#/client/plan')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_timeout(600)
+            path = os.path.join(temp_dir, f"02_lich_tap_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("02_lich_tap", mode)] = path
+            print(f"[OK] 02_lich_tap_{mode}", flush=True)
 
-                # Đóng modal tự động nếu có
-                close_btn = pg.query_selector('#btnCloseCelebration')
-                if close_btn and close_btn.is_visible() and tid != "06_modal_badge":
-                    close_btn.click()
-                    pg.wait_for_timeout(300)
+            # === 3. Công cụ ===
+            login(pg, A, '#/tools')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_timeout(600)
+            path = os.path.join(temp_dir, f"03_cong_cu_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("03_cong_cu", mode)] = path
+            print(f"[OK] 03_cong_cu_{mode}", flush=True)
 
-                if tid == "06_modal_badge":
-                    # Kích hoạt modal mở khóa
-                    pg.evaluate("""async () => {
-                        const { showAchievementModal, BADGES } = await import('./js/lib/achievements.js');
-                        const b = BADGES.find(x => x.code === 'streak_3') || BADGES[0];
-                        showAchievementModal(b);
-                    }""")
-                    pg.wait_for_timeout(600)
-                elif tid == "07_man_trong":
-                    # Kéo xuống phần chat của buổi tập (chưa có tin nhắn -> hiện màn trống)
-                    pg.evaluate("""() => {
-                        const chatBox = document.querySelector('#sessionChat');
-                        if (chatBox) chatBox.scrollIntoView({ behavior: 'instant', block: 'center' });
-                    }""")
-                    pg.wait_for_timeout(400)
+            # === 4. Thành tựu ===
+            login(pg, A, '#/client/achievements')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_timeout(600)
+            close_modals(pg)
+            path = os.path.join(temp_dir, f"04_thanh_tuu_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("04_thanh_tuu", mode)] = path
+            print(f"[OK] 04_thanh_tuu_{mode}", flush=True)
 
-                shot_path = os.path.join(temp_dir, f"{tid}_{mode}.png")
-                pg.screenshot(path=shot_path)
+            # === 5. Màn hoàn thành buổi (s0 đã completed + feedback) ===
+            login(pg, A, '#/client/session/s0')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_selector('#workoutCelebration', timeout=5000)
+            pg.wait_for_timeout(600)
+            cel = pg.query_selector('#workoutCelebration')
+            if cel:
+                cel.scroll_into_view_if_needed()
+                pg.wait_for_timeout(400)
+            path = os.path.join(temp_dir, f"05_hoan_thanh_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("05_hoan_thanh", mode)] = path
+            print(f"[OK] 05_hoan_thanh_{mode} (celebration visible: {bool(cel)})", flush=True)
 
-                screens_captured.append({
-                    "id": tid,
-                    "mode": mode,
-                    "label": f"{label} ({'Tối' if mode == 'dark' else 'Sáng'})",
-                    "path": shot_path
-                })
-                print(f"Captured: {tid}_{mode}", flush=True)
+            # === 6. Modal mở khóa huy hiệu ===
+            login(pg, A, '#/client/achievements')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_timeout(600)
+            close_modals(pg)
+            pg.evaluate("""async () => {
+                const { showAchievementModal, BADGES } = await import('./js/lib/achievements.js');
+                const b = BADGES.find(x => x.code === 'streak_3') || BADGES[0];
+                showAchievementModal([b]);
+            }""")
+            pg.wait_for_selector('#achievementCelebrationModal[open]', timeout=5000)
+            pg.wait_for_timeout(800)
+            modal = pg.query_selector('#achievementCelebrationModal')
+            path = os.path.join(temp_dir, f"06_modal_huy_hieu_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("06_modal_huy_hieu", mode)] = path
+            print(f"[OK] 06_modal_huy_hieu_{mode} (modal visible: {bool(modal and modal.is_visible())})", flush=True)
+
+            # === 7. Màn trống: Chat chưa có tin nhắn ===
+            login(pg, A, '#/client/session/s0')
+            pg.evaluate(f"t => {{ document.documentElement.setAttribute('data-theme', t); }}", mode)
+            pg.wait_for_selector('.empty', timeout=5000)
+            # Scroll xuống phần chat trống
+            pg.evaluate("""() => {
+                const el = document.querySelector('.empty');
+                if (el) el.scrollIntoView({ behavior: 'instant', block: 'center' });
+            }""")
+            pg.wait_for_timeout(600)
+            path = os.path.join(temp_dir, f"07_man_trong_{mode}.png")
+            pg.screenshot(path=path)
+            shots[("07_man_trong", mode)] = path
+            empty_el = pg.query_selector('.empty')
+            print(f"[OK] 07_man_trong_{mode} (empty visible: {bool(empty_el and empty_el.is_visible())})", flush=True)
 
         browser.close()
 finally:
     srv.terminate()
 
-# Ghép toàn bộ ảnh thành docs/dino-coach/art_review.png
-# Lưới 2 cột: Cột trái = Dark, Cột phải = Light; mỗi hàng 1 màn (7 hàng).
-rows = 7
-cols = 2
-cell_w = 390 * 2  # device_scale_factor=2 -> 780px
-cell_h = 844 * 2  # 1688px
-header_h = 60 * 2
-
-total_w = cell_w * cols + 40
-total_h = (cell_h + header_h) * rows + 60
+# === Ghép ảnh ===
+# 2 cột: Tối | Sáng, 7 hàng. Mỗi ô header 50px.
+header_h = 100  # pixel (device_scale_factor=2 → 50 CSS px)
+img_w = 390 * 2  # 780
+img_h = 844 * 2  # 1688
+gap = 20
+total_w = img_w * 2 + gap * 3
+total_h = (img_h + header_h) * len(SCREENS) + gap * (len(SCREENS) + 1)
 
 canvas = Image.new('RGB', (total_w, total_h), color=(20, 20, 24))
 draw = ImageDraw.Draw(canvas)
-
-# Dùng default font hoặc truetype nếu có
 try:
-    font = ImageFont.truetype("arial.ttf", 32)
-    title_font = ImageFont.truetype("arial.ttf", 40)
+    font = ImageFont.truetype("arial.ttf", 36)
 except:
     font = ImageFont.load_default()
-    title_font = font
 
-for idx, target in enumerate(targets):
-    tid = target[0]
-    base_label = target[2]
-    y_top = idx * (cell_h + header_h) + 20
+for row, (tid, label) in enumerate(SCREENS):
+    y = gap + row * (img_h + header_h + gap)
 
-    for c_idx, mode in enumerate(['dark', 'light']):
-        x_left = c_idx * cell_w + (c_idx + 1) * 15
-        shot_item = next((s for s in screens_captured if s['id'] == tid and s['mode'] == mode), None)
+    for col, mode in enumerate(['dark', 'light']):
+        x = gap + col * (img_w + gap)
 
-        # Vẽ tiêu đề ô
-        mode_text = "CHẾ ĐỘ TỐI (DARK)" if mode == 'dark' else "CHẾ ĐỘ SÁNG (LIGHT)"
-        hdr_text = f"{base_label} · {mode_text}"
-        draw.rectangle([x_left, y_top, x_left + cell_w, y_top + header_h - 10], fill=(32, 32, 40) if mode == 'dark' else (50, 50, 60))
-        draw.text((x_left + 20, y_top + 25), hdr_text, fill=(255, 255, 255), font=font)
+        # Header
+        mode_label = "TỐI" if mode == 'dark' else "SÁNG"
+        hdr = f"{label} · {mode_label}"
+        hdr_bg = (30, 30, 38) if mode == 'dark' else (60, 55, 50)
+        draw.rectangle([x, y, x + img_w, y + header_h], fill=hdr_bg)
+        draw.text((x + 16, y + 28), hdr, fill=(255, 255, 255), font=font)
 
-        if shot_item and os.path.exists(shot_item['path']):
-            img = Image.open(shot_item['path'])
-            # Resize fit cell_w x cell_h nếu cần
-            if img.size != (cell_w, cell_h):
-                img = img.resize((cell_w, cell_h), Image.Resampling.LANCZOS)
-            canvas.paste(img, (x_left, y_top + header_h))
+        # Screenshot
+        key = (tid, mode)
+        if key in shots and os.path.exists(shots[key]):
+            img = Image.open(shots[key])
+            # Resize lên nếu cần (đã chụp ở 2x → 780x1688)
+            if img.width != img_w or img.height != img_h:
+                img = img.resize((img_w, img_h), Image.Resampling.LANCZOS)
+            canvas.paste(img, (x, y + header_h))
+        else:
+            draw.rectangle([x, y + header_h, x + img_w, y + header_h + img_h], fill=(40, 10, 10))
+            draw.text((x + 16, y + header_h + 60), "MISSING", fill=(255, 60, 60), font=font)
 
 out_path = os.path.join(ROOT, 'docs', 'dino-coach', 'art_review.png')
 canvas.save(out_path, format='PNG', optimize=True)
-print(f"Done! Saved combined review screenshot to: {out_path} ({total_w}x{total_h})")
+print(f"\nDone! art_review.png saved ({total_w}x{total_h})")
+
+# Dọn dẹp
+import shutil
+shutil.rmtree(temp_dir, ignore_errors=True)
