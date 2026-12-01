@@ -2,7 +2,7 @@
 import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
-import { loadExercises, suggestExerciseSwaps, filterExercises, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
+import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
@@ -13,7 +13,8 @@ import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedba
 import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { warmupPlan } from '../../lib/prehab.js';
-import { setLeaveGuard } from '../../router.js';
+import { setLeaveGuard, resolve as rerender } from '../../router.js';
+import { playSfx, eqSound } from '../../lib/sfx.js';
 
 export const SWAP_REASONS = [
   { code: 'busy', label: 'Kẹt máy' },
@@ -283,6 +284,15 @@ export async function clientSessionView({ params, profile }) {
       if (elT && completedStats.volume > 0) animateCounter(elT, completedStats.volume);
       const elD = document.getElementById('animDistance');
       if (elD && completedStats.km > 0) animateCounter(elD, completedStats.km, 900, (n) => n.toLocaleString('vi-VN'));
+      // DINO-022c: vừa bấm Hoàn thành → cuộn lên màn chúc mừng + tiếng (cổ vũ, rồi tiếng của mốc quy đổi)
+      let justDone = false;
+      try { justDone = sessionStorage.getItem('dcoach_celebrate') === s.id; if (justDone) sessionStorage.removeItem('dcoach_celebrate'); } catch { /* */ }
+      if (justDone) {
+        document.getElementById('workoutCelebration')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
+        playSfx('hoan-thanh', { volume: 0.7 });
+        if (eqSound(key)) playSfx(eqSound(key), { delay: 650 });
+      }
     }
 
   function blockHtml(b, bi) {
@@ -431,8 +441,8 @@ export async function clientSessionView({ params, profile }) {
         return `
           <div class="card" style="padding:10px;margin-bottom:8px;cursor:pointer;border:${isCurrent ? '1.5px solid var(--tint)' : '1px solid var(--line)'}" data-pick-ex="${e.id}">
             <div class="row row--between" style="align-items:center">
-              <div>
-                <strong>${esc(e.name_vi)}</strong>
+              <div style="min-width:0">
+                ${exerciseNameHtml(e, esc)}
                 <div class="small muted" style="margin-top:2px">${esc(muscles)}${equip ? ' · ' + esc(equip) : ''}</div>
               </div>
               <button type="button" class="btn small ${isCurrent ? 'btn--primary' : 'btn--ghost'}" style="pointer-events:none">
@@ -492,6 +502,7 @@ export async function clientSessionView({ params, profile }) {
       const newEx = exById.get(newExId);
       if (!newEx) return;
 
+      playSfx('whoosh', { volume: 0.6 });
       swaps[it.id] = {
         exercise_id: newEx.id,
         swapped_from: origEx.id,
@@ -757,7 +768,9 @@ export async function clientSessionView({ params, profile }) {
           ? `Tuyệt vời! Hôm nay bạn đã nâng ${curSt.volume.toLocaleString('vi-VN')} kg — ${curEq.sentence}!`
           : 'Tuyệt vời! Đã hoàn thành buổi tập.';
         toast(pain.length && !own ? 'Đã lưu. Coach sẽ xem phần đau và liên hệ bạn.' : successMsg);
-        setTimeout(() => (location.hash = '#/client/plan'), 900);
+        // DINO-022c: ở lại trang để xem màn chúc mừng (hình quy đổi + tiếng) thay vì quay về Lịch tập
+        if (!fb?.completed) { try { sessionStorage.setItem('dcoach_celebrate', s.id); } catch { /* */ } }
+        setTimeout(() => rerender(), 300);
       } catch (err) { toast(viError(err), 'error'); }
     });
   });

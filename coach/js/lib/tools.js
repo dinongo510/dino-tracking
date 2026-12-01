@@ -171,3 +171,90 @@ export function randomWod(list, { type, minutes, rng = Math.random } = {}) {
   const idx = Math.floor(rng() * pool.length);
   return pool[idx];
 }
+
+// ---------- DINO-022c: WOD → buổi tự do để ghi lại ----------
+
+const singular = (w) => (w.length > 2 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w);
+const cleanWords = (txt) => normTxt(txt).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).map(singular);
+const normTxt = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+// Từ mô tả (không phải tên động tác) cần bỏ khi dò thư viện
+const STOP = new Set(['max', 'rep', 'reps', 'heavy', 'for', 'time', 'tabata', 'calo', 'cal', 'phut', 'vong', 'hiep', 'moi', 'ben', 'nang',
+  'nuoc', 'rut', 'lien', 'mach', 'kg', 'the', 'trong', 'chia', 'cung', 'nhau', 've', 'dich', 'alternating', 'strict', 'empty', 'giu', 'than', 'nhay', 'day']);
+
+// Từ quá chung, không đủ để đoán bài nếu đứng một mình
+const GENERIC = new Set(['bar', 'press', 'jump', 'ball', 'push', 'pull', 'raise', 'walk', 'hold', 'carry', 'drag', 'rock', 'wiper', 'swing', 'bench']);
+
+/** Tách 1 dòng WOD thành các phần {reps, distance_m, text}. */
+export function parseWodLine(line) {
+  const out = [];
+  const body = String(line).replace(/^[^:]*:\s*/, (m) => (/\d+\s*(m|km)\b/i.test(m) ? m : '')); // bỏ "5 vòng:" / "Trong 20 phút:"
+  for (let part of body.split(/\s\+\s|\s-\s/)) {
+    part = part.trim(); if (!part) continue;
+    let reps = null, distance_m = null, m;
+    if ((m = /^(\d+(?:-\d+)+)\s+/.exec(part))) { reps = m[1].split('-').reduce((a, b) => a + Number(b), 0); part = part.slice(m[0].length); }
+    if ((m = /(\d+(?:[.,]\d+)?)\s*(km|m)\b/i.exec(part))) {
+      const v = Number(m[1].replace(',', '.')); distance_m = Math.round(m[2].toLowerCase() === 'km' ? v * 1000 : v); part = part.replace(m[0], ' ');
+    } else if ((m = /(\d+(?:[.,]\d+)?)\s*mile/i.exec(part))) {
+      distance_m = Math.round(Number(m[1].replace(',', '.')) * 1609); part = part.replace(m[0], ' ');
+    } else if (reps == null && (m = /^(\d{1,3}(?:\.\d{3})?)\s+/.exec(part))) {
+      reps = Number(m[1].replace('.', '')); part = part.slice(m[0].length);
+    }
+    out.push({ reps, distance_m, text: part.trim() });
+  }
+  return out;
+}
+
+/** Dò bài trong thư viện cho 1 đoạn mô tả động tác (ưu tiên tên trong ngoặc, thường là tiếng Anh). */
+export function matchWodMovement(text, exList, filterFn) {
+  const tries = [];
+  const paren = /\(([^)]+)\)/.exec(text);
+  if (paren) tries.push(paren[1]);
+  tries.push(text.replace(/\([^)]*\)/g, ' '));
+  for (const t of tries) {
+    const words = cleanWords(t).filter((w) => !STOP.has(w) && !/^\d+$/.test(w));
+    if (!words.length) continue;
+    const last = words[words.length - 1];
+    const qs = [words.join(' ')];
+    if (words.length > 2) qs.push(words.slice(-2).join(' '));
+    if (words.length > 1 && last.length >= 4 && !GENERIC.has(last)) qs.push(last);
+    for (const q of qs) {
+      if (q.length < 3) continue;
+      const hit = filterFn(exList, { q })[0];
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * Chuyển 1 WOD thành dữ liệu buổi tự do (DINO-017): bài khớp thư viện → mục ghi được;
+ * toàn bộ nội dung WOD gốc nằm trong ghi chú để khách đọc đúng cấu trúc.
+ */
+export function wodToAdhoc(wod, exList, filterFn) {
+  const byEx = new Map();
+  const unmatched = [];
+  for (const line of wod.items || []) {
+    for (const p of parseWodLine(line)) {
+      const isRun = /\b(run|chay|chạy)\b/i.test(normTxt(p.text)) && !/row|ski|sled/i.test(p.text);
+      const runEx = isRun ? (exList.find((e) => e.category === 'run' && /easy run/i.test(e.name_en || '')) || exList.find((e) => e.category === 'run')) : null;
+      const ex = runEx || (p.text ? matchWodMovement(p.text, exList, filterFn) : null);
+      if (!ex) { if (p.text) unmatched.push(p.text); continue; }
+      const cur = byEx.get(ex.id) || { exercise_id: ex.id, sets: 1, reps_min: null, reps_max: null, load_kg: null, distance_m: null, duration_sec: null, rest_sec: 0 };
+      if (p.reps) { cur.reps_min = (cur.reps_min || 0) + p.reps; cur.reps_max = cur.reps_min; }
+      if (p.distance_m) cur.distance_m = (cur.distance_m || 0) + p.distance_m;
+      byEx.set(ex.id, cur);
+    }
+  }
+  const items = [...byEx.values()].map((it) => (it.reps_min == null && it.distance_m == null ? { ...it, reps_min: 10, reps_max: 10 }
+    : it.reps_min == null ? { ...it, reps_min: 1, reps_max: 1 } : it));
+  const rx = [wod.rxMale && `Rx Nam: ${wod.rxMale}`, wod.rxFemale && `Rx Nữ: ${wod.rxFemale}`].filter(Boolean).join(' · ');
+  const note = [`WOD ${wod.name} — ${String(wod.type || '').toUpperCase()} ${wod.minutes ? wod.minutes + ' phút' : ''}`.trim(),
+    ...(wod.items || []).map((x) => `• ${x}`), rx, wod.note].filter(Boolean).join('\n');
+  return {
+    title: `WOD ${wod.name}`,
+    session_type: wod.type === 'hyrox' ? 'hyrox' : 'circuit',
+    coach_note: note,
+    items,
+    unmatched,
+  };
+}

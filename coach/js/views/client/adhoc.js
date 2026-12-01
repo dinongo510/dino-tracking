@@ -3,7 +3,7 @@ import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { coachTabs } from '../coach/home.js';
-import { loadExercises, norm } from '../../lib/exercises.js';
+import { loadExercises, norm, filterExercises, exerciseNameHtml } from '../../lib/exercises.js';
 import { SESSION_TYPE_VI, todayISO, defaultAdhocTitle } from '../../lib/plan.js';
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
@@ -51,6 +51,21 @@ export async function clientAdhocView({ params, profile }) {
       duration_sec: it.duration_sec ?? null,
       rest_sec: it.rest_sec ?? 90,
     })));
+  }
+
+  // DINO-022c: điền sẵn từ "Tập WOD này" (trang Công cụ)
+  if (!isEditing) {
+    let pre = null;
+    try { pre = JSON.parse(sessionStorage.getItem('dcoach_adhoc_prefill') || 'null'); sessionStorage.removeItem('dcoach_adhoc_prefill'); } catch { /* */ }
+    if (pre) {
+      title = pre.title || title;
+      if (pre.session_type && SESSION_TYPE_VI[pre.session_type]) sessionType = pre.session_type;
+      coachNote = pre.coach_note || coachNote;
+      selectedItems = (pre.items || []).filter((it) => exById.has(it.exercise_id)).map((it) => ({
+        exercise_id: it.exercise_id, sets: it.sets || 1, reps_min: it.reps_min ?? null, reps_max: it.reps_max ?? null,
+        load_kg: it.load_kg ?? null, distance_m: it.distance_m ?? null, duration_sec: it.duration_sec ?? null, rest_sec: it.rest_sec ?? 0,
+      }));
+    }
   }
 
   function renderView() {
@@ -154,7 +169,7 @@ export async function clientAdhocView({ params, profile }) {
               </label>
               <label class="field" style="flex:1;min-width:70px">
                 <span class="small muted">Rep</span>
-                <input class="input small" type="number" data-k="reps_min" value="${it.reps_min ?? 10}" min="1" max="100" ${isCompleted ? 'disabled' : ''}>
+                <input class="input small" type="number" data-k="reps_min" value="${it.reps_min ?? 10}" min="1" max="2000" ${isCompleted ? 'disabled' : ''}>
               </label>
               <label class="field" style="flex:1;min-width:70px">
                 <span class="small muted">Kg</span>
@@ -192,19 +207,20 @@ export async function clientAdhocView({ params, profile }) {
     const resultsBox = $('#exSearchResults');
     if (searchInput && resultsBox) {
       searchInput.addEventListener('input', () => {
-        const q = norm(searchInput.value.trim());
-        if (!q) {
+        const q = searchInput.value.trim();
+        if (!norm(q)) {
           resultsBox.innerHTML = '';
           return;
         }
-        const matches = exList.filter((e) => norm(e.name_vi).includes(q) || norm(e.id).includes(q)).slice(0, 15);
+        // DINO-022c: tìm theo tên Việt/Anh/viết tắt, có dấu hay không dấu, từ nào trước cũng được
+        const matches = filterExercises(exList, { q }).slice(0, 20);
         if (!matches.length) {
           resultsBox.innerHTML = '<div class="small muted" style="padding:6px">Không tìm thấy bài tập nào.</div>';
           return;
         }
         resultsBox.innerHTML = matches.map((m) => `
           <div class="row row--between card" style="padding:8px 12px;cursor:pointer;margin:0" data-add-ex="${m.id}">
-            <span><strong>${esc(m.name_vi)}</strong> <span class="small muted">(${esc(m.category || 'gym')})</span></span>
+            <span style="min-width:0;flex:1">${exerciseNameHtml(m, esc)}</span>
             <button type="button" class="btn btn--primary small" style="pointer-events:none">+ Thêm</button>
           </div>
         `).join('');

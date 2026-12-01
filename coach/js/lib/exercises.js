@@ -25,19 +25,92 @@ export async function loadExercises(force = false) {
 }
 export const clearExerciseCache = () => { try { sessionStorage.removeItem(KEY); } catch { /* */ } };
 
-/** Lọc + sắp xếp: bài hay dùng (featured) lên đầu, rồi theo tên. */
+/**
+ * DINO-022c — Tên gọi quen miệng (Việt, Anh, viết tắt) theo tên tiếng Anh của bài.
+ * Giúp gõ "đẩy ngực", "bench", "RDL", "hít xà", "kéo xô"… đều ra đúng bài.
+ */
+export const ALIASES = [
+  [/bench press/, 'bench day nguc ep nguc'],
+  [/incline.*(press|bench)/, 'day nguc doc len incline nguc tren'],
+  [/decline/, 'nguc duoi'],
+  [/push.?up/, 'hit dat chong day pushup'],
+  [/(fly|flye)/, 'ep nguc bay fly'],
+  [/dip/, 'xa kep dips'],
+  [/romanian deadlift|stiff/, 'rdl'],
+  [/deadlift/, 'deadlift dl keo dat'],
+  [/squat/, 'squat ganh ngoi xom'],
+  [/^bodyweight squat|^squat$|air squat/, 'air squat'],
+  [/toes.?to.?bar|knees.?to.?elbow|hanging (knee|leg) raise/, 'toes to bar ttb knee raise treo xa nang chan'],
+  [/handstand/, 'trong chuoi hspu'],
+  [/double under|jump rope|skipping/, 'nhay day double under'],
+  [/clean/, 'clean'],
+  [/snatch/, 'snatch giat'],
+  [/leg press/, 'dap dui'],
+  [/lunge/, 'lunge chong ga buoc'],
+  [/hip thrust|glute bridge/, 'day hong cau mong mong'],
+  [/pull.?up|chin.?up/, 'pull up pullup hit xa xa don'],
+  [/pulldown/, 'keo xo lat pulldown'],
+  [/row/, 'keo cheo row cheo'],
+  [/(shoulder|overhead|military|arnold).*press|push press/, 'ohp day vai day qua dau'],
+  [/lateral raise/, 'nang ngang vai bay vai'],
+  [/face pull/, 'keo mat vai sau'],
+  [/curl/, 'cuon tay tay truoc bicep'],
+  [/tricep|pushdown|skull|kickback/, 'tay sau tricep'],
+  [/calf/, 'bap chan nhon got'],
+  [/plank/, 'plank chong'],
+  [/crunch|sit.?up/, 'gap bung bung sit up situp'],
+  [/kettlebell.*swing|swing/, 'swing kb vung'],
+  [/farmer/, 'xach di bo'],
+  [/burpee/, 'burpee'],
+  [/run|jog/, 'chay bo'],
+  [/row(er|ing)?$|^row$/, 'cheo thuyen may cheo'],
+];
+
+/** Chuỗi để tìm của 1 bài: tên Việt + tên Anh + tag + tên gọi quen miệng (đã bỏ dấu). */
+export function searchText(e) {
+  const en = norm(e.name_en);
+  const extra = ALIASES.filter(([re]) => re.test(en)).map(([, w]) => w).join(' ');
+  return norm(`${e.name_vi} ${e.name_en || ''} ${(e.tags || []).join(' ')} ${extra}`);
+}
+
+/** Điểm khớp: đầu tên > đầu từ > chứa. 0 = không khớp (mọi từ trong q phải có mặt). */
+export function matchScore(e, words) {
+  if (!words.length) return 1;
+  const toks = searchText(e).split(/[^a-z0-9]+/).filter(Boolean);
+  // Mỗi từ gõ phải là đầu của một từ trong tên/tên gọi khác ("day" khớp "đẩy", "ben" khớp "bench")
+  if (!words.every((w) => toks.some((t) => t.startsWith(w)))) return 0;
+  const vi = norm(e.name_vi), en = norm(e.name_en), q = words.join(' ');
+  const c = (x) => x.replace(/[^a-z0-9]/g, '');
+  const qc = c(q), vic = c(vi), enc = c(en);
+  let score = 1;
+  if (vi.startsWith(q) || en.startsWith(q) || vic.startsWith(qc) || enc.startsWith(qc)) score += 100;
+  else if (vi.includes(q) || en.includes(q) || vic.includes(qc) || enc.includes(qc)) score += 40;
+  const starts = (txt) => words.filter((w) => txt.split(/[^a-z0-9]+/).some((t) => t.startsWith(w))).length;
+  score += 10 * Math.max(starts(vi), starts(en));
+  return score;
+}
+
+/** Lọc + sắp xếp: khớp tốt nhất lên đầu, rồi bài hay dùng (featured), rồi theo tên. */
 export function filterExercises(list, { q = '', category = '', muscle = '', equipment = '', tag = '', featuredOnly = false } = {}) {
-  const words = norm(q).split(/\s+/).filter(Boolean);
-  return list.filter((e) => {
-    if (category && e.category !== category) return false;
-    if (muscle && !(e.primary_muscles || []).includes(muscle)) return false;
-    if (equipment && !(e.equipment || []).includes(equipment)) return false;
-    if (tag && !(e.tags || []).some((t) => t === tag || t.startsWith(tag))) return false;
-    if (featuredOnly && !e.featured) return false;
-    if (!words.length) return true;
-    const hay = norm(`${e.name_vi} ${e.name_en} ${(e.tags || []).join(' ')}`);
-    return words.every((w) => hay.includes(w));
-  }).sort((a, b) => (b.featured - a.featured) || a.name_vi.localeCompare(b.name_vi, 'vi'));
+  const words = norm(q).split(/[^a-z0-9]+/).filter(Boolean);
+  const scored = [];
+  for (const e of list) {
+    if (category && e.category !== category) continue;
+    if (muscle && !(e.primary_muscles || []).includes(muscle)) continue;
+    if (equipment && !(e.equipment || []).includes(equipment)) continue;
+    if (tag && !(e.tags || []).some((t) => t === tag || t.startsWith(tag))) continue;
+    if (featuredOnly && !e.featured) continue;
+    const sc = matchScore(e, words);
+    if (sc) scored.push([sc, e]);
+  }
+  return scored.sort((a, b) => (b[0] - a[0]) || (b[1].featured - a[1].featured) || a[1].name_vi.localeCompare(b[1].name_vi, 'vi'))
+    .map(([, e]) => e);
+}
+
+/** Tên 2 dòng cho danh sách: tên Việt (đậm) + tên Anh (nhỏ). HTML đã escape. */
+export function exerciseNameHtml(e, escFn) {
+  const en = e.name_en && norm(e.name_en) !== norm(e.name_vi) ? `<span class="ex-en">${escFn(e.name_en)}</span>` : '';
+  return `<span class="ex-name"><strong>${escFn(e.name_vi)}</strong>${en}</span>`;
 }
 
 /**

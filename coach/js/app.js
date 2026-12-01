@@ -33,6 +33,9 @@ import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
 import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initSwipe } from './lib/swipe.js';
+import { initArtTheme } from './lib/art.js';
+import { initSfx } from './lib/sfx.js';
+import { showIntro } from './lib/intro.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
 route('/login', loginView, 'public');
@@ -92,6 +95,9 @@ setClientGuard(async (profile) => {
 
 watchOnline();
 initSwipe();
+initArtTheme(); // DINO-022c: ảnh & logo theo Sáng/Tối
+initSfx();
+showIntro();
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
 if ('serviceWorker' in navigator) {
   // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay

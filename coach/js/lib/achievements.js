@@ -1,6 +1,7 @@
 // DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
+import { playSfx, groupSound, tierSound } from './sfx.js';
 
 // Cấp bậc người dùng (Tiers) theo phong cách đời sống & văn hóa Việt Nam
 export const TIERS = [
@@ -483,8 +484,10 @@ export async function checkAndUnlockAchievements(clientId, data) {
       console.warn('Lỗi ghi achievements:', err);
     }
 
-    // Hiển thị modal chúc mừng & phát âm ting
-    showAchievementModal(newBadges);
+    // Hiển thị modal chúc mừng & phát âm (DINO-022c: lên cấp → hình + tiếng của cấp mới)
+    const before = existing.length > 0 ? getUserTier(existing.length).current.level : 0;
+    const afterTier = getUserTier(existing.length + newBadges.length).current;
+    showAchievementModal(newBadges, { tier: afterTier.level > before ? afterTier : null });
   }
 
   return newBadges;
@@ -494,11 +497,13 @@ export async function checkAndUnlockAchievements(clientId, data) {
  * Hiển thị Modal chúc mừng mở khóa thành tựu mới với hiệu ứng scale + glow + confetti + ting WebAudio
  * @param {Array} newBadges
  */
-export function showAchievementModal(newBadges) {
+export function showAchievementModal(newBadges, { tier = null } = {}) {
   if (!newBadges || !newBadges.length) return;
   if (typeof document === 'undefined') return;
 
-  playChime();
+  // DINO-022c: tiếng riêng theo cấp / nhóm huy hiệu; không có thì dùng 'ting'
+  const snd = tier ? tierSound(tier.level) : groupSound(newBadges[0].group);
+  if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); }); else playChime();
 
   let dlg = document.getElementById('achievementCelebrationModal');
   if (!dlg) {
@@ -551,14 +556,14 @@ export function showAchievementModal(newBadges) {
     <div style="position:relative;overflow:hidden">
       ${confettiHtml}
       <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
-        <img src="${groupInfo.image || '/coach/img/art/ach/pr.webp'}" alt="${esc(b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:58%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+        <img src="${tier ? tier.image : (groupInfo.image || '/coach/img/art/ach/pr.webp')}" alt="${esc(tier ? tier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:58%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
       </div>
       <div class="modal-label" style="margin-top:24px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
-        THÀNH TỰU MỚI MỞ KHÓA!
+        ${tier ? `LÊN CẤP ${tier.level}!` : 'THÀNH TỰU MỚI MỞ KHÓA!'}
       </div>
-      <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</h2>
+      <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tier ? tier.name : b.name)}</h2>
       <div class="modal-desc small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
-        ${esc(b.desc)}
+        ${esc(tier ? `${tier.desc} — vừa mở thêm: ${b.name}` : b.desc)}
       </div>
       ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-top:12px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
       <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:18px">

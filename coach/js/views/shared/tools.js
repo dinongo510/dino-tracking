@@ -5,8 +5,10 @@ import { clientTabs } from '../client/home.js';
 import { fmtNum } from '../../lib/charts.js';
 import {
   paceToSpeed, speedToPace, fmtPace, predictStandardRaces,
-  oneRm, oneRmPercentages, plateLoad, randomWod,
+  oneRm, oneRmPercentages, plateLoad, randomWod, wodToAdhoc,
 } from '../../lib/tools.js';
+import { loadExercises, filterExercises } from '../../lib/exercises.js';
+import { playSfx } from '../../lib/sfx.js';
 import { WODS, WOD_TYPES } from '../../lib/wods.js';
 
 function parseDec(val, def = 0) {
@@ -102,7 +104,7 @@ export async function toolsView({ profile }) {
         <!-- 2. 1RM & % tạ -->
         <div class="card" id="card1RM" style="margin-top:14px;padding:20px 16px;text-align:center">
           <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
-            <img src="/coach/img/art/tool/tinh-ta.webp" width="72" height="72" alt="1RM" style="width:100%;height:100%;object-fit:contain">
+            <img src="/coach/img/art/ach/pr.webp" width="72" height="72" alt="1RM" style="width:100%;height:100%;object-fit:contain">
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">1RM &amp; Bảng phần trăm tạ</h2>
           <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -145,8 +147,8 @@ export async function toolsView({ profile }) {
 
         <!-- 3. Lắp đĩa tạ -->
         <div class="card" id="cardPlates" style="margin-top:14px;padding:20px 16px;text-align:center">
-          <div style="margin:0 auto 16px;width:56px;height:56px;border-radius:50%;background:rgba(220,38,38,0.12);border:1.5px solid var(--tint);display:flex;align-items:center;justify-content:center;color:var(--tint)">
-            ${icon('disc', 28)}
+          <div class="art-frame" style="margin:0 auto 16px;width:72px;height:72px">
+            <img src="/coach/img/art/tool/tinh-ta.webp" width="72" height="72" alt="Lắp đĩa tạ" style="width:100%;height:100%;object-fit:contain">
           </div>
           <h2 style="margin:0 auto;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">Máy tính lắp đĩa tạ</h2>
           <p class="small muted" style="margin:6px auto 16px;max-width:340px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -231,6 +233,8 @@ export async function toolsView({ profile }) {
               ` : ''}
             ` : '<p class="small muted">Không tìm thấy WOD phù hợp bộ lọc.</p>'}
           </div>
+          <button type="button" class="btn btn--block" id="doWod" style="margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px"${curWod ? '' : ' hidden'}>${icon('dumbbell', 16)} Tập WOD này — ghi lại luôn</button>
+          <p class="small muted" style="margin:8px 0 0;text-align:center">Tạo buổi tự do có sẵn các bài của WOD, Coach sẽ thấy kết quả.</p>
         </div>
       </div>
     `);
@@ -333,12 +337,16 @@ export async function toolsView({ profile }) {
 
     // 4. WOD
     const wType = $('#wod_type'), wMin = $('#wod_min'), btnSpin = $('#spinWod');
+    const doWod = $('#doWod');
+    if (doWod) doWod.onclick = () => { if (curWod) startWod(curWod).catch(() => {}); };
     wType.onchange = () => { curWodType = wType.value; };
     wMin.onchange = () => { curWodMin = parseInt(wMin.value, 10) || 0; };
     btnSpin.onclick = () => {
       curWod = randomWod(WODS, { type: curWodType, minutes: curWodMin });
+      playSfx('whoosh', { volume: 0.5 });
       const card = $('#wodCard');
       if (!card) return;
+      const doBtn = $('#doWod'); if (doBtn) doBtn.hidden = !curWod;
       if (!curWod) {
         card.innerHTML = '<p class="small muted">Không tìm thấy WOD phù hợp bộ lọc.</p>';
         return;
@@ -363,4 +371,12 @@ export async function toolsView({ profile }) {
   }
 
   renderView();
+}
+
+/** DINO-022c: WOD đang hiện → buổi tự do (mở màn tạo buổi, điền sẵn; khách bấm "Tạo buổi & Bắt đầu tập"). */
+export async function startWod(wod) {
+  const exList = await loadExercises();
+  const draft = wodToAdhoc(wod, exList, filterExercises);
+  try { sessionStorage.setItem('dcoach_adhoc_prefill', JSON.stringify(draft)); } catch { /* */ }
+  location.hash = '#/client/adhoc/new';
 }

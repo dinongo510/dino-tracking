@@ -3,7 +3,7 @@ import { render, $, esc, toast, busy, confirmModal, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { SESSION_MODE_VI } from '../../lib/packages.js';
 import { coachTabs } from './home.js';
-import { loadExercises, filterExercises, norm, CATEGORY_VI, vi } from '../../lib/exercises.js';
+import { loadExercises, filterExercises, exerciseNameHtml, norm, CATEGORY_VI, vi } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, BLOCK_VI, BLOCK_FIELDS, RULE_VI, ruleKey, ruleFromKey, sessionDate, correctiveFromOhsa, interleaveCompromised, itemSummary } from '../../lib/plan.js';
 import { loadSession, saveSession, deleteSessions, latestOhsa } from '../../lib/planStore.js';
 import { setLeaveGuard } from '../../router.js';
@@ -171,7 +171,7 @@ export async function coachSessionView({ params }) {
   const drawEx = () => {
     const rows = filterExercises(exList, { q: $('#exq').value, category: $('#exc').value }).slice(0, 60);
     $('#exl').innerHTML = rows.map((x) => `<li><button class="btn btn--ghost" data-id="${x.id}" style="width:100%;justify-content:flex-start;text-align:left">
-      ${x.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${esc(x.name_vi)} <span class="small muted">· ${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
+      ${x.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${exerciseNameHtml(x, esc)} <span class="small muted" style="margin-left:auto;flex:none">${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
   };
   $('#exq').oninput = drawEx; $('#exc').onchange = drawEx;
   $('#exl').onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; onPick(b.dataset.id); dex.close(); mark(); drawBlocks(); };
