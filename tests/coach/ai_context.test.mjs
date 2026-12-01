@@ -301,3 +301,71 @@ test('extractProviderReply & callAiProvider đọc phản hồi hai provider và
   const noSecretRes = await callAiProvider({}, { userMessage: 'hi', contextText: '' }, failFetch);
   assert.deepEqual(noSecretRes, { ok: false, status: 503, error: 'ai_not_configured' });
 });
+
+test('AI_FALLBACK_MODEL thử lại đúng 1 lần khi gặp 429 hoặc 5xx; vẫn lỗi trả 503 ai_busy', async () => {
+  const baseEnv = {
+    AI_PROVIDER: 'openai_compat',
+    AI_BASE_URL: 'https://api.groq.com/openai/v1',
+    AI_API_KEY: 'gsk-secret',
+    AI_MODEL: 'openai/gpt-oss-120b',
+    AI_FALLBACK_MODEL: 'llama-3.3-70b-versatile',
+    AI_REASONING_EFFORT: 'low',
+  };
+
+  // 1. Model chính trả 429 → gọi fallback 1 lần → thành công
+  const calls429 = [];
+  const fetch429ThenOk = async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls429.push({ url, auth: init.headers.Authorization, model: body.model });
+    if (calls429.length === 1) return new Response('rate limit', { status: 429 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'Trả lời từ model dự phòng' } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const r1 = await callAiProvider(baseEnv, { userMessage: 'Hôm nay tập gì?', contextText: 'Upper' }, fetch429ThenOk);
+  assert.deepEqual(r1, { ok: true, reply: 'Trả lời từ model dự phòng' });
+  assert.equal(calls429.length, 2);
+  assert.equal(calls429[0].model, 'openai/gpt-oss-120b');
+  assert.equal(calls429[1].model, 'llama-3.3-70b-versatile');
+  assert.equal(calls429[1].url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(calls429[1].auth, 'Bearer gsk-secret');
+
+  // 2. Model chính trả 502 → gọi fallback 1 lần → thành công
+  const models5xx = [];
+  const fetch502ThenOk = async (_url, init) => {
+    models5xx.push(JSON.parse(init.body).model);
+    if (models5xx.length === 1) return new Response('bad gateway', { status: 502 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK từ fallback 5xx' } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const r2 = await callAiProvider(baseEnv, { userMessage: 'hi', contextText: '' }, fetch502ThenOk);
+  assert.deepEqual(r2, { ok: true, reply: 'OK từ fallback 5xx' });
+  assert.deepEqual(models5xx, ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']);
+
+  // 3. Cả chính lẫn fallback đều lỗi → KHÔNG thử lại quá 1 lần, trả 503 ai_busy
+  let totalCalls = 0;
+  const fetchBothFail = async () => {
+    totalCalls += 1;
+    return new Response('still failing', { status: totalCalls === 1 ? 429 : 500 });
+  };
+  const r3 = await callAiProvider(baseEnv, { userMessage: 'hi', contextText: '' }, fetchBothFail);
+  assert.equal(totalCalls, 2);
+  assert.equal(r3.ok, false);
+  assert.equal(r3.status, 503);
+  assert.equal(r3.error, 'ai_busy');
+
+  // 4. Lỗi 400 (không phải 429/5xx) không thử fallback
+  let badReqCalls = 0;
+  const fetch400 = async () => {
+    badReqCalls += 1;
+    return new Response('bad request', { status: 400 });
+  };
+  const r4 = await callAiProvider(baseEnv, { userMessage: 'hi', contextText: '' }, fetch400);
+  assert.equal(badReqCalls, 1);
+  assert.equal(r4.ok, false);
+  assert.equal(r4.status, 502);
+  assert.equal(r4.error, 'ai_unavailable');
+});

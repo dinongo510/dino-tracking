@@ -13,6 +13,7 @@ export interface ProviderEnv {
   AI_BASE_URL?: string;
   AI_API_KEY?: string;
   AI_MODEL?: string;
+  AI_FALLBACK_MODEL?: string;
   AI_REASONING_EFFORT?: string;
 }
 
@@ -125,18 +126,17 @@ export type ProviderCallResult =
   | { ok: false; status: 503; error: 'ai_busy'; reason: string }
   | { ok: false; status: 502; error: 'ai_unavailable'; reason: string };
 
-/** Gọi provider với timeout 25s; không log key hay trả lỗi gốc ra client. */
-export async function callAiProvider(
-  env: ProviderEnv,
-  prompt: PromptInput,
-  fetchFn: typeof fetch = fetch,
-  timeoutMs = 25_000,
-): Promise<ProviderCallResult> {
-  const spec = buildProviderRequest(env, prompt);
-  if (!spec.ok) {
-    return { ok: false, status: 503, error: 'ai_not_configured' };
-  }
+type ActiveRequestSpec = Extract<ProviderRequestSpec, { ok: true }>;
 
+type AttemptResult =
+  | { ok: true; reply: string }
+  | { ok: false; httpStatus: number; retryable: boolean; reason: string };
+
+async function attemptProviderCall(
+  spec: ActiveRequestSpec,
+  fetchFn: typeof fetch,
+  timeoutMs: number,
+): Promise<AttemptResult> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
@@ -150,21 +150,61 @@ export async function callAiProvider(
   } catch (err) {
     clearTimeout(timer);
     const name = err instanceof Error ? err.name : 'fetch_error';
-    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_${name}` };
+    return { ok: false, httpStatus: 0, retryable: false, reason: `${spec.provider}_${name}` };
   }
   clearTimeout(timer);
 
-  if (res.status === 429) {
-    return { ok: false, status: 503, error: 'ai_busy', reason: `${spec.provider}_http_429` };
-  }
   if (!res.ok) {
-    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_http_${res.status}` };
+    const retryable = res.status === 429 || (res.status >= 500 && res.status <= 599);
+    return { ok: false, httpStatus: res.status, retryable, reason: `${spec.provider}_http_${res.status}` };
   }
 
   const jsonBody = await res.json().catch(() => null);
   const reply = extractProviderReply(spec.provider, jsonBody);
   if (!reply) {
-    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_empty_reply` };
+    return { ok: false, httpStatus: 200, retryable: false, reason: `${spec.provider}_empty_reply` };
   }
   return { ok: true, reply };
+}
+
+/** Gọi provider với timeout 25s; thử lại tối đa 1 lần với AI_FALLBACK_MODEL nếu gặp 429 hoặc 5xx. */
+export async function callAiProvider(
+  env: ProviderEnv,
+  prompt: PromptInput,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = 25_000,
+): Promise<ProviderCallResult> {
+  const spec = buildProviderRequest(env, prompt);
+  if (!spec.ok) {
+    return { ok: false, status: 503, error: 'ai_not_configured' };
+  }
+
+  const first = await attemptProviderCall(spec, fetchFn, timeoutMs);
+  if (first.ok) {
+    return { ok: true, reply: first.reply };
+  }
+
+  const fallbackModel = String(env.AI_FALLBACK_MODEL || '').trim();
+  const primaryModel = spec.provider === 'openai_compat'
+    ? String(env.AI_MODEL || '').trim()
+    : String(env.GEMINI_MODEL || '').trim();
+
+  if (first.retryable && fallbackModel && fallbackModel !== primaryModel) {
+    const fallbackEnv: ProviderEnv = spec.provider === 'openai_compat'
+      ? { ...env, AI_MODEL: fallbackModel }
+      : { ...env, GEMINI_MODEL: fallbackModel };
+    const fallbackSpec = buildProviderRequest(fallbackEnv, prompt);
+    if (fallbackSpec.ok) {
+      const second = await attemptProviderCall(fallbackSpec, fetchFn, timeoutMs);
+      if (second.ok) {
+        return { ok: true, reply: second.reply };
+      }
+      return { ok: false, status: 503, error: 'ai_busy', reason: `${second.reason}_fallback` };
+    }
+  }
+
+  if (first.httpStatus === 429) {
+    return { ok: false, status: 503, error: 'ai_busy', reason: first.reason };
+  }
+  return { ok: false, status: 502, error: 'ai_unavailable', reason: first.reason };
 }

@@ -94,6 +94,7 @@ Deno.serve(async (req: Request) => {
     AI_BASE_URL: Deno.env.get('AI_BASE_URL'),
     AI_API_KEY: Deno.env.get('AI_API_KEY'),
     AI_MODEL: Deno.env.get('AI_MODEL'),
+    AI_FALLBACK_MODEL: Deno.env.get('AI_FALLBACK_MODEL'),
     AI_REASONING_EFFORT: Deno.env.get('AI_REASONING_EFFORT'),
   };
 
