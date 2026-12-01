@@ -566,3 +566,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 [data-theme="light"] .eat-bar__track { background: rgba(60,20,20,.08); }
 .eat-bar__fill { height: 100%; background: var(--grad); box-shadow: 0 0 10px var(--glow); border-radius: 4px; }
 .eat-bar__fill--over { background: #E5484D; }
+
+/* ---------- DINO-024: AI Coach chat ---------- */
+.ai-msgs { display: flex; flex-direction: column; gap: 10px; padding: 12px; max-height: 52vh; min-height: 220px; overflow-y: auto; }
+.ai-msg { display: flex; flex-direction: column; gap: 2px; max-width: 88%; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); }
+.ai-msg--user { align-self: flex-end; background: var(--ok-bg); border-color: hsl(var(--h) 92% 62% / .45); }
+.ai-msg--bot { align-self: flex-start; background: var(--surface-2); }
+.ai-msg__role { font-size: 11px; font-weight: 700; }
+.ai-msg__text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; font-size: 14px; color: var(--text); }
+[data-theme="light"] .ai-msg--user { background: #FCE8E8; border-color: rgba(154, 15, 26, .28); }
+[data-theme="light"] .ai-msg--bot { background: #F5EFEA; border-color: rgba(29, 20, 22, .12); }
+[data-theme="light"] .ai-msg__text { color: #1D1416; }

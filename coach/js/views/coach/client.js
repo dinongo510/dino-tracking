@@ -7,6 +7,7 @@ import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { STEPS, getVal, deriveFlag, coachHints, suggestActivityFactor } from '../../lib/intake.js';
 import { ageFromDob } from '../../lib/formulas.js';
+import { getAiSettings, setAiSettings, listMessages } from '../../lib/aiCoach.js';
 
 export const OHSA = [
   ['feet_turn_out', 'Bàn chân xoay ngoài', 'Soleus, bụng ngoài bắp chân, đầu ngắn nhị đầu đùi', 'Bụng trong bắp chân, hamstring trong, gracilis, sartorius'],
@@ -34,10 +35,11 @@ export async function coachClientView({ params, profile }) {
   coachTabs();
   const db = await sb();
   const id = params.id;
-  const [{ data: c, error }, { data: h }, { data: a }] = await Promise.all([
+  const [{ data: c, error }, { data: h }, { data: a }, aiCfg] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).single(),
     db.from('health_intakes').select('*').eq('client_id', id).maybeSingle(),
     db.from('assessments').select('*').eq('client_id', id).order('assessed_on', { ascending: false }).limit(1).maybeSingle(),
+    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 20 })),
   ]);
   const { data: note } = await db.from('coach_notes').select('notes').eq('client_id', id).maybeSingle();
   if (error) throw error;
@@ -80,6 +82,30 @@ export async function coachClientView({ params, profile }) {
     <form id="nf" class="card"><textarea name="n" rows="3">${esc(note?.notes || '')}</textarea>
       <button class="btn small" style="margin-top:8px">Lưu ghi chú</button></form>
 
+    <h2>AI Coach</h2>
+    <form id="aiCfgForm" class="card stack" style="gap:10px">
+      <div class="row row--between" style="align-items:center;gap:10px">
+        <label class="row" style="min-height:40px;cursor:pointer;font-weight:600">
+          <input type="checkbox" id="aiEnabled" name="enabled"${aiCfg?.enabled ? ' checked' : ''}> Bật AI Coach
+        </label>
+        <label class="row" style="gap:8px;align-items:center">
+          <span class="small muted">Giới hạn/ngày</span>
+          <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 20}" style="width:72px;padding:6px;text-align:center;font-size:18px">
+        </label>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="submit" class="btn btn--primary small" id="aiSave">Lưu cài đặt AI</button>
+        <button type="button" class="btn small" id="aiViewLogs">Xem hội thoại AI</button>
+      </div>
+    </form>
+    <dialog id="aiLogDlg">
+      <div class="row row--between" style="align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Hội thoại AI (50 tin gần nhất)</h2>
+        <button type="button" class="btn btn--ghost small" id="aiLogClose">Đóng</button>
+      </div>
+      <div id="aiLogList" class="ai-msgs" style="max-height:60vh;overflow-y:auto"></div>
+    </dialog>
+
     <h2>Đánh giá OHSA ${a ? `<span class="muted small">(gần nhất ${fmtDate(a.assessed_on)})</span>` : ''}</h2>
     <form id="of" class="card">
       ${OHSA.map(([k, l]) => `<label class="row" style="min-height:44px"><input type="checkbox" name="${k}"${sel.has(k) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}
@@ -109,6 +135,52 @@ export async function coachClientView({ params, profile }) {
       toast(err ? viError(err) : 'Đã lưu ghi chú.', err ? 'error' : 'info');
     });
   });
+
+  $('#aiCfgForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await busy(e.submitter, async () => {
+      try {
+        const saved = await setAiSettings(id, {
+          enabled: $('#aiEnabled').checked,
+          daily_limit: $('#aiLimit').value,
+        });
+        $('#aiLimit').value = saved.daily_limit;
+        toast('Đã lưu cài đặt AI Coach.');
+      } catch (err) { toast(viError(err), 'error'); }
+    });
+  });
+
+  $('#aiLogClose').onclick = () => $('#aiLogDlg').close();
+  $('#aiViewLogs').onclick = async () => {
+    const dlg = $('#aiLogDlg');
+    const listEl = $('#aiLogList');
+    listEl.innerHTML = '<p class="small muted">Đang tải hội thoại…</p>';
+    dlg.showModal();
+    try {
+      const msgs = await listMessages(id, 50);
+      if (!msgs.length) {
+        listEl.innerHTML = '<p class="small muted">Khách chưa có tin nhắn AI nào.</p>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const m of msgs) {
+        const wrap = document.createElement('div');
+        wrap.className = `ai-msg ${m.role === 'user' ? 'ai-msg--user' : 'ai-msg--bot'}`;
+        const meta = document.createElement('div');
+        meta.className = 'ai-msg__role small muted';
+        const ts = m.created_at ? ` · ${m.created_at.slice(5, 16).replace('T', ' ')}` : '';
+        meta.textContent = `${m.role === 'user' ? 'Khách' : 'AI Coach'}${ts}`;
+        const body = document.createElement('div');
+        body.className = 'ai-msg__text';
+        body.textContent = String(m.content || '');
+        wrap.appendChild(meta);
+        wrap.appendChild(body);
+        listEl.appendChild(wrap);
+      }
+    } catch (err) {
+      listEl.innerHTML = `<p class="small text-alert">${esc(viError(err))}</p>`;
+    }
+  };
 
   const drawCorr = async (codes) => {
     const box = $('#corr');

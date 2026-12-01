@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  vnDateISO,
+  shiftDaysISO,
+  buildClientContext,
+  buildGeminiPayload,
+  SYSTEM_INSTRUCTION,
+} from '../../supabase/functions/ai-coach/context.ts';
+import { vnTodayISO, mapAiError } from '../../coach/js/lib/aiCoach.js';
+
+test('vnDateISO tính đúng ngày theo giờ Việt Nam UTC+7', () => {
+  // 2026-12-01 16:59 UTC = 23:59 VN cùng ngày 01/12
+  assert.equal(vnDateISO(new Date('2026-12-01T16:59:00Z')), '2026-12-01');
+  // 2026-12-01 17:00 UTC = 00:00 VN ngày hôm sau 02/12
+  assert.equal(vnDateISO(new Date('2026-12-01T17:00:00Z')), '2026-12-02');
+  assert.equal(vnTodayISO(new Date('2026-12-01T17:00:00Z')), '2026-12-02');
+  assert.equal(shiftDaysISO('2026-12-01', -6), '2026-11-25');
+});
+
+test('buildClientContext không làm lộ tên, SĐT, email, ảnh, ghi chú coach', () => {
+  const input = {
+    today: '2026-12-01',
+    // Cố tình chèn các trường nhạy cảm vào object để kiểm tra lọc bỏ
+    full_name: 'Nguyễn Văn Bí Mật',
+    phone: '0987654321',
+    email: 'secret@example.com',
+    avatar_path: 'avatars/a1.webp',
+    coach_notes: 'Ghi chú nội bộ siêu mật của coach',
+    intake: {
+      goal: 'fat_loss',
+      sex: 'male',
+      dob: '1995-05-10',
+      active_days_60min: 4,
+      emergency_contact: 'Mẹ 0911222333',
+      doctor_contact: 'BS Hùng 0909888777',
+      lifestyle: { experience: 'trung bình' },
+    },
+    programName: 'Hybrid 8 tuần',
+    phaseName: 'Nền tảng',
+    todaySessions: [
+      {
+        id: 's1',
+        title: 'Upper Strength',
+        session_type: 'strength',
+        scheduled_on: '2026-12-01',
+        items: [{ id: 'i1', exercise_id: 'ex1', sets: 4, reps_min: 6, reps_max: 8, load_kg: 80 }],
+      },
+    ],
+    exercisesById: {
+      ex1: { id: 'ex1', name_en: 'Barbell Bench Press', name_vi: 'Đẩy ngực tạ đòn' },
+    },
+    recentWorkouts: [
+      { scheduled_on: '2026-11-29', title: 'Lower A', sets_done: 12, volume_kg: 2400, session_rpe: 8, prs: ['Barbell Back Squat ~120kg'] },
+    ],
+    checkin: {
+      week_start: '2026-11-24',
+      avg_weight_kg: 72.5,
+      sleep_score: 4,
+      energy_score: 4,
+      stress_score: 2,
+      sessions_pct: 100,
+      eat_pct: 85,
+      recent_pain: ['Gối trái 2/5'],
+    },
+    nutrition: {
+      target_kcal: 2200,
+      target_protein_g: 165,
+      target_carb_g: 220,
+      target_fat_g: 70,
+      eaten_kcal: 1450,
+      eaten_protein_g: 110,
+      eaten_carb_g: 140,
+      eaten_fat_g: 45,
+      meals_checked: 2,
+      meals_total: 4,
+      steps_today: 8500,
+    },
+  };
+
+  const ctx = buildClientContext(input);
+  for (const forbidden of [
+    'Nguyễn Văn Bí Mật',
+    '0987654321',
+    'secret@example.com',
+    'avatars/a1.webp',
+    'Ghi chú nội bộ siêu mật',
+    '0911222333',
+    'BS Hùng',
+    'Đẩy ngực tạ đòn', // ưu tiên name_en
+  ]) {
+    assert.equal(ctx.includes(forbidden), false, `Không được chứa "${forbidden}"`);
+  }
+
+  assert.match(ctx, /Barbell Bench Press \(4x6-8 80kg\)/);
+  assert.match(ctx, /Giảm mỡ/);
+  assert.match(ctx, /năm sinh=1995/);
+  assert.match(ctx, /1450 kcal/);
+  assert.match(ctx, /8500 bước/);
+});
+
+test('buildClientContext xử lý thiếu dữ liệu với "chưa có" và cắt gọn theo maxLen', () => {
+  const emptyCtx = buildClientContext({ today: '2026-12-01' });
+  assert.match(emptyCtx, /mục tiêu=chưa có/);
+  assert.match(emptyCtx, /Giáo án hiện tại: chưa có/);
+  assert.match(emptyCtx, /7 ngày gần nhất: chưa có buổi hoàn thành/);
+  assert.match(emptyCtx, /Check-in gần nhất: chưa có/);
+  assert.match(emptyCtx, /Dinh dưỡng hôm nay: chưa có/);
+
+  const longItems = Array.from({ length: 6 }, (_, i) => ({
+    id: `i${i}`,
+    exercise_id: `e${i}`,
+    sets: 4,
+    reps_min: 10,
+    load_kg: 100,
+  }));
+  const exMap = Object.fromEntries(
+    longItems.map((it) => [it.exercise_id, { id: it.exercise_id, name_en: `Very Long Exercise Title Number ${it.id} With Extra Detail` }]),
+  );
+  const bigCtx = buildClientContext(
+    {
+      today: '2026-12-01',
+      programName: 'Long Program Name '.repeat(10),
+      todaySessions: [{ id: 's1', title: 'Session A', scheduled_on: '2026-12-01', items: longItems }],
+      upcomingSessions: [{ id: 's2', title: 'Session B', scheduled_on: '2026-12-02', items: longItems }],
+      exercisesById: exMap,
+    },
+    320,
+  );
+  assert.ok(bigCtx.length <= 320);
+  assert.ok(bigCtx.endsWith('...'));
+});
+
+test('buildGeminiPayload đóng gói tối đa 6 tin lịch sử và map role chuẩn Gemini', () => {
+  const history = Array.from({ length: 8 }, (_, i) => ({
+    role: i % 2 === 0 ? 'user' : 'assistant',
+    content: `tin-${i}`,
+  }));
+  const payload = buildGeminiPayload({
+    history,
+    userMessage: 'Hôm nay tập gì?',
+    contextText: 'Ngày hôm nay (VN): 2026-12-01',
+  });
+  assert.equal(payload.systemInstruction.parts[0].text, SYSTEM_INSTRUCTION);
+  assert.equal(payload.contents.length, 7); // 6 lịch sử + 1 câu mới
+  assert.equal(payload.contents[0].parts[0].text, 'tin-2');
+  assert.equal(payload.contents[1].role, 'model');
+  assert.equal(payload.generationConfig.maxOutputTokens, 600);
+  assert.equal(payload.generationConfig.temperature, 0.4);
+});
+
+test('mapAiError trả đúng thông báo tiếng Việt thân thiện', () => {
+  assert.match(mapAiError('disabled'), /chưa được bật/);
+  assert.equal(mapAiError('quota', 15), 'Hôm nay bạn đã dùng hết 15 câu hỏi, mai hỏi tiếp nhé.');
+  assert.match(mapAiError('ai_unavailable'), /thử lại sau/);
+});
