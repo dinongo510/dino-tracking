@@ -6,6 +6,7 @@ import { norm } from '../../lib/exercises.js';
 import { addDays, todayISO } from '../../lib/plan.js';
 import { LEVEL_VI, GROUP_VI, SLOT_CODE, latestBody, computeTargets, carbFrom, slotTargets, totalsOf, fits, fitReason, suggestOptions, applyDayPlan, scaleItems, defaultSlots, adherenceRange } from '../../lib/nutrition.js';
 import { loadNutrition, loadBodyAndIntake, approveTarget, insertSlots, updateSlot, deleteSlot, insertOption, deleteOption, replacePlan, listTemplates, listChecks } from '../../lib/nutritionStore.js';
+import { listExtras } from '../../lib/recipeStore.js';
 import { signedUrls } from '../../lib/files.js';
 
 const GOAL_VI = { fat_loss: 'Giảm mỡ', recomp: 'Recomp / sức khỏe', muscle_gain: 'Tăng cơ', performance: 'Thành tích' };
@@ -17,9 +18,10 @@ export async function coachNutritionView({ params, profile }) {
   coachTabs();
   const clientId = params.id;
   const today = todayISO(), from = addDays(today, -6);
-  const [{ data: client }, N, B, T, checks] = await Promise.all([
+  const [{ data: client }, N, B, T, checks, extras] = await Promise.all([
     (await sb()).from('profiles').select('id, full_name').eq('id', clientId).single(),
     loadNutrition(clientId), loadBodyAndIntake(clientId), listTemplates(), listChecks(clientId, from, today),
+    listExtras(clientId, from, today).catch(() => []),
   ]);
   const foodById = new Map(N.foods.map((f) => [f.id, f]));
   const body = latestBody(B.measurements, B.scans);
@@ -90,7 +92,10 @@ export async function coachNutritionView({ params, profile }) {
       <strong style="width:52px">${dm(d)}</strong>
       <div style="flex:1">${N.slots.map((s) => { const c = cs.find((x) => x.slot_id === s.id); return `<div class="small" style="display:flex;gap:6px;align-items:center;margin:2px 0">
         <span style="width:44px">${esc(s.name)}</span>${c ? `<span class="badge lvl--${c.level}">${LEVEL_ICON_MAP[c.level] ? icon(LEVEL_ICON_MAP[c.level], 12) + ' ' : ''}${LEVEL_VI[c.level]}</span>${c.note ? `<span class="muted">${esc(c.note)}</span>` : ''}
-        ${c.photo_path && urls[c.photo_path] ? `<a href="${urls[c.photo_path]}" target="_blank"><img src="${urls[c.photo_path]}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px"></a>` : ''}` : '<span class="muted">—</span>'}</div>`; }).join('') || '<span class="small muted">Chưa có bữa.</span>'}</div></li>`; }).join('')}</ul></div>
+        ${c.photo_path && urls[c.photo_path] ? `<a href="${urls[c.photo_path]}" target="_blank"><img src="${urls[c.photo_path]}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px"></a>` : ''}` : '<span class="muted">—</span>'}</div>`; }).join('') || '<span class="small muted">Chưa có bữa.</span>'}
+        ${(() => { const ex = extras.filter((e) => e.check_date === d); if (!ex.length) return '';
+          const kc = ex.reduce((a, e) => a + Number(e.kcal || 0), 0);
+          return `<div class="small" style="margin-top:4px"><span class="badge">Khách tự thêm · ${Math.round(kc)} kcal</span> ${ex.map((e) => `${esc(e.name)}${Number(e.qty) !== 1 ? ' ×' + fmtQty(e.qty) : ''}${e.kcal != null ? ` (${Math.round(e.kcal)})` : ''}${e.slot_id ? ` <span class="muted">· ${esc(N.slots.find((x) => x.id === e.slot_id)?.name || '')}</span>` : ''}`).join(' · ')}</div>`; })()}</div></li>`; }).join('')}</ul></div>
 
     <dialog id="dob"><form method="dialog" id="fob" class="stack" style="min-width:min(92vw,560px)">
       <h2 style="margin:0">Phương án — <span id="obSlot"></span></h2>

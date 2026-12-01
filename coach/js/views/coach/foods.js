@@ -10,7 +10,7 @@ export async function coachFoodsView() {
   coachTabs();
   let foods = await listFoods();
   render(`<div id="fv">
-    <p class="small"><a href="#/coach/library">← Thư viện bài tập</a></p>
+    <p class="small row row--between"><a href="#/coach/library">← Thư viện bài tập</a><a href="#/recipes">Kho công thức (350 món) →</a></p>
     <div class="row row--between"><h1 style="margin:0">Kho món ăn</h1><span class="small muted" id="fc"></span></div>
     <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap">
       <input class="input" id="fq" placeholder="Tìm món (không cần dấu)…" style="flex:1;min-width:200px">

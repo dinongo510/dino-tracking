@@ -1,0 +1,516 @@
+[
+  {
+    "name_vi": "Bánh mì nguyên cám ức gà áp chảo sốt tiêu đen",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Ức gà bỏ da", "grams": 120},
+      {"name": "Dưa leo", "grams": 40},
+      {"name": "Xà lách", "grams": 30},
+      {"name": "Nước tương ít muối", "grams": 5},
+      {"name": "Tiêu đen xay", "grams": 2},
+      {"name": "Dầu ô liu", "grams": 3}
+    ],
+    "steps": [
+      "Ướp ức gà với nước tương và tiêu đen trong 10 phút.",
+      "Áp chảo ức gà với dầu ô liu mỗi mặt 5 phút đến khi chín vàng, cắt lát mỏng.",
+      "Xẻ bánh mì, xếp xà lách, dưa leo và ức gà vào giữa rồi thưởng thức."
+    ],
+    "kcal": 376,
+    "protein_g": 42,
+    "carb_g": 38,
+    "fat_g": 6,
+    "tags": ["giam-mo", "tang-co", "nhieu-dam", "an-sang", "it-dau"]
+  },
+  {
+    "name_vi": "Bánh mì trứng ốp la không dầu và bơ dầm",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Bánh mì đen", "grams": 75},
+      {"name": "Trứng gà nguyên quả", "grams": 100},
+      {"name": "Quả bơ sáp", "grams": 40},
+      {"name": "Cà chua", "grams": 40},
+      {"name": "Muối tiêu", "grams": 2}
+    ],
+    "steps": [
+      "Đập trứng vào chảo chống dính đã làm nóng, thêm 1 muỗng canh nước và đậy nắp 3 phút cho trứng chín lòng đào.",
+      "Dầm nhuyễn bơ với chút muối tiêu, phết đều lên ruột bánh mì đã nướng giòn.",
+      "Kẹp cà chua cắt lát và trứng ốp la vào bánh mì."
+    ],
+    "kcal": 398,
+    "protein_g": 20,
+    "carb_g": 36,
+    "fat_g": 19,
+    "tags": ["nhanh", "an-sang", "it-dau"]
+  },
+  {
+    "name_vi": "Bánh mì cá ngừ ngâm nước trộn sữa chua Hy Lạp",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 8,
+    "cook_min": 3,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Cá ngừ đóng hộp ngâm nước (vắt ráo)", "grams": 100},
+      {"name": "Sữa chua Hy Lạp không đường", "grams": 40},
+      {"name": "Hành tây tím", "grams": 15},
+      {"name": "Rau mùi và xà lách", "grams": 30},
+      {"name": "Nước cốt chanh", "grams": 5}
+    ],
+    "steps": [
+      "Trộn đều cá ngừ đã vắt ráo nước với sữa chua Hy Lạp, hành tây băm nhỏ và nước cốt chanh.",
+      "Nướng sơ bánh mì trong nồi chiên không dầu 3 phút cho giòn.",
+      "Xếp xà lách, rau mùi và hỗn hợp cá ngừ vào bánh mì."
+    ],
+    "kcal": 346,
+    "protein_g": 36,
+    "carb_g": 40,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhanh", "nhieu-dam", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì xíu mại ức gà sốt cà chua nhạt",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Bánh mì Việt Nam vỏ mỏng", "grams": 140},
+      {"name": "Ức gà xay", "grams": 240},
+      {"name": "Củ sắn (củ đậu) băm nhỏ", "grams": 60},
+      {"name": "Cà chua chín", "grams": 150},
+      {"name": "Hành tím và tỏi băm", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Trộn ức gà xay, củ sắn băm, nửa phần hành tỏi và nước mắm rồi vo thành viên tròn.",
+      "Hấp chín viên xíu mại trong 12 phút.",
+      "Xào thơm phần hành tỏi còn lại với dầu ô liu, cho cà chua băm và chút nước vào nấu sệt, thả xíu mại vào rim thêm 5 phút rồi ăn kèm bánh mì."
+    ],
+    "kcal": 357,
+    "protein_g": 34,
+    "carb_g": 43,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhieu-dam", "meal-prep", "an-sang", "it-dau"]
+  },
+  {
+    "name_vi": "Bánh mì thịt thăn heo luộc và đồ chua ít đường",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 160},
+      {"name": "Thịt thăn heo nạc", "grams": 220},
+      {"name": "Cà rốt và củ cải trắng bào sợi", "grams": 80},
+      {"name": "Giấm gạo", "grams": 15},
+      {"name": "Dưa leo và ngò rí", "grams": 60},
+      {"name": "Nước tương ít muối", "grams": 10}
+    ],
+    "steps": [
+      "Luộc thịt thăn heo với chút muối và hành tím trong 18 phút, vớt ra để nguội rồi thái lát mỏng.",
+      "Trộn cà rốt, củ cải trắng với giấm gạo và chút muối trong 10 phút rồi vắt ráo làm đồ chua.",
+      "Kẹp thịt luộc, đồ chua, dưa leo, ngò rí vào bánh mì và rưới ít nước tương."
+    ],
+    "kcal": 369,
+    "protein_g": 32,
+    "carb_g": 44,
+    "fat_g": 7,
+    "tags": ["giam-mo", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì bò áp chảo hành tây tiêu xanh",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Bánh mì đen", "grams": 80},
+      {"name": "Thịt thăn bò nạc", "grams": 120},
+      {"name": "Hành tây", "grams": 40},
+      {"name": "Tiêu xanh", "grams": 5},
+      {"name": "Xà lách và cà chua", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 4}
+    ],
+    "steps": [
+      "Thái lát thịt bò, ướp với chút muối và tiêu xanh đập dập trong 10 phút.",
+      "Áp chảo nhanh thịt bò và hành tây trên lửa lớn với dầu ô liu trong 3–4 phút cho vừa chín tới.",
+      "Xếp rau và thịt bò hành tây vào bánh mì đã nướng ấm."
+    ],
+    "kcal": 399,
+    "protein_g": 35,
+    "carb_g": 41,
+    "fat_g": 10,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì chả lụa ức gà nhà làm và dưa leo",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 150},
+      {"name": "Ức gà đông lạnh sơ", "grams": 250},
+      {"name": "Nước mắm nguyên chất", "grams": 10},
+      {"name": "Bột năng", "grams": 10},
+      {"name": "Dưa leo và rau răm", "grams": 60}
+    ],
+    "steps": [
+      "Xay nhuyễn ức gà lạnh cùng nước mắm, bột năng và chút tiêu đến khi thành giò sống mịn dẻo.",
+      "Gói giò bằng lá chuối hoặc giấy nến, hấp chín trong 25 phút rồi để nguội cắt lát.",
+      "Kẹp chả lụa ức gà, dưa leo và rau răm vào bánh mì."
+    ],
+    "kcal": 360,
+    "protein_g": 36,
+    "carb_g": 43,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhieu-dam", "meal-prep", "it-dau", "an-sang"]
+  },
+  {
+    "name_vi": "Bánh mì tôm hấp sả trộn rau mầm",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Bánh mì Việt Nam vỏ mỏng", "grams": 75},
+      {"name": "Tôm tươi bóc vỏ", "grams": 120},
+      {"name": "Sả đập dập", "grams": 15},
+      {"name": "Rau mầm cải", "grams": 40},
+      {"name": "Sữa chua không đường", "grams": 25},
+      {"name": "Tương ớt ít đường", "grams": 5}
+    ],
+    "steps": [
+      "Hấp tôm với sả đập dập trong 6–8 phút cho chín đỏ, vớt ra để ráo.",
+      "Trộn sữa chua không đường với tương ớt làm sốt phết bánh mì.",
+      "Cho rau mầm và tôm hấp vào bánh mì, rưới đều sốt."
+    ],
+    "kcal": 325,
+    "protein_g": 33,
+    "carb_g": 41,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì trứng luộc dầm mù tạt vàng",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Trứng gà luộc", "grams": 100},
+      {"name": "Lòng trắng trứng luộc", "grams": 65},
+      {"name": "Mù tạt vàng", "grams": 10},
+      {"name": "Hành lá thái nhỏ", "grams": 10},
+      {"name": "Xà lách", "grams": 30}
+    ],
+    "steps": [
+      "Luộc chín trứng gà trong 10 phút, ngâm nước lạnh rồi bóc vỏ.",
+      "Dầm nát trứng nguyên quả và lòng trắng trứng với mù tạt vàng, hành lá và chút tiêu.",
+      "Kẹp xà lách và hỗn hợp trứng vào bánh mì."
+    ],
+    "kcal": 371,
+    "protein_g": 28,
+    "carb_g": 38,
+    "fat_g": 11,
+    "tags": ["nhanh", "it-dau", "an-sang", "meal-prep"]
+  },
+  {
+    "name_vi": "Bánh mì đậu hũ nướng sả ớt",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Đậu hũ trắng ép ráo nước", "grams": 150},
+      {"name": "Sả ớt băm", "grams": 15},
+      {"name": "Nước tương ít muối", "grams": 10},
+      {"name": "Dưa leo và ngò rí", "grams": 50},
+      {"name": "Dầu mè", "grams": 3}
+    ],
+    "steps": [
+      "Cắt đậu hũ thành miếng dày 1cm, ướp với sả ớt băm, nước tương và dầu mè 10 phút.",
+      "Nướng đậu hũ bằng nồi chiên không dầu ở 180 độ C trong 15 phút, trở mặt giữa giờ.",
+      "Kẹp đậu hũ nướng cùng dưa leo, ngò rí vào bánh mì."
+    ],
+    "kcal": 362,
+    "protein_g": 21,
+    "carb_g": 42,
+    "fat_g": 12,
+    "tags": ["giam-mo", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bánh mì ức gà xé phay rau răm chanh ớt",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì Việt Nam vỏ mỏng", "grams": 75},
+      {"name": "Ức gà bỏ da", "grams": 130},
+      {"name": "Hành tây thái mỏng", "grams": 25},
+      {"name": "Rau răm", "grams": 15},
+      {"name": "Nước cốt chanh", "grams": 10},
+      {"name": "Muối tiêu chanh", "grams": 3}
+    ],
+    "steps": [
+      "Luộc chín ức gà với gừng đập dập trong 15 phút, để nguội rồi xé sợi.",
+      "Trộn đều gà xé với hành tây, rau răm, nước cốt chanh và muối tiêu.",
+      "Nhồi hỗn hợp gà xé phay vào bánh mì giòn."
+    ],
+    "kcal": 359,
+    "protein_g": 44,
+    "carb_g": 41,
+    "fat_g": 2,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì cá hồi áp chảo măng tây",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 8,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Bánh mì đen", "grams": 75},
+      {"name": "Phi lê cá hồi bỏ da", "grams": 100},
+      {"name": "Măng tây xanh", "grams": 60},
+      {"name": "Nước cốt chanh", "grams": 5},
+      {"name": "Muối và tiêu đen", "grams": 2}
+    ],
+    "steps": [
+      "Ướp cá hồi với muối, tiêu đen và vài giọt nước cốt chanh.",
+      "Áp chảo cá hồi trên chảo chống dính không cần thêm dầu mỗi mặt 3 phút, sau đó cho măng tây vào áp chảo cùng 3 phút.",
+      "Đặt cá hồi và măng tây lên bánh mì đen đã nướng ấm."
+    ],
+    "kcal": 416,
+    "protein_g": 30,
+    "carb_g": 38,
+    "fat_g": 15,
+    "tags": ["tang-co", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bánh mì nấm đùi gà nướng tiêu đen",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Nấm đùi gà", "grams": 150},
+      {"name": "Đậu hũ non", "grams": 80},
+      {"name": "Nước tương ít muối", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 4},
+      {"name": "Xà lách và dưa leo", "grams": 50}
+    ],
+    "steps": [
+      "Cắt nấm đùi gà thành lát dọc, ướp với nước tương, tiêu đen và dầu ô liu.",
+      "Nướng nấm ở 180 độ C trong 12–15 phút đến khi xém cạnh.",
+      "Dầm đậu hũ non phết vào bánh mì rồi xếp nấm nướng và rau vào."
+    ],
+    "kcal": 343,
+    "protein_g": 18,
+    "carb_g": 45,
+    "fat_g": 9,
+    "tags": ["giam-mo", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Bánh mì thịt bò bằm xào nấm hương ít dầu",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Thịt bò nạc xay", "grams": 110},
+      {"name": "Nấm hương tươi", "grams": 50},
+      {"name": "Tỏi băm", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 3},
+      {"name": "Dưa leo và ngò rí", "grams": 40}
+    ],
+    "steps": [
+      "Phi thơm tỏi với dầu ô liu, cho thịt bò xay vào đảo nhanh trên lửa lớn.",
+      "Thêm nấm hương thái nhỏ và chút nước tương, xào thêm 4 phút cho ráo nước.",
+      "Kẹp nhân bò nấm cùng dưa leo, ngò rí vào bánh mì."
+    ],
+    "kcal": 389,
+    "protein_g": 34,
+    "carb_g": 41,
+    "fat_g": 9,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì chả cá thác lác hấp thì là",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì Việt Nam vỏ mỏng", "grams": 150},
+      {"name": "Chả cá thác lác tươi", "grams": 220},
+      {"name": "Thì là và hành lá thái nhỏ", "grams": 25},
+      {"name": "Dưa leo và cà chua", "grams": 80},
+      {"name": "Tiêu xay và nước mắm nhạt", "grams": 8}
+    ],
+    "steps": [
+      "Quết đều chả cá thác lác với thì là, hành lá, nước mắm và tiêu xay.",
+      "Ép chả thành miếng dẹt rồi hấp chín trong 15 phút.",
+      "Xếp dưa leo, cà chua và chả cá hấp vào bánh mì."
+    ],
+    "kcal": 329,
+    "protein_g": 28,
+    "carb_g": 43,
+    "fat_g": 4,
+    "tags": ["giam-mo", "it-dau", "meal-prep", "an-sang"]
+  },
+  {
+    "name_vi": "Bánh mì ức vịt bỏ da áp chảo cam tươi",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì đen", "grams": 75},
+      {"name": "Ức vịt bỏ da", "grams": 120},
+      {"name": "Nước cam tươi", "grams": 30},
+      {"name": "Xà lách rocket hoặc cải mầm", "grams": 35},
+      {"name": "Dầu ô liu", "grams": 3}
+    ],
+    "steps": [
+      "Ướp ức vịt với muối, tiêu và nửa lượng nước cam trong 10 phút.",
+      "Áp chảo ức vịt với dầu ô liu mỗi mặt 5–6 phút, đổ phần nước cam còn lại vào rim nhẹ 2 phút rồi thái lát.",
+      "Kẹp rau và ức vịt vào bánh mì đen."
+    ],
+    "kcal": 384,
+    "protein_g": 34,
+    "carb_g": 40,
+    "fat_g": 9,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Bánh mì trứng bác lòng trắng và rau bina",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 7,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 80},
+      {"name": "Trứng gà nguyên quả", "grams": 50},
+      {"name": "Lòng trắng trứng gà", "grams": 120},
+      {"name": "Rau bina (cải bó xôi)", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 3}
+    ],
+    "steps": [
+      "Đánh tan trứng nguyên quả và lòng trắng trứng với chút muối tiêu.",
+      "Xào nhanh rau bina với dầu ô liu trong 1 phút, đổ trứng vào đảo đều trên lửa nhỏ đến khi vừa đông mềm.",
+      "Phủ trứng bác rau bina lên bánh mì nướng giòn."
+    ],
+    "kcal": 348,
+    "protein_g": 27,
+    "carb_g": 39,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-sang"]
+  },
+  {
+    "name_vi": "Bánh mì thăn heo nướng sả mật ong nhạt",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 160},
+      {"name": "Thịt thăn heo thái mỏng", "grams": 220},
+      {"name": "Sả băm và tỏi băm", "grams": 20},
+      {"name": "Mật ong nguyên chất", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Dưa leo và đồ chua", "grams": 80}
+    ],
+    "steps": [
+      "Ướp thịt thăn heo với sả tỏi băm, mật ong và nước mắm trong 15 phút.",
+      "Nướng thịt bằng nồi chiên không dầu ở 180 độ C trong 12–15 phút đến khi chín thơm.",
+      "Kẹp thịt nướng, dưa leo và đồ chua vào bánh mì."
+    ],
+    "kcal": 389,
+    "protein_g": 32,
+    "carb_g": 48,
+    "fat_g": 7,
+    "tags": ["tang-co", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh mì mực hấp gừng cuốn rau sống",
+    "category": "banhmi",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Bánh mì Việt Nam vỏ mỏng", "grams": 75},
+      {"name": "Mực ống làm sạch", "grams": 130},
+      {"name": "Gừng thái sợi", "grams": 10},
+      {"name": "Xà lách, húng quế, dưa leo", "grams": 60},
+      {"name": "Nước mắm gừng pha loãng", "grams": 10}
+    ],
+    "steps": [
+      "Cắt mực thành khoanh vừa ăn, hấp với gừng thái sợi trong 6–8 phút cho vừa chín giòn.",
+      "Xếp xà lách, húng quế, dưa leo và mực hấp vào bánh mì.",
+      "Rưới ít nước mắm gừng lên trên và dùng ngay."
+    ],
+    "kcal": 318,
+    "protein_g": 28,
+    "carb_g": 44,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Bánh mì đậu gà nghiền bơ và cà chua bi",
+    "category": "banhmi",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 8,
+    "cook_min": 3,
+    "ingredients": [
+      {"name": "Bánh mì nguyên cám", "grams": 75},
+      {"name": "Đậu gà đã luộc chín", "grams": 100},
+      {"name": "Quả bơ sáp", "grams": 35},
+      {"name": "Cà chua bi", "grams": 50},
+      {"name": "Nước cốt chanh và muối tiêu", "grams": 5}
+    ],
+    "steps": [
+      "Nghiền nhuyễn đậu gà luộc cùng quả bơ, nước cốt chanh và muối tiêu.",
+      "Nướng giòn bánh mì nguyên cám trong 3 phút.",
+      "Phết hỗn hợp đậu gà bơ lên bánh mì và xếp cà chua bi cắt đôi lên trên."
+    ],
+    "kcal": 414,
+    "protein_g": 17,
+    "carb_g": 62,
+    "fat_g": 11,
+    "tags": ["nhanh", "it-dau", "an-sang", "an-vat"]
+  }
+]

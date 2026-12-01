@@ -1,0 +1,246 @@
+[
+  {
+    "name_vi": "Đậu hũ kho tương hột nhạt",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Đậu hũ trắng", "grams": 300},
+      {"name": "Tương hột", "grams": 30},
+      {"name": "Hành boa-rô", "grams": 15},
+      {"name": "Ớt tươi", "grams": 5}
+    ],
+    "steps": [
+      "Cắt đậu hũ thành miếng vuông, áp chảo không dầu cho săn bề mặt.",
+      "Đảo thơm hành boa-rô với tương hột và 100ml nước lọc trong nồi nhỏ.",
+      "Cho đậu hũ và ớt cắt lát vào kho lửa nhỏ 12–15 phút đến khi nước sánh nhẹ."
+    ],
+    "kcal": 145,
+    "protein_g": 14,
+    "carb_g": 5,
+    "fat_g": 8,
+    "tags": ["giam-mo", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Canh rau ngót nấu nấm rơm đậu hũ",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Rau ngót", "grams": 150},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Nấm rơm", "grams": 100},
+      {"name": "Muối", "grams": 3}
+    ],
+    "steps": [
+      "Tuốt lá rau ngót, rửa sạch rồi vò nhẹ cho mềm; nấm rơm cắt đôi; đậu hũ cắt miếng vuông.",
+      "Đun sôi 600ml nước, cho nấm rơm vào nấu 3 phút cho ngọt nước.",
+      "Thả rau ngót và đậu hũ vào nấu sôi thêm 4 phút, nêm muối nhạt rồi tắt bếp."
+    ],
+    "kcal": 125,
+    "protein_g": 14,
+    "carb_g": 7,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Sườn non chay kho tiêu đen",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Sườn non chay khô", "grams": 80},
+      {"name": "Nước tương ít muối", "grams": 20},
+      {"name": "Tiêu đen đập dập", "grams": 5},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Ngâm nở sườn non chay trong nước ấm 15 phút, vắt ráo nước rồi cắt miếng vừa ăn.",
+      "Áp chảo sơ sườn non chay với dầu ăn cho săn cạnh.",
+      "Thêm nước tương, tiêu đen và 80ml nước lọc, kho liu riu 10 phút đến khi cạn ráo."
+    ],
+    "kcal": 160,
+    "protein_g": 20,
+    "carb_g": 11,
+    "fat_g": 4,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "meal-prep"]
+  },
+  {
+    "name_vi": "Đậu hũ áp chảo sốt chanh dây",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Đậu hũ trắng", "grams": 300},
+      {"name": "Chanh dây (lấy cốt)", "grams": 60},
+      {"name": "Mật mía", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Thấm khô đậu hũ, cắt lát dày rồi áp chảo với dầu ô liu đến khi vàng đều hai mặt.",
+      "Lọc lấy nước cốt chanh dây, khuấy đều với mật mía, chút muối và 30ml nước lọc.",
+      "Đun sôi nhẹ hỗn hợp sốt trong chảo 2 phút cho sánh rồi rưới đều lên đậu hũ."
+    ],
+    "kcal": 180,
+    "protein_g": 13,
+    "carb_g": 12,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Nấm rơm xào măng tây tàu hũ ky",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Tàu hũ ky tươi", "grams": 200},
+      {"name": "Măng tây xanh", "grams": 200},
+      {"name": "Nấm rơm", "grams": 100},
+      {"name": "Dầu ăn", "grams": 5},
+      {"name": "Nước tương", "grams": 10}
+    ],
+    "steps": [
+      "Măng tây bỏ gốc già, cắt khúc rồi chần sơ nước sôi 1 phút; nấm rơm cắt đôi; tàu hũ ky cắt miếng.",
+      "Làm nóng dầu ăn, đảo nhanh nấm rơm và tàu hũ ky trong 3 phút.",
+      "Cho măng tây và nước tương vào đảo đều lửa lớn 2 phút rồi tắt bếp."
+    ],
+    "kcal": 230,
+    "protein_g": 24,
+    "carb_g": 15,
+    "fat_g": 9,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Canh bí đao nấu đậu hũ nấm đông cô",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bí đao", "grams": 300},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Nấm đông cô tươi", "grams": 100},
+      {"name": "Hành ngò", "grams": 10},
+      {"name": "Muối", "grams": 3}
+    ],
+    "steps": [
+      "Bí đao gọt vỏ, bỏ ruột, cắt miếng vừa ăn; nấm đông cô thái lát; đậu hũ cắt khối vuông.",
+      "Đun sôi 600ml nước, cho nấm đông cô và bí đao vào nấu 8 phút cho bí chín trong.",
+      "Thả đậu hũ vào đun sôi nhẹ lại 2 phút, nêm muối nhạt rồi rắc hành ngò."
+    ],
+    "kcal": 120,
+    "protein_g": 10,
+    "carb_g": 10,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Mì căn nướng sa tế chay",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Mì căn tươi", "grams": 200},
+      {"name": "Sa tế chay ít dầu", "grams": 15},
+      {"name": "Nước tương", "grams": 15}
+    ],
+    "steps": [
+      "Cắt mì căn thành khoanh dày, luộc sơ nước sôi 2 phút rồi vắt ráo.",
+      "Ướp mì căn với sa tế chay và nước tương trong 10 phút cho thấm đều.",
+      "Nướng nồi chiên không dầu ở 180 độ C trong 12–15 phút, trở mặt giữa chừng cho vàng đều."
+    ],
+    "kcal": 175,
+    "protein_g": 24,
+    "carb_g": 11,
+    "fat_g": 4,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "meal-prep"]
+  },
+  {
+    "name_vi": "Cà chua nhồi đậu hũ nấm hương sốt nhạt",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cà chua quả vừa", "grams": 250},
+      {"name": "Đậu hũ trắng", "grams": 250},
+      {"name": "Nấm hương tươi", "grams": 80},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương", "grams": 10}
+    ],
+    "steps": [
+      "Cắt bỏ phần cuống cà chua, khoét sạch ruột và giữ lại phần thịt ruột.",
+      "Nghiền đậu hũ trộn cùng nấm hương băm nhỏ, chút muối tiêu rồi nhồi chặt vào quả cà chua.",
+      "Xào mềm phần ruột cà chua với dầu ô liu và nước tương, xếp cà chua nhồi vào đậy nắp rim 12 phút."
+    ],
+    "kcal": 160,
+    "protein_g": 12,
+    "carb_g": 11,
+    "fat_g": 8,
+    "tags": ["giam-mo", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gỏi ngó sen đậu hũ nướng",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Ngó sen tươi", "grams": 200},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Cà rốt", "grams": 50},
+      {"name": "Đậu phộng rang", "grams": 15},
+      {"name": "Nước cốt chanh", "grams": 20}
+    ],
+    "steps": [
+      "Ngó sen chẻ đôi, ngâm nước chanh loãng cho trắng giòn rồi để ráo; cà rốt bào sợi.",
+      "Cắt đậu hũ thanh dài, nướng nồi chiên không dầu 180 độ C trong 12 phút.",
+      "Trộn đều ngó sen, cà rốt và đậu hũ với nước cốt chanh, chút muối tiêu rồi rắc đậu phộng giã dập."
+    ],
+    "kcal": 205,
+    "protein_g": 12,
+    "carb_g": 22,
+    "fat_g": 8,
+    "tags": ["giam-mo", "it-dau", "an-trua", "an-vat"]
+  },
+  {
+    "name_vi": "Đậu lăng xanh hầm rau củ nấm hương",
+    "category": "chay",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 30,
+    "ingredients": [
+      {"name": "Đậu lăng xanh khô", "grams": 100},
+      {"name": "Cà rốt", "grams": 100},
+      {"name": "Cần tây", "grams": 100},
+      {"name": "Nấm hương tươi", "grams": 100},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Vo sạch đậu lăng xanh; cắt hạt lựu cà rốt, cần tây và nấm hương.",
+      "Đảo sơ rau củ và nấm với dầu ô liu trong nồi 3 phút cho dậy mùi.",
+      "Thêm đậu lăng xanh và 600ml nước, hầm lửa nhỏ 25–30 phút đến khi đậu chín mềm, nêm muối nhạt."
+    ],
+    "kcal": 245,
+    "protein_g": 15,
+    "carb_g": 40,
+    "fat_g": 3,
+    "tags": ["tang-co", "it-dau", "meal-prep", "an-trua"]
+  }
+]

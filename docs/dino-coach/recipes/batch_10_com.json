@@ -1,0 +1,526 @@
+[
+  {
+    "name_vi": "Cơm gạo lứt ức gà xé phay",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Ức gà bỏ da", "grams": 150},
+      {"name": "Bắp cải trắng", "grams": 70},
+      {"name": "Cà rốt", "grams": 30},
+      {"name": "Rau răm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước cốt chanh", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Luộc chín ức gà với một ít gừng đập dập trong 12 phút, vớt ra để nguội rồi xé sợi.",
+      "Thái mỏng bắp cải, bào sợi cà rốt, cắt nhỏ rau răm.",
+      "Trộn đều gà xé, rau củ với dầu ô liu, nước cốt chanh, nước mắm và tiêu xay, ăn kèm cơm gạo lứt nóng."
+    ],
+    "kcal": 400,
+    "protein_g": 40,
+    "carb_g": 41,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhieu-dam", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm tấm sườn cốt lết nướng nồi chiên không dầu",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm tấm trắng nấu chín", "grams": 150},
+      {"name": "Sườn cốt lết heo lọc bỏ mỡ", "grams": 150},
+      {"name": "Dưa leo", "grams": 30},
+      {"name": "Cà chua", "grams": 20},
+      {"name": "Mật ong", "grams": 5},
+      {"name": "Nước mắm nhạt", "grams": 5},
+      {"name": "Sả tỏi băm", "grams": 10}
+    ],
+    "steps": [
+      "Dần mềm miếng sườn cốt lết, ướp với sả tỏi băm, nước mắm, mật ong và tiêu trong 15 phút.",
+      "Nướng sườn bằng nồi chiên không dầu ở 180 độ C trong 12–15 phút, lật mặt giữa chừng.",
+      "Dọn sườn nướng ăn kèm cơm tấm, dưa leo và cà chua thái lát."
+    ],
+    "kcal": 410,
+    "protein_g": 36,
+    "carb_g": 48,
+    "fat_g": 8,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt cá hồi áp chảo măng tây",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Cá hồi phi lê", "grams": 120},
+      {"name": "Măng tây xanh", "grams": 100},
+      {"name": "Tỏi băm", "grams": 5},
+      {"name": "Nước cốt chanh", "grams": 5}
+    ],
+    "steps": [
+      "Thấm khô cá hồi, ướp nhẹ muối và tiêu đen trong 5 phút.",
+      "Áp chảo cá hồi trên chảo chống dính không cần thêm dầu, mỗi mặt 3–4 phút cho chín vàng.",
+      "Tận dụng mỡ cá tiết ra trên chảo để áp chảo măng tây và tỏi băm trong 3 phút, vắt thêm chanh và dùng với cơm gạo lứt."
+    ],
+    "kcal": 425,
+    "protein_g": 30,
+    "carb_g": 40,
+    "fat_g": 16,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm chiên dương châu gạo lứt ít dầu",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm gạo lứt để nguội", "grams": 300},
+      {"name": "Tôm tươi bóc vỏ", "grams": 150},
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Đậu Hà Lan", "grams": 50},
+      {"name": "Cà rốt hạt lựu", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 10},
+      {"name": "Nước tương nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Luộc sơ đậu Hà Lan và cà rốt trong 3 phút rồi vớt ra để ráo; cắt nhỏ tôm.",
+      "Làm nóng dầu ô liu trên chảo chống dính, đảo chín tôm rồi cho trứng gà vào đánh tơi.",
+      "Cho cơm gạo lứt và rau củ vào đảo lửa lớn 5 phút, nêm nước tương và tiêu xay rồi tắt bếp."
+    ],
+    "kcal": 380,
+    "protein_g": 27,
+    "carb_g": 41,
+    "fat_g": 12,
+    "tags": ["nhanh", "it-dau", "meal-prep", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm thịt bò xào bông cải xanh",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cơm trắng nấu chín", "grams": 150},
+      {"name": "Thịt thăn bò", "grams": 130},
+      {"name": "Bông cải xanh", "grams": 150},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Tỏi băm", "grams": 5},
+      {"name": "Dầu hào nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Thái mỏng thịt bò, ướp với dầu hào, tỏi băm và tiêu trong 10 phút; chần sơ bông cải xanh 2 phút.",
+      "Phi thơm tỏi với dầu ô liu, xào nhanh thịt bò trên lửa lớn 2 phút rồi trút ra đĩa.",
+      "Cho bông cải vào chảo đảo thêm 2 phút, trút thịt bò vào trộn đều và ăn nóng với cơm trắng."
+    ],
+    "kcal": 450,
+    "protein_g": 36,
+    "carb_g": 52,
+    "fat_g": 11,
+    "tags": ["tang-co", "nhieu-dam", "nhanh", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm gà Hội An ức gà luộc nghệ",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cơm trắng nấu nước luộc gà và bột nghệ", "grams": 300},
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Đu đủ xanh bào sợi", "grams": 100},
+      {"name": "Hành tây thái mỏng", "grams": 60},
+      {"name": "Rau răm", "grams": 20},
+      {"name": "Dầu ô liu", "grams": 6},
+      {"name": "Nước cốt chanh", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín ức gà với một ít bột nghệ và muối, vớt gà ra xé nhỏ; dùng nước luộc gà nấu cơm cho thơm.",
+      "Ngâm hành tây với nước đá cho bớt hăng, sau đó trộn cùng đu đủ, rau răm, ức gà, nước cốt chanh, dầu ô liu và muối tiêu.",
+      "Xới cơm nghệ ra đĩa, xếp gỏi gà lên trên và thưởng thức."
+    ],
+    "kcal": 400,
+    "protein_g": 40,
+    "carb_g": 48,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm trộn tôm hấp và trứng lòng đào",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Tôm tươi bóc vỏ", "grams": 150},
+      {"name": "Trứng gà", "grams": 50},
+      {"name": "Cải thìa", "grams": 100},
+      {"name": "Nước tương nhạt", "grams": 10},
+      {"name": "Gừng thái sợi", "grams": 5}
+    ],
+    "steps": [
+      "Luộc trứng gà trong nước sôi đúng 6 phút rồi ngâm nước lạnh để làm trứng lòng đào.",
+      "Hấp tôm với gừng thái sợi trong 5 phút; luộc chín cải thìa.",
+      "Xếp cơm gạo lứt, tôm hấp, cải thìa và trứng lòng đào cắt đôi vào tô, rưới nước tương nhạt trước khi trộn đều."
+    ],
+    "kcal": 380,
+    "protein_g": 41,
+    "carb_g": 38,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhieu-dam", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt cá thu kho nhạt cà chua",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 300},
+      {"name": "Cá thu tươi cắt lát", "grams": 260},
+      {"name": "Cà chua chín", "grams": 150},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Áp chảo sơ hai mặt lát cá thu trên chảo chống dính cho săn thịt.",
+      "Phi thơm hành tím với dầu ô liu, cho cà chua băm nhỏ vào nấu mềm cùng 100 ml nước lọc.",
+      "Cho cá thu và nước mắm vào nồi, kho lửa nhỏ 15 phút đến khi sốt sánh nhẹ, ăn kèm cơm gạo lứt."
+    ],
+    "kcal": 400,
+    "protein_g": 31,
+    "carb_g": 39,
+    "fat_g": 13,
+    "tags": ["giam-mo", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm thịt heo nạc vai rim tiêu tỏi",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm trắng nấu chín", "grams": 150},
+      {"name": "Thịt nạc vai heo", "grams": 140},
+      {"name": "Đậu bắp", "grams": 100},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 5},
+      {"name": "Tiêu đen xay", "grams": 2}
+    ],
+    "steps": [
+      "Thái miếng vừa ăn thịt nạc vai, ướp với tỏi băm, nước mắm và tiêu đen 10 phút.",
+      "Cho thịt vào chảo chống dính, thêm 30 ml nước lọc và rim lửa vừa 12 phút đến khi cạn nước, thịt săn vàng.",
+      "Luộc chín đậu bắp, dọn ăn kèm cơm trắng và thịt rim tiêu."
+    ],
+    "kcal": 410,
+    "protein_g": 35,
+    "carb_g": 49,
+    "fat_g": 8,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm chả trứng hấp thịt nạc dưa leo",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cơm trắng nấu chín", "grams": 300},
+      {"name": "Thịt heo nạc xay", "grams": 200},
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Miến dong ngâm mềm", "grams": 20},
+      {"name": "Mộc nhĩ ngâm nở", "grams": 10},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Hành tím và hành lá", "grams": 20}
+    ],
+    "steps": [
+      "Cắt nhỏ miến, mộc nhĩ, hành lá; trộn đều với thịt xay, trứng gà (giữ lại 1 lòng đỏ), nước mắm nhạt và tiêu.",
+      "Cho hỗn hợp vào khuôn chịu nhiệt, hấp cách thủy 20 phút.",
+      "Phết lòng đỏ trứng lên mặt chả, hấp mở nắp thêm 5 phút cho chín vàng, ăn kèm cơm trắng và dưa leo."
+    ],
+    "kcal": 460,
+    "protein_g": 34,
+    "carb_g": 54,
+    "fat_g": 12,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt mực nhồi thịt hấp gừng",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 300},
+      {"name": "Mực ống làm sạch", "grams": 240},
+      {"name": "Thịt heo nạc xay", "grams": 120},
+      {"name": "Mộc nhĩ băm nhỏ", "grams": 20},
+      {"name": "Cải ngọt", "grams": 100},
+      {"name": "Gừng thái sợi", "grams": 10}
+    ],
+    "steps": [
+      "Trộn thịt xay với mộc nhĩ, hành tím băm, tiêu và chút muối rồi nhồi vừa đầy vào thân mực, dùng tăm ghim miệng mực.",
+      "Đặt mực lên đĩa cùng gừng thái sợi, hấp cách thủy 15 phút cho chín đều.",
+      "Luộc chín cải ngọt, cắt mực thành khoanh dày và ăn cùng cơm gạo lứt."
+    ],
+    "kcal": 350,
+    "protein_g": 36,
+    "carb_g": 39,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm chiên tỏi ức gà đậu Hà Lan",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cơm trắng để nguội", "grams": 150},
+      {"name": "Ức gà bỏ da", "grams": 140},
+      {"name": "Đậu Hà Lan", "grams": 60},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Cắt hạt lựu ức gà, ướp với tiêu và một ít nước tương; chần sơ đậu Hà Lan.",
+      "Phi thơm tỏi với dầu ô liu, xào chín ức gà trong 4 phút.",
+      "Cho cơm nguội và đậu Hà Lan vào đảo đều trên lửa lớn 5 phút đến khi hạt cơm săn lại, nêm lại vừa ăn."
+    ],
+    "kcal": 420,
+    "protein_g": 39,
+    "carb_g": 50,
+    "fat_g": 7,
+    "tags": ["tang-co", "nhieu-dam", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt đậu hũ nhồi thịt sốt cà",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 300},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Thịt heo nạc xay", "grams": 160},
+      {"name": "Cà chua chín", "grams": 150},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Hành lá và ngò rí", "grams": 15}
+    ],
+    "steps": [
+      "Cắt đôi miếng đậu hũ, khoét nhẹ ruột rồi trộn ruột đậu với thịt xay, tiêu và chút muối, nhồi lại vào miếng đậu.",
+      "Áp chảo mặt có thịt trên chảo chống dính với một ít dầu ô liu cho săn lại.",
+      "Cho cà chua băm và 100 ml nước vào nấu sốt, hạ lửa nhỏ rim đậu hũ 15 phút cho thấm, rắc hành ngò và ăn với cơm gạo lứt."
+    ],
+    "kcal": 390,
+    "protein_g": 29,
+    "carb_g": 41,
+    "fat_g": 12,
+    "tags": ["giam-mo", "it-dau", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm cá basa nướng giấy bạc muối ớt",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Cơm trắng nấu chín", "grams": 150},
+      {"name": "Cá basa phi lê bỏ mỡ bụng", "grams": 160},
+      {"name": "Rau muống", "grams": 100},
+      {"name": "Sả ớt băm", "grams": 10},
+      {"name": "Muối tôm hoặc muối tiêu", "grams": 3}
+    ],
+    "steps": [
+      "Ướp cá basa với sả ớt băm và muối trong 10 phút rồi bọc kín trong giấy bạc.",
+      "Nướng cá bằng nồi chiên không dầu ở 190 độ C trong 15 phút.",
+      "Luộc chín rau muống, dọn ăn nóng cùng cá nướng và cơm trắng."
+    ],
+    "kcal": 370,
+    "protein_g": 34,
+    "carb_g": 45,
+    "fat_g": 6,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm thịt bò lúc lắc ớt chuông",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Thịt thăn bò", "grams": 140},
+      {"name": "Ớt chuông đỏ và xanh", "grams": 70},
+      {"name": "Hành tây", "grams": 30},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Cắt thịt bò thành khối vuông vừa ăn, ướp với nước tương, tỏi băm và tiêu đen 10 phút.",
+      "Làm nóng dầu ô liu, áp chảo lửa lớn thịt bò khoảng 2–3 phút cho chín tái ngoài mềm trong.",
+      "Cho ớt chuông và hành tây cắt vuông vào đảo nhanh 2 phút rồi tắt bếp, dùng kèm cơm gạo lứt."
+    ],
+    "kcal": 420,
+    "protein_g": 35,
+    "carb_g": 43,
+    "fat_g": 12,
+    "tags": ["tang-co", "nhieu-dam", "nhanh", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt gà kho gừng sả nhạt",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 300},
+      {"name": "Má đùi gà bỏ da", "grams": 300},
+      {"name": "Gừng thái sợi", "grams": 15},
+      {"name": "Sả băm", "grams": 15},
+      {"name": "Bí đao", "grams": 150},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Chặt miếng vừa ăn má đùi gà, ướp với gừng, sả, nước mắm và tiêu 10 phút.",
+      "Đảo săn thịt gà trên chảo chống dính không dầu, thêm 80 ml nước lọc và kho lửa nhỏ 20 phút cho nước sánh nhẹ.",
+      "Luộc chín bí đao, ăn kèm cơm gạo lứt và gà kho gừng."
+    ],
+    "kcal": 365,
+    "protein_g": 34,
+    "carb_g": 39,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm trộn cá ngừ ngâm nước và rong biển",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 0,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Cá ngừ đóng hộp ngâm nước lọc ráo", "grams": 120},
+      {"name": "Bơ sáp", "grams": 50},
+      {"name": "Dưa leo", "grams": 50},
+      {"name": "Rong biển khô vụn", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Chắt bỏ hết nước trong hộp cá ngừ, dằm tơi thịt cá với một ít tiêu xay.",
+      "Cắt hạt lựu bơ sáp và dưa leo.",
+      "Cho cơm gạo lứt vào tô, xếp cá ngừ, bơ, dưa leo và rong biển lên trên, rưới nước tương rồi trộn đều."
+    ],
+    "kcal": 390,
+    "protein_g": 33,
+    "carb_g": 44,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Cơm cá lóc kho nhạt rau luộc",
+    "category": "com",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Cơm trắng nấu chín", "grams": 300},
+      {"name": "Cá lóc cắt khúc", "grams": 300},
+      {"name": "Cải ngọt", "grams": 100},
+      {"name": "Đậu que", "grams": 100},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Hành tím, tiêu, ớt", "grams": 15}
+    ],
+    "steps": [
+      "Ướp cá lóc với nước mắm, hành tím băm, tiêu và ớt trong 10 phút.",
+      "Xếp cá vào nồi, thêm 80 ml nước lọc và kho lửa nhỏ 15–20 phút cho cá chín thấm mà không cần dùng nước màu nhiều đường.",
+      "Luộc chín cải ngọt và đậu que, dọn ăn kèm cơm trắng và cá kho."
+    ],
+    "kcal": 355,
+    "protein_g": 36,
+    "carb_g": 46,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt ức gà xào nấm rơm",
+    "category": "com",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Ức gà bỏ da", "grams": 150},
+      {"name": "Nấm rơm tươi", "grams": 100},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Hành tím băm", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Thái lát ức gà, ướp với nước tương và tiêu; rửa sạch, chẻ đôi nấm rơm.",
+      "Phi thơm hành tím với dầu ô liu, xào săn ức gà trong 4 phút.",
+      "Cho nấm rơm vào đảo thêm 5 phút cho chín ngọt, rắc hành lá và dùng kèm cơm gạo lứt."
+    ],
+    "kcal": 400,
+    "protein_g": 42,
+    "carb_g": 40,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhieu-dam", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Cơm gạo lứt đậu hũ áp chảo nấm đông cô",
+    "category": "com",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Cơm gạo lứt nấu chín", "grams": 150},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Nấm đông cô tươi", "grams": 80},
+      {"name": "Đậu nành Nhật tách vỏ", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Thấm khô đậu hũ, cắt lát dày rồi áp chảo vàng hai mặt với dầu ô liu.",
+      "Cho nấm đông cô thái lát và đậu nành Nhật đã luộc sơ vào chảo đảo cùng nước tương và 20 ml nước lọc trong 4 phút.",
+      "Trút đậu hũ và nấm sốt nước tương ra đĩa, ăn nóng với cơm gạo lứt."
+    ],
+    "kcal": 455,
+    "protein_g": 28,
+    "carb_g": 50,
+    "fat_g": 16,
+    "tags": ["nhanh", "it-dau", "meal-prep", "an-trua", "an-toi"]
+  }
+]

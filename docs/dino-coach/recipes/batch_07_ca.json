@@ -1,0 +1,510 @@
+[
+  {
+    "name_vi": "Cá hồi áp chảo sốt chanh tỏi",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Phi lê cá hồi", "grams": 300},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước cốt chanh", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Muối, tiêu đen", "grams": 4}
+    ],
+    "steps": [
+      "Thấm khô cá hồi, ướp nhẹ với muối và tiêu trong 10 phút.",
+      "Làm nóng chảo với dầu ô liu, áp chảo mặt da cá 4 phút rồi lật mặt áp thêm 3 phút.",
+      "Phi thơm tỏi với phần dầu còn lại, thêm nước cốt chanh đun sôi nhẹ rồi rưới lên cá."
+    ],
+    "kcal": 318,
+    "protein_g": 31,
+    "carb_g": 2,
+    "fat_g": 21,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cá thu kho cà chua nhạt",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cá thu cắt khúc", "grams": 300},
+      {"name": "Cà chua chín", "grams": 150},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 15},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Rửa sạch cá thu, thấm khô rồi áp chảo sơ hai mặt không dầu cho săn thịt.",
+      "Phi thơm hành tím với dầu ăn, cho cà chua cắt múi cau vào xào mềm tạo sốt.",
+      "Xếp cá vào nồi sốt, thêm 100ml nước và nước mắm, kho lửa nhỏ 20 phút cho thấm."
+    ],
+    "kcal": 295,
+    "protein_g": 33,
+    "carb_g": 6,
+    "fat_g": 15,
+    "tags": ["nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cá basa hấp gừng hành",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Phi lê cá basa", "grams": 350},
+      {"name": "Gừng thái sợi", "grams": 20},
+      {"name": "Hành lá cắt khúc", "grams": 30},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Tiêu xay", "grams": 2}
+    ],
+    "steps": [
+      "Rửa sạch phi lê cá basa với chút muối loãng, thấm khô.",
+      "Đặt cá lên đĩa, rải gừng thái sợi, đầu hành lá và rưới nước tương lên trên.",
+      "Hấp cách thủy 12-15 phút cho cá chín mềm, rắc phần hành lá còn lại và tiêu xay."
+    ],
+    "kcal": 206,
+    "protein_g": 32,
+    "carb_g": 3,
+    "fat_g": 7,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Tôm sú hấp sả chanh",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Tôm sú tươi", "grams": 350},
+      {"name": "Sả đập dập", "grams": 40},
+      {"name": "Lá chanh", "grams": 5},
+      {"name": "Ớt tươi", "grams": 5},
+      {"name": "Muối tiêu chanh", "grams": 5}
+    ],
+    "steps": [
+      "Cắt râu tôm, rửa sạch, rút chỉ lưng.",
+      "Lót sả đập dập và lá chanh xuống đáy xửng hấp, xếp tôm lên trên.",
+      "Hấp lửa lớn 7-8 phút cho tôm chuyển đỏ đều, ăn nóng chấm muối tiêu chanh."
+    ],
+    "kcal": 175,
+    "protein_g": 36,
+    "carb_g": 2,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Mực ống hấp gừng hành lá",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Mực ống làm sạch", "grams": 350},
+      {"name": "Gừng thái lát", "grams": 20},
+      {"name": "Hành lá", "grams": 25},
+      {"name": "Rượu trắng", "grams": 10},
+      {"name": "Nước mắm gừng", "grams": 15}
+    ],
+    "steps": [
+      "Làm sạch mực ống, khứa nhẹ thân mực và rửa sơ với rượu trắng cho hết tanh.",
+      "Xếp mực ra đĩa cùng gừng thái lát và hành lá cắt khúc.",
+      "Hấp lửa lớn khoảng 8 phút để mực chín giòn, không hấp quá lâu bị dai."
+    ],
+    "kcal": 168,
+    "protein_g": 29,
+    "carb_g": 5,
+    "fat_g": 3,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Cá điêu hồng nướng giấy bạc",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cá điêu hồng làm sạch", "grams": 400},
+      {"name": "Sả băm", "grams": 20},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nghệ tươi giã nhỏ", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước mắm", "grams": 10}
+    ],
+    "steps": [
+      "Khứa vài đường trên thân cá, trộn sả, tỏi, nghệ, nước mắm và dầu ô liu thoa đều lên cá.",
+      "Bọc kín cá bằng giấy bạc, để thấm 10 phút.",
+      "Nướng ở 200 độ C bằng nồi chiên không dầu hoặc lò nướng trong 25 phút."
+    ],
+    "kcal": 218,
+    "protein_g": 38,
+    "carb_g": 3,
+    "fat_g": 6,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cá nục kho thơm ít đường",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 30,
+    "ingredients": [
+      {"name": "Cá nục làm sạch", "grams": 320},
+      {"name": "Thơm (dứa) cắt lát", "grams": 120},
+      {"name": "Hành tím, tỏi", "grams": 15},
+      {"name": "Nước mắm", "grams": 15},
+      {"name": "Ớt trái", "grams": 5}
+    ],
+    "steps": [
+      "Rửa sạch cá nục, ướp với nước mắm, hành tỏi băm và ớt trong 10 phút.",
+      "Xếp lớp thơm xuống đáy nồi, đặt cá nục lên trên rồi thêm 150ml nước.",
+      "Kho lửa nhỏ 25-30 phút cho cá thấm vị chua ngọt tự nhiên từ thơm và nước sốt sệt lại."
+    ],
+    "kcal": 250,
+    "protein_g": 34,
+    "carb_g": 9,
+    "fat_g": 8,
+    "tags": ["it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Tôm rim tiêu tỏi ít dầu",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Tôm thẻ bỏ vỏ", "grams": 300},
+      {"name": "Tỏi băm", "grams": 15},
+      {"name": "Nước mắm", "grams": 12},
+      {"name": "Đường thốt nốt", "grams": 5},
+      {"name": "Dầu ăn", "grams": 5},
+      {"name": "Tiêu đen xay", "grams": 3}
+    ],
+    "steps": [
+      "Làm sạch tôm, rút chỉ lưng, ướp với nước mắm và tiêu trong 5 phút.",
+      "Phi thơm tỏi với dầu ăn, cho tôm vào đảo nhanh trên lửa lớn đến khi săn lại.",
+      "Hạ lửa vừa, thêm đường thốt nốt và 2 muỗng nước, rim đến khi sốt sánh bám đều tôm."
+    ],
+    "kcal": 195,
+    "protein_g": 32,
+    "carb_g": 5,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "meal-prep"]
+  },
+  {
+    "name_vi": "Canh chua cá lóc nấu nhạt",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Cá lóc cắt khúc", "grams": 300},
+      {"name": "Cà chua", "grams": 100},
+      {"name": "Thơm (dứa)", "grams": 80},
+      {"name": "Đậu bắp", "grams": 80},
+      {"name": "Giá đỗ", "grams": 60},
+      {"name": "Me chín vắt nước", "grams": 15},
+      {"name": "Rau ngò gai, rau om", "grams": 15}
+    ],
+    "steps": [
+      "Đun sôi 700ml nước, cho nước cốt me và thơm vào nấu 5 phút.",
+      "Thả cá lóc vào nấu chín khoảng 10 phút, vớt bọt cho nước trong.",
+      "Cho cà chua, đậu bắp và giá đỗ vào nấu thêm 3 phút, nêm nhạt với nước mắm và rắc rau thơm."
+    ],
+    "kcal": 215,
+    "protein_g": 32,
+    "carb_g": 14,
+    "fat_g": 3,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cá ngừ đại dương áp chảo tiêu đen",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Phi lê cá ngừ đại dương", "grams": 320},
+      {"name": "Tiêu đen đập dập", "grams": 6},
+      {"name": "Muối biển", "grams": 3},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương", "grams": 10}
+    ],
+    "steps": [
+      "Thấm thật khô miếng cá ngừ, xát muối và phủ đều tiêu đen lên hai mặt.",
+      "Làm nóng chảo chống dính với dầu ô liu, áp chảo mỗi mặt 2-3 phút tùy độ chín mong muốn.",
+      "Để cá nghỉ 2 phút rồi thái lát dày, dùng kèm nước tương."
+    ],
+    "kcal": 226,
+    "protein_g": 42,
+    "carb_g": 2,
+    "fat_g": 5,
+    "tags": ["giam-mo", "tang-co", "nhanh", "it-dau", "nhieu-dam"]
+  },
+  {
+    "name_vi": "Nghêu hấp sả ớt",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Nghêu tươi nguyên vỏ", "grams": 600},
+      {"name": "Sả đập dập", "grams": 40},
+      {"name": "Ớt tươi", "grams": 5},
+      {"name": "Gừng thái sợi", "grams": 10},
+      {"name": "Rau răm", "grams": 15}
+    ],
+    "steps": [
+      "Ngâm nghêu với nước muối và ớt cho nhả sạch cát, rửa lại nhiều lần.",
+      "Cho sả, gừng, ớt và 100ml nước vào nồi đun sôi.",
+      "Đổ nghêu vào đậy nắp hấp lửa lớn 3-4 phút đến khi nghêu mở miệng đều, thêm rau răm rồi tắt bếp."
+    ],
+    "kcal": 118,
+    "protein_g": 20,
+    "carb_g": 5,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhanh", "an-toi", "an-vat"]
+  },
+  {
+    "name_vi": "Cá rô phi nướng nghệ thì là",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Phi lê cá rô phi", "grams": 340},
+      {"name": "Bột nghệ", "grams": 5},
+      {"name": "Rau thì là băm nhỏ", "grams": 15},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Muối, tiêu", "grams": 4}
+    ],
+    "steps": [
+      "Trộn bột nghệ, tỏi băm, thì là, dầu ô liu, muối và tiêu thành hỗn hợp ướp.",
+      "Thoa đều hỗn hợp lên hai mặt phi lê cá rô phi, ướp 10 phút.",
+      "Nướng cá bằng nồi chiên không dầu ở 190 độ C trong 15-18 phút cho vàng thơm."
+    ],
+    "kcal": 212,
+    "protein_g": 35,
+    "carb_g": 3,
+    "fat_g": 6,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Mực xào cần tây hành tây ít dầu",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Mực lá làm sạch", "grams": 300},
+      {"name": "Cần tây cắt khúc", "grams": 100},
+      {"name": "Hành tây cắt múi", "grams": 80},
+      {"name": "Cà chua", "grams": 60},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Thái mực miếng vừa ăn, chần sơ nước sôi có gừng 30 giây rồi vớt ra để ráo.",
+      "Phi thơm tỏi với dầu ăn, cho hành tây và cà chua vào xào nhanh lửa lớn.",
+      "Thêm mực và cần tây vào đảo đều 2 phút, nêm chút muối tiêu rồi tắt bếp."
+    ],
+    "kcal": 190,
+    "protein_g": 26,
+    "carb_g": 11,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Cá hú kho tộ nhạt ít dầu",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Cá hú cắt khúc", "grams": 300},
+      {"name": "Nước mắm", "grams": 15},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Ớt trái", "grams": 5},
+      {"name": "Hành lá", "grams": 15},
+      {"name": "Tiêu xay", "grams": 3}
+    ],
+    "steps": [
+      "Làm sạch cá hú với nước muối loãng, ướp với nước mắm, hành tím và tiêu 10 phút.",
+      "Đặt cá vào nồi đất, thêm 100ml nước và ớt, không cần thêm dầu ăn.",
+      "Kho lửa nhỏ 20-25 phút đến khi nước sánh nhẹ, rắc hành lá lên trên."
+    ],
+    "kcal": 248,
+    "protein_g": 28,
+    "carb_g": 3,
+    "fat_g": 13,
+    "tags": ["it-dau", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Tôm nõn xào bông cải xanh",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Tôm nõn tươi", "grams": 280},
+      {"name": "Bông cải xanh", "grams": 200},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Dầu hào ít muối", "grams": 10}
+    ],
+    "steps": [
+      "Tách bông cải xanh thành miếng nhỏ, chần nước sôi 1 phút rồi ngâm nước lạnh cho giòn.",
+      "Phi thơm tỏi với dầu ô liu, cho tôm vào đảo nhanh đến khi chín hồng.",
+      "Cho bông cải xanh và dầu hào vào xào thêm 2 phút trên lửa lớn rồi tắt bếp."
+    ],
+    "kcal": 205,
+    "protein_g": 31,
+    "carb_g": 9,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Cá chẽm hấp xì dầu gừng",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Phi lê cá chẽm", "grams": 340},
+      {"name": "Nước tương (xì dầu)", "grams": 20},
+      {"name": "Gừng thái sợi", "grams": 20},
+      {"name": "Hành lá chẻ sợi", "grams": 25},
+      {"name": "Nấm đông cô tươi", "grams": 60}
+    ],
+    "steps": [
+      "Rửa sạch cá chẽm, thấm khô và đặt lên đĩa sâu lòng cùng nấm đông cô thái lát.",
+      "Rải gừng sợi lên cá, pha nước tương với 2 muỗng nước lọc rưới đều.",
+      "Hấp cách thủy 12-15 phút cho cá chín, rắc hành lá chẻ sợi và đậy nắp thêm 1 phút."
+    ],
+    "kcal": 196,
+    "protein_g": 34,
+    "carb_g": 6,
+    "fat_g": 4,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Cá bạc má nướng muối ớt",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Cá bạc má làm sạch", "grams": 360},
+      {"name": "Muối hột giã nhỏ", "grams": 4},
+      {"name": "Ớt băm", "grams": 8},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Khứa chéo thân cá bạc má, thấm khô nước.",
+      "Trộn muối, ớt, tỏi và dầu ô liu rồi xát đều lên thân cá, ướp 10 phút.",
+      "Nướng bằng nồi chiên không dầu ở 190 độ C trong 18-20 phút, lật mặt giữa chừng."
+    ],
+    "kcal": 244,
+    "protein_g": 36,
+    "carb_g": 2,
+    "fat_g": 10,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bạch tuộc nướng sa tế ít dầu",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Bạch tuộc làm sạch", "grams": 350},
+      {"name": "Sả băm", "grams": 15},
+      {"name": "Ớt bột Hàn Quốc", "grams": 5},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ăn", "grams": 5},
+      {"name": "Nước mắm", "grams": 10}
+    ],
+    "steps": [
+      "Chần sơ bạch tuộc trong nước sôi có gừng 1 phút rồi vớt ra để ráo.",
+      "Trộn sả, tỏi, ớt bột, nước mắm và dầu ăn rồi ướp đều với bạch tuộc 10 phút.",
+      "Nướng nồi chiên không dầu ở 200 độ C trong 10-12 phút cho săn giòn."
+    ],
+    "kcal": 178,
+    "protein_g": 28,
+    "carb_g": 6,
+    "fat_g": 4,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Cá trích kho cà nhạt",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 35,
+    "ingredients": [
+      {"name": "Cá trích làm sạch", "grams": 320},
+      {"name": "Cà chua chín", "grams": 160},
+      {"name": "Hành tây băm", "grams": 30},
+      {"name": "Nước mắm", "grams": 12},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Rửa sạch cá trích, để ráo.",
+      "Xào hành tây và cà chua với dầu ăn cho nhuyễn thành sốt, thêm 150ml nước và nước mắm.",
+      "Xếp cá trích vào nồi sốt, đậy nắp kho lửa nhỏ 30-35 phút cho cá mềm xương và thấm vị."
+    ],
+    "kcal": 266,
+    "protein_g": 30,
+    "carb_g": 8,
+    "fat_g": 12,
+    "tags": ["nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Chả cá thác lác hấp thì là",
+    "category": "ca_haisan",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Chả cá thác lác nguyên chất", "grams": 300},
+      {"name": "Rau thì là băm nhỏ", "grams": 20},
+      {"name": "Hành lá băm", "grams": 15},
+      {"name": "Tiêu đen", "grams": 3},
+      {"name": "Nước mắm", "grams": 8}
+    ],
+    "steps": [
+      "Quết chả cá thác lác với nước mắm, tiêu đen, thì là và hành lá cho dẻo dai.",
+      "Nặn chả cá thành từng miếng tròn dẹt vừa ăn, xếp lên đĩa có phết mỏng dầu chống dính.",
+      "Hấp cách thủy 12-15 phút cho chả chín phồng thơm, ăn nóng."
+    ],
+    "kcal": 170,
+    "protein_g": 30,
+    "carb_g": 3,
+    "fat_g": 4,
+    "tags": ["giam-mo", "it-dau", "nhanh", "nhieu-dam", "meal-prep"]
+  }
+]

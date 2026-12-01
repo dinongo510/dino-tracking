@@ -31,6 +31,7 @@ import { phaseReportView } from './views/shared/phaseReport.js';
 import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
+import { recipesView, recipeView } from './views/shared/recipes.js';
 import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initSwipe } from './lib/swipe.js';
 import { initArtTheme } from './lib/art.js';
@@ -68,6 +69,8 @@ route('/phase/:id', phaseReportView, 'auth');
 route('/dash/:id', dashView, 'coach');
 route('/client/dash', clientDashView, 'client');
 route('/tools', toolsView, 'auth');
+route('/recipes', recipesView, 'auth'); // DINO-023
+route('/recipes/:id', recipeView, 'auth');
 route('/client/achievements', clientAchievementsView, 'client');
 route('/coach/client/:id/achievements', (ctx) => achievementsView({ params: { id: ctx.params.id }, profile: ctx.profile }), 'coach');
 route('/achievements/:id', achievementsView, 'auth');

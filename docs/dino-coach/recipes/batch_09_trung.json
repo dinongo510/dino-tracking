@@ -1,0 +1,497 @@
+[
+  {
+    "name_vi": "Trứng hấp nấm hương và ức gà băm",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Trứng gà ta", "grams": 150},
+      {"name": "Ức gà băm nhỏ", "grams": 150},
+      {"name": "Nấm hương tươi", "grams": 50},
+      {"name": "Hành lá cắt nhỏ", "grams": 10},
+      {"name": "Nước lọc", "grams": 100},
+      {"name": "Nước mắm nhạt", "grams": 5}
+    ],
+    "steps": [
+      "Đánh tan trứng với nước lọc và nước mắm, lọc qua rây cho mịn.",
+      "Trộn ức gà băm, nấm hương thái hạt lựu và hành lá vào tô trứng.",
+      "Hấp cách thủy lửa vừa khoảng 15 phút đến khi trứng chín mịn."
+    ],
+    "kcal": 215,
+    "protein_g": 27,
+    "carb_g": 3,
+    "fat_g": 10,
+    "tags": ["giam-mo", "tang-co", "nhieu-dam", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Trứng cuộn rau củ áp chảo ít dầu",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 8,
+    "cook_min": 7,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Lòng trắng trứng gà", "grams": 60},
+      {"name": "Cà rốt băm nhỏ", "grams": 30},
+      {"name": "Hành lá cắt nhỏ", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 3}
+    ],
+    "steps": [
+      "Đánh đều trứng, lòng trắng trứng, cà rốt, hành lá với chút muối tiêu.",
+      "Phết mỏng dầu ô liu lên chảo chống dính, đổ từng lớp trứng mỏng.",
+      "Cuộn tròn từ từ trên lửa nhỏ đến khi hết trứng, cắt khoanh vừa ăn."
+    ],
+    "kcal": 208,
+    "protein_g": 19,
+    "carb_g": 4,
+    "fat_g": 13,
+    "tags": ["nhanh", "it-dau", "an-sang", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng chần sốt cà chua hành lá",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 5,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Cà chua chín", "grams": 200},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Hành lá", "grams": 15},
+      {"name": "Dầu ăn", "grams": 5},
+      {"name": "Nước tương nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Phi thơm hành tím với dầu ăn, cho cà chua băm nhỏ vào đảo mềm thành sốt.",
+      "Thêm 50ml nước và nước tương, hạ lửa nhỏ rồi đập từng quả trứng vào chảo.",
+      "Đậy nắp nấu 5–6 phút cho trứng chín tới, rắc hành lá và tiêu."
+    ],
+    "kcal": 198,
+    "protein_g": 13,
+    "carb_g": 7,
+    "fat_g": 13,
+    "tags": ["nhanh", "it-dau", "an-toi", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng luộc dầm nước mắm ớt ăn kèm rau luộc",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Cải ngọt", "grams": 150},
+      {"name": "Nước mắm", "grams": 10},
+      {"name": "Ớt tươi băm", "grams": 5}
+    ],
+    "steps": [
+      "Luộc trứng 7–8 phút cho lòng đào hoặc chín kỹ tùy thích, bóc vỏ.",
+      "Luộc cải ngọt trong nước sôi khoảng 2–3 phút rồi vớt ra.",
+      "Dầm nhẹ trứng với nước mắm và ớt tươi, dùng kèm rau luộc."
+    ],
+    "kcal": 240,
+    "protein_g": 21,
+    "carb_g": 5,
+    "fat_g": 15,
+    "tags": ["nhanh", "it-dau", "giam-mo", "an-trua"]
+  },
+  {
+    "name_vi": "Trứng ốp la không dầu với bông cải xanh hấp",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Lòng trắng trứng", "grams": 60},
+      {"name": "Bông cải xanh", "grams": 150},
+      {"name": "Tiêu đen xay", "grams": 1}
+    ],
+    "steps": [
+      "Hấp bông cải xanh khoảng 5 phút cho chín giòn.",
+      "Làm nóng chảo chống dính, đổ trứng và lòng trắng vào ốp la lửa nhỏ, đậy nắp 3 phút.",
+      "Bày trứng ra đĩa cùng bông cải xanh, rắc tiêu đen."
+    ],
+    "kcal": 218,
+    "protein_g": 23,
+    "carb_g": 10,
+    "fat_g": 10,
+    "tags": ["nhanh", "it-dau", "giam-mo", "an-sang"]
+  },
+  {
+    "name_vi": "Trứng hấp tôm tươi đậu hũ non",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Tôm tươi bóc vỏ", "grams": 120},
+      {"name": "Đậu hũ non", "grams": 150},
+      {"name": "Hành lá", "grams": 10},
+      {"name": "Nước lọc", "grams": 80}
+    ],
+    "steps": [
+      "Cắt đậu hũ non thành lát xếp dưới đáy tô, đặt tôm tươi lên trên.",
+      "Đánh tan trứng với nước lọc và chút muối, đổ nhẹ vào tô.",
+      "Hấp cách thủy 15 phút đến khi trứng đông mịn, rắc hành lá."
+    ],
+    "kcal": 211,
+    "protein_g": 25,
+    "carb_g": 4,
+    "fat_g": 10,
+    "tags": ["nhieu-dam", "it-dau", "tang-co", "an-toi"]
+  },
+  {
+    "name_vi": "Trứng bác khổ qua ít dầu",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Khổ qua (mướp đắng)", "grams": 200},
+      {"name": "Tỏi băm", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Bào mỏng khổ qua, bóp nhẹ với chút muối rồi rửa sạch để giảm đắng.",
+      "Phi thơm tỏi với dầu ô liu, xào khổ qua lửa lớn 3 phút.",
+      "Đổ trứng đã đánh tan vào đảo đều tay đến khi trứng chín ráo."
+    ],
+    "kcal": 182,
+    "protein_g": 13,
+    "carb_g": 5,
+    "fat_g": 12,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Trứng kho tiêu nhạt với thịt nạc thăn",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 3,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Trứng gà luộc bóc vỏ", "grams": 300},
+      {"name": "Thịt heo nạc thăn", "grams": 250},
+      {"name": "Nước dừa tươi", "grams": 150},
+      {"name": "Nước mắm nhạt", "grams": 15},
+      {"name": "Tiêu xay", "grams": 3}
+    ],
+    "steps": [
+      "Thái thịt nạc thăn miếng vuông, ướp với nước mắm và tiêu 10 phút.",
+      "Cho thịt vào nồi đảo săn không dầu, thêm nước dừa tươi và trứng luộc.",
+      "Kho lửa nhỏ 20 phút cho nước sánh nhẹ và thấm vị."
+    ],
+    "kcal": 276,
+    "protein_g": 31,
+    "carb_g": 4,
+    "fat_g": 15,
+    "tags": ["nhieu-dam", "tang-co", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Salad trứng luộc ức gà xé sốt mè rang ít béo",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Ức gà luộc xé sợi", "grams": 150},
+      {"name": "Xà lách", "grams": 100},
+      {"name": "Cà chua bi", "grams": 80},
+      {"name": "Sốt mè rang ít béo", "grams": 20}
+    ],
+    "steps": [
+      "Luộc trứng 8 phút, bóc vỏ và cắt múi cau.",
+      "Rửa sạch xà lách, cắt đôi cà chua bi, trộn cùng ức gà xé.",
+      "Xếp trứng lên trên, rưới sốt mè rang trước khi ăn."
+    ],
+    "kcal": 244,
+    "protein_g": 31,
+    "carb_g": 7,
+    "fat_g": 10,
+    "tags": ["giam-mo", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Trứng chiên không dầu với hành tây và nấm đùi gà",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Nấm đùi gà thái lát", "grams": 100},
+      {"name": "Hành tây thái múi", "grams": 60},
+      {"name": "Lòng trắng trứng", "grams": 60}
+    ],
+    "steps": [
+      "Làm chín sơ nấm đùi gà và hành tây bằng nồi chiên không dầu ở 180 độ C trong 5 phút.",
+      "Đánh tan trứng và lòng trắng trứng với chút muối tiêu, đổ vào khuôn lót giấy nến cùng nấm và hành tây.",
+      "Nướng ở 170 độ C khoảng 10–12 phút cho trứng chín phồng."
+    ],
+    "kcal": 191,
+    "protein_g": 18,
+    "carb_g": 7,
+    "fat_g": 10,
+    "tags": ["it-dau", "giam-mo", "an-toi", "nhanh"]
+  },
+  {
+    "name_vi": "Canh trứng cà chua nấu nấm kim châm",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Cà chua", "grams": 150},
+      {"name": "Nấm kim châm", "grams": 100},
+      {"name": "Hành lá", "grams": 15},
+      {"name": "Nước lọc", "grams": 500}
+    ],
+    "steps": [
+      "Đun sôi nước, cho cà chua bổ múi cau vào nấu 5 phút.",
+      "Thả nấm kim châm vào nấu thêm 2 phút, nêm chút muối nhạt.",
+      "Đổ trứng đã đánh tan theo vòng tròn, khuấy nhẹ tạo vân mây rồi tắt bếp, thêm hành lá."
+    ],
+    "kcal": 141,
+    "protein_g": 11,
+    "carb_g": 8,
+    "fat_g": 7,
+    "tags": ["nhanh", "it-dau", "giam-mo", "an-toi"]
+  },
+  {
+    "name_vi": "Trứng hấp lá hẹ tăng đạm",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Lòng trắng trứng", "grams": 120},
+      {"name": "Lá hẹ cắt khúc nhỏ", "grams": 40},
+      {"name": "Nước lọc", "grams": 60}
+    ],
+    "steps": [
+      "Đánh tan trứng nguyên quả, lòng trắng trứng và nước lọc với chút muối.",
+      "Cho lá hẹ vào khuấy đều.",
+      "Hấp cách thủy 12 phút trên lửa vừa đến khi chín mịn."
+    ],
+    "kcal": 218,
+    "protein_g": 26,
+    "carb_g": 3,
+    "fat_g": 11,
+    "tags": ["nhieu-dam", "tang-co", "it-dau", "an-sang"]
+  },
+  {
+    "name_vi": "Trứng cuộn rong biển nhân đậu hũ và cà rốt",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Đậu hũ trắng bóp nhuyễn", "grams": 100},
+      {"name": "Cà rốt bào sợi", "grams": 40},
+      {"name": "Rong biển lá khô", "grams": 6},
+      {"name": "Dầu ô liu", "grams": 4}
+    ],
+    "steps": [
+      "Trộn đều trứng, đậu hũ bóp nhuyễn và cà rốt với chút muối tiêu.",
+      "Phết mỏng dầu lên chảo chống dính, đổ lớp trứng mỏng rồi đặt lá rong biển lên mặt.",
+      "Cuộn chặt tay khi trứng vừa se mặt, áp chảo thêm 1 phút rồi cắt khoanh."
+    ],
+    "kcal": 206,
+    "protein_g": 17,
+    "carb_g": 5,
+    "fat_g": 13,
+    "tags": ["it-dau", "meal-prep", "an-sang", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng nướng nồi chiên không dầu với ớt chuông",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 8,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Ớt chuông đỏ thái hạt lựu", "grams": 80},
+      {"name": "Phô mai ít béo bào sợi", "grams": 30},
+      {"name": "Hành tây băm", "grams": 30}
+    ],
+    "steps": [
+      "Cho ớt chuông và hành tây vào khuôn silicon hoặc bát sứ chịu nhiệt.",
+      "Đập trứng vào khuôn, rắc phô mai ít béo và tiêu xay lên trên.",
+      "Nướng nồi chiên không dầu ở 170 độ C trong 10–12 phút."
+    ],
+    "kcal": 202,
+    "protein_g": 17,
+    "carb_g": 6,
+    "fat_g": 12,
+    "tags": ["nhanh", "it-dau", "an-sang", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng xào cà chua và đậu phụ trắng ít dầu",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 8,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Đậu phụ trắng", "grams": 150},
+      {"name": "Cà chua", "grams": 150},
+      {"name": "Hành lá", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Cắt đậu phụ thành miếng vuông, áp chảo sơ với nửa lượng dầu cho vàng nhẹ.",
+      "Xào cà chua với phần dầu còn lại đến khi mềm, nêm chút muối.",
+      "Cho đậu phụ và trứng đánh tan vào đảo nhẹ tay 2–3 phút, rắc hành lá."
+    ],
+    "kcal": 212,
+    "protein_g": 16,
+    "carb_g": 7,
+    "fat_g": 13,
+    "tags": ["nhanh", "it-dau", "an-trua", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng hấp bí đỏ và thịt gà xay",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Thịt ức gà xay", "grams": 120},
+      {"name": "Bí đỏ gọt vỏ cắt hạt lựu", "grams": 100},
+      {"name": "Nước lọc", "grams": 80}
+    ],
+    "steps": [
+      "Hấp sơ bí đỏ 5 phút cho mềm.",
+      "Đánh tan trứng với nước lọc và chút muối, trộn cùng thịt gà xay và bí đỏ.",
+      "Hấp cách thủy 15 phút trên lửa vừa đến khi trứng chín đều."
+    ],
+    "kcal": 209,
+    "protein_g": 23,
+    "carb_g": 8,
+    "fat_g": 9,
+    "tags": ["nhieu-dam", "it-dau", "tang-co", "an-toi"]
+  },
+  {
+    "name_vi": "Trứng luộc ngâm tương nhạt kiểu ăn kiêng",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 3,
+    "prep_min": 10,
+    "cook_min": 7,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 300},
+      {"name": "Nước tương ít muối", "grams": 45},
+      {"name": "Nước lọc", "grams": 100},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Hành lá cắt nhỏ", "grams": 15},
+      {"name": "Mè rang", "grams": 5}
+    ],
+    "steps": [
+      "Luộc trứng 6 phút 30 giây cho lòng đào, ngâm nước đá rồi bóc vỏ.",
+      "Khuấy đều nước tương, nước lọc, tỏi băm, hành lá và mè rang.",
+      "Ngâm trứng trong hũ nước tương ít nhất 4 tiếng trong tủ lạnh trước khi ăn."
+    ],
+    "kcal": 168,
+    "protein_g": 14,
+    "carb_g": 4,
+    "fat_g": 11,
+    "tags": ["meal-prep", "it-dau", "an-vat", "giam-mo"]
+  },
+  {
+    "name_vi": "Trứng bác lá lốt áp chảo",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 7,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Lòng trắng trứng", "grams": 60},
+      {"name": "Lá lốt thái sợi nhỏ", "grams": 30},
+      {"name": "Dầu ăn", "grams": 3}
+    ],
+    "steps": [
+      "Đánh tan trứng và lòng trắng với chút muối tiêu, trộn đều lá lốt thái sợi.",
+      "Làm nóng chảo chống dính với dầu ăn, đổ hỗn hợp trứng vào.",
+      "Áp chảo lửa nhỏ mỗi mặt 2–3 phút đến khi vàng thơm."
+    ],
+    "kcal": 203,
+    "protein_g": 19,
+    "carb_g": 2,
+    "fat_g": 13,
+    "tags": ["nhanh", "it-dau", "giam-mo", "an-sang"]
+  },
+  {
+    "name_vi": "Trứng hấp chén với bắp ngọt và thịt cua",
+    "category": "trung",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Thịt cua biển gỡ sẵn", "grams": 100},
+      {"name": "Bắp Mỹ tách hạt", "grams": 60},
+      {"name": "Nước lọc", "grams": 80},
+      {"name": "Hành lá", "grams": 10}
+    ],
+    "steps": [
+      "Đánh tan trứng với nước lọc và chút muối, lọc qua rây.",
+      "Chia thịt cua và bắp ngọt vào chén, rót trứng vào đầy 3/4 chén.",
+      "Hấp cách thủy 15 phút, rắc hành lá và tiêu trước khi dùng."
+    ],
+    "kcal": 182,
+    "protein_g": 19,
+    "carb_g": 8,
+    "fat_g": 8,
+    "tags": ["nhieu-dam", "it-dau", "giam-mo", "an-toi"]
+  },
+  {
+    "name_vi": "Trứng ốp la sốt nước tương gừng ăn kèm cải thìa hấp",
+    "category": "trung",
+    "is_veg": true,
+    "servings": 1,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Trứng gà", "grams": 150},
+      {"name": "Cải thìa", "grams": 150},
+      {"name": "Nước tương nhạt", "grams": 10},
+      {"name": "Gừng tươi băm nhỏ", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 3}
+    ],
+    "steps": [
+      "Hấp cải thìa khoảng 4 phút cho chín tới, xếp ra đĩa.",
+      "Áp chảo trứng với dầu ô liu trên lửa nhỏ cho lòng trắng chín, lòng đỏ còn mềm.",
+      "Đun nóng nhanh nước tương với gừng băm và 10ml nước, rưới lên trứng và cải thìa."
+    ],
+    "kcal": 261,
+    "protein_g": 21,
+    "carb_g": 6,
+    "fat_g": 17,
+    "tags": ["nhanh", "it-dau", "an-trua", "tang-co"]
+  }
+]

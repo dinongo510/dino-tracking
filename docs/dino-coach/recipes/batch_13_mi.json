@@ -1,0 +1,513 @@
+[
+  {
+    "name_vi": "Bún bò Huế thanh đạm thịt bắp bò",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 30,
+    "ingredients": [
+      {"name": "Thịt bắp bò nạc", "grams": 280},
+      {"name": "Bún tươi sợi to", "grams": 260},
+      {"name": "Sả cây đập dập", "grams": 40},
+      {"name": "Hành tây", "grams": 50},
+      {"name": "Rau sống ăn kèm", "grams": 100},
+      {"name": "Mắm ruốc Huế nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Hầm thịt bắp bò nạc với sả cây và hành tây trong 30 phút, hớt sạch bọt để nước dùng trong.",
+      "Hòa tan mắm ruốc với nước lọc, gạn lấy phần nước trong cho vào nồi nước dùng, nêm vừa miệng.",
+      "Thái mỏng bắp bò, xếp lên tô bún cùng rau sống và chan nước dùng nóng."
+    ],
+    "kcal": 315,
+    "protein_g": 33,
+    "carb_g": 34,
+    "fat_g": 5,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-sang"]
+  },
+  {
+    "name_vi": "Bún cá hồi áp chảo nấu ngót",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Phi lê cá hồi", "grams": 240},
+      {"name": "Bún tươi", "grams": 260},
+      {"name": "Cà chua", "grams": 120},
+      {"name": "Cần tây", "grams": 80},
+      {"name": "Thì là", "grams": 20},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Áp chảo phi lê cá hồi trên chảo chống dính không cần thêm dầu mỗi mặt 3 phút cho chín vàng.",
+      "Đun sôi nước, cho cà chua bổ múi cau và cần tây cắt khúc vào nấu 7 phút, nêm nước mắm.",
+      "Cho bún ra tô, xếp cá hồi áp chảo, thì là lên trên và chan nước dùng nóng."
+    ],
+    "kcal": 360,
+    "protein_g": 27,
+    "carb_g": 36,
+    "fat_g": 12,
+    "tags": ["tang-co", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Phở xào mềm thịt bò cải ngọt",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt bò thăn", "grams": 260},
+      {"name": "Bánh phở tươi", "grams": 240},
+      {"name": "Cải ngọt", "grams": 150},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Thái mỏng thịt bò, ướp với chút tiêu và 1/2 lượng nước tương.",
+      "Áp chảo nhanh thịt bò với dầu ô liu trên lửa lớn 2 phút rồi trút ra đĩa.",
+      "Dùng chảo đó xào cải ngọt và bánh phở với chút nước lọc và phần nước tương còn lại, cho thịt bò vào đảo đều rồi tắt bếp."
+    ],
+    "kcal": 330,
+    "protein_g": 32,
+    "carb_g": 35,
+    "fat_g": 7,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bún thịt thăn heo nướng sả",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt thăn heo", "grams": 280},
+      {"name": "Bún gạo lứt khô", "grams": 120},
+      {"name": "Sả băm", "grams": 20},
+      {"name": "Rau sống và dưa leo", "grams": 120},
+      {"name": "Nước mắm pha chanh", "grams": 20},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Thái thịt thăn heo lát mỏng, ướp với sả băm, tiêu và dầu ô liu 10 phút rồi nướng nồi chiên không dầu ở 180 độ C trong 12 phút.",
+      "Luộc chín bún gạo lứt, xả nước lạnh cho tơi và để ráo.",
+      "Xếp bún, rau sống, dưa leo và thịt nướng ra tô, rưới nước mắm pha chanh khi ăn."
+    ],
+    "kcal": 390,
+    "protein_g": 34,
+    "carb_g": 48,
+    "fat_g": 7,
+    "tags": ["tang-co", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Mì Quảng ức gà nấm rơm ít dầu",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Mì Quảng tươi", "grams": 240},
+      {"name": "Nấm rơm", "grams": 100},
+      {"name": "Đậu phộng rang", "grams": 15},
+      {"name": "Bột nghệ và nước mắm", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Cắt ức gà miếng vuông, ướp bột nghệ và nước mắm 10 phút.",
+      "Xào săn ức gà và nấm rơm với dầu ô liu, thêm 200ml nước đun liu riu 15 phút thành nước nhân đậm đà.",
+      "Cho mì Quảng ra tô, chan nước nhân xăm xắp, rắc đậu phộng rang và dùng kèm rau sống."
+    ],
+    "kcal": 380,
+    "protein_g": 39,
+    "carb_g": 35,
+    "fat_g": 9,
+    "tags": ["tang-co", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Bún dọc mùng thịt thăn heo",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Thịt thăn heo", "grams": 260},
+      {"name": "Bún tươi", "grams": 260},
+      {"name": "Dọc mùng sơ chế sạch", "grams": 150},
+      {"name": "Cà chua", "grams": 100},
+      {"name": "Hành lá", "grams": 20},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín thịt thăn heo 15 phút, vớt ra thái lát mỏng.",
+      "Cho cà chua bổ múi cau và dọc mùng đã bóp muối xả sạch vào nồi nước luộc thịt nấu 5 phút, nêm nước mắm.",
+      "Xếp bún, thịt heo, hành lá ra tô và chan nước dùng dọc mùng nóng."
+    ],
+    "kcal": 305,
+    "protein_g": 31,
+    "carb_g": 36,
+    "fat_g": 4,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-sang"]
+  },
+  {
+    "name_vi": "Bánh canh bột gạo lứt nấu tôm tươi",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Tôm sú bóc vỏ", "grams": 280},
+      {"name": "Bánh canh gạo lứt tươi", "grams": 260},
+      {"name": "Nấm rơm", "grams": 80},
+      {"name": "Hành lá và ngò rí", "grams": 25},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Đun sôi nước dùng, thả nấm rơm vào nấu 5 phút cho ngọt nước.",
+      "Cho bánh canh gạo lứt và tôm sú vào nấu thêm 4 phút đến khi tôm chín đỏ, nêm nước mắm.",
+      "Múc bánh canh ra tô, rắc hành ngò và tiêu xay."
+    ],
+    "kcal": 285,
+    "protein_g": 32,
+    "carb_g": 35,
+    "fat_g": 2,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-sang"]
+  },
+  {
+    "name_vi": "Miến lươn hấp nước dùng trong",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Thịt lươn đồng làm sạch", "grams": 260},
+      {"name": "Miến dong khô", "grams": 100},
+      {"name": "Hành tây", "grams": 50},
+      {"name": "Rau răm", "grams": 20},
+      {"name": "Gừng và nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Hấp chín thịt lươn với gừng thái sợi trong 10 phút rồi xé miếng vừa ăn.",
+      "Ngâm miến dong cho mềm, trụng nhanh trong nồi nước dùng nấu từ hành tây nướng và nêm nước mắm.",
+      "Cho miến ra tô, xếp thịt lươn, rau răm thái nhỏ và chan nước dùng nóng."
+    ],
+    "kcal": 315,
+    "protein_g": 25,
+    "carb_g": 43,
+    "fat_g": 5,
+    "tags": ["giam-mo", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Bún mắm nêm thịt heo nạc luộc",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt heo nạc vai", "grams": 260},
+      {"name": "Bún tươi", "grams": 260},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Thơm (dứa) băm nhỏ", "grams": 60},
+      {"name": "Mắm nêm pha sẵn", "grams": 20}
+    ],
+    "steps": [
+      "Luộc chín thịt heo nạc vai trong 15 phút, vớt ra để nguội rồi thái lát mỏng.",
+      "Pha mắm nêm với thơm băm, chút tỏi ớt và nước cốt chanh cho dịu vị.",
+      "Xếp bún, dưa leo thái nhỏ, rau sống và thịt luộc ra tô, chan mắm nêm và trộn đều."
+    ],
+    "kcal": 320,
+    "protein_g": 30,
+    "carb_g": 38,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Phở cuốn tôm tươi trứng chiên mỏng",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Tôm sú bóc vỏ", "grams": 200},
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Bánh phở cuốn", "grams": 200},
+      {"name": "Xà lách và dưa leo", "grams": 120},
+      {"name": "Nước mắm pha chanh", "grams": 20}
+    ],
+    "steps": [
+      "Luộc chín tôm sú trong 3 phút, chẻ đôi theo chiều dọc; tráng trứng gà thật mỏng trên chảo chống dính rồi thái sợi.",
+      "Trải bánh phở cuốn, xếp xà lách, dưa leo, trứng sợi và tôm vào rồi cuộn chặt tay.",
+      "Dùng kèm nước mắm pha chanh tỏi ớt ít đường."
+    ],
+    "kcal": 285,
+    "protein_g": 29,
+    "carb_g": 29,
+    "fat_g": 6,
+    "tags": ["giam-mo", "nhanh", "meal-prep", "an-toi"]
+  },
+  {
+    "name_vi": "Mì udon xào thịt bò bông cải xanh",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt bò thăn", "grams": 260},
+      {"name": "Mì udon tươi", "grams": 300},
+      {"name": "Bông cải xanh", "grams": 150},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Chần sơ bông cải xanh và mì udon tươi qua nước sôi cho chín tới, để ráo.",
+      "Áp chảo thịt bò thái lát với dầu ô liu trên lửa lớn 2 phút.",
+      "Cho bông cải xanh, mì udon và nước tương vào đảo đều 2 phút rồi tắt bếp."
+    ],
+    "kcal": 365,
+    "protein_g": 35,
+    "carb_g": 41,
+    "fat_g": 7,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Bún Thái hải sản thanh đạm",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Tôm sú bóc vỏ", "grams": 160},
+      {"name": "Mực ống làm sạch", "grams": 140},
+      {"name": "Bún tươi", "grams": 260},
+      {"name": "Nấm kim châm", "grams": 100},
+      {"name": "Cà chua", "grams": 100},
+      {"name": "Sả, lá chanh và nước cốt chanh", "grams": 25}
+    ],
+    "steps": [
+      "Đun sôi nước với sả đập dập, lá chanh và cà chua 10 phút cho thơm.",
+      "Thả tôm, mực thái khoanh và nấm kim châm vào nấu chín 3 phút, nêm nước mắm và tắt bếp mới vắt nước cốt chanh.",
+      "Cho bún ra tô và chan nước dùng hải sản chua cay nóng."
+    ],
+    "kcal": 290,
+    "protein_g": 31,
+    "carb_g": 37,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bún nghêu nấu thì là cà chua",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt nghêu đã luộc tách vỏ", "grams": 260},
+      {"name": "Bún tươi", "grams": 260},
+      {"name": "Cà chua", "grams": 120},
+      {"name": "Thì là và hành lá", "grams": 30},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Đun sôi nước luộc nghêu đã gạn sạch cát cùng cà chua bổ múi cau trong 7 phút.",
+      "Cho thịt nghêu vào đun sôi lại 2 phút, nêm nước mắm vừa ăn rồi thả thì là, hành lá.",
+      "Cho bún ra tô và chan nước dùng nghêu nóng."
+    ],
+    "kcal": 260,
+    "protein_g": 24,
+    "carb_g": 36,
+    "fat_g": 2,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Hủ tiếu khô trộn thịt bằm nạc và tôm hấp",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt heo nạc xay", "grams": 160},
+      {"name": "Tôm sú bóc vỏ", "grams": 140},
+      {"name": "Hủ tiếu dai khô", "grams": 120},
+      {"name": "Giá đỗ và hẹ", "grams": 100},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Trụng chín hủ tiếu và giá đỗ, để ráo; hấp chín tôm sú 4 phút.",
+      "Xào săn thịt heo nạc xay với dầu ô liu và nước tương.",
+      "Trộn đều hủ tiếu với thịt bằm, giá hẹ và xếp tôm hấp lên trên."
+    ],
+    "kcal": 390,
+    "protein_g": 34,
+    "carb_g": 48,
+    "fat_g": 7,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-sang"]
+  },
+  {
+    "name_vi": "Mì chũ nấu thịt thăn heo cà chua",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt thăn heo", "grams": 260},
+      {"name": "Mì chũ khô", "grams": 120},
+      {"name": "Cà chua", "grams": 120},
+      {"name": "Hành lá", "grams": 25},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Ngâm mì chũ khô trong nước mát 5 phút cho mềm.",
+      "Đun sôi nước với cà chua bổ múi cau, cho thịt thăn heo thái mỏng vào nấu chín 5 phút, nêm nước mắm.",
+      "Thả mì chũ vào nồi nấu thêm 2 phút, rắc hành lá rồi múc ra tô."
+    ],
+    "kcal": 355,
+    "protein_g": 32,
+    "carb_g": 48,
+    "fat_g": 4,
+    "tags": ["tang-co", "nhanh", "it-dau", "an-sang"]
+  },
+  {
+    "name_vi": "Bún gạo lứt trộn cá ngừ ngâm nước",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Cá ngừ hộp ngâm nước đã vắt ráo", "grams": 240},
+      {"name": "Bún gạo lứt khô", "grams": 120},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Xà lách", "grams": 80},
+      {"name": "Nước tương và chanh", "grams": 20},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Luộc chín bún gạo lứt, xả nước lạnh và để ráo.",
+      "Thái nhỏ xà lách và dưa leo, xếp cùng bún và cá ngừ ra tô.",
+      "Rưới dầu ô liu, nước tương và nước cốt chanh rồi trộn đều."
+    ],
+    "kcal": 355,
+    "protein_g": 32,
+    "carb_g": 48,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhanh", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Bánh đa cua đồng rau nhút thịt nạc",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Cua đồng xay", "grams": 200},
+      {"name": "Thịt thăn heo", "grams": 120},
+      {"name": "Bánh đa đỏ khô", "grams": 120},
+      {"name": "Rau nhút", "grams": 120},
+      {"name": "Cà chua", "grams": 100},
+      {"name": "Nước mắm", "grams": 15}
+    ],
+    "steps": [
+      "Lọc cua đồng lấy nước, đun nhỏ lửa cho riêu cua nổi lên rồi cho cà chua và thịt thăn heo thái mỏng vào nấu chín.",
+      "Ngâm mềm bánh đa đỏ, trụng nhanh cùng rau nhút trong nước sôi.",
+      "Cho bánh đa và rau nhút ra tô, chan nước dùng riêu cua và thịt nạc nóng."
+    ],
+    "kcal": 350,
+    "protein_g": 29,
+    "carb_g": 47,
+    "fat_g": 5,
+    "tags": ["giam-mo", "it-dau", "an-trua"]
+  },
+  {
+    "name_vi": "Miến trộn ức gà nấm mèo và cà rốt",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Miến dong khô", "grams": 100},
+      {"name": "Nấm mèo (mộc nhĩ) tươi", "grams": 40},
+      {"name": "Cà rốt", "grams": 80},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu mè", "grams": 5}
+    ],
+    "steps": [
+      "Luộc chín ức gà rồi xé sợi; chần chín miến dong, nấm mèo thái sợi và cà rốt bào sợi.",
+      "Để ráo tất cả nguyên liệu rồi cho vào tô lớn.",
+      "Trộn đều với nước tương và dầu mè, rắc thêm chút tiêu xay."
+    ],
+    "kcal": 360,
+    "protein_g": 32,
+    "carb_g": 45,
+    "fat_g": 6,
+    "tags": ["giam-mo", "nhieu-dam", "meal-prep", "an-toi"]
+  },
+  {
+    "name_vi": "Phở áp chảo ức gà cải thìa",
+    "category": "mi_bun_pho",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Bánh phở tươi", "grams": 240},
+      {"name": "Cải thìa", "grams": 150},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Áp chảo bánh phở tươi trên chảo chống dính với 1/2 lượng dầu ô liu cho xém vàng nhẹ hai mặt rồi gắp ra đĩa.",
+      "Dùng phần dầu còn lại áp chảo ức gà thái lát 4 phút, thêm cải thìa, nước tương và chút nước lọc đảo chín tới.",
+      "Rưới phần ức gà và cải thìa lên trên đĩa bánh phở áp chảo."
+    ],
+    "kcal": 330,
+    "protein_g": 34,
+    "carb_g": 35,
+    "fat_g": 6,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Mì rau củ trộn đậu hũ sốt bơ đậu phộng nhạt",
+    "category": "mi_bun_pho",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Đậu hũ trắng cứng", "grams": 280},
+      {"name": "Mì rau củ khô", "grams": 120},
+      {"name": "Bơ đậu phộng không đường", "grams": 15},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Cà rốt", "grams": 60},
+      {"name": "Nước tương ít muối", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín mì rau củ, để ráo; áp chảo đậu hũ cắt khối trên chảo chống dính không dầu cho vàng đều các mặt.",
+      "Đánh tan bơ đậu phộng với nước tương, nước ấm và chút cốt chanh thành sốt sánh.",
+      "Trộn mì với dưa leo, cà rốt bào sợi, đậu hũ áp chảo và rưới sốt lên trên."
+    ],
+    "kcal": 385,
+    "protein_g": 22,
+    "carb_g": 49,
+    "fat_g": 11,
+    "tags": ["giam-mo", "nhanh", "meal-prep", "an-trua"]
+  }
+]

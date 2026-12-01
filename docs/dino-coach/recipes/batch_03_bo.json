@@ -1,0 +1,505 @@
+[
+  {
+    "name_vi": "Bò xào bông cải xanh ít dầu",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 300},
+      {"name": "Bông cải xanh", "grams": 250},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương ít muối", "grams": 15}
+    ],
+    "steps": [
+      "Thái mỏng thịt bò, ướp với nước tương và tiêu 10 phút.",
+      "Chần sơ bông cải xanh với nước sôi 2 phút rồi vớt ra.",
+      "Phi thơm tỏi với dầu ô liu, xào bò lửa lớn 2 phút rồi cho bông cải vào đảo đều 1 phút."
+    ],
+    "kcal": 270,
+    "protein_g": 36,
+    "carb_g": 11,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò lúc lắc ớt chuông áp chảo",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò cắt khối", "grams": 300},
+      {"name": "Ớt chuông đỏ và vàng", "grams": 150},
+      {"name": "Hành tây", "grams": 100},
+      {"name": "Dầu ô liu", "grams": 10},
+      {"name": "Dầu hào ít đường", "grams": 10}
+    ],
+    "steps": [
+      "Ướp bò với dầu hào, tỏi băm và tiêu trong 15 phút.",
+      "Áp chảo bò trên lửa lớn với nửa lượng dầu trong 3 phút rồi trút ra đĩa.",
+      "Dùng chảo đó đảo nhanh hành tây và ớt chuông 2 phút, cho bò vào xóc đều."
+    ],
+    "kcal": 297,
+    "protein_g": 34,
+    "carb_g": 12,
+    "fat_g": 12,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò hấp gừng sả",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt bắp bò nạc", "grams": 300},
+      {"name": "Gừng tươi thái sợi", "grams": 20},
+      {"name": "Sả đập dập", "grams": 30},
+      {"name": "Hành tây", "grams": 80},
+      {"name": "Nước mắm nguyên chất", "grams": 10}
+    ],
+    "steps": [
+      "Thái mỏng bắp bò, ướp với gừng sợi, nước mắm và chút tiêu.",
+      "Xếp sả và hành tây xuống đáy đĩa, đặt thịt bò lên trên.",
+      "Hấp cách thủy khoảng 12–15 phút đến khi thịt vừa chín tới."
+    ],
+    "kcal": 225,
+    "protein_g": 34,
+    "carb_g": 6,
+    "fat_g": 7,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bò cuộn nấm kim châm nướng nồi chiên không dầu",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò thái lát mỏng", "grams": 250},
+      {"name": "Nấm kim châm", "grams": 200},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu mè", "grams": 5}
+    ],
+    "steps": [
+      "Cắt gốc, rửa sạch nấm kim châm và chia thành từng bó nhỏ.",
+      "Trải lát thịt bò, đặt nấm vào cuộn chặt tay, phết hỗn hợp nước tương, tỏi và dầu mè.",
+      "Nướng bằng nồi chiên không dầu ở 180 độ C trong 8–10 phút."
+    ],
+    "kcal": 237,
+    "protein_g": 29,
+    "carb_g": 10,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Bò hầm củ cải trắng thanh đạm",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 3,
+    "prep_min": 15,
+    "cook_min": 40,
+    "ingredients": [
+      {"name": "Thịt bắp bò nạc", "grams": 450},
+      {"name": "Củ cải trắng", "grams": 300},
+      {"name": "Cà rốt", "grams": 150},
+      {"name": "Gừng đập dập", "grams": 15},
+      {"name": "Hành lá và ngò rí", "grams": 20}
+    ],
+    "steps": [
+      "Chần sơ thịt bò với gừng rồi rửa sạch, cắt miếng vuông vừa ăn.",
+      "Cho thịt bò và 1 lít nước vào nồi hầm nhỏ lửa 25 phút, vớt bọt kỹ.",
+      "Thêm củ cải trắng và cà rốt hầm thêm 15 phút, nêm muối nhạt rồi rắc hành ngò."
+    ],
+    "kcal": 236,
+    "protein_g": 33,
+    "carb_g": 12,
+    "fat_g": 6,
+    "tags": ["giam-mo", "it-dau", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gỏi bò bóp thấu hành tây",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 5,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Hành tây thái mỏng", "grams": 120},
+      {"name": "Cà rốt bào sợi", "grams": 80},
+      {"name": "Rau răm và húng lủi", "grams": 30},
+      {"name": "Nước cốt chanh", "grams": 20},
+      {"name": "Đậu phộng rang giã dập", "grams": 15}
+    ],
+    "steps": [
+      "Ngâm hành tây với nước đá và chút giấm 10 phút cho bớt hăng rồi vắt ráo.",
+      "Áp chảo nhanh thịt bò với lửa lớn không dầu trong 2 phút cho chín tái.",
+      "Trộn đều bò, hành tây, cà rốt, rau thơm với nước mắm chanh tỏi ớt ít đường, rắc đậu phộng."
+    ],
+    "kcal": 255,
+    "protein_g": 30,
+    "carb_g": 13,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò áp chảo sốt tiêu đen",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt thăn ngoại bò bỏ mỡ viền", "grams": 300},
+      {"name": "Tiêu đen đập dập", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 10},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Tỏi băm", "grams": 10}
+    ],
+    "steps": [
+      "Thấm khô miếng bò, rắc muối và nửa lượng tiêu đen lên hai mặt.",
+      "Áp chảo mỗi mặt 3–4 phút trên lửa vừa với dầu ô liu rồi cho bò nghỉ 5 phút.",
+      "Dùng chảo đó nấu sôi nước tương, tỏi, phần tiêu còn lại và 30ml nước lọc làm sốt rưới lên bò."
+    ],
+    "kcal": 265,
+    "protein_g": 33,
+    "carb_g": 3,
+    "fat_g": 13,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bò xào đậu que tỏi",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Đậu que", "grams": 250},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ăn thực vật", "grams": 5},
+      {"name": "Dầu hào ít đường", "grams": 10}
+    ],
+    "steps": [
+      "Tước xơ đậu que, cắt khúc và chần nước sôi 2 phút.",
+      "Ướp bò với dầu hào và tiêu trong 10 phút.",
+      "Phi tỏi với dầu, xào bò nhanh tay 2 phút rồi cho đậu que vào đảo đều 2 phút là xong."
+    ],
+    "kcal": 236,
+    "protein_g": 30,
+    "carb_g": 12,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Canh kim chi thịt bò nạc",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Kim chi cải thảo", "grams": 200},
+      {"name": "Đậu hũ non", "grams": 150},
+      {"name": "Hành boa rô", "grams": 30},
+      {"name": "Nấm kim châm", "grams": 100}
+    ],
+    "steps": [
+      "Xào sơ kim chi và thịt bò không dầu trên lửa vừa 2 phút cho dậy mùi.",
+      "Đổ 600ml nước vào đun sôi, hạ lửa nấu thêm 10 phút.",
+      "Thả đậu hũ non, nấm kim châm và hành boa rô vào nấu thêm 3 phút rồi tắt bếp."
+    ],
+    "kcal": 273,
+    "protein_g": 36,
+    "carb_g": 12,
+    "fat_g": 9,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò nướng lá lốt bằng nồi chiên không dầu",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt bò nạc xay", "grams": 300},
+      {"name": "Lá lốt tươi", "grams": 40},
+      {"name": "Sả băm", "grams": 15},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Trộn thịt bò xay với sả, hành tím, tiêu và chút nước mắm.",
+      "Đặt nhân vào mặt trái lá lốt, cuộn tròn lại rồi xịt nhẹ lớp dầu ô liu lên bề mặt.",
+      "Nướng trong nồi chiên không dầu ở 180 độ C khoảng 10–12 phút."
+    ],
+    "kcal": 267,
+    "protein_g": 33,
+    "carb_g": 4,
+    "fat_g": 13,
+    "tags": ["tang-co", "it-dau", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò xào măng tây dầu ô liu",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 300},
+      {"name": "Măng tây xanh", "grams": 200},
+      {"name": "Tỏi đập dập", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương ít muối", "grams": 10}
+    ],
+    "steps": [
+      "Bẻ bỏ phần gốc già của măng tây, cắt khúc 5cm.",
+      "Ướp bò với nước tương và tiêu 5 phút.",
+      "Phi thơm tỏi với dầu ô liu, xào măng tây 2 phút rồi cho bò vào đảo lửa lớn 2 phút."
+    ],
+    "kcal": 244,
+    "protein_g": 35,
+    "carb_g": 7,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bò kho nhạt cà rốt",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 3,
+    "prep_min": 15,
+    "cook_min": 40,
+    "ingredients": [
+      {"name": "Thịt nạm bò lọc bỏ mỡ", "grams": 450},
+      {"name": "Cà rốt", "grams": 200},
+      {"name": "Sả đập dập", "grams": 30},
+      {"name": "Hoa hồi và quế khô", "grams": 5},
+      {"name": "Bột ngũ vị hương", "grams": 5}
+    ],
+    "steps": [
+      "Cắt bò khối vừa ăn, ướp với ngũ vị hương, gừng, tỏi và chút nước mắm 15 phút.",
+      "Đảo săn thịt bò với sả, hoa hồi, quế trên chảo chống dính không dầu.",
+      "Đổ nước ngập mặt thịt hầm 30 phút, cho cà rốt vào nấu thêm 10 phút đến khi mềm."
+    ],
+    "kcal": 247,
+    "protein_g": 33,
+    "carb_g": 8,
+    "fat_g": 9,
+    "tags": ["tang-co", "it-dau", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò nhúng giấm cuốn rau sống",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt bắp bò thái mỏng", "grams": 300},
+      {"name": "Giấm gạo", "grams": 40},
+      {"name": "Nước dừa tươi", "grams": 200},
+      {"name": "Xà lách và rau thơm các loại", "grams": 200},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Bánh tráng gạo mỏng", "grams": 40}
+    ],
+    "steps": [
+      "Đun sôi nước dừa tươi, giấm gạo, sả đập dập và hành tây cắt múi cau.",
+      "Nhúng từng lát thịt bò vào nồi nước giấm đang sôi khoảng 15 giây cho chín tới.",
+      "Cuốn thịt bò cùng xà lách, rau thơm, dưa leo với bánh tráng, chấm nước mắm gừng ít đường."
+    ],
+    "kcal": 302,
+    "protein_g": 35,
+    "carb_g": 27,
+    "fat_g": 6,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò xào cần tây cà chua",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Cần tây", "grams": 150},
+      {"name": "Cà chua", "grams": 150},
+      {"name": "Hành tây", "grams": 80},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Thái mỏng bò, ướp với chút muối và tiêu.",
+      "Xào nhanh bò với nửa lượng dầu trong 2 phút rồi vớt ra.",
+      "Xào cà chua, hành tây và cần tây 3 phút rồi cho bò vào đảo đều 1 phút."
+    ],
+    "kcal": 225,
+    "protein_g": 29,
+    "carb_g": 11,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Canh cải thảo cuộn thịt bò băm",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt bò nạc xay", "grams": 250},
+      {"name": "Lá cải thảo", "grams": 250},
+      {"name": "Nấm hương tươi băm nhỏ", "grams": 50},
+      {"name": "Hành lá", "grams": 20},
+      {"name": "Gừng thái lát", "grams": 10}
+    ],
+    "steps": [
+      "Trần sơ lá cải thảo và cọng hành lá trong nước sôi cho mềm dẻo.",
+      "Trộn bò xay với nấm hương, tiêu và chút muối, gói vào lá cải thảo rồi buộc bằng hành lá.",
+      "Đun sôi 600ml nước với gừng, thả các cuộn cải thảo vào nấu 12 phút đến khi chín."
+    ],
+    "kcal": 217,
+    "protein_g": 30,
+    "carb_g": 6,
+    "fat_g": 8,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Bò xào nấm đùi gà",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Nấm đùi gà", "grams": 200},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương ít muối", "grams": 15}
+    ],
+    "steps": [
+      "Thái lát mỏng nấm đùi gà và thịt bò.",
+      "Áp chảo nấm đùi gà không dầu cho ráo nước và xém cạnh rồi trút ra.",
+      "Phi tỏi với dầu ô liu, xào bò lửa lớn 2 phút, cho nấm vào đảo cùng nước tương 1 phút."
+    ],
+    "kcal": 225,
+    "protein_g": 30,
+    "carb_g": 10,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò băm áp chảo trứng ốp la",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 5,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt bò nạc xay", "grams": 250},
+      {"name": "Trứng gà", "grams": 100},
+      {"name": "Cà chua bi", "grams": 100},
+      {"name": "Hành tây băm", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Trộn bò xay với hành tây băm, muối và tiêu, nặn thành 2 miếng dẹt.",
+      "Áp chảo thịt bò mỗi mặt 4 phút trên chảo chống dính với chút dầu ô liu.",
+      "Chiên ốp la 2 quả trứng không dầu và áp chảo sơ cà chua bi ăn kèm."
+    ],
+    "kcal": 299,
+    "protein_g": 34,
+    "carb_g": 6,
+    "fat_g": 15,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Bò xào khổ qua",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Khổ qua (mướp đắng)", "grams": 250},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước mắm nguyên chất", "grams": 10}
+    ],
+    "steps": [
+      "Bỏ ruột khổ qua, thái lát mỏng rồi ngâm nước đá 10 phút cho giòn và bớt đắng.",
+      "Ướp bò với nước mắm và tiêu.",
+      "Phi tỏi với dầu ô liu, xào bò lửa lớn 2 phút rồi cho khổ qua vào đảo nhanh 2 phút."
+    ],
+    "kcal": 209,
+    "protein_g": 28,
+    "carb_g": 8,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Salad bò áp chảo sốt mè rang ít béo",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Xà lách lô lô xanh", "grams": 150},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Cà chua bi", "grams": 100},
+      {"name": "Sốt mè rang ít béo", "grams": 20},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Áp chảo nguyên miếng bò với dầu ô liu mỗi mặt 3 phút, để nghỉ 5 phút rồi thái lát.",
+      "Rửa sạch, để ráo xà lách, dưa leo cắt lát và cà chua bi bổ đôi.",
+      "Xếp rau ra đĩa, đặt thịt bò lên trên và rưới đều sốt mè rang ít béo."
+    ],
+    "kcal": 252,
+    "protein_g": 29,
+    "carb_g": 9,
+    "fat_g": 11,
+    "tags": ["giam-mo", "nhanh", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Bò xào hành cần tỏi tây",
+    "category": "bo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Thịt thăn bò nạc", "grams": 250},
+      {"name": "Tỏi tây (hành boa rô)", "grams": 150},
+      {"name": "Cần tây", "grams": 100},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương ít muối", "grams": 15}
+    ],
+    "steps": [
+      "Thái mỏng thịt bò, ướp với nước tương và tiêu 10 phút.",
+      "Cắt vát tỏi tây và cần tây thành khúc 4cm.",
+      "Đun nóng dầu ô liu, xào thịt bò lửa lớn 2 phút rồi cho tỏi tây, cần tây vào đảo đều 2 phút."
+    ],
+    "kcal": 225,
+    "protein_g": 29,
+    "carb_g": 11,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  }
+]
