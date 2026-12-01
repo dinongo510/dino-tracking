@@ -1,0 +1,512 @@
+[
+  {
+    "name_vi": "Ức gà xào ớt chuông hành tây",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Ớt chuông đỏ và xanh", "grams": 150},
+      {"name": "Hành tây", "grams": 80},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước tương ít muối (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Thái lát mỏng ức gà, ướp với một nửa nước tương và tiêu xay trong 10 phút.",
+      "Cắt ớt chuông và hành tây thành miếng vuông vừa ăn.",
+      "Phi thơm tỏi với dầu ô liu, xào gà chín săn rồi cho ớt chuông, hành tây và phần nước tương còn lại vào đảo nhanh 3 phút."
+    ],
+    "kcal": 225,
+    "protein_g": 36,
+    "carb_g": 9,
+    "fat_g": 5,
+    "tags": ["giam-mo", "tang-co", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gà kho sả nghệ ít dầu",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Thịt đùi gà bỏ da", "grams": 300},
+      {"name": "Sả băm", "grams": 30},
+      {"name": "Nghệ tươi giã nhuyễn", "grams": 15},
+      {"name": "Nước mắm (1 muỗng canh)", "grams": 15},
+      {"name": "Dầu ăn thực vật", "grams": 5}
+    ],
+    "steps": [
+      "Cắt thịt gà miếng vừa ăn, ướp với nghệ tươi, một nửa sả băm và nước mắm trong 10 phút.",
+      "Phi thơm phần sả còn lại với dầu ăn, cho gà vào đảo săn trên lửa vừa.",
+      "Thêm 80 ml nước lọc, đậy nắp kho nhỏ lửa 15–18 phút cho đến khi nước sánh nhẹ."
+    ],
+    "kcal": 221,
+    "protein_g": 31,
+    "carb_g": 4,
+    "fat_g": 9,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà áp chảo sốt cà chua tươi",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Cà chua chín băm nhỏ", "grams": 150},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước mắm (1 muỗng cà phê)", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Cắt ức gà dày khoảng 2 cm, ướp nhẹ với muối và tiêu trong 5 phút.",
+      "Áp chảo gà với một nửa dầu ô liu mỗi mặt 5 phút rồi gắp ra đĩa.",
+      "Dùng phần dầu còn lại phi thơm tỏi, xào cà chua với nước mắm và 3 muỗng canh nước cho nhừ sệt rồi rưới lên gà."
+    ],
+    "kcal": 201,
+    "protein_g": 35,
+    "carb_g": 4,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Canh gà nấu măng tươi",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Thịt đùi gà bỏ da", "grams": 280},
+      {"name": "Măng tươi đã luộc sơ", "grams": 200},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Hành ngò", "grams": 15},
+      {"name": "Nước mắm (1 muỗng canh)", "grams": 15},
+      {"name": "Dầu ăn thực vật", "grams": 4}
+    ],
+    "steps": [
+      "Cắt thịt gà miếng vừa ăn; xé hoặc thái măng tươi thành sợi vừa.",
+      "Phi thơm hành tím với dầu ăn, cho gà vào đảo săn rồi thêm nước mắm.",
+      "Đổ 700 ml nước sôi vào nấu 15 phút, cho măng vào đun thêm 8 phút rồi rắc hành ngò."
+    ],
+    "kcal": 220,
+    "protein_g": 31,
+    "carb_g": 6,
+    "fat_g": 8,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà hấp nấm kim châm",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Nấm kim châm", "grams": 150},
+      {"name": "Gừng thái sợi", "grams": 15},
+      {"name": "Nước tương (1 muỗng canh)", "grams": 15},
+      {"name": "Dầu mè (1/2 muỗng cà phê)", "grams": 3}
+    ],
+    "steps": [
+      "Thái lát mỏng ức gà, ướp với nước tương, gừng và dầu mè trong 10 phút.",
+      "Cắt gốc nấm kim châm, rửa sạch rồi trải đều xuống đáy đĩa sâu lòng.",
+      "Xếp gà lên trên nấm và hấp cách thủy khoảng 15–18 phút đến khi gà chín mềm."
+    ],
+    "kcal": 208,
+    "protein_g": 37,
+    "carb_g": 6,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gỏi gà xoài xanh rau răm",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Xoài xanh bào sợi", "grams": 150},
+      {"name": "Rau răm", "grams": 20},
+      {"name": "Đậu phộng rang giã dập", "grams": 10},
+      {"name": "Nước mắm (1 muỗng canh)", "grams": 15},
+      {"name": "Nước cốt chanh (1 muỗng canh)", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín ức gà, để nguội rồi xé sợi vừa ăn.",
+      "Pha nước trộn gồm nước mắm, nước cốt chanh và 1 muỗng canh nước lọc.",
+      "Trộn đều thịt gà, xoài xanh, rau răm cắt nhỏ với nước trộn, rắc đậu phộng lên trên."
+    ],
+    "kcal": 233,
+    "protein_g": 34,
+    "carb_g": 13,
+    "fat_g": 5,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà xào mướp hương nấm rơm",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Mướp hương gọt vỏ", "grams": 200},
+      {"name": "Nấm rơm tươi", "grams": 100},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước mắm (1 muỗng cà phê)", "grams": 5},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Thái lát ức gà; cắt mướp hương thành miếng xéo, bổ đôi nấm rơm.",
+      "Phi thơm tỏi với dầu ô liu, xào gà chín săn cùng nước mắm.",
+      "Cho nấm rơm vào đảo 2 phút rồi thêm mướp hương xào nhanh 3 phút đến khi vừa chín tới."
+    ],
+    "kcal": 225,
+    "protein_g": 37,
+    "carb_g": 8,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gà viên hấp bí đỏ",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Ức gà xay nhuyễn", "grams": 300},
+      {"name": "Bí đỏ hấp chín nghiền nhuyễn", "grams": 120},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Nước mắm (1 muỗng cà phê)", "grams": 5},
+      {"name": "Tiêu xay (1/2 muỗng cà phê)", "grams": 2}
+    ],
+    "steps": [
+      "Trộn đều ức gà xay, bí đỏ nghiền, hành tím, nước mắm và tiêu xay.",
+      "Vo hỗn hợp thành các viên tròn vừa ăn, xếp lên đĩa chịu nhiệt.",
+      "Hấp cách thủy khoảng 18–20 phút đến khi gà viên chín đều và mềm ngọt."
+    ],
+    "kcal": 178,
+    "protein_g": 35,
+    "carb_g": 5,
+    "fat_g": 2,
+    "tags": ["giam-mo", "tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-sang", "an-vat"]
+  },
+  {
+    "name_vi": "Ức gà nướng muối ớt xanh",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 320},
+      {"name": "Ớt xiêm xanh giã nhuyễn", "grams": 15},
+      {"name": "Lá chanh thái nhuyễn", "grams": 10},
+      {"name": "Nước cốt chanh (1 muỗng canh)", "grams": 15},
+      {"name": "Muối hạt (1/2 muỗng cà phê)", "grams": 3},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Giã nhuyễn ớt xiêm xanh, muối hạt và lá chanh rồi trộn với nước cốt chanh và dầu ô liu.",
+      "Khứa nhẹ mặt ức gà, phết đều sốt muối ớt xanh và ướp 15 phút.",
+      "Nướng bằng nồi chiên không dầu ở 180 độ C trong 18–20 phút, lật mặt ở phút thứ 10."
+    ],
+    "kcal": 201,
+    "protein_g": 37,
+    "carb_g": 2,
+    "fat_g": 5,
+    "tags": ["giam-mo", "tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Canh ức gà nấu rau ngót",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà băm nhỏ", "grams": 260},
+      {"name": "Rau ngót tuốt lá", "grams": 150},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước mắm (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ăn thực vật", "grams": 4}
+    ],
+    "steps": [
+      "Rửa sạch rau ngót rồi vò nhẹ cho mềm; ướp gà băm với chút tiêu và nước mắm.",
+      "Phi thơm hành tím với dầu ăn, đảo săn thịt gà rồi đổ 700 ml nước sôi vào.",
+      "Nước sôi lại thì thả rau ngót vào nấu 5 phút cho mềm, nêm lại vừa ăn."
+    ],
+    "kcal": 188,
+    "protein_g": 34,
+    "carb_g": 4,
+    "fat_g": 4,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Đùi gà bỏ da kho tiêu xanh",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Thịt đùi gà bỏ da", "grams": 300},
+      {"name": "Tiêu xanh tươi đập nhẹ", "grams": 20},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Nước mắm (1 muỗng canh)", "grams": 15},
+      {"name": "Dầu ăn thực vật", "grams": 4}
+    ],
+    "steps": [
+      "Cắt thịt gà miếng vừa ăn, ướp với hành tím, nước mắm và một nửa tiêu xanh trong 10 phút.",
+      "Làm nóng nồi với dầu ăn, đảo săn thịt gà trên lửa vừa.",
+      "Thêm 100 ml nước lọc và phần tiêu xanh còn lại, kho nhỏ lửa 15–20 phút cho nước sánh lại."
+    ],
+    "kcal": 204,
+    "protein_g": 30,
+    "carb_g": 3,
+    "fat_g": 8,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà xào giá đỗ hẹ",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Giá đỗ tươi", "grams": 200},
+      {"name": "Lá hẹ cắt khúc", "grams": 50},
+      {"name": "Nước tương (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Thái sợi ức gà, ướp với một nửa nước tương và tiêu xay trong 5 phút.",
+      "Làm nóng chảo với dầu ô liu, xào gà trên lửa lớn 4 phút cho chín săn.",
+      "Cho giá đỗ, lá hẹ và phần nước tương còn lại vào đảo nhanh 2 phút rồi tắt bếp để giá giữ độ giòn."
+    ],
+    "kcal": 229,
+    "protein_g": 38,
+    "carb_g": 8,
+    "fat_g": 5,
+    "tags": ["giam-mo", "tang-co", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà nhồi khổ qua hấp",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Ức gà xay nhuyễn", "grams": 280},
+      {"name": "Khổ qua bỏ ruột", "grams": 250},
+      {"name": "Nấm mèo ngâm nở băm nhỏ", "grams": 30},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Nước mắm (1 muỗng cà phê)", "grams": 5}
+    ],
+    "steps": [
+      "Cắt khổ qua thành khúc 4 cm, moi sạch ruột và rửa qua nước muối loãng.",
+      "Trộn đều ức gà xay, nấm mèo, hành tím, nước mắm và tiêu xay rồi nhồi chặt vào từng khúc khổ qua.",
+      "Hấp cách thủy khoảng 22–25 phút đến khi khổ qua chín mềm và nhân thịt dậy mùi thơm."
+    ],
+    "kcal": 182,
+    "protein_g": 34,
+    "carb_g": 7,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà áp chảo sốt me chua ngọt ít đường",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Nước cốt me đặc", "grams": 20},
+      {"name": "Mật ong nguyên chất (1 muỗng cà phê)", "grams": 5},
+      {"name": "Nước mắm (2 muỗng cà phê)", "grams": 10},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Cắt ức gà lát dày 2 cm, áp chảo với dầu ô liu mỗi mặt 5 phút cho chín vàng.",
+      "Khuấy tan nước cốt me, mật ong, nước mắm và 3 muỗng canh nước lọc.",
+      "Phi thơm tỏi, đổ hỗn hợp sốt me vào đun sệt nhẹ rồi rưới đều lên ức gà."
+    ],
+    "kcal": 221,
+    "protein_g": 35,
+    "carb_g": 9,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Canh gà hạt sen củ sen",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 30,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Hạt sen tươi bỏ tim", "grams": 60},
+      {"name": "Củ sen thái lát", "grams": 100},
+      {"name": "Hành ngò", "grams": 15},
+      {"name": "Muối hạt (1/2 muỗng cà phê)", "grams": 3}
+    ],
+    "steps": [
+      "Cho hạt sen và củ sen vào 750 ml nước đun sôi, hầm lửa nhỏ 15 phút cho bùi.",
+      "Cắt ức gà miếng vuông vừa ăn, thả vào nồi canh nấu thêm 12–15 phút và vớt bọt.",
+      "Nêm muối vừa ăn, tắt bếp và rắc hành ngò cắt nhỏ."
+    ],
+    "kcal": 222,
+    "protein_g": 36,
+    "carb_g": 15,
+    "fat_g": 2,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà xào cải ngọt tỏi",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Cải ngọt cắt khúc", "grams": 250},
+      {"name": "Tỏi băm", "grams": 15},
+      {"name": "Nước tương (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Thái lát mỏng ức gà, ướp với một nửa nước tương và tiêu trong 5 phút.",
+      "Phi thơm tỏi với dầu ô liu, xào gà chín săn rồi trút ra đĩa riêng.",
+      "Cho cải ngọt vào xào nhanh 2 phút, đổ gà lại vào chảo cùng phần nước tương còn lại đảo đều 1 phút."
+    ],
+    "kcal": 213,
+    "protein_g": 37,
+    "carb_g": 5,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Gỏi gà dưa leo ngó sen",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Dưa leo bỏ ruột thái lát", "grams": 150},
+      {"name": "Ngó sen tươi chẻ nhỏ", "grams": 120},
+      {"name": "Rau mùi", "grams": 10},
+      {"name": "Nước mắm (1 muỗng canh)", "grams": 15},
+      {"name": "Nước cốt chanh (1 muỗng canh)", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín ức gà, để nguội rồi xé sợi; ngâm ngó sen với nước pha chút chanh cho trắng giòn rồi vớt ráo.",
+      "Pha nước trộn gỏi gồm nước mắm, nước cốt chanh và 1 muỗng canh nước lọc.",
+      "Trộn đều thịt gà, dưa leo, ngó sen và rau mùi với nước trộn rồi dùng ngay."
+    ],
+    "kcal": 206,
+    "protein_g": 34,
+    "carb_g": 13,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà nướng nghệ lá chanh",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 320},
+      {"name": "Nghệ tươi giã nhỏ", "grams": 15},
+      {"name": "Lá chanh thái chỉ", "grams": 10},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước mắm (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Khứa nhẹ mặt ức gà, ướp với nghệ tươi, hành tím, nước mắm, dầu ô liu và một nửa lá chanh trong 15 phút.",
+      "Làm nóng nồi chiên không dầu ở 180 độ C trong 3 phút.",
+      "Nướng gà 18–20 phút, lật mặt giữa chừng rồi rắc phần lá chanh còn lại lên trên."
+    ],
+    "kcal": 205,
+    "protein_g": 37,
+    "carb_g": 3,
+    "fat_g": 5,
+    "tags": ["giam-mo", "tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Ức gà xào cần tây hành tây",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Cần tây cắt khúc", "grams": 150},
+      {"name": "Hành tây thái múi cau", "grams": 80},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Dầu hào ít muối (2 muỗng cà phê)", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 6}
+    ],
+    "steps": [
+      "Thái lát mỏng ức gà, ướp với một nửa dầu hào và tiêu trong 5 phút.",
+      "Phi thơm tỏi với dầu ô liu, xào gà trên lửa lớn 4 phút đến khi chín săn.",
+      "Cho cần tây, hành tây và phần dầu hào còn lại vào đảo nhanh 3 phút rồi tắt bếp."
+    ],
+    "kcal": 221,
+    "protein_g": 36,
+    "carb_g": 8,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Súp ức gà bắp non nấm tuyết",
+    "category": "ga",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Ức gà bỏ da", "grams": 260},
+      {"name": "Bắp non cắt khoanh", "grams": 100},
+      {"name": "Nấm tuyết ngâm nở xé nhỏ", "grams": 40},
+      {"name": "Lòng trắng trứng gà", "grams": 35},
+      {"name": "Bột năng", "grams": 10},
+      {"name": "Hành ngò", "grams": 10}
+    ],
+    "steps": [
+      "Luộc chín ức gà trong 700 ml nước, vớt ra xé sợi nhỏ rồi cho lại vào nồi nước dùng.",
+      "Thêm bắp non và nấm tuyết vào nấu sôi 8 phút, nêm chút muối vừa ăn.",
+      "Hòa tan bột năng với 2 muỗng canh nước lạnh, đổ từ từ vào nồi khuấy đều rồi cho lòng trắng trứng vào tạo vân, rắc hành ngò."
+    ],
+    "kcal": 198,
+    "protein_g": 34,
+    "carb_g": 11,
+    "fat_g": 2,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-sang", "an-toi"]
+  }
+]

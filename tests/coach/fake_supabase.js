@@ -8,15 +8,15 @@ const DB=JSON.parse(localStorage.getItem('fakedb')||'null')||{
 const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));
 let n=0; const uid=()=>'id'+(++n)+Date.now();
 function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
-  if(['exercises','foods','meal_templates','day_plan_templates'].includes(t))return true;
+  if(['exercises','foods','meal_templates','day_plan_templates','recipes'].includes(t))return true;
   if(t==='program_templates')return row.coach_id===me;
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||c?.coach_id===me;}
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
-function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,op='select',payload=null,conf=null,ignoreDup=false;
- const rows=()=>{let r=DB[t].filter(x=>canSee(t,x,me)&&f.every(fn=>fn(x)));r.sort((a,b)=>{for(const o of ords){if(a[o.k]===b[o.k])continue;return (a[o.k]>b[o.k]?1:-1)*(o.asc?1:-1)}return 0});if(lim)r=r.slice(0,lim);return r;};
- const COACH_ONLY=['nutrition_targets','meal_slots','meal_options','alerts','exercises','foods','meal_templates','day_plan_templates','programs','phases','sessions','session_blocks','block_items','program_templates','tracked_lifts','packages','package_uses'];
+function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
+ const rows=()=>{let r=DB[t].filter(x=>canSee(t,x,me)&&f.every(fn=>fn(x)));r.sort((a,b)=>{for(const o of ords){if(a[o.k]===b[o.k])continue;return (a[o.k]>b[o.k]?1:-1)*(o.asc?1:-1)}return 0});if(off||lim)r=r.slice(off,lim?off+lim:undefined);return r;};
+ const COACH_ONLY=['recipes','nutrition_targets','meal_slots','meal_options','alerts','exercises','foods','meal_templates','day_plan_templates','programs','phases','sessions','session_blocks','block_items','program_templates','tracked_lifts','packages','package_uses'];
  const KIDS={meal_slots:['meal_options','slot_id'],programs:['phases','program_id'],phases:['sessions','phase_id'],sessions:['session_blocks','session_id'],session_blocks:['block_items','block_id']};
  const cascade=(tt,ids)=>{const k=KIDS[tt];if(!k||!ids.length)return;DB[k[0]]||=[];const kids=DB[k[0]].filter(x=>ids.includes(x[k[1]]));DB[k[0]]=DB[k[0]].filter(x=>!kids.includes(x));cascade(k[0],kids.map(x=>x.id));};
  const isCoach = DB.profiles.find(p=>p.id===me)?.role==='coach';
@@ -72,7 +72,7 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
   if(op==='delete'){const del=rows();DB[t]=DB[t].filter(x=>!del.includes(x));cascade(t,del.map(x=>x.id));persist();return{error:null};}
   return{data:structuredClone(rows()),error:null};};
  const api={select(){return api},eq(k,v){f.push(x=>x[k]===v);return api},in(k,arr){f.push(x=>arr.includes(x[k]));return api},gte(k,v){f.push(x=>x[k]>=v);return api},lte(k,v){f.push(x=>x[k]<=v);return api},gt(k,v){f.push(x=>x[k]>v);return api},lt(k,v){f.push(x=>x[k]<v);return api},neq(k,v){f.push(x=>x[k]!==v);return api},is(k,v){f.push(x=>v===null?x[k]==null:x[k]===v);return api},not(k,o,v){f.push(x=>o==='is'&&v===null?x[k]!=null:x[k]!==v);return api},overlaps(k,arr){f.push(x=>(x[k]||[]).some(v=>arr.includes(v)));return api},
-  order(k,o={}){ords.push({k,asc:o.ascending!==false});return api},limit(l){lim=l;return api},
+  order(k,o={}){ords.push({k,asc:o.ascending!==false});return api},limit(l){lim=l;return api},range(a,b){off=a;lim=b-a+1;return api},
   insert(p,o={}){op='insert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},upsert(p,o={}){op='upsert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},update(p){op='update';payload=p;return api},delete(){op='delete';return api},
   single(){const x=exec();if(x.error)return Promise.resolve(x);const r=[].concat(x.data??[]);return Promise.resolve(r.length===1?{data:r[0],error:null}:{data:null,error:{message:'not found'}})},
   maybeSingle(){const x=exec();return Promise.resolve({data:[].concat(x.data??[])[0]||null,error:x.error})},

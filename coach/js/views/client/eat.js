@@ -6,6 +6,10 @@ import { addDays, todayISO, DAY_VI } from '../../lib/plan.js';
 import { LEVEL_VI, slotTargets, totalsOf, adherenceRange } from '../../lib/nutrition.js';
 import { loadNutrition, listChecks, saveCheck } from '../../lib/nutritionStore.js';
 import { uploadClientImage, signedUrls } from '../../lib/files.js';
+import { listExtras, deleteExtra } from '../../lib/recipeStore.js';
+import { dayTotals, pctOf } from '../../lib/recipes.js';
+import { openAddFood } from '../shared/addFood.js';
+import { confirmModal } from '../../ui.js';
 
 const LEVEL_ICON_MAP = { on: 'check', near: '', off: 'close' };
 const fmtQty = (q) => String(q).replace('.', ',');
@@ -16,9 +20,34 @@ export async function clientEatView({ profile }) {
   const today = todayISO();
   const qs = new URLSearchParams(location.hash.split('?')[1] || '');
   const day = qs.get('d') && qs.get('d') <= today ? qs.get('d') : today;
-  const [N, checks7] = await Promise.all([loadNutrition(profile.id, { approvedOnly: true }), listChecks(profile.id, addDays(today, -6), today)]);
+  const [N, checks7, extras] = await Promise.all([loadNutrition(profile.id, { approvedOnly: true }), listChecks(profile.id, addDays(today, -6), today),
+    listExtras(profile.id, day, day).catch(() => [])]);
+  const reload = () => clientEatView({ profile });
+  // DINO-023: món tự thêm (từ thư viện / công thức / tự nhập)
+  const extraRow = (e) => `<li class="row" style="gap:8px;align-items:center;padding:6px 0">
+      <span style="flex:1;min-width:0"><strong>${esc(e.name)}</strong>${Number(e.qty) !== 1 ? ` <span class="small muted">×${fmtQty(e.qty)}</span>` : ''}
+        <div class="small muted">${e.kcal != null ? Math.round(e.kcal) + ' kcal' : 'chưa rõ kcal'}${e.protein_g != null ? ` · P ${fmtQty(e.protein_g)}` : ''}${e.carb_g != null ? ` · C ${fmtQty(e.carb_g)}` : ''}${e.fat_g != null ? ` · F ${fmtQty(e.fat_g)}` : ''} · ${{ recipe: 'công thức', food: 'thực phẩm', custom: 'tự nhập' }[e.source]}</div></span>
+      <button class="btn btn--ghost small" data-del-extra="${e.id}" aria-label="Xóa ${esc(e.name)}">${icon('close', 14)}</button></li>`;
+  const extrasOf = (slotId) => extras.filter((e) => (e.slot_id || null) === slotId);
+  const addBtn = (slotId, label = '+ Thêm món') => `<button class="btn btn--ghost small" data-add-extra="${slotId || ''}">${label}</button>`;
+  const freeCard = `<div class="card" data-free>
+      <div class="row row--between" style="align-items:center"><strong>Ăn thêm ngoài bữa</strong>${addBtn(null)}</div>
+      ${extrasOf(null).length ? `<ul class="list">${extrasOf(null).map(extraRow).join('')}</ul>` : '<p class="small muted" style="margin:6px 0 0">Ăn vặt, uống trà sữa, món ngoài thực đơn… thêm vào đây để Coach biết.</p>'}</div>`;
+  const recipesBtn = `<a class="btn btn--block" href="#/recipes" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px"><img src="/coach/img/art/food/com.webp" width="28" height="28" alt="" style="object-fit:contain"> Công thức nấu ăn healthy — 350 món</a>`;
+  const wireExtras = (root) => {
+    root.addEventListener('click', async (e) => {
+      const a = e.target.closest('[data-add-extra]');
+      if (a) { const row = await openAddFood({ clientId: profile.id, date: day, slots: N.slots, slotId: a.dataset.addExtra || null }); if (row) reload(); return; }
+      const d = e.target.closest('[data-del-extra]');
+      if (d && await confirmModal({ title: 'Xóa món này?', body: 'Món sẽ bị xóa khỏi nhật ký ăn của ngày.', confirmText: 'Xóa', cancelText: 'Giữ lại' })) {
+        try { await deleteExtra(d.dataset.delExtra); reload(); } catch (err) { toast(viError(err), 'error'); }
+      }
+    });
+  };
   if (!N.target || !N.slots.length) {
-    render(`<h1>Ăn</h1><div class="card"><p><strong>Chưa có thực đơn.</strong></p><p class="small muted">Coach đang tính mục tiêu và lên thực đơn cho bạn. Khi xong, mục tiêu ngày và các phương án cho từng bữa sẽ hiện ở đây.</p></div>`);
+    render(`<div id="ev"><h1>Ăn</h1>${recipesBtn}<div class="card"><p><strong>Chưa có thực đơn.</strong></p><p class="small muted">Coach đang tính mục tiêu và lên thực đơn cho bạn. Trong lúc chờ, bạn vẫn có thể ghi món đã ăn bên dưới.</p></div>
+      ${freeCard}${extras.length ? `<p class="small muted">Tổng món tự thêm: <strong>${dayTotals({ extras }).kcal} kcal</strong></p>` : ''}</div>`);
+    wireExtras($('#ev'));
     return;
   }
   const foodById = new Map(N.foods.map((f) => [f.id, f]));
@@ -27,6 +56,12 @@ export async function clientEatView({ profile }) {
   const urls = await signedUrls(checks.map((c) => c.photo_path)).catch(() => ({}));
   const adh = adherenceRange(checks7, N.slots.length, 7);
   const t = N.target;
+  // Đã ăn trong ngày = phương án đã check (Đúng / Gần đúng) + món tự thêm
+  const eaten = dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) });
+  const bar = (label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; return `<div class="eat-bar"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${fmtQty(v)}</strong> / ${goal} ${unit}</span></div>
+    <div class="eat-bar__track"><div class="eat-bar__fill${p > 110 ? ' eat-bar__fill--over' : ''}" style="width:${Math.min(p, 100)}%"></div></div></div>`; };
+  const eatenHtml = `<div class="stack" style="gap:8px;margin-top:12px"><div class="small muted">Đã ăn ${day === today ? 'hôm nay' : 'ngày này'} (ước tính)</div>
+    ${bar('Calo', eaten.kcal, t.kcal, 'kcal')}${bar('Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('Béo', eaten.fat_g, t.fat_g, 'g')}</div>`;
 
   render(`<div id="ev">
     <h1>Ăn</h1>
@@ -38,9 +73,11 @@ export async function clientEatView({ profile }) {
     <div class="card"><div class="row" style="gap:16px;flex-wrap:wrap;justify-content:space-between">
       <div><div class="small muted">Mục tiêu ngày</div><strong style="font-size:22px">${t.kcal} kcal</strong></div>
       <div class="small">Đạm <strong>${t.protein_g} g</strong> · Tinh bột <strong>${t.carb_g} g</strong> · Béo <strong>${t.fat_g} g</strong></div></div>
+      ${eatenHtml}
       ${adh != null ? `<div style="margin-top:10px"><div class="small row row--between"><span>Tuân thủ 7 ngày</span><strong>${adh}%</strong></div>
         <div style="height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.min(adh, 100)}%;background:var(--grad);box-shadow:0 0 12px var(--glow)"></div></div></div>` : ''}
     </div>
+    ${recipesBtn}
     <p class="small muted">Mỗi bữa: chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong> / <strong>Gần đúng</strong> / <strong>Lệch</strong>. Ảnh và ghi chú không bắt buộc.</p>
     ${N.slots.map((s, i) => { const c = checks.find((x) => x.slot_id === s.id), chosen = c?.option_id || s.options[0]?.id; return `<div class="card" data-slot="${s.id}">
       <div class="row row--between"><strong>${esc(s.name)}</strong><span class="small muted">~${st[i].kcal} kcal · đạm ${st[i].proteinG} g</span></div>
@@ -54,7 +91,11 @@ export async function clientEatView({ profile }) {
         ${c?.photo_path && urls[c.photo_path] ? `<img src="${urls[c.photo_path]}" alt="Ảnh bữa ${esc(s.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">` : ''}
         <input class="input" data-note placeholder="Ghi chú (ăn thêm gì, đổi món…)" value="${esc(c?.note || '')}" style="flex:1">
       </div>
-    </div>`; }).join('')}</div>`);
+      ${extrasOf(s.id).length ? `<ul class="list" style="margin-top:6px">${extrasOf(s.id).map(extraRow).join('')}</ul>` : ''}
+      <div style="margin-top:6px">${addBtn(s.id, '+ Thêm món tự ăn / tự nấu')}</div>
+    </div>`; }).join('')}
+    ${freeCard}</div>`);
+  wireExtras($('#ev'));
 
   const ctx = (el) => { const card = el.closest('[data-slot]'); const s = N.slots.find((x) => x.id === card.dataset.slot);
     return { card, s, c: checks.find((x) => x.slot_id === s.id), opt: card.querySelector('input[type=radio]:checked')?.value || null }; };

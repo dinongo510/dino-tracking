@@ -1,0 +1,502 @@
+[
+  {
+    "name_vi": "Thịt thăn heo xào mướp hương",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn heo thái mỏng", "grams": 280},
+      {"name": "Mướp hương gọt vỏ cắt lát", "grams": 300},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt thăn heo với hành tím, tiêu và một nửa nước mắm trong 10 phút.",
+      "Làm nóng chảo với dầu ô liu, xào nhanh thịt trên lửa lớn 4 phút.",
+      "Cho mướp hương vào đảo đều 4–5 phút đến khi mướp vừa chín tới, nêm nhạt và tắt bếp."
+    ],
+    "kcal": 241,
+    "protein_g": 33,
+    "carb_g": 7,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Canh rau ngót nấu thịt heo bằm",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 240},
+      {"name": "Rau ngót tuốt lá", "grams": 200},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Tiêu xay", "grams": 2}
+    ],
+    "steps": [
+      "Rửa sạch rau ngót rồi vò nhẹ để khi nấu rau mềm và ngọt nước.",
+      "Đảo sơ thịt heo xay với hành tím và nước mắm trong nồi chống dính, thêm 650ml nước đun sôi.",
+      "Vớt bọt, cho rau ngót vào nấu thêm 5 phút, nêm nhạt và rắc tiêu."
+    ],
+    "kcal": 203,
+    "protein_g": 28,
+    "carb_g": 7,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Khổ qua nhồi thịt heo xay hầm",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 280},
+      {"name": "Khổ qua trái bỏ ruột", "grams": 300},
+      {"name": "Mộc nhĩ ngâm nở băm nhỏ", "grams": 20},
+      {"name": "Hành lá và ngò rí", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Trộn thịt heo xay với mộc nhĩ, đầu hành băm, tiêu và chút nước mắm rồi nhồi chặt vào khổ qua.",
+      "Đun sôi 700ml nước, thả khổ qua vào hầm lửa nhỏ 20–25 phút cho mềm.",
+      "Nêm nước dùng thanh nhạt, rắc hành ngò lên trên và dùng nóng."
+    ],
+    "kcal": 237,
+    "protein_g": 31,
+    "carb_g": 8,
+    "fat_g": 9,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-toi", "meal-prep"]
+  },
+  {
+    "name_vi": "Thịt nạc heo nướng ngũ vị nồi chiên không dầu",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Thịt nạc đùi heo cắt miếng dày", "grams": 300},
+      {"name": "Bột ngũ vị hương", "grams": 3},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt với ngũ vị hương, tỏi băm, nước tương và dầu ô liu trong 15 phút.",
+      "Đặt thịt vào nồi chiên không dầu, nướng ở 180°C trong 12 phút.",
+      "Lật mặt thịt và nướng thêm 8 phút cho chín đều, thái lát vừa ăn."
+    ],
+    "kcal": 244,
+    "protein_g": 34,
+    "carb_g": 4,
+    "fat_g": 10,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Thịt thăn heo xào ớt chuông hành tây",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt thăn heo thái sợi dày", "grams": 280},
+      {"name": "Ớt chuông đỏ và vàng", "grams": 200},
+      {"name": "Hành tây bổ múi cau", "grams": 100},
+      {"name": "Nước tương ít muối", "grams": 12},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt thăn heo với một nửa nước tương và tiêu trong 10 phút.",
+      "Xào nhanh thịt trên chảo nóng với dầu ô liu trong 4 phút rồi trút ra đĩa.",
+      "Xào ớt chuông và hành tây 3 phút, cho thịt vào đảo chung với phần nước tương còn lại."
+    ],
+    "kcal": 261,
+    "protein_g": 33,
+    "carb_g": 12,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Canh bầu nấu thịt heo xay",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 240},
+      {"name": "Bầu gọt vỏ thái lát", "grams": 350},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Hành lá thái nhỏ", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Ướp thịt heo xay với hành tím, tiêu và chút nước mắm, vo thành viên nhỏ.",
+      "Đun sôi 600ml nước, thả thịt viên vào nấu 5 phút và vớt sạch bọt.",
+      "Cho bầu vào nấu thêm 5–6 phút đến khi trong mềm, nêm nhạt và rắc hành lá."
+    ],
+    "kcal": 203,
+    "protein_g": 27,
+    "carb_g": 8,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Sườn non hầm củ cải trắng cà rốt",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 35,
+    "ingredients": [
+      {"name": "Sườn non ít mỡ chặt khúc", "grams": 320},
+      {"name": "Củ cải trắng cắt khoanh", "grams": 200},
+      {"name": "Cà rốt cắt khoanh", "grams": 100},
+      {"name": "Hành lá và ngò rí", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Chần sườn non qua nước sôi 3 phút, rửa sạch để nước hầm trong.",
+      "Đổ 800ml nước vào nồi, hầm sườn lửa nhỏ 20 phút và vớt bọt.",
+      "Cho củ cải trắng và cà rốt vào hầm thêm 15 phút cho mềm ngọt, nêm nhạt và rắc hành ngò."
+    ],
+    "kcal": 307,
+    "protein_g": 29,
+    "carb_g": 12,
+    "fat_g": 16,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt thăn heo hấp xì dầu gừng hành",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt thăn heo thái lát mỏng", "grams": 300},
+      {"name": "Gừng thái sợi", "grams": 15},
+      {"name": "Hành lá cắt khúc", "grams": 25},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu mè", "grams": 3}
+    ],
+    "steps": [
+      "Xếp lát thịt thăn heo đều ra đĩa sâu lòng, rải gừng sợi lên trên.",
+      "Trộn nước tương với dầu mè và tiêu rồi rưới đều khắp mặt thịt.",
+      "Hấp cách thủy 12–15 phút đến khi thịt chín mềm, rắc hành lá và hấp thêm 1 phút."
+    ],
+    "kcal": 225,
+    "protein_g": 34,
+    "carb_g": 4,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt heo xay xào đậu hũ sốt cà chua",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 220},
+      {"name": "Đậu hũ trắng cắt khối", "grams": 200},
+      {"name": "Cà chua chín băm nhỏ", "grams": 180},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Phi thơm hành tím với dầu ô liu, cho cà chua vào xào mềm tạo sốt.",
+      "Thêm thịt heo xay vào đảo săn 4 phút rồi cho đậu hũ vào nhẹ tay.",
+      "Rim lửa nhỏ 6–8 phút cho thấm vị, nêm nhạt và rắc hành lá."
+    ],
+    "kcal": 302,
+    "protein_g": 33,
+    "carb_g": 9,
+    "fat_g": 15,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua", "meal-prep"]
+  },
+  {
+    "name_vi": "Thịt nạc vai heo nướng mật ong sả",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Thịt nạc vai heo thái lát", "grams": 300},
+      {"name": "Sả băm nhuyễn", "grams": 25},
+      {"name": "Mật ong nguyên chất", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Tỏi băm", "grams": 8}
+    ],
+    "steps": [
+      "Ướp thịt nạc vai với sả băm, tỏi băm, mật ong và nước mắm trong 15 phút.",
+      "Xếp thịt vào nồi chiên không dầu, nướng ở 180°C trong 10 phút.",
+      "Lật mặt thịt và nướng thêm 7–8 phút đến khi vàng thơm."
+    ],
+    "kcal": 275,
+    "protein_g": 32,
+    "carb_g": 8,
+    "fat_g": 13,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Thịt thăn heo xào cải thìa nấm đông cô",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Thịt thăn heo thái mỏng", "grams": 280},
+      {"name": "Cải thìa cắt đôi", "grams": 250},
+      {"name": "Nấm đông cô tươi thái lát", "grams": 100},
+      {"name": "Dầu hào ít đường", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Chần sơ cải thìa qua nước sôi 1 phút rồi vớt ra để ráo.",
+      "Xào thịt thăn heo với dầu ô liu trên lửa lớn 4 phút, thêm nấm đông cô đảo đều.",
+      "Cho cải thìa và dầu hào vào đảo nhanh tay 2–3 phút rồi tắt bếp."
+    ],
+    "kcal": 255,
+    "protein_g": 34,
+    "carb_g": 10,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Canh cải xanh nấu thịt heo bằm gừng",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 240},
+      {"name": "Cải bẹ xanh cắt khúc", "grams": 250},
+      {"name": "Gừng tươi thái sợi", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 10},
+      {"name": "Tiêu xay", "grams": 2}
+    ],
+    "steps": [
+      "Đảo sơ thịt heo xay với gừng sợi và chút nước mắm trong nồi, thêm 650ml nước đun sôi.",
+      "Vớt bọt rồi cho phần cọng cải xanh vào nấu trước 2 phút.",
+      "Cho phần lá cải vào nấu thêm 3 phút, nêm nhạt và rắc tiêu."
+    ],
+    "kcal": 199,
+    "protein_g": 27,
+    "carb_g": 7,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt nạc đùi heo kho củ cải trắng nhạt",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Thịt nạc đùi heo cắt khối", "grams": 280},
+      {"name": "Củ cải trắng cắt miếng vừa ăn", "grams": 220},
+      {"name": "Nước mắm nhạt", "grams": 15},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt với hành tím, tiêu và nước mắm trong 10 phút.",
+      "Đảo săn thịt với dầu ăn, cho củ cải trắng và 120ml nước lọc vào nồi.",
+      "Kho lửa nhỏ 20–25 phút đến khi củ cải mềm trong và thấm vị."
+    ],
+    "kcal": 248,
+    "protein_g": 32,
+    "carb_g": 9,
+    "fat_g": 9,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Thịt heo xay bọc trứng cút hấp",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 15,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 260},
+      {"name": "Trứng cút luộc bóc vỏ", "grams": 100},
+      {"name": "Cà rốt băm nhuyễn", "grams": 30},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước tương ít muối", "grams": 10}
+    ],
+    "steps": [
+      "Trộn thịt heo xay với cà rốt, hành tím, tiêu và nước tương.",
+      "Lấy từng phần thịt dàn mỏng, đặt quả trứng cút vào giữa rồi bọc kín tròn đều.",
+      "Xếp viên thịt vào đĩa và hấp cách thủy 15–18 phút cho chín đều."
+    ],
+    "kcal": 291,
+    "protein_g": 35,
+    "carb_g": 5,
+    "fat_g": 15,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt thăn heo áp chảo sốt tiêu đen",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 14,
+    "ingredients": [
+      {"name": "Thịt thăn heo cắt lát dày", "grams": 300},
+      {"name": "Tiêu đen giã dập", "grams": 6},
+      {"name": "Tỏi băm", "grams": 10},
+      {"name": "Nước tương ít muối", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt với muối và một chút tiêu trong 10 phút.",
+      "Áp chảo thịt với dầu ô liu mỗi mặt 5 phút đến khi chín vừa rồi gắp ra.",
+      "Phi thơm tỏi với tiêu đen, thêm nước tương và 40ml nước đun sệt nhẹ rồi rưới lên thịt."
+    ],
+    "kcal": 238,
+    "protein_g": 34,
+    "carb_g": 4,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Nộm dưa leo thịt nạc heo luộc",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 12,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Thịt thăn heo", "grams": 280},
+      {"name": "Dưa leo bỏ ruột thái lát", "grams": 250},
+      {"name": "Cà rốt bào sợi", "grams": 60},
+      {"name": "Nước cốt chanh", "grams": 15},
+      {"name": "Nước mắm nhạt", "grams": 15}
+    ],
+    "steps": [
+      "Luộc chín thịt thăn heo 18 phút, để nguội rồi thái lát mỏng vừa ăn.",
+      "Pha nước trộn gỏi gồm nước cốt chanh, nước mắm, tỏi ớt băm và chút nước lọc.",
+      "Trộn đều dưa leo, cà rốt và thịt luộc với nước trộn, rắc thêm rau thơm."
+    ],
+    "kcal": 227,
+    "protein_g": 32,
+    "carb_g": 9,
+    "fat_g": 7,
+    "tags": ["giam-mo", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt thăn heo xào giá đỗ hẹ",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 8,
+    "ingredients": [
+      {"name": "Thịt thăn heo thái sợi", "grams": 280},
+      {"name": "Giá đỗ sạch", "grams": 220},
+      {"name": "Lá hẹ cắt khúc", "grams": 40},
+      {"name": "Nước tương ít muối", "grams": 10},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt thăn heo với tiêu và một nửa nước tương trong 10 phút.",
+      "Làm nóng chảo với dầu ô liu, xào thịt nhanh tay trên lửa lớn 4 phút.",
+      "Cho giá đỗ, lá hẹ và phần nước tương còn lại vào đảo nhanh 2 phút rồi tắt bếp."
+    ],
+    "kcal": 249,
+    "protein_g": 35,
+    "carb_g": 8,
+    "fat_g": 9,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-trua"]
+  },
+  {
+    "name_vi": "Canh mồng tơi mướp nấu thịt heo bằm",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 12,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 240},
+      {"name": "Rau mồng tơi nhặt lá", "grams": 200},
+      {"name": "Mướp hương thái lát", "grams": 150},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Nước mắm nhạt", "grams": 10}
+    ],
+    "steps": [
+      "Đảo sơ thịt heo xay với hành tím và nước mắm, thêm 650ml nước đun sôi.",
+      "Vớt bọt rồi cho rau mồng tơi và mướp hương vào nấu chung 4–5 phút.",
+      "Nêm nhạt vừa ăn, tắt bếp ngay để rau giữ được màu xanh."
+    ],
+    "kcal": 203,
+    "protein_g": 27,
+    "carb_g": 8,
+    "fat_g": 7,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-toi"]
+  },
+  {
+    "name_vi": "Thịt nạc vai heo kho thơm nhạt",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 22,
+    "ingredients": [
+      {"name": "Thịt nạc vai heo cắt khối", "grams": 280},
+      {"name": "Thơm (dứa) cắt miếng", "grams": 150},
+      {"name": "Nước mắm nhạt", "grams": 15},
+      {"name": "Hành tím băm", "grams": 10},
+      {"name": "Dầu ăn", "grams": 5}
+    ],
+    "steps": [
+      "Ướp thịt với hành tím, tiêu và nước mắm trong 10 phút.",
+      "Đảo săn thịt với dầu ăn, cho thơm và 80ml nước lọc vào nồi.",
+      "Kho lửa nhỏ 18–20 phút đến khi thịt mềm và nước kho sánh nhẹ."
+    ],
+    "kcal": 287,
+    "protein_g": 30,
+    "carb_g": 12,
+    "fat_g": 13,
+    "tags": ["tang-co", "nhieu-dam", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Xíu mại thịt heo xay sốt cà chua ít dầu",
+    "category": "heo",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 12,
+    "cook_min": 18,
+    "ingredients": [
+      {"name": "Thịt heo xay nạc", "grams": 280},
+      {"name": "Củ sắn (củ đậu) băm nhỏ", "grams": 60},
+      {"name": "Cà chua chín băm nhuyễn", "grams": 200},
+      {"name": "Hành tím băm", "grams": 15},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Trộn thịt heo xay với củ sắn vắt ráo, hành tím, tiêu và chút nước mắm rồi vo viên tròn.",
+      "Xào mềm cà chua với dầu ô liu và 80ml nước lọc để tạo sốt.",
+      "Thả viên xíu mại vào nồi sốt cà chua, đậy nắp rim lửa nhỏ 15 phút cho chín đều."
+    ],
+    "kcal": 273,
+    "protein_g": 31,
+    "carb_g": 11,
+    "fat_g": 12,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "meal-prep", "an-sang"]
+  }
+]

@@ -1,0 +1,498 @@
+[
+  {
+    "name_vi": "Nui luộc ức gà xé nước dùng trong",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Cà rốt", "grams": 100},
+      {"name": "Củ cải trắng", "grams": 80},
+      {"name": "Hành lá và ngò rí", "grams": 20}
+    ],
+    "steps": [
+      "Luộc ức gà cùng cà rốt và củ cải trắng trong 15 phút để lấy nước dùng ngọt tự nhiên.",
+      "Vớt ức gà ra xé sợi vừa ăn, nêm nước dùng với chút muối và tiêu.",
+      "Luộc nui riêng đến khi chín mềm, xả qua nước lạnh rồi cho vào tô, xếp gà và chan nước dùng nóng."
+    ],
+    "kcal": 395,
+    "protein_g": 43,
+    "carb_g": 49,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhieu-dam", "it-dau", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Nui xào bò bằm cà chua ít dầu",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Thịt bò nạc bằm", "grams": 250},
+      {"name": "Cà chua chín", "grams": 150},
+      {"name": "Hành tây", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Luộc nui chín tới rồi vớt ra để ráo.",
+      "Phi thơm hành tây với dầu ô liu, cho cà chua băm vào đảo mềm rồi thêm thịt bò bằm đảo nhanh tay.",
+      "Cho nui vào chảo, nêm chút nước tương và tiêu xay, đảo đều 2 phút rồi tắt bếp."
+    ],
+    "kcal": 410,
+    "protein_g": 35,
+    "carb_g": 48,
+    "fat_g": 9,
+    "tags": ["tang-co", "nhanh", "nhieu-dam", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui nấu tôm tươi nấm rơm",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Tôm tươi bóc vỏ", "grams": 250},
+      {"name": "Nấm rơm", "grams": 120},
+      {"name": "Cải thìa", "grams": 100},
+      {"name": "Hành tím", "grams": 15}
+    ],
+    "steps": [
+      "Luộc nui chín vừa rồi để riêng.",
+      "Đun sôi nước với hành tím đập dập, thả nấm rơm vào nấu 5 phút.",
+      "Cho tôm và cải thìa vào nấu thêm 3 phút, nêm nhạt với nước mắm rồi chan lên tô nui."
+    ],
+    "kcal": 350,
+    "protein_g": 35,
+    "carb_g": 48,
+    "fat_g": 2,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-sang"]
+  },
+  {
+    "name_vi": "Nui trộn ức gà áp chảo sốt mè rang nhạt",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Ức gà bỏ da", "grams": 300},
+      {"name": "Dưa leo", "grams": 100},
+      {"name": "Xà lách", "grams": 80},
+      {"name": "Sốt mè rang ít béo", "grams": 20},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Luộc nui chín rồi để nguội, dưa leo và xà lách rửa sạch cắt miếng vừa ăn.",
+      "Ướp ức gà với muối tiêu, áp chảo với dầu ô liu mỗi mặt 5 phút rồi cắt lát.",
+      "Trộn đều nui, rau củ, ức gà và rưới sốt mè rang lên trên."
+    ],
+    "kcal": 425,
+    "protein_g": 42,
+    "carb_g": 46,
+    "fat_g": 8,
+    "tags": ["tang-co", "nhieu-dam", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Nui nấu sườn non nạc củ cải trắng",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 30,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Sườn non lọc mỡ", "grams": 300},
+      {"name": "Củ cải trắng", "grams": 150},
+      {"name": "Cà rốt", "grams": 100},
+      {"name": "Hành lá", "grams": 15}
+    ],
+    "steps": [
+      "Chần sơ sườn non với nước sôi để loại bỏ bọt bẩn, rửa sạch.",
+      "Hầm sườn với nước lọc 20 phút, sau đó cho củ cải trắng và cà rốt vào nấu mềm thêm 10 phút, nêm gia vị nhạt.",
+      "Luộc nui chín, cho ra tô, múc sườn và nước dùng rau củ lên trên, rắc hành lá."
+    ],
+    "kcal": 410,
+    "protein_g": 30,
+    "carb_g": 50,
+    "fat_g": 10,
+    "tags": ["tang-co", "an-sang", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui xào trứng ốp la rau cải ngọt",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 5,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Trứng gà", "grams": 200},
+      {"name": "Cải ngọt", "grams": 200},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương", "grams": 10}
+    ],
+    "steps": [
+      "Luộc nui chín tới, vớt ra để ráo.",
+      "Áp chảo trứng ốp la với một nửa lượng dầu ô liu rồi để riêng.",
+      "Xào nhanh cải ngọt với phần dầu còn lại, cho nui và nước tương vào đảo đều, bày ra đĩa cùng trứng ốp la."
+    ],
+    "kcal": 400,
+    "protein_g": 22,
+    "carb_g": 47,
+    "fat_g": 14,
+    "tags": ["nhanh", "it-dau", "an-sang", "an-toi"]
+  },
+  {
+    "name_vi": "Nui nấu cá hồi bí đỏ",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Phi lê cá hồi", "grams": 240},
+      {"name": "Bí đỏ", "grams": 150},
+      {"name": "Hành lá", "grams": 20}
+    ],
+    "steps": [
+      "Nấu bí đỏ cắt khối với nước lọc 12 phút đến khi chín mềm.",
+      "Luộc nui riêng cho chín vừa.",
+      "Áp chảo nhẹ cá hồi không dầu cho săn mặt, thả vào nồi canh bí đỏ nấu thêm 3 phút, nêm nhẹ rồi chan lên tô nui."
+    ],
+    "kcal": 430,
+    "protein_g": 32,
+    "carb_g": 49,
+    "fat_g": 12,
+    "tags": ["tang-co", "nhieu-dam", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui xào mực tươi cần tây",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Mực ống làm sạch", "grams": 260},
+      {"name": "Cần tây", "grams": 100},
+      {"name": "Cà chua", "grams": 80},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Luộc nui chín tới; mực cắt khoanh, chần sơ nước sôi gừng cho bớt tanh.",
+      "Xào nhanh cà chua và cần tây với dầu ô liu trên lửa lớn.",
+      "Cho mực và nui vào đảo đều 2 phút, nêm chút muối tiêu rồi tắt bếp."
+    ],
+    "kcal": 355,
+    "protein_g": 29,
+    "carb_g": 48,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-toi"]
+  },
+  {
+    "name_vi": "Nui nấu thịt bằm đậu hũ non",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Thịt thăn heo bằm", "grams": 200},
+      {"name": "Đậu hũ non", "grams": 150},
+      {"name": "Cải bó xôi", "grams": 100}
+    ],
+    "steps": [
+      "Luộc nui chín mềm rồi cho sẵn ra tô.",
+      "Đun sôi nước, cho thịt thăn bằm vào đánh tơi và hớt bọt.",
+      "Thả đậu hũ non cắt miếng và cải bó xôi vào nấu sôi lại 2 phút, nêm nhạt rồi chan vào tô nui."
+    ],
+    "kcal": 370,
+    "protein_g": 33,
+    "carb_g": 46,
+    "fat_g": 6,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "an-sang"]
+  },
+  {
+    "name_vi": "Nui trộn cá ngừ ngâm nước bắp ngọt",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 10,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Cá ngừ đóng hộp ngâm nước", "grams": 200},
+      {"name": "Bắp ngọt tách hạt luộc", "grams": 80},
+      {"name": "Cà chua bi", "grams": 100},
+      {"name": "Sữa chua không đường", "grams": 15}
+    ],
+    "steps": [
+      "Luộc nui chín, xả nước lạnh để ráo.",
+      "Chắt bỏ nước cá ngừ, xé tơi; cà chua bi cắt đôi.",
+      "Trộn đều nui, cá ngừ, bắp ngọt, cà chua bi cùng sữa chua không đường, chút tiêu và nước cốt chanh."
+    ],
+    "kcal": 370,
+    "protein_g": 32,
+    "carb_g": 54,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhanh", "it-dau", "meal-prep", "an-trua"]
+  },
+  {
+    "name_vi": "Nui nấu nghêu nấu chua nhẹ",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Thịt nghêu làm sạch", "grams": 300},
+      {"name": "Cà chua", "grams": 120},
+      {"name": "Thơm (dứa)", "grams": 100},
+      {"name": "Rau răm và hành lá", "grams": 20}
+    ],
+    "steps": [
+      "Luộc nui chín vừa rồi cho ra tô.",
+      "Đun sôi nước với cà chua bổ múi cau và thơm cắt lát trong 8 phút để ra vị chua thanh.",
+      "Cho thịt nghêu vào nấu sôi 2 phút, nêm chút nước mắm, rắc rau răm rồi chan lên nui."
+    ],
+    "kcal": 350,
+    "protein_g": 28,
+    "carb_g": 53,
+    "fat_g": 3,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui xào ức gà nấm đùi gà xì dầu",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Ức gà bỏ da", "grams": 280},
+      {"name": "Nấm đùi gà", "grams": 150},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Nước tương", "grams": 15}
+    ],
+    "steps": [
+      "Luộc nui chín tới, để ráo; ức gà và nấm đùi gà thái miếng vừa ăn.",
+      "Áp chảo ức gà với dầu ô liu cho chín vàng, sau đó cho nấm đùi gà vào đảo săn.",
+      "Trút nui và nước tương vào chảo, đảo đều trên lửa vừa 2 phút rồi tắt bếp."
+    ],
+    "kcal": 395,
+    "protein_g": 41,
+    "carb_g": 47,
+    "fat_g": 5,
+    "tags": ["tang-co", "nhanh", "it-dau", "nhieu-dam", "meal-prep"]
+  },
+  {
+    "name_vi": "Nui nấu bò viên nạc giá hẹ",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 5,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Bò viên ít mỡ", "grams": 240},
+      {"name": "Giá đỗ", "grams": 100},
+      {"name": "Hẹ lá", "grams": 40}
+    ],
+    "steps": [
+      "Luộc nui chín mềm rồi xếp vào tô cùng giá đỗ và hẹ cắt khúc.",
+      "Đun sôi nước dùng, thả bò viên cắt đôi vào nấu 6 phút đến khi nổi lên.",
+      "Nêm nước dùng với chút muối, tiêu và tương ớt nếu thích, chan nóng vào tô nui."
+    ],
+    "kcal": 390,
+    "protein_g": 30,
+    "carb_g": 49,
+    "fat_g": 8,
+    "tags": ["nhanh", "nhieu-dam", "an-sang", "an-toi"]
+  },
+  {
+    "name_vi": "Nui xào tôm nõn bông cải xanh",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Tôm nõn tươi", "grams": 250},
+      {"name": "Bông cải xanh", "grams": 200},
+      {"name": "Dầu ô liu", "grams": 5},
+      {"name": "Tỏi băm", "grams": 10}
+    ],
+    "steps": [
+      "Luộc nui chín tới; chần sơ bông cải xanh 2 phút cho giữ màu xanh giòn.",
+      "Phi thơm tỏi với dầu ô liu, cho tôm nõn vào đảo nhanh đến khi săn đỏ.",
+      "Thêm bông cải xanh và nui vào xào chung 2 phút, nêm chút muối tiêu là hoàn thành."
+    ],
+    "kcal": 385,
+    "protein_g": 36,
+    "carb_g": 49,
+    "fat_g": 5,
+    "tags": ["giam-mo", "nhanh", "it-dau", "nhieu-dam", "meal-prep"]
+  },
+  {
+    "name_vi": "Nui nấu giò sống nấm hương",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Giò sống nạc", "grams": 220},
+      {"name": "Nấm hương tươi", "grams": 80},
+      {"name": "Cải xanh", "grams": 100}
+    ],
+    "steps": [
+      "Luộc nui chín vừa rồi cho ra tô.",
+      "Đun sôi nước, dùng muỗng múc từng viên giò sống thả vào cùng nấm hương nấu 6 phút.",
+      "Cho cải xanh vào nấu thêm 2 phút, nêm gia vị vừa ăn rồi chan lên tô nui."
+    ],
+    "kcal": 370,
+    "protein_g": 27,
+    "carb_g": 48,
+    "fat_g": 8,
+    "tags": ["nhanh", "it-dau", "an-sang", "an-toi"]
+  },
+  {
+    "name_vi": "Nui trộn đậu hũ áp chảo sốt tương bơ đậu phộng",
+    "category": "nui",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Đậu hũ trắng chắc", "grams": 250},
+      {"name": "Dưa leo", "grams": 150},
+      {"name": "Bơ đậu phộng nguyên chất", "grams": 20},
+      {"name": "Nước tương", "grams": 15}
+    ],
+    "steps": [
+      "Luộc nui chín, xả nước lạnh để ráo; dưa leo thái sợi.",
+      "Cắt đậu hũ thành khối vuông, áp chảo không dầu trên chảo chống dính đến khi vàng các mặt.",
+      "Khuấy đều bơ đậu phộng, nước tương và 2 muỗng canh nước ấm, rưới lên trộn đều cùng nui, dưa leo và đậu hũ."
+    ],
+    "kcal": 390,
+    "protein_g": 21,
+    "carb_g": 49,
+    "fat_g": 12,
+    "tags": ["nhanh", "meal-prep", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui xào nấm thập cẩm đậu hũ trắng",
+    "category": "nui",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Đậu hũ trắng", "grams": 200},
+      {"name": "Nấm bào ngư và nấm kim châm", "grams": 150},
+      {"name": "Cải thìa", "grams": 100},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Luộc nui chín tới, để ráo nước.",
+      "Áp chảo đậu hũ cắt miếng với dầu ô liu cho săn mặt, sau đó cho nấm và cải thìa vào xào nhanh.",
+      "Thêm nui vào đảo đều với chút nước tương và tiêu xay trong 2 phút rồi tắt bếp."
+    ],
+    "kcal": 350,
+    "protein_g": 20,
+    "carb_g": 49,
+    "fat_g": 8,
+    "tags": ["giam-mo", "nhanh", "it-dau", "an-trua", "an-toi"]
+  },
+  {
+    "name_vi": "Nui nấu đậu gà cà rốt rau củ",
+    "category": "nui",
+    "is_veg": true,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 20,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 100},
+      {"name": "Đậu gà đã luộc chín", "grams": 180},
+      {"name": "Cà rốt", "grams": 100},
+      {"name": "Su su", "grams": 100}
+    ],
+    "steps": [
+      "Nấu cà rốt và su su cắt hạt lựu với nước lọc 12 phút để lấy nước ngọt rau củ.",
+      "Cho đậu gà đã luộc chín vào nấu chung thêm 5 phút, nêm chút muối và hạt nêm chay.",
+      "Luộc nui riêng cho chín mềm rồi chan nước dùng đậu gà rau củ lên trên."
+    ],
+    "kcal": 355,
+    "protein_g": 15,
+    "carb_g": 67,
+    "fat_g": 3,
+    "tags": ["giam-mo", "it-dau", "an-sang", "an-trua"]
+  },
+  {
+    "name_vi": "Nui xào thịt thăn heo ớt chuông",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 15,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Thịt thăn heo", "grams": 260},
+      {"name": "Ớt chuông", "grams": 150},
+      {"name": "Hành tây", "grams": 50},
+      {"name": "Dầu ô liu", "grams": 5}
+    ],
+    "steps": [
+      "Luộc nui chín tới, để ráo; thịt thăn heo thái lát mỏng ướp chút tiêu và nước tương.",
+      "Xào thịt thăn heo với dầu ô liu trên lửa lớn cho chín tái, trút ra đĩa.",
+      "Xào nhanh ớt chuông và hành tây 2 phút, sau đó cho thịt và nui vào đảo đều thêm 2 phút."
+    ],
+    "kcal": 400,
+    "protein_g": 36,
+    "carb_g": 50,
+    "fat_g": 6,
+    "tags": ["tang-co", "nhanh", "it-dau", "nhieu-dam", "meal-prep"]
+  },
+  {
+    "name_vi": "Nui nấu ức vịt bỏ da măng tươi",
+    "category": "nui",
+    "is_veg": false,
+    "servings": 2,
+    "prep_min": 10,
+    "cook_min": 25,
+    "ingredients": [
+      {"name": "Nui khô", "grams": 120},
+      {"name": "Ức vịt bỏ da", "grams": 260},
+      {"name": "Măng tươi đã luộc kỹ", "grams": 150},
+      {"name": "Gừng tươi", "grams": 10},
+      {"name": "Hành ngò", "grams": 20}
+    ],
+    "steps": [
+      "Luộc ức vịt bỏ da với gừng đập dập 15 phút cho chín mềm, vớt ra thái lát mỏng.",
+      "Cho măng tươi đã luộc kỹ vào nồi nước dùng vịt nấu thêm 8 phút, nêm nhạt vừa ăn.",
+      "Luộc nui chín mềm, cho ra tô, xếp thịt vịt và chan nước dùng măng nóng, rắc hành ngò."
+    ],
+    "kcal": 380,
+    "protein_g": 35,
+    "carb_g": 47,
+    "fat_g": 6,
+    "tags": ["tang-co", "it-dau", "nhieu-dam", "an-trua", "an-toi"]
+  }
+]
