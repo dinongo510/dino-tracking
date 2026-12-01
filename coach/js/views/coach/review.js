@@ -60,10 +60,10 @@ export async function coachReviewView({ params, profile }) {
         <div><div class="small muted">Khối lượng tạ</div><strong>${st.volume.toLocaleString('vi-VN')} kg</strong></div>
         ${st.km ? `<div><div class="small muted">Chạy</div><strong>${st.km.toLocaleString('vi-VN')} km</strong></div>` : ''}
         <div><div class="small muted">Hiệp đạt / vượt / hụt</div><strong>${st.counts.hit} / ${st.counts.over} / ${st.counts.under}</strong></div></div>
-      ${st.best.length ? `<p class="small" style="margin:8px 0 0">1RM ước tính (Epley): ${st.best.slice(0, 3).map((b) => `<strong>${esc(b.ex?.name_vi || '')}</strong> ${b.e1rm} kg <span class="muted">(${b.kg} kg × ${b.reps})</span>`).join(' · ')}</p>` : ''}</div>` : ''}
+      ${st.best.length ? `<p class="small" style="margin:8px 0 0">1RM ước tính (Epley): ${st.best.slice(0, 3).map((b) => `<strong>${esc(b.ex?.name_en || b.ex?.name_vi || '')}</strong> ${b.e1rm} kg <span class="muted">(${b.kg} kg × ${b.reps})</span>`).join(' · ')}</p>` : ''}</div>` : ''}
 
     ${sug.length ? `<h2>Gợi ý tải buổi sau</h2><div class="card"><ul class="list">${sug.map((g, i) => `<li>
-        <div style="flex:1"><strong>${esc(g.ex?.name_vi || '')}</strong>: ${g.current} → <strong>${g.loadKg} kg</strong>
+        <div style="flex:1"><strong>${esc(g.ex?.name_en || g.ex?.name_vi || '')}</strong>: ${g.current} → <strong>${g.loadKg} kg</strong>
           <div class="small muted">${esc(g.reason)}</div><div class="small" data-next="${i}"></div></div>
         ${g.change ? `<button class="btn small" data-apply="${i}">Áp dụng</button>` : '<span class="small muted">Giữ tải</span>'}</li>`).join('')}</ul>
       <p class="small muted">Chỉ là gợi ý. Bấm "Áp dụng" để đổi tải của bài này ở buổi kế tiếp có bài đó.</p></div>` : ''}
@@ -78,8 +78,8 @@ export async function coachReviewView({ params, profile }) {
         const isPainSwap = swappedLog && (swappedLog.swap_reason === 'Đau/khó chịu' || swappedLog.swap_reason === 'pain');
         const kind = rowKind(b, it, actualEx);
         return `<div style="margin-top:10px">
-          <div><strong>${esc(actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span></div>
-          ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_vi || '')} → ${esc(actualEx?.name_vi || '')} (${esc(swapReasonLabel(swappedLog.swap_reason))})</span></div>` : ''}
+          <div><strong>${esc(actualEx?.name_en || actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span></div>
+          ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_en || origEx?.name_vi || '')} → ${esc(actualEx?.name_en || actualEx?.name_vi || '')} (${esc(swapReasonLabel(swappedLog.swap_reason))})</span></div>` : ''}
           ${ls.length ? `<table style="width:100%;border-collapse:collapse;margin-top:4px" class="small"><tbody>${ls.map((l) => { const g = grade(it, l);
             const val = kind === 'run' ? `${l.distance_m ?? '–'} m · ${toClock(l.duration_sec) || '–'}${pace(l.distance_m, l.duration_sec) ? ' · ' + pace(l.distance_m, l.duration_sec) + '/km' : ''}${l.avg_hr ? ' · HR ' + l.avg_hr : ''}`
               : kind === 'timed' ? `${l.duration_sec ?? '–'} giây` : `${l.reps ?? '–'} rep${l.load_kg != null ? ' × ' + Number(l.load_kg) + ' kg' : ''}${l.rpe != null ? ' · RPE ' + Number(l.rpe) : ''}`;

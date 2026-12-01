@@ -13,8 +13,8 @@ export async function exerciseView({ params, profile }) {
   const imgs = e.image_urls || [];
   render(`
     <p class="small"><a href="javascript:history.back()">← Quay lại</a></p>
-    <h1>${esc(e.name_vi)}</h1>
-    <p class="muted small">${esc(e.name_en || '')}</p>
+    <h1>${esc(e.name_en || e.name_vi)}</h1>
+    ${e.name_en ? `<p class="muted" style="margin-top:-4px">${esc(e.name_vi)}</p>` : ''}
     ${imgs.length ? `<div style="display:grid;grid-template-columns:repeat(${Math.min(imgs.length, 2)},1fr);gap:8px;margin:12px 0">
       ${imgs.map((u, i) => `<img src="${esc(u)}" alt="${esc(e.name_vi)} ${i + 1}" loading="lazy" style="width:100%;border-radius:10px;background:#fff">`).join('')}</div>` : ''}
     <div class="card">

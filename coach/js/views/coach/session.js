@@ -3,7 +3,7 @@ import { render, $, esc, toast, busy, confirmModal, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { SESSION_MODE_VI } from '../../lib/packages.js';
 import { coachTabs } from './home.js';
-import { loadExercises, filterExercises, norm, CATEGORY_VI, vi } from '../../lib/exercises.js';
+import { loadExercises, filterExercises, exerciseNameHtml, norm, CATEGORY_VI, vi } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, BLOCK_VI, BLOCK_FIELDS, RULE_VI, ruleKey, ruleFromKey, sessionDate, correctiveFromOhsa, interleaveCompromised, itemSummary } from '../../lib/plan.js';
 import { loadSession, saveSession, deleteSessions, latestOhsa } from '../../lib/planStore.js';
 import { setLeaveGuard } from '../../router.js';
@@ -100,7 +100,7 @@ export async function coachSessionView({ params }) {
     const rk = ruleKey(it.progression_rule, cur.day_no);
     return `<div class="card" style="background:var(--bg);margin:0" data-it="${ii}">
       <div class="row" style="gap:6px">
-        <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? `<strong>${esc(ex.name_vi)}</strong>` : '<em>Chọn bài…</em>'}</button>
+        <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? exerciseNameHtml(ex, esc) : '<em>Chọn bài…</em>'}</button>
         <button class="btn btn--ghost small" data-imv="-1" ${ii === 0 ? 'disabled' : ''}>↑</button>
         <button class="btn btn--ghost small" data-imv="1" ${ii === b.items.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn btn--ghost small" data-idel aria-label="Xóa bài" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>
@@ -171,7 +171,7 @@ export async function coachSessionView({ params }) {
   const drawEx = () => {
     const rows = filterExercises(exList, { q: $('#exq').value, category: $('#exc').value }).slice(0, 60);
     $('#exl').innerHTML = rows.map((x) => `<li><button class="btn btn--ghost" data-id="${x.id}" style="width:100%;justify-content:flex-start;text-align:left">
-      ${x.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${esc(x.name_vi)} <span class="small muted">· ${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
+      ${x.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${exerciseNameHtml(x, esc)} <span class="small muted" style="margin-left:auto;flex:none">${esc(vi(CATEGORY_VI, x.category))}</span></button></li>`).join('') || '<li class="small muted">Không có bài phù hợp.</li>';
   };
   $('#exq').oninput = drawEx; $('#exc').onchange = drawEx;
   $('#exl').onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; onPick(b.dataset.id); dex.close(); mark(); drawBlocks(); };

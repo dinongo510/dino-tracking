@@ -39,7 +39,7 @@ try:
   e1=[e for e in pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).exercises") if e['id']=='e1'][0]
   ok('7 sửa bài: lưu video + ★', e1['video_url']=='https://youtu.be/dQw4w9WgXcQ' and e1['featured'] is True)
   # Chi tiết bài: ảnh + video nhúng
-  pg.click('#ls a[href="#/exercise/e1"]');pg.wait_for_selector('h1:has-text("Đẩy ngực")')
+  pg.click('#ls a[href="#/exercise/e1"]');pg.wait_for_selector('h1:has-text("Barbell Bench Press")')
   ok('8 chi tiết: 2 ảnh + video YouTube nhúng', pg.locator('main img').count()==2 and 'youtube-nocookie.com/embed/dQw4w9WgXcQ' in (pg.get_attribute('main iframe','src') or ''))
   ok('9 coach thấy link "Sửa bài này"', pg.locator('text=Sửa bài này').count()==1)
   # Thêm bài mới
@@ -57,7 +57,7 @@ try:
   # Khách
   login(pg,'a1','#/coach/library');pg.wait_for_url('**#/client')
   ok('13 khách gõ #/coach/library -> bị đẩy về', pg.url.endswith('#/client'))
-  pg.goto(B+'#/exercise/e1');pg.wait_for_selector('h1:has-text("Đẩy ngực")')
+  pg.goto(B+'#/exercise/e1');pg.wait_for_selector('h1:has-text("Barbell Bench Press")')
   ok('14 khách xem được chi tiết bài, không có link Sửa', pg.locator('text=Sửa bài này').count()==0)
   res=pg.evaluate("async()=>{const m=await import('/coach/js/supabaseClient.js');const c=await m.sb();const r=await c.from('exercises').update({name_vi:'hack'}).eq('id','e1');return !!r.error}")
   ok('15 khách gọi API sửa bài -> bị chặn', res)

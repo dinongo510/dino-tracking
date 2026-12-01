@@ -100,11 +100,11 @@ try:
   ok('15 tin của khách đã được coach đánh dấu đọc', all(x['read_at'] for x in m if x['author_id']==A))
   # 7. Hoàn thành buổi có đau
   cl.select_option('#fin [name=rpe]','8');cl.check('[data-pain="Gối trái"]');cl.select_option('[data-lvl="Gối trái"]','3');cl.fill('#fin [name=note]','Gối trái hơi nhói')
-  cl.click('#fin .btn--primary');cl.wait_for_url('**#/client/plan',timeout=5000)
+  cl.click('#fin .btn--primary');cl.wait_for_selector('#workoutCelebration',timeout=5000)
   d=DB(cl);fb=[f for f in d['session_feedback'] if f['session_id']=='s1'][0]
-  ok('16 hoàn thành: completed, RPE 8, đau Gối trái 3', fb['completed'] and fb['session_rpe']==8 and fb['pain']==[{'area':'Gối trái','level':3}])
+  ok('16 hoàn thành: ở lại trang hiện chúc mừng, completed, RPE 8, đau Gối trái 3', '#/client/session/s1' in cl.url and cl.locator('#workoutCelebration').is_visible() and fb['completed'] and fb['session_rpe']==8 and fb['pain']==[{'area':'Gối trái','level':3}])
   ok('17 cảnh báo đau tự tạo', any(a['kind']=='pain' and 'Gối trái (3/5)' in a['message'] for a in d.get('alerts',[])))
-  cl.wait_for_selector('.badge--ok:has-text("Đã tập")')
+  cl.goto(B+'#/client/plan');cl.wait_for_selector('.badge--ok:has-text("Đã tập")')
   ok('18 lịch tập hiện Đã tập', cl.locator('main li:has-text("Buổi hôm nay") >> text=Đã tập').count()==1)
   # 8. Hộp việc
   co.goto(B+'#/coach/inbox');co.wait_for_selector('h1:has-text("Hộp việc")');co.wait_for_selector('text=Cảnh báo')
