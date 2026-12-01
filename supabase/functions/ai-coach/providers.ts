@@ -15,6 +15,7 @@ export interface ProviderEnv {
   AI_MODEL?: string;
   AI_FALLBACK_MODEL?: string;
   AI_REASONING_EFFORT?: string;
+  AI_FALLBACK_REASONING_EFFORT?: string;
 }
 
 export interface PromptInput {
@@ -84,7 +85,7 @@ export function buildProviderRequest(env: ProviderEnv, prompt: PromptInput): Pro
     const body: Record<string, unknown> = {
       model,
       messages,
-      max_tokens: 600,
+      max_tokens: 1000,
       temperature: 0.4,
     };
     if (reasoningEffort) {
@@ -105,19 +106,27 @@ export function buildProviderRequest(env: ProviderEnv, prompt: PromptInput): Pro
   return { ok: false, error: 'ai_not_configured' };
 }
 
+/** Xóa các khối <think>...</think> (kể cả khối mở không đóng ở đầu) rồi trim. */
+export function stripThinkBlocks(text: string): string {
+  return String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^\s*<think>[\s\S]*$/i, '')
+    .trim();
+}
+
 /** Rút gọn trích text trả lời từ JSON của từng provider. */
 export function extractProviderReply(provider: ProviderName, payload: unknown): string {
   const data = payload as Record<string, unknown> | null;
   if (!data) return '';
   if (provider === 'openai_compat') {
     const choices = data.choices as Array<{ message?: { content?: string } }> | undefined;
-    return String(choices?.[0]?.message?.content || '').trim();
+    return stripThinkBlocks(String(choices?.[0]?.message?.content || ''));
   }
   const candidates = data.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
-  return (candidates?.[0]?.content?.parts || [])
+  const raw = (candidates?.[0]?.content?.parts || [])
     .map((p) => p.text || '')
-    .join('')
-    .trim();
+    .join('');
+  return stripThinkBlocks(raw);
 }
 
 export type ProviderCallResult =
@@ -190,9 +199,10 @@ export async function callAiProvider(
     : String(env.GEMINI_MODEL || '').trim();
 
   if (first.retryable && fallbackModel && fallbackModel !== primaryModel) {
+    const fallbackReasoning = String(env.AI_FALLBACK_REASONING_EFFORT || '').trim();
     const fallbackEnv: ProviderEnv = spec.provider === 'openai_compat'
-      ? { ...env, AI_MODEL: fallbackModel }
-      : { ...env, GEMINI_MODEL: fallbackModel };
+      ? { ...env, AI_MODEL: fallbackModel, AI_REASONING_EFFORT: fallbackReasoning }
+      : { ...env, GEMINI_MODEL: fallbackModel, AI_REASONING_EFFORT: fallbackReasoning };
     const fallbackSpec = buildProviderRequest(fallbackEnv, prompt);
     if (fallbackSpec.ok) {
       const second = await attemptProviderCall(fallbackSpec, fetchFn, timeoutMs);

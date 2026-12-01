@@ -2,9 +2,10 @@
 // Đọc dữ liệu khách bằng userClient (JWT người gọi, tuân thủ RLS).
 // Service client CHỈ dùng cho: ai_take_quota, ai_refund_quota, insert ai_messages.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   buildClientContext,
+  extractBearerToken,
   shiftDaysISO,
   SYSTEM_INSTRUCTION,
   vnDateISO,
@@ -50,7 +51,8 @@ Deno.serve(async (req: Request) => {
   }
 
   const authHeader = req.headers.get('Authorization') || '';
-  if (!authHeader) {
+  const token = extractBearerToken(authHeader);
+  if (!token) {
     return json(401, { error: 'unauthorized' });
   }
 
@@ -59,7 +61,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false },
   });
 
-  const { data: authData, error: authErr } = await userClient.auth.getUser();
+  const { data: authData, error: authErr } = await userClient.auth.getUser(token);
   const user = authData?.user;
   if (authErr || !user) {
     return json(401, { error: 'unauthorized' });
@@ -96,6 +98,7 @@ Deno.serve(async (req: Request) => {
     AI_MODEL: Deno.env.get('AI_MODEL'),
     AI_FALLBACK_MODEL: Deno.env.get('AI_FALLBACK_MODEL'),
     AI_REASONING_EFFORT: Deno.env.get('AI_REASONING_EFFORT'),
+    AI_FALLBACK_REASONING_EFFORT: Deno.env.get('AI_FALLBACK_REASONING_EFFORT'),
   };
 
   // Kiểm tra secrets nhà cung cấp trước khi trừ quota
@@ -150,7 +153,6 @@ Deno.serve(async (req: Request) => {
       targetRes,
       slotsRes,
       optionsRes,
-      foodsRes,
       checksRes,
       extrasRes,
       stepsRes,
@@ -169,7 +171,6 @@ Deno.serve(async (req: Request) => {
       userClient.from('nutrition_targets').select('kcal, protein_g, carb_g, fat_g').eq('client_id', clientId).eq('status', 'approved').order('valid_from', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       userClient.from('meal_slots').select('id').eq('client_id', clientId),
       userClient.from('meal_options').select('id, slot_id, items').eq('client_id', clientId),
-      userClient.from('foods').select('id, kcal, protein_g, carb_g, fat_g'),
       userClient.from('meal_checks').select('slot_id, option_id, level').eq('client_id', clientId).eq('check_date', today),
       userClient.from('meal_extras').select('kcal, protein_g, carb_g, fat_g').eq('client_id', clientId).eq('check_date', today),
       userClient.from('daily_steps').select('steps').eq('client_id', clientId).eq('day', today).maybeSingle(),
@@ -285,8 +286,18 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Dinh dưỡng hôm nay
-    const foodById = new Map((foodsRes.data || []).map((f) => [f.id, f]));
+    // Dinh dưỡng hôm nay (chỉ query foods có mặt trong meal_options của khách)
+    const optFoodIds = new Set<string>();
+    for (const o of optionsRes.data || []) {
+      if (!Array.isArray(o.items)) continue;
+      for (const it of o.items) {
+        if (it?.food_id) optFoodIds.add(it.food_id);
+      }
+    }
+    const foodRows = optFoodIds.size
+      ? (await userClient.from('foods').select('id, kcal, protein_g, carb_g, fat_g').in('id', [...optFoodIds])).data || []
+      : [];
+    const foodById = new Map(foodRows.map((f) => [f.id, f]));
     const optById = new Map((optionsRes.data || []).map((o) => [o.id, o]));
     let eatenKcal = 0, eatenP = 0, eatenC = 0, eatenF = 0;
     for (const c of checksRes.data || []) {
@@ -369,10 +380,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const t0 = Date.now();
-    await serviceClient.from('ai_messages').insert([
+    const { error: msgErr } = await serviceClient.from('ai_messages').insert([
       { client_id: clientId, role: 'user', content: message.slice(0, 4000), created_at: new Date(t0).toISOString() },
       { client_id: clientId, role: 'assistant', content: aiRes.reply.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
     ]);
+    if (msgErr) {
+      console.error('ai_messages insert error code:', msgErr.code || 'unknown');
+    }
 
     return json(200, { reply: aiRes.reply, remaining });
   } catch (err) {

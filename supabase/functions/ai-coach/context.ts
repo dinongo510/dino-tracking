@@ -118,6 +118,12 @@ export interface ClientContextInput {
   exercisesById?: Map<string, ExerciseRef> | Record<string, ExerciseRef>;
 }
 
+/** Tách token sau tiền tố "Bearer "; thiếu hoặc sai định dạng trả chuỗi rỗng. */
+export function extractBearerToken(header: string | null | undefined): string {
+  const m = /^Bearer\s+(.+)$/i.exec(String(header || '').trim());
+  return m ? m[1].trim() : '';
+}
+
 /** Lấy ngày YYYY-MM-DD theo múi giờ Asia/Ho_Chi_Minh (UTC+7 cố định). */
 export function vnDateISO(now: Date = new Date()): string {
   const vnMs = now.getTime() + 7 * 3600_000;

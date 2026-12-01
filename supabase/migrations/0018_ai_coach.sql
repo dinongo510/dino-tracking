@@ -112,3 +112,4 @@ grant execute on function public.ai_refund_quota(uuid, date) to service_role;
 grant select, insert, update, delete on public.ai_settings to authenticated;
 grant select, delete on public.ai_messages to authenticated;
 grant select on public.ai_usage to authenticated;
+grant select, insert, update, delete on public.ai_settings, public.ai_messages, public.ai_usage to service_role;

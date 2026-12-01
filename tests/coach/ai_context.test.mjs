@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   vnDateISO,
   shiftDaysISO,
+  extractBearerToken,
   buildClientContext,
   buildGeminiPayload,
   SYSTEM_INSTRUCTION,
@@ -10,6 +11,7 @@ import {
 import {
   buildProviderRequest,
   extractProviderReply,
+  stripThinkBlocks,
   callAiProvider,
 } from '../../supabase/functions/ai-coach/providers.ts';
 import { vnTodayISO, mapAiError } from '../../coach/js/lib/aiCoach.js';
@@ -205,7 +207,7 @@ test('buildProviderRequest dựng request chuẩn cho openai_compat', () => {
   assert.equal(reqSpec.url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(reqSpec.headers.Authorization, 'Bearer gsk-secret');
   assert.equal(reqSpec.body.model, 'llama-3.3-70b-versatile');
-  assert.equal(reqSpec.body.max_tokens, 600);
+  assert.equal(reqSpec.body.max_tokens, 1000);
   assert.equal(reqSpec.body.temperature, 0.4);
   assert.equal('reasoning_effort' in reqSpec.body, false);
   assert.equal(reqSpec.body.messages.length, 4);
@@ -312,11 +314,11 @@ test('AI_FALLBACK_MODEL thử lại đúng 1 lần khi gặp 429 hoặc 5xx; v�
     AI_REASONING_EFFORT: 'low',
   };
 
-  // 1. Model chính trả 429 → gọi fallback 1 lần → thành công
+  // 1. Model chính trả 429 → gọi fallback 1 lần (KHÔNG gửi reasoning_effort khi không có AI_FALLBACK_REASONING_EFFORT)
   const calls429 = [];
   const fetch429ThenOk = async (url, init) => {
     const body = JSON.parse(init.body);
-    calls429.push({ url, auth: init.headers.Authorization, model: body.model });
+    calls429.push({ url, auth: init.headers.Authorization, body });
     if (calls429.length === 1) return new Response('rate limit', { status: 429 });
     return new Response(JSON.stringify({ choices: [{ message: { content: 'Trả lời từ model dự phòng' } }] }), {
       status: 200,
@@ -326,10 +328,31 @@ test('AI_FALLBACK_MODEL thử lại đúng 1 lần khi gặp 429 hoặc 5xx; v�
   const r1 = await callAiProvider(baseEnv, { userMessage: 'Hôm nay tập gì?', contextText: 'Upper' }, fetch429ThenOk);
   assert.deepEqual(r1, { ok: true, reply: 'Trả lời từ model dự phòng' });
   assert.equal(calls429.length, 2);
-  assert.equal(calls429[0].model, 'openai/gpt-oss-120b');
-  assert.equal(calls429[1].model, 'llama-3.3-70b-versatile');
+  assert.equal(calls429[0].body.model, 'openai/gpt-oss-120b');
+  assert.equal(calls429[0].body.reasoning_effort, 'low');
+  assert.equal(calls429[1].body.model, 'llama-3.3-70b-versatile');
+  assert.equal('reasoning_effort' in calls429[1].body, false);
   assert.equal(calls429[1].url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(calls429[1].auth, 'Bearer gsk-secret');
+
+  // 1b. Có AI_FALLBACK_REASONING_EFFORT → fallback gửi đúng giá trị đó
+  const fbBodies = [];
+  const fetchWithFbReason = async (_url, init) => {
+    fbBodies.push(JSON.parse(init.body));
+    if (fbBodies.length === 1) return new Response('rate limit', { status: 429 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK fallback effort' } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const r1b = await callAiProvider(
+    { ...baseEnv, AI_FALLBACK_REASONING_EFFORT: 'minimal' },
+    { userMessage: 'hi', contextText: '' },
+    fetchWithFbReason,
+  );
+  assert.deepEqual(r1b, { ok: true, reply: 'OK fallback effort' });
+  assert.equal(fbBodies[0].reasoning_effort, 'low');
+  assert.equal(fbBodies[1].reasoning_effort, 'minimal');
 
   // 2. Model chính trả 502 → gọi fallback 1 lần → thành công
   const models5xx = [];
@@ -368,4 +391,45 @@ test('AI_FALLBACK_MODEL thử lại đúng 1 lần khi gặp 429 hoặc 5xx; v�
   assert.equal(r4.ok, false);
   assert.equal(r4.status, 502);
   assert.equal(r4.error, 'ai_unavailable');
+});
+
+test('stripThinkBlocks & extractProviderReply xóa khối <think> (kể cả không đóng) và kiểm empty_reply', async () => {
+  assert.equal(
+    stripThinkBlocks('<think>suy nghĩ\nnhiều dòng</think>\nBạn nên tập nhẹ hôm nay.'),
+    'Bạn nên tập nhẹ hôm nay.',
+  );
+  assert.equal(
+    stripThinkBlocks('<think>chưa đóng do hết token...'),
+    '',
+  );
+  assert.equal(
+    extractProviderReply('openai_compat', {
+      choices: [{ message: { content: '<think>abc</think>  Chào khách!  ' } }],
+    }),
+    'Chào khách!',
+  );
+
+  const onlyThinkFetch = async () =>
+    new Response(JSON.stringify({ choices: [{ message: { content: '<think>dang nghi do dang...' } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const emptyRes = await callAiProvider(
+    { AI_PROVIDER: 'openai_compat', AI_BASE_URL: 'https://mock.test/v1', AI_API_KEY: 'k', AI_MODEL: 'm' },
+    { userMessage: 'hi', contextText: '' },
+    onlyThinkFetch,
+  );
+  assert.equal(emptyRes.ok, false);
+  assert.equal(emptyRes.status, 502);
+  assert.equal(emptyRes.error, 'ai_unavailable');
+  assert.equal(emptyRes.reason, 'openai_compat_empty_reply');
+});
+
+test('extractBearerToken tách token đúng chuẩn Bearer và từ chối header sai', () => {
+  assert.equal(extractBearerToken('Bearer abc.def.ghi'), 'abc.def.ghi');
+  assert.equal(extractBearerToken('  bearer   tok123  '), 'tok123');
+  assert.equal(extractBearerToken('Basic abc'), '');
+  assert.equal(extractBearerToken('Bearer   '), '');
+  assert.equal(extractBearerToken(''), '');
+  assert.equal(extractBearerToken(null), '');
 });
