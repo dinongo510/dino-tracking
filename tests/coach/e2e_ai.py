@@ -116,6 +116,15 @@ try:
         ok('9 Hết quota hiện đúng câu "Hôm nay bạn đã dùng hết 2 câu hỏi, mai hỏi tiếp nhé."',
            'Hôm nay bạn đã dùng hết 2 câu hỏi, mai hỏi tiếp nhé.' in pg.inner_text('#aiStatus'))
 
+        # 9b. Thiếu cấu hình provider (503 ai_not_configured) → hiện đúng câu
+        pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('fakedb')); d._ai_mock = 'not_configured'; localStorage.setItem('fakedb', JSON.stringify(d)); }")
+        pg.fill('#aiInput', 'Thử khi chưa cấu hình')
+        pg.click('#aiSend')
+        pg.wait_for_selector('#aiStatus:has-text("chưa được cấu hình")')
+        ok('9b Chưa cấu hình secret hiện "AI Coach chưa được cấu hình."',
+           'AI Coach chưa được cấu hình.' in pg.inner_text('#aiStatus'))
+        pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('fakedb')); delete d._ai_mock; localStorage.setItem('fakedb', JSON.stringify(d)); }")
+
         # 10. Theme sáng trên #/client/ai + không tràn ngang 390px
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
         pg.wait_for_timeout(150)

@@ -1,0 +1,160 @@
+// DINO-024 — Adapter nhà cung cấp AI qua Supabase secrets (gemini | openai_compat)
+import {
+  buildGeminiPayload,
+  buildUserTurnText,
+  SYSTEM_INSTRUCTION,
+  type ChatHistoryMsg,
+} from './context.ts';
+
+export interface ProviderEnv {
+  AI_PROVIDER?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  AI_BASE_URL?: string;
+  AI_API_KEY?: string;
+  AI_MODEL?: string;
+}
+
+export interface PromptInput {
+  systemInstruction?: string;
+  history?: ChatHistoryMsg[];
+  userMessage: string;
+  contextText: string;
+}
+
+export type ProviderName = 'gemini' | 'openai_compat';
+
+export type ProviderRequestSpec =
+  | {
+      ok: true;
+      provider: ProviderName;
+      url: string;
+      headers: Record<string, string>;
+      body: Record<string, unknown>;
+    }
+  | {
+      ok: false;
+      error: 'ai_not_configured';
+    };
+
+/** Dựng request chuẩn cho từng nhà cung cấp từ env secrets; trả lỗi ai_not_configured nếu thiếu secret. */
+export function buildProviderRequest(env: ProviderEnv, prompt: PromptInput): ProviderRequestSpec {
+  const rawProvider = String(env.AI_PROVIDER || 'gemini').trim().toLowerCase() || 'gemini';
+  const sys = prompt.systemInstruction || SYSTEM_INSTRUCTION;
+  const history = (prompt.history || []).slice(-6);
+
+  if (rawProvider === 'gemini') {
+    const apiKey = String(env.GEMINI_API_KEY || '').trim();
+    const model = String(env.GEMINI_MODEL || '').trim();
+    if (!apiKey || !model) {
+      return { ok: false, error: 'ai_not_configured' };
+    }
+    return {
+      ok: true,
+      provider: 'gemini',
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: buildGeminiPayload({
+        systemInstruction: sys,
+        history,
+        userMessage: prompt.userMessage,
+        contextText: prompt.contextText,
+      }),
+    };
+  }
+
+  if (rawProvider === 'openai_compat') {
+    const baseUrl = String(env.AI_BASE_URL || '').trim().replace(/\/+$/, '');
+    const apiKey = String(env.AI_API_KEY || '').trim();
+    const model = String(env.AI_MODEL || '').trim();
+    if (!baseUrl || !apiKey || !model) {
+      return { ok: false, error: 'ai_not_configured' };
+    }
+    const messages = [
+      { role: 'system', content: sys },
+      ...history.map((m) => ({ role: m.role, content: m.content })),
+      { role: 'user', content: buildUserTurnText(prompt.contextText, prompt.userMessage) },
+    ];
+    return {
+      ok: true,
+      provider: 'openai_compat',
+      url: `${baseUrl}/chat/completions`,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: {
+        model,
+        messages,
+        max_tokens: 600,
+        temperature: 0.4,
+      },
+    };
+  }
+
+  return { ok: false, error: 'ai_not_configured' };
+}
+
+/** Rút gọn trích text trả lời từ JSON của từng provider. */
+export function extractProviderReply(provider: ProviderName, payload: unknown): string {
+  const data = payload as Record<string, unknown> | null;
+  if (!data) return '';
+  if (provider === 'openai_compat') {
+    const choices = data.choices as Array<{ message?: { content?: string } }> | undefined;
+    return String(choices?.[0]?.message?.content || '').trim();
+  }
+  const candidates = data.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
+  return (candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || '')
+    .join('')
+    .trim();
+}
+
+export type ProviderCallResult =
+  | { ok: true; reply: string }
+  | { ok: false; status: 503; error: 'ai_not_configured' }
+  | { ok: false; status: 502; error: 'ai_unavailable'; reason: string };
+
+/** Gọi provider với timeout 25s; không log key hay trả lỗi gốc ra client. */
+export async function callAiProvider(
+  env: ProviderEnv,
+  prompt: PromptInput,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = 25_000,
+): Promise<ProviderCallResult> {
+  const spec = buildProviderRequest(env, prompt);
+  if (!spec.ok) {
+    return { ok: false, status: 503, error: 'ai_not_configured' };
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetchFn(spec.url, {
+      method: 'POST',
+      headers: spec.headers,
+      body: JSON.stringify(spec.body),
+      signal: ctrl.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    const name = err instanceof Error ? err.name : 'fetch_error';
+    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_${name}` };
+  }
+  clearTimeout(timer);
+
+  if (!res.ok) {
+    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_http_${res.status}` };
+  }
+
+  const jsonBody = await res.json().catch(() => null);
+  const reply = extractProviderReply(spec.provider, jsonBody);
+  if (!reply) {
+    return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_empty_reply` };
+  }
+  return { ok: true, reply };
+}

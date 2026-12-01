@@ -9,6 +9,7 @@ export function vnTodayISO(now = new Date()) {
 /** Map mã lỗi hoặc HTTP status từ ai-coach sang thông báo tiếng Việt thân thiện. */
 export function mapAiError(code, dailyLimit = 20) {
   if (code === 'disabled') return 'AI Coach chưa được bật cho tài khoản của bạn. Hãy liên hệ Coach Dino để bật.';
+  if (code === 'ai_not_configured') return 'AI Coach chưa được cấu hình.';
   if (code === 'quota') return `Hôm nay bạn đã dùng hết ${dailyLimit} câu hỏi, mai hỏi tiếp nhé.`;
   if (code === 'ai_unavailable') return 'AI Coach đang bận, bạn thử lại sau ít phút nhé.';
   if (code === 'unauthorized') return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
@@ -33,6 +34,7 @@ async function parseErrorInfo(err) {
   const status = err?.status || ctx?.status;
   if (!code) {
     if (status === 403) code = 'disabled';
+    else if (status === 503) code = 'ai_not_configured';
     else if (status === 429) code = 'quota';
     else if (status === 502) code = 'ai_unavailable';
     else if (status === 401) code = 'unauthorized';

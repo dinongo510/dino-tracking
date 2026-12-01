@@ -5,7 +5,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   buildClientContext,
-  buildGeminiPayload,
   shiftDaysISO,
   SYSTEM_INSTRUCTION,
   vnDateISO,
@@ -14,6 +13,7 @@ import {
   type RecentWorkoutInfo,
   type SessionInfo,
 } from './context.ts';
+import { buildProviderRequest, callAiProvider, type ProviderEnv } from './providers.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -85,6 +85,21 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (setErr || !aiSettings || !aiSettings.enabled) {
     return json(403, { error: 'disabled' });
+  }
+
+  const providerEnv: ProviderEnv = {
+    AI_PROVIDER: Deno.env.get('AI_PROVIDER'),
+    GEMINI_API_KEY: Deno.env.get('GEMINI_API_KEY'),
+    GEMINI_MODEL: Deno.env.get('GEMINI_MODEL'),
+    AI_BASE_URL: Deno.env.get('AI_BASE_URL'),
+    AI_API_KEY: Deno.env.get('AI_API_KEY'),
+    AI_MODEL: Deno.env.get('AI_MODEL'),
+  };
+
+  // Kiểm tra secrets nhà cung cấp trước khi trừ quota
+  const preflight = buildProviderRequest(providerEnv, { userMessage: message, contextText: '' });
+  if (!preflight.ok) {
+    return json(503, { error: 'ai_not_configured' });
   }
 
   const serviceClient = createClient(supabaseUrl, serviceKey, {
@@ -331,61 +346,28 @@ Deno.serve(async (req: Request) => {
       .reverse()
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: String(m.content || '') }));
 
-    const geminiKey = Deno.env.get('GEMINI_API_KEY') ?? '';
-    const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
-    if (!geminiKey) {
-      return await refundAndFail('missing_gemini_key');
-    }
-
-    const payload = buildGeminiPayload({
+    const aiRes = await callAiProvider(providerEnv, {
       systemInstruction: SYSTEM_INSTRUCTION,
       history,
       userMessage: message,
       contextText,
     });
 
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25_000);
-    let geminiRes: Response;
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
-      geminiRes = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': geminiKey,
-        },
-        body: JSON.stringify(payload),
-        signal: ctrl.signal,
-      });
-    } catch (err) {
-      clearTimeout(timer);
-      const name = err instanceof Error ? err.name : 'fetch_error';
-      return await refundAndFail(`gemini_${name}`);
-    }
-    clearTimeout(timer);
-
-    if (!geminiRes.ok) {
-      return await refundAndFail(`gemini_http_${geminiRes.status}`);
-    }
-
-    const gJson = await geminiRes.json().catch(() => null);
-    const replyText: string = (gJson?.candidates?.[0]?.content?.parts || [])
-      .map((p: { text?: string }) => p.text || '')
-      .join('')
-      .trim();
-
-    if (!replyText) {
-      return await refundAndFail('gemini_empty_reply');
+    if (!aiRes.ok) {
+      if (aiRes.status === 503) {
+        await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+        return json(503, { error: 'ai_not_configured' });
+      }
+      return await refundAndFail(aiRes.reason);
     }
 
     const t0 = Date.now();
     await serviceClient.from('ai_messages').insert([
       { client_id: clientId, role: 'user', content: message.slice(0, 4000), created_at: new Date(t0).toISOString() },
-      { client_id: clientId, role: 'assistant', content: replyText.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
+      { client_id: clientId, role: 'assistant', content: aiRes.reply.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
     ]);
 
-    return json(200, { reply: replyText, remaining });
+    return json(200, { reply: aiRes.reply, remaining });
   } catch (err) {
     const msg = err instanceof Error ? err.name : 'unexpected';
     return await refundAndFail(msg);

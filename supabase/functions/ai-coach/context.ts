@@ -271,6 +271,10 @@ export interface ChatHistoryMsg {
   content: string;
 }
 
+export function buildUserTurnText(contextText: string, userMessage: string): string {
+  return `[Dữ liệu khách hiện tại]\n${contextText}\n\n[Câu hỏi của khách]\n${userMessage}`;
+}
+
 export function buildGeminiPayload(opts: {
   systemInstruction?: string;
   history?: ChatHistoryMsg[];
@@ -284,11 +288,7 @@ export function buildGeminiPayload(opts: {
   }));
   contents.push({
     role: 'user',
-    parts: [
-      {
-        text: `[Dữ liệu khách hiện tại]\n${opts.contextText}\n\n[Câu hỏi của khách]\n${opts.userMessage}`,
-      },
-    ],
+    parts: [{ text: buildUserTurnText(opts.contextText, opts.userMessage) }],
   });
   return {
     systemInstruction: { parts: [{ text: sys }] },
