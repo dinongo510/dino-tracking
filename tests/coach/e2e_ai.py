@@ -123,6 +123,14 @@ try:
         pg.wait_for_selector('#aiStatus:has-text("chưa được cấu hình")')
         ok('9b Chưa cấu hình secret hiện "AI Coach chưa được cấu hình."',
            'AI Coach chưa được cấu hình.' in pg.inner_text('#aiStatus'))
+
+        # 9c. Provider trả 429 → 503 ai_busy → hiện đúng câu bận
+        pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('fakedb')); d._ai_mock = 'busy'; localStorage.setItem('fakedb', JSON.stringify(d)); }")
+        pg.fill('#aiInput', 'Thử khi bận')
+        pg.click('#aiSend')
+        pg.wait_for_selector('#aiStatus:has-text("đang bận")')
+        ok('9c Provider 429 (ai_busy) hiện "AI Coach đang bận, bạn thử lại sau ít phút nhé."',
+           'AI Coach đang bận, bạn thử lại sau ít phút nhé.' in pg.inner_text('#aiStatus'))
         pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('fakedb')); delete d._ai_mock; localStorage.setItem('fakedb', JSON.stringify(d)); }")
 
         # 10. Theme sáng trên #/client/ai + không tràn ngang 390px

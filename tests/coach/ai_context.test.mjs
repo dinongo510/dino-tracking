@@ -157,6 +157,7 @@ test('buildGeminiPayload đóng gói tối đa 6 tin lịch sử và map role ch
 test('mapAiError trả đúng thông báo tiếng Việt thân thiện', () => {
   assert.match(mapAiError('disabled'), /chưa được bật/);
   assert.equal(mapAiError('ai_not_configured'), 'AI Coach chưa được cấu hình.');
+  assert.equal(mapAiError('ai_busy'), 'AI Coach đang bận, bạn thử lại sau ít phút nhé.');
   assert.equal(mapAiError('quota', 15), 'Hôm nay bạn đã dùng hết 15 câu hỏi, mai hỏi tiếp nhé.');
   assert.match(mapAiError('ai_unavailable'), /thử lại sau/);
 });
@@ -206,12 +207,26 @@ test('buildProviderRequest dựng request chuẩn cho openai_compat', () => {
   assert.equal(reqSpec.body.model, 'llama-3.3-70b-versatile');
   assert.equal(reqSpec.body.max_tokens, 600);
   assert.equal(reqSpec.body.temperature, 0.4);
+  assert.equal('reasoning_effort' in reqSpec.body, false);
   assert.equal(reqSpec.body.messages.length, 4);
   assert.deepEqual(reqSpec.body.messages[0], { role: 'system', content: SYSTEM_INSTRUCTION });
   assert.deepEqual(reqSpec.body.messages[1], { role: 'user', content: 'Tin 1' });
   assert.deepEqual(reqSpec.body.messages[2], { role: 'assistant', content: 'Trả lời 1' });
   assert.match(reqSpec.body.messages[3].content, /Dinh dưỡng: P 90\/160g/);
   assert.match(reqSpec.body.messages[3].content, /Thiếu bao nhiêu protein\?/);
+
+  const groqReasoningSpec = buildProviderRequest(
+    {
+      AI_PROVIDER: 'openai_compat',
+      AI_BASE_URL: 'https://api.groq.com/openai/v1',
+      AI_API_KEY: 'gsk-secret',
+      AI_MODEL: 'openai/gpt-oss-120b',
+      AI_REASONING_EFFORT: 'low',
+    },
+    { userMessage: 'Hôm nay tập gì?', contextText: 'Upper' },
+  );
+  assert.equal(groqReasoningSpec.ok, true);
+  assert.equal(groqReasoningSpec.body.reasoning_effort, 'low');
 });
 
 test('buildProviderRequest trả ai_not_configured khi thiếu secret hoặc sai AI_PROVIDER', () => {
@@ -242,21 +257,36 @@ test('extractProviderReply & callAiProvider đọc phản hồi hai provider và
     'Cố lên!',
   );
   assert.equal(
-    extractProviderReply('openai_compat', { choices: [{ message: { content: '  Tốt lắm!  ' } }] }),
+    extractProviderReply('openai_compat', {
+      choices: [{ message: { content: '  Tốt lắm!  ', reasoning: 'chuỗi suy nghĩ ẩn phải bỏ qua' } }],
+    }),
     'Tốt lắm!',
   );
 
   const mockOpenAiFetch = async () =>
-    new Response(JSON.stringify({ choices: [{ message: { content: 'Uống thêm whey hoặc ức gà nhé.' } }] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    new Response(
+      JSON.stringify({ choices: [{ message: { content: 'Uống thêm whey hoặc ức gà nhé.', reasoning: 'internal chain' } }] }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   const okRes = await callAiProvider(
     { AI_PROVIDER: 'openai_compat', AI_BASE_URL: 'https://mock.test/v1', AI_API_KEY: 'k', AI_MODEL: 'm' },
     { userMessage: 'Thiếu đạm?', contextText: 'P 100/160' },
     mockOpenAiFetch,
   );
   assert.deepEqual(okRes, { ok: true, reply: 'Uống thêm whey hoặc ức gà nhé.' });
+
+  const busy429Fetch = async () => new Response('rate limit exceeded', { status: 429 });
+  const busyRes = await callAiProvider(
+    { AI_PROVIDER: 'openai_compat', AI_BASE_URL: 'https://mock.test/v1', AI_API_KEY: 'k', AI_MODEL: 'm' },
+    { userMessage: 'hi', contextText: '' },
+    busy429Fetch,
+  );
+  assert.equal(busyRes.ok, false);
+  assert.equal(busyRes.status, 503);
+  assert.equal(busyRes.error, 'ai_busy');
 
   const failFetch = async () => new Response('upstream secret error', { status: 500 });
   const errRes = await callAiProvider(

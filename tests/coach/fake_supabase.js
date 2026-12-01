@@ -128,11 +128,12 @@ const functionsApi={async invoke(name,opts={}){
   const msg=typeof opts?.body?.message==='string'?opts.body.message.trim():'';
   if(!msg||msg.length>500) return {data:null,error:{status:400,context:{status:400,error:'invalid_message'}}};
   if(DB._ai_mock==='unavailable') return {data:null,error:{status:502,context:{status:502,error:'ai_unavailable'}}};
+  if(DB._ai_mock==='busy') return {data:null,error:{status:503,context:{status:503,error:'ai_busy'}}};
   if(DB._ai_mock==='not_configured') return {data:null,error:{status:503,context:{status:503,error:'ai_not_configured'}}};
   DB.ai_settings||=[]; DB.ai_usage||=[]; DB.ai_messages||=[];
   const st=DB.ai_settings.find(x=>x.client_id===me);
   if(!st||!st.enabled||DB._ai_mock==='disabled') return {data:null,error:{status:403,context:{status:403,error:'disabled'}}};
-  const day=vnToday(), limit=Number(st.daily_limit)||20;
+  const day=vnToday(), limit=Number(st.daily_limit)||10;
   let u=DB.ai_usage.find(x=>x.client_id===me&&x.day===day);
   if(DB._ai_mock==='quota'||(u&&u.count>=limit)) return {data:null,error:{status:429,context:{status:429,error:'quota',remaining:0}}};
   if(!u){u={client_id:me,day,count:0};DB.ai_usage.push(u);}

@@ -32,7 +32,7 @@ export async function clientAiView({ profile }) {
   clientTabs();
   const me = profile.id;
   const [settings, usedToday, history] = await Promise.all([
-    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 20 })),
+    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
     getAiUsageToday(me).catch(() => 0),
     listMessages(me, 30).catch(() => []),
   ]);
@@ -55,7 +55,7 @@ export async function clientAiView({ profile }) {
     return;
   }
 
-  const dailyLimit = Number(settings.daily_limit) || 20;
+  const dailyLimit = Number(settings.daily_limit) || 10;
   let remaining = Math.max(0, dailyLimit - usedToday);
   let busySending = false;
 

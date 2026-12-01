@@ -7,11 +7,11 @@ export function vnTodayISO(now = new Date()) {
 }
 
 /** Map mã lỗi hoặc HTTP status từ ai-coach sang thông báo tiếng Việt thân thiện. */
-export function mapAiError(code, dailyLimit = 20) {
+export function mapAiError(code, dailyLimit = 10) {
   if (code === 'disabled') return 'AI Coach chưa được bật cho tài khoản của bạn. Hãy liên hệ Coach Dino để bật.';
   if (code === 'ai_not_configured') return 'AI Coach chưa được cấu hình.';
   if (code === 'quota') return `Hôm nay bạn đã dùng hết ${dailyLimit} câu hỏi, mai hỏi tiếp nhé.`;
-  if (code === 'ai_unavailable') return 'AI Coach đang bận, bạn thử lại sau ít phút nhé.';
+  if (code === 'ai_busy' || code === 'ai_unavailable') return 'AI Coach đang bận, bạn thử lại sau ít phút nhé.';
   if (code === 'unauthorized') return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
   if (code === 'invalid_message') return 'Câu hỏi cần dài từ 1 đến 500 ký tự.';
   return 'Không kết nối được AI Coach. Kiểm tra mạng và thử lại nhé.';
@@ -44,7 +44,7 @@ async function parseErrorInfo(err) {
 }
 
 /** Gửi câu hỏi tới Edge Function ai-coach. */
-export async function askCoach(message, { dailyLimit = 20 } = {}) {
+export async function askCoach(message, { dailyLimit = 10 } = {}) {
   const clean = String(message || '').trim();
   if (clean.length < 1 || clean.length > 500) {
     return { ok: false, code: 'invalid_message', error: mapAiError('invalid_message', dailyLimit) };
@@ -78,7 +78,7 @@ export async function listMessages(clientId, limit = 30) {
   return (data || []).slice().reverse();
 }
 
-/** Đọc cài đặt AI của khách (mặc định tắt, 20 câu/ngày). */
+/** Đọc cài đặt AI của khách (mặc định tắt, 10 câu/ngày). */
 export async function getAiSettings(clientId) {
   const db = await sb();
   const { data, error } = await db
@@ -87,7 +87,7 @@ export async function getAiSettings(clientId) {
     .eq('client_id', clientId)
     .maybeSingle();
   if (error) throw error;
-  return data || { client_id: clientId, enabled: false, daily_limit: 20, updated_at: null };
+  return data || { client_id: clientId, enabled: false, daily_limit: 10, updated_at: null };
 }
 
 /** Đọc số lượt AI đã dùng hôm nay theo giờ VN. */
@@ -105,7 +105,7 @@ export async function getAiUsageToday(clientId, day = vnTodayISO()) {
 
 /** Coach bật/tắt AI và chỉnh giới hạn câu/ngày (1–50). */
 export async function setAiSettings(clientId, { enabled, daily_limit }) {
-  const raw = Math.round(Number(daily_limit) || 20);
+  const raw = Math.round(Number(daily_limit) || 10);
   const clamped = Math.max(1, Math.min(50, raw));
   const db = await sb();
   const { data, error } = await db

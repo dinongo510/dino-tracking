@@ -39,7 +39,7 @@ export async function coachClientView({ params, profile }) {
     db.from('profiles').select('*').eq('id', id).single(),
     db.from('health_intakes').select('*').eq('client_id', id).maybeSingle(),
     db.from('assessments').select('*').eq('client_id', id).order('assessed_on', { ascending: false }).limit(1).maybeSingle(),
-    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 20 })),
+    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 10 })),
   ]);
   const { data: note } = await db.from('coach_notes').select('notes').eq('client_id', id).maybeSingle();
   if (error) throw error;
@@ -90,7 +90,7 @@ export async function coachClientView({ params, profile }) {
         </label>
         <label class="row" style="gap:8px;align-items:center">
           <span class="small muted">Giới hạn/ngày</span>
-          <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 20}" style="width:72px;padding:6px;text-align:center;font-size:18px">
+          <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 10}" style="width:72px;padding:6px;text-align:center;font-size:18px">
         </label>
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap">

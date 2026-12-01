@@ -94,6 +94,7 @@ Deno.serve(async (req: Request) => {
     AI_BASE_URL: Deno.env.get('AI_BASE_URL'),
     AI_API_KEY: Deno.env.get('AI_API_KEY'),
     AI_MODEL: Deno.env.get('AI_MODEL'),
+    AI_REASONING_EFFORT: Deno.env.get('AI_REASONING_EFFORT'),
   };
 
   // Kiểm tra secrets nhà cung cấp trước khi trừ quota
@@ -107,7 +108,7 @@ Deno.serve(async (req: Request) => {
   });
 
   const today = vnDateISO();
-  const dailyLimit = Number(aiSettings.daily_limit) || 20;
+  const dailyLimit = Number(aiSettings.daily_limit) || 10;
 
   // Trừ quota atomic trước khi gọi Gemini
   const { data: remaining, error: quotaErr } = await serviceClient.rpc('ai_take_quota', {
@@ -354,9 +355,14 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!aiRes.ok) {
-      if (aiRes.status === 503) {
+      if (aiRes.error === 'ai_not_configured') {
         await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
         return json(503, { error: 'ai_not_configured' });
+      }
+      if (aiRes.error === 'ai_busy') {
+        console.error('ai-coach failure:', aiRes.reason);
+        await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+        return json(503, { error: 'ai_busy' });
       }
       return await refundAndFail(aiRes.reason);
     }

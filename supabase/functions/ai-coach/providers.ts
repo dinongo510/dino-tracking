@@ -13,6 +13,7 @@ export interface ProviderEnv {
   AI_BASE_URL?: string;
   AI_API_KEY?: string;
   AI_MODEL?: string;
+  AI_REASONING_EFFORT?: string;
 }
 
 export interface PromptInput {
@@ -78,6 +79,16 @@ export function buildProviderRequest(env: ProviderEnv, prompt: PromptInput): Pro
       ...history.map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: buildUserTurnText(prompt.contextText, prompt.userMessage) },
     ];
+    const reasoningEffort = String(env.AI_REASONING_EFFORT || '').trim();
+    const body: Record<string, unknown> = {
+      model,
+      messages,
+      max_tokens: 600,
+      temperature: 0.4,
+    };
+    if (reasoningEffort) {
+      body.reasoning_effort = reasoningEffort;
+    }
     return {
       ok: true,
       provider: 'openai_compat',
@@ -86,12 +97,7 @@ export function buildProviderRequest(env: ProviderEnv, prompt: PromptInput): Pro
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
       },
-      body: {
-        model,
-        messages,
-        max_tokens: 600,
-        temperature: 0.4,
-      },
+      body,
     };
   }
 
@@ -116,6 +122,7 @@ export function extractProviderReply(provider: ProviderName, payload: unknown): 
 export type ProviderCallResult =
   | { ok: true; reply: string }
   | { ok: false; status: 503; error: 'ai_not_configured' }
+  | { ok: false; status: 503; error: 'ai_busy'; reason: string }
   | { ok: false; status: 502; error: 'ai_unavailable'; reason: string };
 
 /** Gọi provider với timeout 25s; không log key hay trả lỗi gốc ra client. */
@@ -147,6 +154,9 @@ export async function callAiProvider(
   }
   clearTimeout(timer);
 
+  if (res.status === 429) {
+    return { ok: false, status: 503, error: 'ai_busy', reason: `${spec.provider}_http_429` };
+  }
   if (!res.ok) {
     return { ok: false, status: 502, error: 'ai_unavailable', reason: `${spec.provider}_http_${res.status}` };
   }

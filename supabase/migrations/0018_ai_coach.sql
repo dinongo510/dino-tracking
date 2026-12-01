@@ -7,7 +7,7 @@
 create table if not exists public.ai_settings (
   client_id uuid primary key references public.profiles(id) on delete cascade,
   enabled boolean not null default false,
-  daily_limit int not null default 20 check (daily_limit between 1 and 50),
+  daily_limit int not null default 10 check (daily_limit between 1 and 50),
   updated_at timestamptz not null default now()
 );
 alter table public.ai_settings enable row level security;

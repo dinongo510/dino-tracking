@@ -47,7 +47,7 @@ export async function clientHomeView({ profile }) {
     db.from('meal_checks').select('level, check_date').eq('client_id', me).gte('check_date', from7).lte('check_date', today).then(must).catch(() => []),
     db.from('nutrition_targets').select('kcal').eq('client_id', me).eq('status', 'approved').order('valid_from', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle().then((r) => r.data).catch(() => null),
     loadAdhocSessions(me, today, today).catch(() => []),
-    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 20 })),
+    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
   ]);
   const pk = await loadPackages(me).catch(() => ({ packages: [], usedById: {} }));
   const curPkg = currentPackage(pk.packages, pk.usedById, today), pkgSt = curPkg ? pkgStatus(curPkg, pk.usedById[curPkg.id] || 0, today) : null;
