@@ -178,8 +178,9 @@ try:
 
         # 8. Hoàn thành buổi tập
         pg.click('#fin button.btn--primary')
-        pg.wait_for_timeout(1000)
-        ok('16 Hoàn thành buổi tập thành công, chuyển về Lịch tập', '#/client/plan' in pg.url)
+        pg.wait_for_selector('#workoutCelebration', timeout=5000)
+        ok('16 Hoàn thành buổi tập thành công, ở lại trang hiện #workoutCelebration',
+           '#/client/session/s1' in pg.url and pg.locator('#workoutCelebration').is_visible())
         draft_after = pg.evaluate("() => localStorage.getItem('dcoach_draft_s1')")
         ok('17 Bản nháp được xóa sau khi hoàn thành buổi', draft_after is None)
 

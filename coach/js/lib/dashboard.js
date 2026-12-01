@@ -184,7 +184,7 @@ export function personalRecords(rows, exById, today = todayISO()) {
 
   for (const [exId, list] of Object.entries(liftByEx)) {
     const ex = exById.get(exId);
-    const name = ex?.name_vi || 'Bài tập';
+    const name = ex?.name_en || ex?.name_vi || 'Bài tập';
     let best1rm = null;
     let maxLoad = null;
 

@@ -170,12 +170,21 @@ export async function accountSheet(profile) {
 
     ${themePickerHtml()}
 
+    <label class="row row--between card" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
+      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông nghỉ</div></span></span>
+      <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
+    </label>
+
     <div style="margin-top:16px">
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
     </div>
   `;
   bindThemePicker(dlg);
+  // DINO-022d: bật/tắt âm thanh hiệu ứng (dùng chung cho cả app)
+  const sfx = await import('./lib/sfx.js');
+  const snd = $('#actSound'); snd.checked = sfx.soundOn();
+  snd.onchange = () => { sfx.setSound(snd.checked); if (snd.checked) sfx.playSfx('whoosh', { volume: 0.5 }); };
 
   dlg.showModal();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };

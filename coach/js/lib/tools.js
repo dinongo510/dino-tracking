@@ -226,27 +226,42 @@ export function matchWodMovement(text, exList, filterFn) {
   return null;
 }
 
+/** Kiểu WOD → kiểu khối + đồng hồ của phiếu tập. */
+export function wodBlockMeta(wod) {
+  const lines = wod.items || [];
+  const m = /^(\d+)\s*(vòng|chu kỳ|rounds?)/i.exec(lines[0] || '');
+  const rounds = m ? Number(m[1]) : null;
+  const cap = wod.minutes ? wod.minutes * 60 : null;
+  switch (wod.type) {
+    case 'amrap': return { block_type: 'amrap', rounds: null, time_cap_sec: cap, work_sec: null, rest_sec: null };
+    case 'emom': return { block_type: 'emom', rounds: null, time_cap_sec: cap, work_sec: null, rest_sec: null };
+    case 'hyrox': return { block_type: 'hyrox', rounds: rounds || 1, time_cap_sec: cap, work_sec: null, rest_sec: null };
+    default: return { block_type: 'for_time', rounds: rounds || 1, time_cap_sec: cap, work_sec: null, rest_sec: null };
+  }
+}
+
 /**
- * Chuyển 1 WOD thành dữ liệu buổi tự do (DINO-017): bài khớp thư viện → mục ghi được;
- * toàn bộ nội dung WOD gốc nằm trong ghi chú để khách đọc đúng cấu trúc.
+ * Chuyển 1 WOD thành dữ liệu buổi tự do (DINO-017): giữ ĐÚNG THỨ TỰ động tác (HYROX: chạy – trạm – chạy…),
+ * mỗi động tác 1 dòng kèm ghi chú thông số gốc; khối có kiểu + đồng hồ (For time / AMRAP / EMOM / HYROX).
  */
 export function wodToAdhoc(wod, exList, filterFn) {
-  const byEx = new Map();
+  const items = [];
   const unmatched = [];
   for (const line of wod.items || []) {
     for (const p of parseWodLine(line)) {
-      const isRun = /\b(run|chay|chạy)\b/i.test(normTxt(p.text)) && !/row|ski|sled/i.test(p.text);
+      const isRun = /\b(run|chay)\b/i.test(normTxt(p.text)) && !/row|ski|sled/i.test(p.text);
       const runEx = isRun ? (exList.find((e) => e.category === 'run' && /easy run/i.test(e.name_en || '')) || exList.find((e) => e.category === 'run')) : null;
       const ex = runEx || (p.text ? matchWodMovement(p.text, exList, filterFn) : null);
       if (!ex) { if (p.text) unmatched.push(p.text); continue; }
-      const cur = byEx.get(ex.id) || { exercise_id: ex.id, sets: 1, reps_min: null, reps_max: null, load_kg: null, distance_m: null, duration_sec: null, rest_sec: 0 };
-      if (p.reps) { cur.reps_min = (cur.reps_min || 0) + p.reps; cur.reps_max = cur.reps_min; }
-      if (p.distance_m) cur.distance_m = (cur.distance_m || 0) + p.distance_m;
-      byEx.set(ex.id, cur);
+      const raw = String(line).replace(/^[^:]*:\s*/, '').trim();
+      items.push({
+        exercise_id: ex.id, sets: 1,
+        reps_min: p.reps ?? (p.distance_m ? null : 10), reps_max: p.reps ?? (p.distance_m ? null : 10),
+        load_kg: null, distance_m: p.distance_m, duration_sec: null, rest_sec: 0,
+        note: raw.length <= 80 ? raw : raw.slice(0, 77) + '…',
+      });
     }
   }
-  const items = [...byEx.values()].map((it) => (it.reps_min == null && it.distance_m == null ? { ...it, reps_min: 10, reps_max: 10 }
-    : it.reps_min == null ? { ...it, reps_min: 1, reps_max: 1 } : it));
   const rx = [wod.rxMale && `Rx Nam: ${wod.rxMale}`, wod.rxFemale && `Rx Nữ: ${wod.rxFemale}`].filter(Boolean).join(' · ');
   const note = [`WOD ${wod.name} — ${String(wod.type || '').toUpperCase()} ${wod.minutes ? wod.minutes + ' phút' : ''}`.trim(),
     ...(wod.items || []).map((x) => `• ${x}`), rx, wod.note].filter(Boolean).join('\n');
@@ -254,6 +269,7 @@ export function wodToAdhoc(wod, exList, filterFn) {
     title: `WOD ${wod.name}`,
     session_type: wod.type === 'hyrox' ? 'hyrox' : 'circuit',
     coach_note: note,
+    block: wodBlockMeta(wod),
     items,
     unmatched,
   };

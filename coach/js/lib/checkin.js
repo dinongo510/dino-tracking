@@ -80,7 +80,7 @@ export function phaseReport({ phase, measurements = [], scans = [], photos = [],
     if (late(l.week_no) && weeks > 1) b.last = Math.max(b.last, v);
   }
   const topGains = Object.entries(best).filter(([, b]) => b.first && b.last && b.last > b.first)
-    .map(([id, b]) => ({ name: exById.get(id)?.name_vi || 'Bài tập', from: Math.round(b.first * 10) / 10, to: Math.round(b.last * 10) / 10, pct: Math.round(((b.last - b.first) / b.first) * 100) }))
+    .map(([id, b]) => ({ name: exById.get(id)?.name_en || exById.get(id)?.name_vi || 'Bài tập', from: Math.round(b.first * 10) / 10, to: Math.round(b.last * 10) / 10, pct: Math.round(((b.last - b.first) / b.first) * 100) }))
     .sort((a, b) => b.pct - a.pct).slice(0, 3);
   const km = Math.round(logs.filter((l) => l.done !== false).reduce((s, l) => s + (Number(l.distance_m) || 0), 0) / 100) / 10;
 

@@ -4,7 +4,7 @@
 
 export const SFX_BASE = '/coach/sfx/';
 export const SFX_FILES = ['banh-mi', 'bao-gao', 'ca-phe', 'con-trau', 'den-long', 'fansipan', 'hoan-thanh', 'intro', 'lua',
-  'pr', 'song-bien', 'tau-hoa', 'trong-dong', 'whoosh', 'xe-buyt', 'xe-may', 'xe-tai'];
+  'pr', 'song-bien', 'tau-hoa', 'trong-dong', 'whoosh', 'xe-buyt', 'xe-may', 'xe-tai', 'xuc-xac'];
 
 /** Mốc quy đổi tạ / km → tiếng. */
 export const EQ_SOUND = {
@@ -19,9 +19,11 @@ export const GROUP_SOUND = {
   running_km: 'tau-hoa', steps_day: 'whoosh', weight_loss: 'bao-gao', muscle_gain: 'xe-may',
 };
 
+/** Bật/tắt toàn bộ âm thanh app (tiếng sự kiện + chuông hết giờ nghỉ). Lưu 'on' / 'off' (bản cũ dùng '1' / '0'). */
 export const soundOn = () => {
-  try { return localStorage.getItem('dcoach_sound') !== 'off'; } catch { return true; }
+  try { const v = localStorage.getItem('dcoach_sound'); return v !== 'off' && v !== '0'; } catch { return true; }
 };
+export const setSound = (on) => { try { localStorage.setItem('dcoach_sound', on ? 'on' : 'off'); } catch { /* */ } };
 
 const cache = new Map();
 let unlocked = false;

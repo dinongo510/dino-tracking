@@ -107,10 +107,14 @@ export function filterExercises(list, { q = '', category = '', muscle = '', equi
     .map(([, e]) => e);
 }
 
-/** Tên 2 dòng cho danh sách: tên Việt (đậm) + tên Anh (nhỏ). HTML đã escape. */
+/** DINO-022d: tên hiển thị mặc định = tên tiếng Anh (không có thì tên Việt). Tên Việt xem ở trang chi tiết bài. */
+export const exName = (e) => (e && (e.name_en || e.name_vi)) || '';
+
+/** Tên 2 dòng khi chọn bài: tên Anh (đậm) + tên Việt (nhỏ). HTML đã escape. */
 export function exerciseNameHtml(e, escFn) {
-  const en = e.name_en && norm(e.name_en) !== norm(e.name_vi) ? `<span class="ex-en">${escFn(e.name_en)}</span>` : '';
-  return `<span class="ex-name"><strong>${escFn(e.name_vi)}</strong>${en}</span>`;
+  const main = exName(e);
+  const sub = e.name_en && e.name_vi && norm(e.name_en) !== norm(e.name_vi) ? `<span class="ex-en">${escFn(e.name_vi)}</span>` : '';
+  return `<span class="ex-name"><strong>${escFn(main)}</strong>${sub}</span>`;
 }
 
 /**

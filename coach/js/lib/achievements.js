@@ -1,7 +1,7 @@
 // DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
-import { playSfx, groupSound, tierSound } from './sfx.js';
+import { playSfx, groupSound, tierSound, soundOn, setSound } from './sfx.js';
 
 // Cấp bậc người dùng (Tiers) theo phong cách đời sống & văn hóa Việt Nam
 export const TIERS = [
@@ -163,19 +163,8 @@ export function svgBadgeIcon(name, size = 32) {
 /**
  * Trạng thái âm báo (mặc định 'on')
  */
-export function getSoundEnabled() {
-  try {
-    return localStorage.getItem('dcoach_sound') !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-export function setSoundEnabled(val) {
-  try {
-    localStorage.setItem('dcoach_sound', val ? 'on' : 'off');
-  } catch {}
-}
+export function getSoundEnabled() { return soundOn(); }
+export function setSoundEnabled(val) { setSound(val); }
 
 /**
  * Phát âm thanh 'ting' WebAudio khi mở khóa huy hiệu (Zero external audio file)

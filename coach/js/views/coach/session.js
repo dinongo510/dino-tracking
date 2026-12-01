@@ -100,7 +100,7 @@ export async function coachSessionView({ params }) {
     const rk = ruleKey(it.progression_rule, cur.day_no);
     return `<div class="card" style="background:var(--bg);margin:0" data-it="${ii}">
       <div class="row" style="gap:6px">
-        <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? `<strong>${esc(ex.name_vi)}</strong>` : '<em>Chọn bài…</em>'}</button>
+        <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? exerciseNameHtml(ex, esc) : '<em>Chọn bài…</em>'}</button>
         <button class="btn btn--ghost small" data-imv="-1" ${ii === 0 ? 'disabled' : ''}>↑</button>
         <button class="btn btn--ghost small" data-imv="1" ${ii === b.items.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn btn--ghost small" data-idel aria-label="Xóa bài" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>

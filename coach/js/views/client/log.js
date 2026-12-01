@@ -2,7 +2,7 @@
 import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
-import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
+import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
@@ -14,7 +14,7 @@ import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
-import { playSfx, eqSound } from '../../lib/sfx.js';
+import { playSfx, eqSound, soundOn, setSound } from '../../lib/sfx.js';
 
 export const SWAP_REASONS = [
   { code: 'busy', label: 'Kẹt máy' },
@@ -32,12 +32,15 @@ export const swapReasonLabel = (code) => REASON_VI[code] || code || 'Khác';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const RPES = ['', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'];
-let tick = null; // đồng hồ đang chạy (nghỉ hoặc khối)
-addEventListener('hashchange', () => { clearInterval(tick); tick = null; document.getElementById('restbar')?.remove(); });
+// DINO-022d: đồng hồ tính theo giờ thật (Date.now) → khóa màn hình / chuyển app / sang trang khác vẫn đếm đúng.
+let blockTick = null; // đồng hồ khối (circuit / EMOM / AMRAP / for time) — dừng khi rời trang buổi tập
+let restTick = null;  // đồng hồ nghỉ — vẫn chạy khi sang trang khác, chỉ dừng khi hết giờ / Bỏ qua / Hoàn thành buổi
+addEventListener('hashchange', () => { clearInterval(blockTick); blockTick = null; });
+export function stopRest() { clearInterval(restTick); restTick = null; document.getElementById('restbar')?.remove(); }
 
 function beep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
-  if (localStorage.getItem('dcoach_sound') === '0') return;
+  if (!soundOn()) return;
   try {
     const a = new (window.AudioContext || window.webkitAudioContext)();
     if (a.state === 'suspended') a.resume();
@@ -299,7 +302,7 @@ export async function clientSessionView({ params, profile }) {
     const tp = timerPlan(b), timed = !['straight', 'superset', 'corrective', 'run'].includes(b.block_type);
     return `<div class="card" data-blk="${bi}">
       <div class="row row--between"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
-        ${timed ? `<button class="btn btn--ghost small" data-timer="${bi}">⏱ Bấm giờ</button>` : ''}</div>
+        ${timed ? `<button class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button>` : ''}</div>
       ${b.note ? `<p class="small muted">${esc(b.note)}</p>` : ''}
       ${timed ? `<div data-tpanel="${bi}" hidden class="card" style="text-align:center;background:var(--bg)">
         <div class="small muted" data-tlabel></div><div data-tclock style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">${tp.countUp ? '0:00' : toClock(tp.segments[0]?.sec || 0)}</div>
@@ -318,12 +321,12 @@ export async function clientSessionView({ params, profile }) {
     return `<div data-item="${it.id}" style="margin-top:12px">
       <div class="row row--between" style="align-items:center">
         <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px">
-          <span>${esc(ex?.name_vi || 'Bài tập')}</span>
+          <span>${esc(exName(ex) || 'Bài tập')}</span>
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
         </a>
         ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
       </div>
-      ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(origEx?.name_vi || '')} (${esc(swapReasonLabel(sw.swap_reason))})</span></div>` : ''}
+      ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(exName(origEx))} (${esc(swapReasonLabel(sw.swap_reason))})</span></div>` : ''}
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       <table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr class="small muted"><th style="width:44px">${b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp'}</th>${head}<th style="width:52px"></th></tr></thead>
       <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r)).join('')}</tbody></table></div>`;
@@ -457,7 +460,7 @@ export async function clientSessionView({ params, profile }) {
     dlg.innerHTML = `
       <div class="sheet-handle"></div>
       <div class="row row--between" style="align-items:center;margin-bottom:12px">
-        <h3 style="margin:0;font-size:17px">Đổi bài: ${esc(origEx?.name_vi || 'Bài tập')}</h3>
+        <h3 style="margin:0;font-size:17px">Đổi bài: ${esc(exName(origEx) || 'Bài tập')}</h3>
         <button type="button" class="btn btn--ghost small" id="closeSwapSheet" aria-label="Đóng" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>
       </div>
 
@@ -527,7 +530,7 @@ export async function clientSessionView({ params, profile }) {
 
       saveDraft();
       dlg.close();
-      toast(`Đã đổi sang: ${newEx.name_vi}`);
+      toast(`Đã đổi sang: ${exName(newEx)}`);
     };
 
     dlg.querySelector('#closeSwapSheet').onclick = () => dlg.close();
@@ -699,48 +702,56 @@ export async function clientSessionView({ params, profile }) {
 
   // ---------- Đồng hồ nghỉ ----------
   function startRest(sec, title = 'Nghỉ') {
-    clearInterval(tick); document.getElementById('restbar')?.remove();
-    let left = sec;
-    let soundOn = localStorage.getItem('dcoach_sound') !== '0';
-    document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="soft" style="position:fixed;left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 28px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:20;border-radius:32px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:10px;color:var(--text);background:linear-gradient(rgba(16,16,20,.94),rgba(16,16,20,.94)) padding-box,var(--grad) border-box;border:1.5px solid transparent;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 24px -6px var(--glow);backdrop-filter:blur(20px)">
-      <span>${esc(title)}</span><strong id="rleft" style="font-size:24px;font-variant-numeric:tabular-nums">${toClock(left)}</strong><span style="flex:1"></span>
-      <button class="btn small" id="rsound" title="Bật/tắt âm báo" aria-label="Bật/tắt âm báo" style="display:inline-flex;align-items:center;justify-content:center">${soundOn ? icon('bell', 16) : icon('bellOff', 16)}</button>
+    stopRest();
+    let endAt = Date.now() + sec * 1000;
+    document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="restbar">
+      <span class="restbar__t">${esc(title)}</span><strong id="rleft" class="restbar__clock num">${toClock(sec)}</strong><span style="flex:1"></span>
+      <button class="btn small" id="rsound" title="Bật/tắt âm thanh" aria-label="Bật/tắt âm thanh" style="display:inline-flex;align-items:center;justify-content:center">${soundOn() ? icon('bell', 16) : icon('bellOff', 16)}</button>
       <button class="btn small" id="rplus">+15s</button><button class="btn small" id="rskip">Bỏ qua</button></div>`);
-    const stop = () => { clearInterval(tick); tick = null; document.getElementById('restbar')?.remove(); };
-    $('#rsound').onclick = () => {
-      soundOn = !soundOn;
-      localStorage.setItem('dcoach_sound', soundOn ? '1' : '0');
-      $('#rsound').innerHTML = soundOn ? icon('bell', 16) : icon('bellOff', 16);
+    $('#rsound').onclick = () => { setSound(!soundOn()); $('#rsound').innerHTML = soundOn() ? icon('bell', 16) : icon('bellOff', 16); };
+    $('#rplus').onclick = () => { endAt += 15000; paint(); };
+    $('#rskip').onclick = stopRest;
+    const paint = () => {
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      const el = document.getElementById('rleft'); if (el) el.textContent = toClock(left);
+      if (left <= 0) { beep(); stopRest(); }
     };
-    $('#rplus').onclick = () => { left += 15; $('#rleft').textContent = toClock(left); };
-    $('#rskip').onclick = stop;
-    tick = setInterval(() => { left--; const el = document.getElementById('rleft'); if (el) el.textContent = toClock(Math.max(left, 0)); if (left <= 0) { beep(); stop(); } }, 1000);
+    restTick = setInterval(paint, 250);
   }
 
   // ---------- Đồng hồ khối (circuit / EMOM / AMRAP / for time) ----------
   const tstate = {};
   function blockTimer(bi, cmd) {
     const b = s.blocks[bi], plan = timerPlan(b), panel = document.querySelector(`[data-tpanel="${bi}"]`);
-    const st = (tstate[bi] ||= { seg: 0, left: plan.segments[0]?.sec || 0, up: 0, running: false });
+    const ends = []; plan.segments.reduce((acc, sg) => { ends.push(acc + sg.sec); return acc + sg.sec; }, 0);
+    const st = (tstate[bi] ||= { elapsed: 0, startedAt: null, running: false, lastSeg: 0 });
+    const cur = () => st.elapsed + (st.running ? (Date.now() - st.startedAt) / 1000 : 0);
     const draw = () => {
-      const sg = plan.segments[st.seg];
-      panel.querySelector('[data-tclock]').textContent = plan.countUp ? toClock(st.up) : toClock(st.left);
-      panel.querySelector('[data-tlabel]').textContent = plan.countUp ? (plan.cap ? `Giới hạn ${toClock(plan.cap)}` : 'Bấm giờ')
-        : sg ? `${sg.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${sg.round}/${b.block_type === 'emom' ? plan.segments.length : (b.rounds || 1)}` : 'XONG';
+      const t = cur();
+      let label, clock;
+      if (plan.countUp) {
+        const up = plan.cap ? Math.min(Math.floor(t), plan.cap) : Math.floor(t);
+        if (plan.cap && t >= plan.cap && st.running) { beep(); st.elapsed = plan.cap; st.running = false; clearInterval(blockTick); blockTick = null; }
+        clock = toClock(up); label = plan.cap ? `Giới hạn ${toClock(plan.cap)}` : 'Bấm giờ';
+      } else {
+        let idx = ends.findIndex((e) => t < e);
+        if (idx === -1) { idx = plan.segments.length; if (st.running) { beep(); st.running = false; st.elapsed = ends[ends.length - 1] || 0; clearInterval(blockTick); blockTick = null; } }
+        if (idx > st.lastSeg && idx < plan.segments.length) beep();
+        st.lastSeg = idx;
+        const sg = plan.segments[idx];
+        clock = toClock(sg ? Math.ceil(ends[idx] - t) : 0);
+        label = sg ? `${sg.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${sg.round}/${b.block_type === 'emom' ? plan.segments.length : (b.rounds || 1)}` : 'XONG';
+      }
+      panel.querySelector('[data-tclock]').textContent = clock;
+      panel.querySelector('[data-tlabel]').textContent = label;
       panel.querySelector('[data-tgo]').textContent = st.running ? 'Tạm dừng' : 'Bắt đầu';
     };
-    if (cmd === 'reset') { clearInterval(tick); tick = null; Object.assign(st, { seg: 0, left: plan.segments[0]?.sec || 0, up: 0, running: false }); return draw(); }
-    if (st.running) { clearInterval(tick); tick = null; st.running = false; return draw(); }
-    clearInterval(tick); document.getElementById('restbar')?.remove();
-    st.running = true; draw();
-    tick = setInterval(() => {
-      if (plan.countUp) { st.up++; if (plan.cap && st.up >= plan.cap) { beep(); clearInterval(tick); st.running = false; } }
-      else if (--st.left <= 0) {
-        beep(); st.seg++;
-        if (st.seg >= plan.segments.length) { clearInterval(tick); st.running = false; st.left = 0; } else st.left = plan.segments[st.seg].sec;
-      }
-      draw();
-    }, 1000);
+    if (cmd === 'reset') { clearInterval(blockTick); blockTick = null; Object.assign(st, { elapsed: 0, startedAt: null, running: false, lastSeg: 0 }); return draw(); }
+    if (st.running) { st.elapsed = cur(); st.running = false; clearInterval(blockTick); blockTick = null; return draw(); }
+    stopRest();
+    if (!plan.countUp && cur() >= (ends[ends.length - 1] || 0)) Object.assign(st, { elapsed: 0, lastSeg: 0 });
+    st.startedAt = Date.now(); st.running = true; draw();
+    clearInterval(blockTick); blockTick = setInterval(draw, 250);
   }
 
   // ---------- Hoàn thành buổi ----------
@@ -758,6 +769,7 @@ export async function clientSessionView({ params, profile }) {
         await saveFeedback({ client_id: s.client_id, session_id: s.id, completed: true, session_rpe: f.rpe.value ? Number(f.rpe.value) : null, pain: pain.length ? pain : null, note: f.note.value.trim() || null, coach_reviewed: isCoach, readiness: readiness || fb?.readiness || null });
         localStorage.removeItem(draftKey);
         setLeaveGuard(null);
+        stopRest(); clearInterval(blockTick); blockTick = null; // DINO-022d: xong buổi → tắt mọi đồng hồ
         if (coachPT) {
           const msg = await deductForSession(s);
           toast(msg); setTimeout(() => (location.hash = `#/coach/review/${s.id}`), 1200); return;

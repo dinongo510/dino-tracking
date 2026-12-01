@@ -4,7 +4,7 @@ import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { coachTabs } from '../coach/home.js';
 import { loadExercises, norm, filterExercises, exerciseNameHtml } from '../../lib/exercises.js';
-import { SESSION_TYPE_VI, todayISO, defaultAdhocTitle } from '../../lib/plan.js';
+import { SESSION_TYPE_VI, BLOCK_VI, todayISO, defaultAdhocTitle } from '../../lib/plan.js';
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
 import { toClock, fromClock } from '../../lib/sessionLog.js';
@@ -40,6 +40,10 @@ export async function clientAdhocView({ params, profile }) {
 
   // Danh sách bài tập đang chọn: [{ id, exercise_id, sets, reps_min, reps_max, load_kg, distance_m, duration_sec, rest_sec }]
   let selectedItems = [];
+  // DINO-022d: định dạng khối + đồng hồ (Thường / Circuit / AMRAP / EMOM / For time / HYROX)
+  const b0 = session?.blocks?.[0];
+  let blockMeta = b0 ? { block_type: b0.block_type, rounds: b0.rounds ?? null, time_cap_sec: b0.time_cap_sec ?? null, work_sec: b0.work_sec ?? null, rest_sec: b0.rest_sec ?? null }
+    : { block_type: 'straight', rounds: null, time_cap_sec: null, work_sec: null, rest_sec: null };
   if (session?.blocks?.length) {
     selectedItems = session.blocks.flatMap((b) => b.items.map((it) => ({
       exercise_id: it.exercise_id,
@@ -50,6 +54,7 @@ export async function clientAdhocView({ params, profile }) {
       distance_m: it.distance_m ?? null,
       duration_sec: it.duration_sec ?? null,
       rest_sec: it.rest_sec ?? 90,
+      note: it.note ?? null,
     })));
   }
 
@@ -61,9 +66,11 @@ export async function clientAdhocView({ params, profile }) {
       title = pre.title || title;
       if (pre.session_type && SESSION_TYPE_VI[pre.session_type]) sessionType = pre.session_type;
       coachNote = pre.coach_note || coachNote;
+      if (pre.block) blockMeta = { ...blockMeta, ...pre.block };
       selectedItems = (pre.items || []).filter((it) => exById.has(it.exercise_id)).map((it) => ({
         exercise_id: it.exercise_id, sets: it.sets || 1, reps_min: it.reps_min ?? null, reps_max: it.reps_max ?? null,
         load_kg: it.load_kg ?? null, distance_m: it.distance_m ?? null, duration_sec: it.duration_sec ?? null, rest_sec: it.rest_sec ?? 0,
+        note: it.note ?? null,
       }));
     }
   }
@@ -111,6 +118,25 @@ export async function clientAdhocView({ params, profile }) {
           </label>
         </div>
 
+        <div class="card stack" style="gap:10px" id="fmtCard">
+          <strong>Định dạng & đồng hồ</strong>
+          <label class="field"><span>Kiểu bài</span>
+            <select id="fmtType" ${isCompleted ? 'disabled' : ''}>
+              ${['straight', 'circuit', 'for_time', 'amrap', 'emom', 'hyrox', 'run'].map((k) => `<option value="${k}"${k === blockMeta.block_type ? ' selected' : ''}>${esc(FMT_VI[k])}</option>`).join('')}
+            </select></label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <label class="field" data-fmt="rounds" style="flex:1;min-width:90px"><span class="small muted">Số vòng</span>
+              <input class="input small num" type="number" id="fmtRounds" min="1" max="50" value="${blockMeta.rounds ?? ''}" placeholder="1" ${isCompleted ? 'disabled' : ''}></label>
+            <label class="field" data-fmt="cap" style="flex:1;min-width:90px"><span class="small muted" id="fmtCapLbl">Giới hạn (phút)</span>
+              <input class="input small num" type="number" id="fmtCap" min="1" max="180" value="${blockMeta.time_cap_sec ? Math.round(blockMeta.time_cap_sec / 60) : ''}" placeholder="—" ${isCompleted ? 'disabled' : ''}></label>
+            <label class="field" data-fmt="work" style="flex:1;min-width:90px"><span class="small muted">Làm (giây)</span>
+              <input class="input small num" type="number" id="fmtWork" min="5" max="600" value="${blockMeta.work_sec ?? ''}" placeholder="40" ${isCompleted ? 'disabled' : ''}></label>
+            <label class="field" data-fmt="rest" style="flex:1;min-width:90px"><span class="small muted">Nghỉ (giây)</span>
+              <input class="input small num" type="number" id="fmtRest" min="0" max="600" value="${blockMeta.rest_sec ?? ''}" placeholder="20" ${isCompleted ? 'disabled' : ''}></label>
+          </div>
+          <p class="small muted" id="fmtHint" style="margin:0"></p>
+        </div>
+
         <h2>Bài tập (${selectedItems.length})</h2>
         <div id="selectedBox" class="stack" style="gap:10px">
           ${renderSelectedItems()}
@@ -145,11 +171,11 @@ export async function clientAdhocView({ params, profile }) {
 
     return selectedItems.map((it, idx) => {
       const ex = exById.get(it.exercise_id);
-      const isRun = sessionType === 'run' || ex?.category === 'run';
+      const isRun = sessionType === 'run' || ex?.category === 'run' || (it.distance_m != null && it.reps_min == null);
       return `
         <div class="card" data-idx="${idx}" style="padding:12px">
           <div class="row row--between">
-            <strong>${idx + 1}. ${esc(ex?.name_vi || 'Bài tập')}</strong>
+            <span style="min-width:0;flex:1"><span class="num" style="color:var(--tint);margin-right:6px">${idx + 1}.</span>${ex ? exerciseNameHtml(ex, esc) : 'Bài tập'}</span>
             ${!isCompleted ? `<button type="button" class="btn btn--ghost small" data-del-item="${idx}" style="padding:2px 8px;color:var(--danger);display:inline-flex;align-items:center;justify-content:center" aria-label="Xóa">${icon('close', 14)}</button>` : ''}
           </div>
           <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -160,7 +186,7 @@ export async function clientAdhocView({ params, profile }) {
               </label>
               <label class="field" style="flex:1;min-width:110px">
                 <span class="small muted">Thời gian (mm:ss)</span>
-                <input class="input small" type="text" data-k="duration" value="${toClock(it.duration_sec ?? 1800)}" placeholder="mm:ss" ${isCompleted ? 'disabled' : ''}>
+                <input class="input small" type="text" data-k="duration" value="${it.duration_sec != null ? toClock(it.duration_sec) : ''}" placeholder="mm:ss" ${isCompleted ? 'disabled' : ''}>
               </label>
             ` : `
               <label class="field" style="flex:1;min-width:70px">
@@ -177,6 +203,7 @@ export async function clientAdhocView({ params, profile }) {
               </label>
             `}
           </div>
+          <input class="input small" type="text" data-k="note" value="${esc(it.note || '')}" placeholder="Ghi chú thông số (vd: 102 kg, chia 25 m, tempo 3-1-1)" style="margin-top:8px" ${isCompleted ? 'disabled' : ''}>
         </div>
       `;
     }).join('');
@@ -201,6 +228,7 @@ export async function clientAdhocView({ params, profile }) {
     });
 
     wireItemInputs();
+    wireFormat();
 
     // Tìm bài tập
     const searchInput = $('#exSearch');
@@ -293,7 +321,7 @@ export async function clientAdhocView({ params, profile }) {
         coach_note: f.coach_note.value.trim() || null,
         blocks: [
           {
-            block_type: f.session_type.value === 'run' ? 'run' : 'straight',
+            ...readFormat(),
             label: 'A',
             items: selectedItems.map((it) => ({
               exercise_id: it.exercise_id,
@@ -304,6 +332,7 @@ export async function clientAdhocView({ params, profile }) {
               distance_m: it.distance_m,
               duration_sec: it.duration_sec,
               rest_sec: it.rest_sec,
+              note: it.note || null,
             })),
           },
         ],
@@ -348,6 +377,8 @@ export async function clientAdhocView({ params, profile }) {
             selectedItems[idx].distance_m = inp.value === '' ? null : Number(inp.value);
           } else if (k === 'sets') {
             selectedItems[idx].sets = Math.max(1, Number(inp.value) || 1);
+          } else if (k === 'note') {
+            selectedItems[idx].note = inp.value.trim() || null;
           } else if (k === 'reps_min') {
             const r = Math.max(1, Number(inp.value) || 1);
             selectedItems[idx].reps_min = r;
@@ -358,5 +389,41 @@ export async function clientAdhocView({ params, profile }) {
     });
   }
 
+  function readFormat() {
+    const t = $('#fmtType')?.value || blockMeta.block_type || 'straight';
+    const num = (id) => { const v = $(id)?.value; return v === '' || v == null ? null : Number(v); };
+    const cap = num('#fmtCap');
+    const meta = { block_type: t, rounds: null, time_cap_sec: null, work_sec: null, rest_sec: null };
+    if (['circuit', 'for_time', 'hyrox'].includes(t)) meta.rounds = num('#fmtRounds');
+    if (['for_time', 'amrap', 'emom', 'hyrox'].includes(t) && cap) meta.time_cap_sec = cap * 60;
+    if (t === 'circuit') { meta.work_sec = num('#fmtWork'); meta.rest_sec = num('#fmtRest'); }
+    return meta;
+  }
+  function wireFormat() {
+    const sel = $('#fmtType'); if (!sel) return;
+    const show = () => {
+      const t = sel.value;
+      const vis = { rounds: ['circuit', 'for_time', 'hyrox'], cap: ['for_time', 'amrap', 'emom', 'hyrox'], work: ['circuit'], rest: ['circuit'] };
+      document.querySelectorAll('[data-fmt]').forEach((el) => { el.hidden = !vis[el.dataset.fmt].includes(t); });
+      $('#fmtCapLbl').textContent = t === 'amrap' || t === 'emom' ? 'Thời lượng (phút)' : 'Giới hạn (phút)';
+      $('#fmtHint').textContent = FMT_HINT[t] || '';
+      blockMeta = readFormat();
+    };
+    sel.onchange = show;
+    ['#fmtRounds', '#fmtCap', '#fmtWork', '#fmtRest'].forEach((id) => { const el = $(id); if (el) el.oninput = () => { blockMeta = readFormat(); }; });
+    show();
+  }
+
   renderView();
 }
+
+const FMT_VI = { straight: 'Thường (hiệp × rep)', circuit: 'Circuit (làm / nghỉ theo giây)', for_time: 'For time (bấm giờ hoàn thành)', amrap: 'AMRAP (càng nhiều vòng càng tốt)', emom: 'EMOM (mỗi đầu phút)', hyrox: 'HYROX (chạy xen kẽ trạm)', run: 'Chạy' };
+const FMT_HINT = {
+  straight: 'Ghi từng hiệp như buổi tập thường.',
+  circuit: 'Đồng hồ đếm LÀM / NGHỈ theo số giây, lặp theo số vòng.',
+  for_time: 'Đồng hồ đếm lên tới khi xong (dừng ở giới hạn nếu có). Mỗi bài ghi 1 dòng tổng.',
+  amrap: 'Đồng hồ đếm ngược hết thời lượng. Ghi tổng rep / vòng đạt được.',
+  emom: 'Đồng hồ báo mỗi đầu phút trong suốt thời lượng.',
+  hyrox: 'Thứ tự bài giữ nguyên: chạy – trạm – chạy… Đồng hồ đếm lên tổng thời gian.',
+  run: 'Ghi cự ly và thời gian chạy.',
+};

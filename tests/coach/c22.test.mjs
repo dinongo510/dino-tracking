@@ -70,20 +70,51 @@ test('parseWodLine: tách hiệp 21-15-9, cự ly m/km/mile, phần "+"', () => 
   assert.equal(parseWodLine('100 Pull-ups')[0].reps, 100);
 });
 
-test('wodToAdhoc: Fran → Thruster 45 + Pull-up 45; ghi chú chứa WOD gốc; chạy → bài chạy', () => {
+test('wodToAdhoc (022d): giữ đúng thứ tự, mỗi động tác 1 dòng + ghi chú; khối có kiểu & đồng hồ', () => {
   const fran = WODS.find((w) => w.id === 'wod_fran');
   const r = wodToAdhoc(fran, LIB, filterExercises);
   assert.equal(r.title, 'WOD Fran');
-  const byId = Object.fromEntries(r.items.map((i) => [i.exercise_id, i]));
-  assert.equal(byId.t.reps_min, 45);
-  assert.equal(byId.p.reps_min, 45);
+  assert.deepEqual(r.items.map((i) => i.exercise_id), ['t', 'p', 't', 'p', 't', 'p']);
+  assert.deepEqual(r.items.map((i) => i.reps_min), [21, 21, 15, 15, 9, 9]);
+  assert.equal(r.block.block_type, 'for_time');
+  assert.equal(r.block.time_cap_sec, 600);
+  assert.ok(r.items[0].note.includes('Thrusters'));
   assert.ok(r.coach_note.includes('21 Thrusters'));
-  const helen = WODS.find((w) => w.name === 'Helen');
-  if (helen) {
-    const h = wodToAdhoc(helen, LIB, filterExercises);
-    assert.ok(h.items.some((i) => i.exercise_id === 'run' && i.distance_m > 0));
+  const hy = WODS.find((w) => w.type === 'hyrox' && (w.items || []).length >= 8 && /Run/.test(w.items[0]));
+  if (hy) {
+    const h = wodToAdhoc(hy, LIB, filterExercises);
+    assert.equal(h.block.block_type, 'hyrox');
+    assert.equal(h.items[0].exercise_id, 'run'); // bắt đầu bằng chạy, không gộp chạy thành 1 cục
+    assert.ok(h.items.filter((i) => i.exercise_id === 'run').length >= 2);
   }
-  for (const w of WODS) { const x = wodToAdhoc(w, LIB, filterExercises); assert.ok(x.title && x.coach_note); }
+  for (const w of WODS) { const x = wodToAdhoc(w, LIB, filterExercises); assert.ok(x.title && x.coach_note && x.block.block_type); }
+});
+
+test('wodBlockMeta: AMRAP / EMOM có thời lượng, "5 vòng:" → 5 vòng', async () => {
+  const { wodBlockMeta } = await import('../../coach/js/lib/tools.js');
+  assert.deepEqual(wodBlockMeta({ type: 'amrap', minutes: 20, items: ['5 Pull-ups'] }).block_type, 'amrap');
+  assert.equal(wodBlockMeta({ type: 'amrap', minutes: 20, items: [] }).time_cap_sec, 1200);
+  assert.equal(wodBlockMeta({ type: 'emom', minutes: 30, items: [] }).block_type, 'emom');
+  assert.equal(wodBlockMeta({ type: 'fortime', minutes: 15, items: ['5 vòng: 400m Chạy'] }).rounds, 5);
+});
+
+test('exName: ưu tiên tên tiếng Anh; exerciseNameHtml: Anh đậm + Việt nhỏ', async () => {
+  const { exName, exerciseNameHtml } = await import('../../coach/js/lib/exercises.js');
+  assert.equal(exName(LIB[0]), 'Barbell Bench Press - Medium Grip');
+  assert.equal(exName({ name_vi: 'Chỉ có tên Việt' }), 'Chỉ có tên Việt');
+  const h = exerciseNameHtml(LIB[0], (x) => x);
+  assert.ok(h.indexOf('Barbell Bench') < h.indexOf('Đẩy ngực'));
+});
+
+test('Âm thanh: tắt được (kể cả giá trị cũ "0"), có tiếng xúc xắc', async () => {
+  const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+  const { soundOn, setSound } = await import('../../coach/js/lib/sfx.js');
+  assert.equal(soundOn(), true);
+  setSound(false); assert.equal(soundOn(), false);
+  store.dcoach_sound = '0'; assert.equal(soundOn(), false);
+  setSound(true); assert.equal(soundOn(), true);
+  assert.ok(SFX_FILES.includes('xuc-xac'));
+  delete globalThis.localStorage;
 });
 
 test('Âm thanh: mọi mốc quy đổi / cấp bậc đều có tiếng và file tồn tại trong danh sách', () => {

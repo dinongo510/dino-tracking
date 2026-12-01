@@ -343,7 +343,7 @@ export async function toolsView({ profile }) {
     wMin.onchange = () => { curWodMin = parseInt(wMin.value, 10) || 0; };
     btnSpin.onclick = () => {
       curWod = randomWod(WODS, { type: curWodType, minutes: curWodMin });
-      playSfx('whoosh', { volume: 0.5 });
+      playSfx('xuc-xac', { volume: 0.8 });
       const card = $('#wodCard');
       if (!card) return;
       const doBtn = $('#doWod'); if (doBtn) doBtn.hidden = !curWod;

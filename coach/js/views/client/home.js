@@ -62,8 +62,8 @@ export async function clientHomeView({ profile }) {
   const nx = pickNext(sessions, done, today);
   const detail = nx.main ? await loadSession(nx.main.id).catch(() => null) : null;
   const items = detail ? detail.session.blocks.flatMap((b) => b.items) : [];
-  const exNames = items.length ? (await db.from('exercises').select('id, name_vi').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
-  const exName = (id) => exNames.find((e) => e.id === id)?.name_vi || '';
+  const exNames = items.length ? (await db.from('exercises').select('id, name_vi, name_en').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
+  const exName = (id) => { const e = exNames.find((x) => x.id === id); return e?.name_en || e?.name_vi || ''; };
   const sets = items.reduce((n, i) => n + (i.sets || 1), 0);
 
   // 3 ô số liệu
