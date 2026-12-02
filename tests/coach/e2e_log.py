@@ -35,7 +35,7 @@ B='http://localhost:8774/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{sessionStorage.clear();sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':900});errs=[]
@@ -58,6 +58,10 @@ try:
     cl.click(f'[data-item=i_sq] tr[data-set="{n}"] [data-done]')
   cl.wait_for_selector('#restbar')
   ok('4 tick hiệp có rest_sec → hiện đồng hồ nghỉ', '1:' in cl.inner_text('#rleft') or '0:' in cl.inner_text('#rleft'))
+  cl.click('#btnLogTools'); cl.wait_for_selector('#toolsSheet[open]')
+  ok('4b mở sheet Công cụ khi đang nghỉ: điền 60 kg, ẩn WOD, #restbar vẫn chạy',
+     cl.input_value('#toolsSheet #pl_target')=='60' and cl.locator('#toolsSheet #doWod').count()==0 and cl.locator('#restbar').is_visible())
+  cl.click('#toolsSheetClose'); cl.wait_for_selector('#toolsSheet[open]', state='detached')
   cl.click('#rskip')
   sq=[l for l in DB(cl)['set_logs'] if l['block_item_id']=='i_sq']
   ok('5 lưu squat 10 rep × 60 kg RPE 8', len(sq)==3 and all(l['reps']==10 and l['rpe']==8 for l in sq))

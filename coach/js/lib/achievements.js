@@ -490,10 +490,6 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
   if (!newBadges || !newBadges.length) return;
   if (typeof document === 'undefined') return;
 
-  // DINO-022c: tiếng riêng theo cấp / nhóm huy hiệu; không có thì dùng 'ting'
-  const snd = tier ? tierSound(tier.level) : groupSound(newBadges[0].group);
-  if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); }); else playChime();
-
   let dlg = document.getElementById('achievementCelebrationModal');
   if (!dlg) {
     dlg = document.createElement('dialog');
@@ -502,72 +498,119 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
     document.body.appendChild(dlg);
   }
 
-  const b = newBadges[0];
-  const groupInfo = GROUPS[b.group] || {};
-  const iconSvg = svgBadgeIcon(groupInfo.icon || 'trophy', 56);
-  const extraCount = newBadges.length - 1;
+  let idx = 0;
+  let autoTimer = null;
+  let sfxTimer = null;
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const colors = ['#E31837', '#FF6B00', '#FFB800', '#FF3B5C', '#FFFFFF'];
 
-  // Tạo hiệu ứng confetti chấm tròn nhẹ bằng CSS
-  let confettiHtml = '';
-  for (let i = 0; i < 20; i++) {
-    const left = Math.floor(Math.random() * 90) + 5;
-    const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
-    const delay = (Math.random() * 0.4).toFixed(2);
-    const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
-    const col = colors[i % colors.length];
-    confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
-  }
-
-  dlg.innerHTML = `
-    <style>
-      @keyframes celebrateScale {
-        0% { transform: scale(0.6); opacity: 0; }
-        60% { transform: scale(1.12); }
-        100% { transform: scale(1); opacity: 1; }
-      }
-      @keyframes badgeFall {
-        0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
-        100% { transform: translateY(180px) rotate(360deg); opacity: 0; }
-      }
-      .badge-confetti {
-        position: absolute;
-        top: 0;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        pointer-events: none;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .badge-confetti { display: none !important; }
-        .celebrate-anim { animation: none !important; }
-      }
-    </style>
-    <div style="position:relative;overflow:hidden">
-      ${confettiHtml}
-      <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
-        <img src="${tier ? tier.image : (groupInfo.image || '/coach/img/art/ach/pr.webp')}" alt="${esc(tier ? tier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:58%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
-      </div>
-      <div class="modal-label" style="margin-top:24px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
-        ${tier ? `LÊN CẤP ${tier.level}!` : 'THÀNH TỰU MỚI MỞ KHÓA!'}
-      </div>
-      <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tier ? tier.name : b.name)}</h2>
-      <div class="modal-desc small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
-        ${esc(tier ? `${tier.desc} — vừa mở thêm: ${b.name}` : b.desc)}
-      </div>
-      ${extraCount > 0 ? `<div class="badge badge--hot" style="margin-top:12px">+${extraCount} thành tựu khác cùng được mở khóa!</div>` : ''}
-      <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:18px">
-        Tuyệt vời!
-      </button>
-    </div>
-  `;
-
-  dlg.querySelector('#btnCloseCelebration').onclick = () => {
-    dlg.close();
+  const clearTimersAndParticles = () => {
+    clearTimeout(autoTimer);
+    clearTimeout(sfxTimer);
+    autoTimer = null;
+    sfxTimer = null;
+    dlg.classList.remove('ach-shake');
+    dlg.querySelectorAll('.ach-particle').forEach((p) => p.remove());
   };
 
+  const renderBadge = (pos) => {
+    clearTimersAndParticles();
+    idx = pos;
+    const b = newBadges[idx];
+    const curTier = idx === 0 ? tier : null;
+    const groupInfo = GROUPS[b.group] || {};
+    const hasNext = idx < newBadges.length - 1;
+    const highImpact = Boolean(curTier && curTier.level >= 2) || Number(b.tier || 0) >= 2 || b.group === 'streak' || b.group === 'pr';
+
+    if (!reducedMotion) {
+      // Triggers brief screen shake right at the badge slam impact
+      void dlg.offsetWidth;
+      dlg.classList.add('ach-shake');
+    }
+
+    const playCelebrationAudio = () => {
+      const snd = curTier ? tierSound(curTier.level) : groupSound(b.group);
+      if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); });
+      else playChime();
+    };
+    if (reducedMotion) playCelebrationAudio();
+    else sfxTimer = setTimeout(() => { if (dlg.open) playCelebrationAudio(); }, 250);
+
+    dlg.innerHTML = `
+      <div class="ach-stage" id="achStage">
+        <div class="ach-hero">
+          <div class="ach-rays" aria-hidden="true"></div>
+          <div class="ach-flash" aria-hidden="true"></div>
+          <div class="ach-ring" aria-hidden="true"></div>
+          ${highImpact ? '<div class="ach-ring ach-ring--2" aria-hidden="true"></div>' : ''}
+          <div class="ach-particles" id="achParticles" aria-hidden="true"></div>
+          <div class="art-frame center ach-slam" style="margin: 0 auto; display:flex; justify-content:center;">
+            <img src="${curTier ? curTier.image : (groupInfo.image || '/coach/img/art/ach/pr.webp')}" alt="${esc(curTier ? curTier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:60%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+          </div>
+        </div>
+        <div class="modal-label" style="margin-top:20px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
+          ${curTier ? `LÊN CẤP ${curTier.level}!` : 'THÀNH TỰU MỚI MỞ KHÓA!'}
+        </div>
+        <h2 class="modal-title" style="margin:8px 0 0;font-size:24px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(curTier ? curTier.name : b.name)}</h2>
+        <div class="modal-desc small muted" style="margin-top:12px;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+          ${esc(curTier ? `${curTier.desc} — vừa mở thêm: ${b.name}` : b.desc)}
+        </div>
+        ${newBadges.length > 1 ? `<div class="badge badge--hot" style="margin-top:12px">${idx + 1} / ${newBadges.length} thành tựu mới</div>` : ''}
+        <button type="button" class="btn btn--primary btn--block" id="btnCloseCelebration" style="margin-top:18px">
+          ${hasNext ? 'Tiếp theo' : 'Tuyệt vời!'}
+        </button>
+      </div>
+    `;
+
+    if (!reducedMotion) {
+      const pWrap = dlg.querySelector('#achParticles');
+      const count = highImpact ? 36 : 26;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('span');
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const dist = 85 + Math.random() * 125;
+        const dx = `${Math.round(Math.cos(angle) * dist)}px`;
+        const dy = `${Math.round(Math.sin(angle) * dist - 18)}px`;
+        const rot = `${Math.round((Math.random() - 0.5) * 540)}deg`;
+        const dur = `${(0.75 + Math.random() * 0.55).toFixed(2)}s`;
+        const del = `${(0.18 + Math.random() * 0.14).toFixed(2)}s`;
+        p.className = 'ach-particle' + (i % 2 === 0 ? ' ach-particle--round' : '');
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty('--dx', dx);
+        p.style.setProperty('--dy', dy);
+        p.style.setProperty('--rot', rot);
+        p.style.setProperty('--dur', dur);
+        p.style.setProperty('--del', del);
+        p.addEventListener('animationend', () => p.remove(), { once: true });
+        pWrap.appendChild(p);
+      }
+    }
+
+    const advanceOrClose = () => {
+      if (hasNext) renderBadge(idx + 1);
+      else dlg.close();
+    };
+    dlg.querySelector('#btnCloseCelebration').onclick = (e) => {
+      e.stopPropagation();
+      advanceOrClose();
+    };
+    dlg.querySelector('#achStage').onclick = (e) => {
+      if (e.target.closest('button')) return;
+      advanceOrClose();
+    };
+
+    if (hasNext) {
+      autoTimer = setTimeout(() => {
+        if (dlg.open) renderBadge(idx + 1);
+      }, 1800);
+    }
+  };
+
+  dlg.onclose = clearTimersAndParticles;
   try {
     dlg.showModal();
   } catch {
     dlg.setAttribute('open', 'true');
   }
+  renderBadge(0);
 }

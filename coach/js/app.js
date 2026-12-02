@@ -38,6 +38,7 @@ import { initSwipe } from './lib/swipe.js';
 import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
+import { syncMiniBar } from './lib/activeSession.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
 route('/login', loginView, 'public');
@@ -102,7 +103,7 @@ watchOnline();
 initSwipe();
 initArtTheme(); // DINO-022c: ảnh & logo theo Sáng/Tối
 initSfx();
-showIntro();
+addEventListener('dino:route-done', syncMiniBar);
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
 if ('serviceWorker' in navigator) {
   // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay
@@ -119,16 +120,19 @@ if ('serviceWorker' in navigator) {
 (async () => {
   try {
     // Link mời / đặt lại mật khẩu: để supabase-js đọc token từ hash xong rồi mới chuyển trang
-    await getSession();
+    const sess = await getSession();
+    showIntro({ hasSession: !!sess }); // DINO-025a: intro chạy phủ trên nền, không chặn tải app
     await onAuthChange((event) => { if (event === 'PASSWORD_RECOVERY') go('#/set-password'); });
     if (linkType === 'invite' || linkType === 'recovery') { history.replaceState(null, '', location.pathname); location.hash = '#/set-password'; }
     if (linkError) {
       history.replaceState(null, '', location.pathname); location.hash = '#/login';
       await start();
+      syncMiniBar();
       toast(linkError === 'otp_expired' ? 'Link đã hết hạn hoặc đã được dùng. Nhờ Coach gửi lại link mời, hoặc bấm "Quên mật khẩu?".' : 'Link không hợp lệ. Nhờ Coach gửi lại link mời.', 'error');
       return;
     }
     await start();
+    syncMiniBar();
   } catch (err) {
     console.error(err);
     render(`<div class="card card--flag"><h2>Không kết nối được</h2>

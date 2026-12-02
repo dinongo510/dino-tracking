@@ -32,19 +32,20 @@ let unlocked = false;
 export function playSfx(name, { volume = 0.9, delay = 0 } = {}) {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return Promise.resolve(false);
   if (!name || !SFX_FILES.includes(name) || !soundOn()) return Promise.resolve(false);
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      try {
-        let a = cache.get(name);
-        if (!a) { a = new Audio(SFX_BASE + name + '.mp3'); a.preload = 'auto'; cache.set(name, a); }
-        const node = a.paused ? a : a.cloneNode();
-        node.volume = Math.max(0, Math.min(1, volume));
-        node.currentTime = 0;
-        const p = node.play();
-        if (p && p.then) p.then(() => resolve(true)).catch(() => resolve(false)); else resolve(true);
-      } catch { resolve(false); }
-    }, delay);
-  });
+  const fire = () => {
+    try {
+      let a = cache.get(name);
+      if (!a) { a = new Audio(SFX_BASE + name + '.mp3'); a.preload = 'auto'; cache.set(name, a); }
+      const node = a.paused ? a : a.cloneNode();
+      node.volume = Math.max(0, Math.min(1, volume));
+      node.currentTime = 0;
+      const p = node.play();
+      if (p && p.then) return p.then(() => true).catch(() => false);
+      return Promise.resolve(true);
+    } catch { return Promise.resolve(false); }
+  };
+  if (delay <= 0) return fire();
+  return new Promise((resolve) => { setTimeout(() => fire().then(resolve), delay); });
 }
 
 /** Nạp trước vài tiếng hay dùng (gọi sau lần chạm đầu tiên của người dùng). */

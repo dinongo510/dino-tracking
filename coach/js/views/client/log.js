@@ -15,6 +15,11 @@ import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../.
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
 import { playSfx, eqSound, soundOn, setSound } from '../../lib/sfx.js';
+import { mountTools } from '../shared/tools.js';
+import {
+  saveActiveSession, loadActiveSession, clearActiveSession,
+  MINIBAR_HIDDEN_KEY, syncMiniBar,
+} from '../../lib/activeSession.js';
 
 export const SWAP_REASONS = [
   { code: 'busy', label: 'Kẹt máy' },
@@ -34,9 +39,23 @@ const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const RPES = ['', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'];
 // DINO-022d: đồng hồ tính theo giờ thật (Date.now) → khóa màn hình / chuyển app / sang trang khác vẫn đếm đúng.
 let blockTick = null; // đồng hồ khối (circuit / EMOM / AMRAP / for time) — dừng khi rời trang buổi tập
-let restTick = null;  // đồng hồ nghỉ — vẫn chạy khi sang trang khác, chỉ dừng khi hết giờ / Bỏ qua / Hoàn thành buổi
-addEventListener('hashchange', () => { clearInterval(blockTick); blockTick = null; });
-export function stopRest() { clearInterval(restTick); restTick = null; document.getElementById('restbar')?.remove(); }
+let restTick = null;  // đồng hồ nghỉ — đồng bộ qua activeSession khi sang tab khác
+function hideRestBar() { clearInterval(restTick); restTick = null; document.getElementById('restbar')?.remove(); }
+addEventListener('dino:route-leave', (e) => {
+  if (!e?.detail?.path?.startsWith('/client/session/')) {
+    clearInterval(blockTick); blockTick = null; hideRestBar();
+  }
+});
+export function stopRest(keepEndsAt = false) {
+  hideRestBar();
+  if (!keepEndsAt) {
+    const cur = loadActiveSession();
+    if (cur && cur.restEndsAt != null) {
+      saveActiveSession({ ...cur, restEndsAt: null, updatedAt: Date.now() });
+      syncMiniBar();
+    }
+  }
+}
 
 function beep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
@@ -210,7 +229,10 @@ export async function clientSessionView({ params, profile }) {
     const eqDist = completedStats && completedStats.km > 0 ? distanceEquivalent(completedStats.km) : null;
 
     render(`<div id="log">
-    <p class="small">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
+    <div class="row row--between" style="align-items:center;gap:8px;margin-bottom:4px">
+      <p class="small" style="margin:0">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
+      <button type="button" class="btn btn--ghost small" id="btnLogTools" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
+    </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="flex:1;min-width:0">
@@ -387,6 +409,117 @@ export async function clientSessionView({ params, profile }) {
     };
     isDirty = true;
     try { localStorage.setItem(draftKey, JSON.stringify(draftData)); } catch { /* */ }
+    persistActiveSession();
+  }
+
+  let activeFocusLoad = null;
+  function getActiveWorkoutMeta(targetEl = null) {
+    const itemEl = targetEl?.closest?.('[data-item]')
+      || document.querySelector('#log [data-item]:has(tr[data-set]:not(.row-done))')
+      || document.querySelector('#log [data-item]');
+    const trEl = targetEl?.closest?.('tr[data-set]')
+      || itemEl?.querySelector('tr[data-set]:not(.row-done)')
+      || itemEl?.querySelector('tr[data-set]');
+    const rows = itemEl ? [...itemEl.querySelectorAll('tr[data-set]')] : [];
+    const exTitle = itemEl?.querySelector('.item-title span')?.textContent?.trim() || 'Buổi tập';
+    const doneCount = rows.filter((r) => r.querySelector('[data-done]')?.classList.contains('btn--primary')).length;
+    const setNo = trEl ? Number(trEl.dataset.set) : (rows.length ? Math.min(rows.length, doneCount + 1) : 1);
+    const directLoadEl = trEl?.querySelector('[data-k="load_kg"]');
+    const directLoad = directLoadEl && Number(directLoadEl.value) > 0 ? Number(directLoadEl.value) : null;
+    const savedLastLoad = loadActiveSession()?.lastLoad || null;
+    const loadInput = directLoadEl
+      || [...document.querySelectorAll('#log [data-k="load_kg"]')].reverse().find((i) => Number(i.value) > 0);
+    const loadVal = directLoad ?? activeFocusLoad ?? savedLastLoad ?? (loadInput && Number(loadInput.value) > 0 ? Number(loadInput.value) : null);
+    return {
+      exName: exTitle,
+      setNo,
+      setTotal: rows.length || null,
+      lastLoad: loadVal || null,
+    };
+  }
+
+  function persistActiveSession(extra = {}, targetEl = null) {
+    if (fb?.completed || coachPT) return;
+    const prev = loadActiveSession();
+    const same = prev && prev.sessionId === s.id ? prev : null;
+    const meta = getActiveWorkoutMeta(targetEl);
+    if (targetEl && meta.lastLoad && meta.lastLoad > 0) activeFocusLoad = meta.lastLoad;
+    saveActiveSession({
+      sessionId: s.id,
+      route: `#/client/session/${s.id}`,
+      exName: extra.exName ?? meta.exName ?? same?.exName ?? 'Buổi tập',
+      setNo: extra.setNo ?? meta.setNo ?? same?.setNo ?? 1,
+      setTotal: extra.setTotal ?? meta.setTotal ?? same?.setTotal ?? null,
+      lastLoad: extra.lastLoad !== undefined ? extra.lastLoad : (meta.lastLoad ?? same?.lastLoad ?? null),
+      restEndsAt: extra.restEndsAt !== undefined ? extra.restEndsAt : (same?.restEndsAt ?? null),
+      updatedAt: Date.now(),
+    });
+    try { sessionStorage.removeItem(MINIBAR_HIDDEN_KEY); } catch { /* */ }
+    syncMiniBar();
+  }
+
+  function openToolsSheet() {
+    let dlg = document.getElementById('toolsSheet');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'toolsSheet';
+      dlg.className = 'sheet tools-sheet';
+      document.body.appendChild(dlg);
+    }
+    const meta = getActiveWorkoutMeta();
+    const defaultLoad = (meta.lastLoad && meta.lastLoad > 0) ? meta.lastLoad : (loadActiveSession()?.lastLoad || null);
+    dlg.innerHTML = `
+      <div class="tools-sheet__head" id="toolsSheetDrag">
+        <div class="sheet-handle"></div>
+        <div class="row row--between" style="align-items:center;margin-bottom:10px">
+          <strong style="font-size:17px">Công cụ trong buổi</strong>
+          <button type="button" class="btn btn--ghost small" id="toolsSheetClose" aria-label="Đóng" style="display:inline-flex;align-items:center;gap:4px">${icon('close', 16)} Đóng</button>
+        </div>
+      </div>
+      <div id="toolsSheetBody" class="tools-sheet__body"></div>`;
+    mountTools($('#toolsSheetBody', dlg), { inSession: true, defaultLoad });
+    $('#toolsSheetClose', dlg).onclick = () => dlg.close();
+    dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+    // Vuốt xuống để đóng
+    const drag = $('#toolsSheetDrag', dlg);
+    let startY = 0;
+    let deltaY = 0;
+    drag.ontouchstart = (e) => { startY = e.touches[0].clientY; deltaY = 0; };
+    drag.ontouchmove = (e) => {
+      deltaY = Math.max(0, e.touches[0].clientY - startY);
+      if (deltaY > 6) dlg.style.transform = `translateY(${deltaY}px)`;
+    };
+    drag.ontouchend = () => {
+      dlg.style.transform = '';
+      if (deltaY > 60) dlg.close();
+    };
+    dlg.showModal();
+  }
+
+  $('#btnLogTools').onclick = openToolsSheet;
+  $('#log').addEventListener('focusin', (e) => {
+    const loadEl = e.target.closest('tr[data-set]')?.querySelector('[data-k="load_kg"]');
+    if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
+  });
+  $('#log').addEventListener('input', (e) => {
+    const tr = e.target.closest('tr[data-set]');
+    if (!tr) return;
+    const loadEl = tr.querySelector('[data-k="load_kg"]');
+    if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
+    persistActiveSession({}, tr);
+  });
+
+  if (!fb?.completed && !coachPT) {
+    const savedActive = loadActiveSession();
+    const hasDoneInit = document.querySelectorAll('#log [data-done].btn--primary').length > 0;
+    if (savedActive?.sessionId === s.id) {
+      if (savedActive.restEndsAt && savedActive.restEndsAt > Date.now()) {
+        const left = Math.ceil((savedActive.restEndsAt - Date.now()) / 1000);
+        startRest(left, 'Nghỉ', savedActive.restEndsAt);
+      }
+    } else if (draft || hasDoneInit) {
+      persistActiveSession();
+    }
   }
 
   setLeaveGuard(() => {
@@ -689,6 +822,7 @@ export async function clientSessionView({ params, profile }) {
         swap_reason: sw ? sw.swap_reason : null };
       btn.classList.toggle('btn--primary', done); tr.classList.toggle('row-done', done);
       saveDraft();
+      persistActiveSession({}, tr);
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
       catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
       if (done && it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
@@ -701,20 +835,22 @@ export async function clientSessionView({ params, profile }) {
   });
 
   // ---------- Đồng hồ nghỉ ----------
-  function startRest(sec, title = 'Nghỉ') {
-    stopRest();
-    let endAt = Date.now() + sec * 1000;
+  function startRest(sec, title = 'Nghỉ', fixedEndAt = null) {
+    hideRestBar();
+    let endAt = fixedEndAt || (Date.now() + sec * 1000);
+    const leftInit = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    persistActiveSession({ restEndsAt: endAt });
     document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="restbar">
-      <span class="restbar__t">${esc(title)}</span><strong id="rleft" class="restbar__clock num">${toClock(sec)}</strong><span style="flex:1"></span>
+      <span class="restbar__t">${esc(title)}</span><strong id="rleft" class="restbar__clock num">${toClock(leftInit)}</strong><span style="flex:1"></span>
       <button class="btn small" id="rsound" title="Bật/tắt âm thanh" aria-label="Bật/tắt âm thanh" style="display:inline-flex;align-items:center;justify-content:center">${soundOn() ? icon('bell', 16) : icon('bellOff', 16)}</button>
       <button class="btn small" id="rplus">+15s</button><button class="btn small" id="rskip">Bỏ qua</button></div>`);
     $('#rsound').onclick = () => { setSound(!soundOn()); $('#rsound').innerHTML = soundOn() ? icon('bell', 16) : icon('bellOff', 16); };
-    $('#rplus').onclick = () => { endAt += 15000; paint(); };
-    $('#rskip').onclick = stopRest;
+    $('#rplus').onclick = () => { endAt += 15000; persistActiveSession({ restEndsAt: endAt }); paint(); };
+    $('#rskip').onclick = () => stopRest(false);
     const paint = () => {
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       const el = document.getElementById('rleft'); if (el) el.textContent = toClock(left);
-      if (left <= 0) { beep(); stopRest(); }
+      if (left <= 0) { beep(); stopRest(false); }
     };
     restTick = setInterval(paint, 250);
   }
@@ -768,8 +904,10 @@ export async function clientSessionView({ params, profile }) {
         if (left) return toast(`Còn ${left} hiệp chưa đồng bộ — có mạng rồi bấm lại nhé.`, 'error');
         await saveFeedback({ client_id: s.client_id, session_id: s.id, completed: true, session_rpe: f.rpe.value ? Number(f.rpe.value) : null, pain: pain.length ? pain : null, note: f.note.value.trim() || null, coach_reviewed: isCoach, readiness: readiness || fb?.readiness || null });
         localStorage.removeItem(draftKey);
+        clearActiveSession();
+        syncMiniBar();
         setLeaveGuard(null);
-        stopRest(); clearInterval(blockTick); blockTick = null; // DINO-022d: xong buổi → tắt mọi đồng hồ
+        stopRest(false); clearInterval(blockTick); blockTick = null; // DINO-022d: xong buổi → tắt mọi đồng hồ
         if (coachPT) {
           const msg = await deductForSession(s);
           toast(msg); setTimeout(() => (location.hash = `#/coach/review/${s.id}`), 1200); return;

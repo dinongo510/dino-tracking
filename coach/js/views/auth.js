@@ -1,6 +1,5 @@
 import { render, $, toast, busy, tabbar } from '../ui.js';
 import { signIn, sendReset, setPassword, getProfile, homeFor, getSession } from '../auth.js';
-import { playSfx } from '../lib/sfx.js';
 import { viError } from '../supabaseClient.js';
 import { go } from '../router.js';
 import { initDinometric } from '../lib/dinometric.js';
@@ -39,7 +38,7 @@ export async function loginView() {
     e.preventDefault();
     const fd = new FormData(e.target);
     await busy(e.submitter, async () => {
-      try { await signIn(fd.get('email'), fd.get('password')); playSfx('intro', { volume: 0.8 }); go(homeFor(await getProfile(true))); }
+      try { await signIn(fd.get('email'), fd.get('password')); go(homeFor(await getProfile(true))); }
       catch (err) { toast(viError(err), 'error'); }
     });
   });
