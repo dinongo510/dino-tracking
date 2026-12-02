@@ -12,9 +12,11 @@ import { checkinWeekFor, reportOpen } from '../../lib/checkin.js';
 import { listCheckins, getReview } from '../../lib/checkinStore.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, pkgStatus, pkgLine, autoName, lockState, selfMode, setSelfMode } from '../../lib/packages.js';
+import { getAiSettings } from '../../lib/aiCoach.js';
+import { artSrc, currentTheme } from '../../lib/art.js';
 
 export const clientTabs = () => tabbar([
-  { href: '#/client', label: 'Hôm nay', icon: 'home' },
+  { href: '#/client', label: 'Hôm nay', icon: 'home', also: ['#/client/ai'] },
   { href: '#/client/plan', label: 'Lịch tập', icon: 'plan', also: ['#/client/session'] },
   { href: '#/client/eat', label: 'Ăn', icon: 'eat' },
   { href: '#/client/body', label: 'Tiến độ', icon: 'body', also: ['#/client/dash', '#/client/achievements'] },
@@ -27,7 +29,7 @@ export async function clientHomeView({ profile }) {
   clientTabs();
   const db = await sb(), me = profile.id, today = todayISO(), from7 = addDays(today, -6);
   const must = (r) => { if (r.error) throw r.error; return r.data; };
-  const [coach, sessions, unread, meas, slots, checks, target, adhocToday] = await Promise.all([
+  const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg] = await Promise.all([
     profile.coach_id ? db.from('profiles').select('full_name, avatar_path').eq('id', profile.coach_id).maybeSingle().then(async (r) => {
       const c = r.data;
       if (c?.avatar_path) {
@@ -45,6 +47,7 @@ export async function clientHomeView({ profile }) {
     db.from('meal_checks').select('level, check_date').eq('client_id', me).gte('check_date', from7).lte('check_date', today).then(must).catch(() => []),
     db.from('nutrition_targets').select('kcal').eq('client_id', me).eq('status', 'approved').order('valid_from', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle().then((r) => r.data).catch(() => null),
     loadAdhocSessions(me, today, today).catch(() => []),
+    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
   ]);
   const pk = await loadPackages(me).catch(() => ({ packages: [], usedById: {} }));
   const curPkg = currentPackage(pk.packages, pk.usedById, today), pkgSt = curPkg ? pkgStatus(curPkg, pk.usedById[curPkg.id] || 0, today) : null;
@@ -197,6 +200,17 @@ export async function clientHomeView({ profile }) {
         : `<span style="width:36px;height:36px;border-radius:50%;background:#1e1e23;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
+
+    ${aiCfg?.enabled ? `<a class="card row" id="aiCoachCard" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
+      <div class="art-frame" style="width:44px;height:44px;flex:none">
+        <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
+      </div>
+      <div style="flex:1;min-width:0">
+        <strong style="font-size:15px;color:var(--text)">AI Coach</strong>
+        <div class="small muted">Hỏi nhanh về giáo án, buổi tập, ăn uống của bạn</div>
+      </div>
+      <span style="color:var(--muted)">→</span>
+    </a>` : ''}
 
     <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:40px;height:40px;flex:none">

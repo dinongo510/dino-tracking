@@ -3,7 +3,7 @@ const users={'coach@x.vn':'c1','a@x.vn':'a1'};
 const DB=JSON.parse(localStorage.getItem('fakedb')||'null')||{
  profiles:[{id:'c1',role:'coach',full_name:'Dino',coach_id:null,status:'active',created_at:'2026-11-01',avatar_path:null},
            {id:'a1',role:'client',full_name:'Khách A',phone:'090',coach_id:'c1',status:'active',created_at:'2026-11-20',avatar_path:null}],
- health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],
+ health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],ai_settings:[],ai_messages:[],ai_usage:[],
  exercises:[{id:'e1',name_vi:'Lăn foam cơ khép',corrective_step:'inhibit',tags:['ohsa:knees_in']},{id:'e2',name_vi:'Đi ngang với band',corrective_step:'activate',tags:['ohsa:knees_in']},{id:'e3',name_vi:'Squat với band quanh gối',corrective_step:'integrate',tags:['ohsa:knees_in']}]};
 const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));
 let n=0; const uid=()=>'id'+(++n)+Date.now();
@@ -16,7 +16,7 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
 function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
  const rows=()=>{let r=DB[t].filter(x=>canSee(t,x,me)&&f.every(fn=>fn(x)));r.sort((a,b)=>{for(const o of ords){if(a[o.k]===b[o.k])continue;return (a[o.k]>b[o.k]?1:-1)*(o.asc?1:-1)}return 0});if(off||lim)r=r.slice(off,lim?off+lim:undefined);return r;};
- const COACH_ONLY=['recipes','nutrition_targets','meal_slots','meal_options','alerts','exercises','foods','meal_templates','day_plan_templates','programs','phases','sessions','session_blocks','block_items','program_templates','tracked_lifts','packages','package_uses'];
+ const COACH_ONLY=['ai_settings','recipes','nutrition_targets','meal_slots','meal_options','alerts','exercises','foods','meal_templates','day_plan_templates','programs','phases','sessions','session_blocks','block_items','program_templates','tracked_lifts','packages','package_uses'];
  const KIDS={meal_slots:['meal_options','slot_id'],programs:['phases','program_id'],phases:['sessions','phase_id'],sessions:['session_blocks','session_id'],session_blocks:['block_items','block_id']};
  const cascade=(tt,ids)=>{const k=KIDS[tt];if(!k||!ids.length)return;DB[k[0]]||=[];const kids=DB[k[0]].filter(x=>ids.includes(x[k[1]]));DB[k[0]]=DB[k[0]].filter(x=>!kids.includes(x));cascade(k[0],kids.map(x=>x.id));};
  const isCoach = DB.profiles.find(p=>p.id===me)?.role==='coach';
@@ -48,6 +48,8 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
    return false;
  };
  const exec=()=>{ if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='ai_usage'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
   if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
@@ -117,9 +119,36 @@ const storageApi={from:(bucket)=>({
   async createSignedUrls(paths){ const s=store(); return {data:paths.map(p=>({path:p,signedUrl:(canPath(p)&&s[p])?s[p].data:null,error:null})),error:null}; },
   async remove(paths){ const s=store(); for(const p of paths){ if(!canPath(p)) return {error:{message:'denied'}}; delete s[p]; } saveStore(s); return {data:[],error:null}; },
 })};
+const vnToday=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+const functionsApi={async invoke(name,opts={}){
+  reloadDB();
+  if(name!=='ai-coach') return {data:null,error:{status:404,context:{status:404,error:'not_found'}}};
+  const me=sess()?.user?.id;
+  if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
+  const msg=typeof opts?.body?.message==='string'?opts.body.message.trim():'';
+  if(!msg||msg.length>500) return {data:null,error:{status:400,context:{status:400,error:'invalid_message'}}};
+  if(DB._ai_mock==='unavailable') return {data:null,error:{status:502,context:{status:502,error:'ai_unavailable'}}};
+  if(DB._ai_mock==='busy') return {data:null,error:{status:503,context:{status:503,error:'ai_busy'}}};
+  if(DB._ai_mock==='not_configured') return {data:null,error:{status:503,context:{status:503,error:'ai_not_configured'}}};
+  DB.ai_settings||=[]; DB.ai_usage||=[]; DB.ai_messages||=[];
+  const st=DB.ai_settings.find(x=>x.client_id===me);
+  if(!st||!st.enabled||DB._ai_mock==='disabled') return {data:null,error:{status:403,context:{status:403,error:'disabled'}}};
+  const day=vnToday(), limit=Number(st.daily_limit)||10;
+  let u=DB.ai_usage.find(x=>x.client_id===me&&x.day===day);
+  if(DB._ai_mock==='quota'||(u&&u.count>=limit)) return {data:null,error:{status:429,context:{status:429,error:'quota',remaining:0}}};
+  if(!u){u={client_id:me,day,count:0};DB.ai_usage.push(u);}
+  u.count+=1;
+  const remaining=Math.max(0,limit-u.count);
+  const reply=DB._ai_reply||`Trả lời cho: ${msg}`;
+  const t0=Date.now();
+  DB.ai_messages.push({id:uid(),client_id:me,role:'user',content:msg,created_at:new Date(t0).toISOString()});
+  DB.ai_messages.push({id:uid(),client_id:me,role:'assistant',content:reply,created_at:new Date(t0+1).toISOString()});
+  persist();
+  return {data:{reply,remaining},error:null};
+}};
 export function createClient(){return{auth:{getSession:async()=>({data:{session:sess()}}),
  signInWithPassword:async({email,password})=>users[email]&&password==='password1'?(localStorage.setItem(KEY,JSON.stringify({user:{id:users[email]}})),{error:null}):{error:{message:'Invalid login credentials'}},
  signOut:async()=>localStorage.removeItem(KEY),updateUser:async()=>({error:null}),resetPasswordForEmail:async()=>({error:null}),
- onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:Q,storage:storageApi,
+ onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:Q,storage:storageApi,functions:functionsApi,
  channel(){const ch={subs:[],on(type,cfg,cb){this.subs.push({table:cfg.table,filter:cfg.filter,cb});return this},subscribe(){this.subs.forEach(x=>subs.add(x));return this}};return ch;},
  removeChannel(ch){ch.subs.forEach(x=>subs.delete(x));}};}

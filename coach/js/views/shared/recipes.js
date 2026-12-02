@@ -68,12 +68,12 @@ export async function recipeView({ params, profile }) {
         <div class="recipe-macros">
           ${[['kcal', Math.round(r.kcal), 'kcal'], ['Đạm', fmt(r.protein_g), 'g'], ['Tinh bột', fmt(r.carb_g), 'g'], ['Béo', fmt(r.fat_g), 'g']].map(([k, v, u]) => `<div><strong class="num">${v}</strong><span class="small muted">${k === 'kcal' ? 'kcal' : `${k} (${u})`}</span></div>`).join('')}
         </div>
-        <p class="small muted" style="text-align:center;margin:6px 0 0">Mỗi phần · dinh dưỡng ước tính</p>
+        <p class="small muted" style="text-align:center;margin:6px 0 0">/ 1 phần · dinh dưỡng ước tính</p>
       </div>
       ${canEat(profile) ? `<button class="btn btn--primary btn--block" id="addEat" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">+ Thêm vào bữa</button>` : ''}
       <div class="card">
         <div class="row row--between" style="align-items:center"><h2 style="margin:0">Nguyên liệu</h2>
-          <div class="row" style="gap:6px;align-items:center"><button class="btn small" id="sMinus" aria-label="Bớt 1 phần">−</button>
+          <div class="row" style="gap:6px;align-items:center"><span class="small muted">Số phần nấu</span><button class="btn small" id="sMinus" aria-label="Bớt 1 phần">−</button>
             <strong class="num" style="min-width:64px;text-align:center">${servings} phần</strong><button class="btn small" id="sPlus" aria-label="Thêm 1 phần">+</button></div></div>
         <ul class="list" style="margin-top:8px">${ings.map((i) => `<li class="row row--between"><span>${esc(i.name)}</span><strong class="num">${i.grams} g</strong></li>`).join('')}</ul>
       </div>
