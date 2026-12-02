@@ -7,6 +7,7 @@ import { SCORE_VI, checkinWeekFor, weekAvgs, weekStats } from '../../lib/checkin
 import { listCheckins, saveCheckin, clientSnapshot } from '../../lib/checkinStore.js';
 import { renderChat } from '../shared/chat.js';
 import { setLeaveGuard } from '../../router.js';
+import { notifyEvent } from '../../lib/push.js';
 
 const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const num = (x) => (x == null ? '' : String(Math.round(x * 10) / 10));
@@ -81,8 +82,9 @@ export async function clientCheckinView({ profile }) {
     if (ROWS.some(([, , col]) => !vals[col])) return toast('Chấm điểm giấc ngủ, stress và năng lượng (1–5) nhé.', 'error');
     await busy(e.submitter, async () => {
       try {
-        await saveCheckin({ client_id: me, week_start: week, avg_weight_kg: f.w.value ? Number(f.w.value) : null, ...vals,
+        const savedCi = await saveCheckin({ client_id: me, week_start: week, avg_weight_kg: f.w.value ? Number(f.w.value) : null, ...vals,
           hardest: f.hardest.value.trim() || null, client_note: f.note.value.trim() || null, sessions_pct: st.sessionsPct, eat_pct: st.eatPct });
+        if (profile.coach_id && me !== profile.coach_id && savedCi?.id) notifyEvent('checkin_sent', savedCi.id);
         isDirty = false;
         setLeaveGuard(null);
         toast('Đã gửi check-in. Coach sẽ trả lời sớm.');

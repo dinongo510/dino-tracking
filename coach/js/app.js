@@ -155,6 +155,9 @@ if ('serviceWorker' in navigator) {
     if (!hadController || reloaded) return;
     reloaded = true; location.reload();
   });
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'PUSH_NAVIGATE' && e.data.hash) location.hash = e.data.hash;
+  });
   navigator.serviceWorker.register('/coach/sw.js', { scope: '/coach' }).catch(console.warn);
 }
 

@@ -5,6 +5,7 @@ import { coachTabs } from './home.js';
 import { loadExercises, norm } from '../../lib/exercises.js';
 import { DAY_VI, MODEL_VI, GOAL_VI, SESSION_TYPE_VI, addDays, mondayOf, todayISO, phaseEnd, sessionDate, generateWeeks, templateToTree, treeToTemplate } from '../../lib/plan.js';
 import { loadPlan, createProgram, createPhase, updatePhase, deletePhase, insertSessions, deleteSessions, setPhaseStatus, listTemplates, saveTemplate, loadAdhocSessions } from '../../lib/planStore.js';
+import { notifyEvent } from '../../lib/push.js';
 
 const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const nextMonday = () => addDays(mondayOf(todayISO()), 7);
@@ -231,7 +232,7 @@ export async function coachPlanView({ params, profile }) {
     if (toPub && !phase.sessions.length) return toast('Giai đoạn chưa có buổi nào.', 'error');
     if (!toPub && !confirm('Thu hồi: khách sẽ không thấy giai đoạn này nữa. Tiếp tục?')) return;
     await busy(e.currentTarget, async () => {
-      try { await setPhaseStatus(phase, program, toPub ? 'published' : 'draft'); toast(toPub ? 'Đã phát hành — khách thấy lịch tập.' : 'Đã thu hồi.'); reload(phase.id); }
+      try { await setPhaseStatus(phase, program, toPub ? 'published' : 'draft'); if (toPub) notifyEvent('new_plan', program.id); toast(toPub ? 'Đã phát hành — khách thấy lịch tập.' : 'Đã thu hồi.'); reload(phase.id); }
       catch (err) { toast(viError(err), 'error'); }
     });
   });
