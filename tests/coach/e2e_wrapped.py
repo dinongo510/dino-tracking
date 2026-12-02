@@ -121,34 +121,54 @@ def run_target(p, name, fake, save_shots=False):
         login(pg, 'a1', '#/client')
         pg.wait_for_selector('#wrappedCard')
         card_txt = pg.inner_text('#wrappedCard')
-        ok('1 Home hiện card Tổng kết tuần 30/11–06/12', 'TỔNG KẾT TUẦN' in card_txt.upper() and '30/11' in card_txt)
+        ok('1 Home hiện card Tổng kết tuần 30/11–06/12 (2/3 buổi · 1.200 kg · 6,5 km)',
+           'TỔNG KẾT TUẦN' in card_txt.upper() and '30/11' in card_txt and '2/3' in card_txt and '1.200 kg' in card_txt and '6,5 km' in card_txt)
 
         if save_shots:
             os.makedirs(SHOT_DIR, exist_ok=True)
             pg.screenshot(path=os.path.join(SHOT_DIR, '01_wrapped_home_dark.png'))
 
-        # 2. Mở Wrapped story & chuyển qua các slide
+        # 2. Mở Wrapped story & chuyển qua các slide (chờ count-up kết thúc để đối chiếu chéo số liệu)
         pg.click('#btnOpenWrapped')
         pg.wait_for_selector('#wrappedOverlay .wrapped-slide.is-active')
+        pg.wait_for_timeout(420)
         s1_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
-        ok('2 Slide 1 hiện số buổi + chuỗi', 'buổi tập hoàn thành' in s1_txt)
+        ok('2 Slide 1 hiện đúng 2/3 buổi tập hoàn thành', '2/3' in s1_txt and 'buổi tập hoàn thành' in s1_txt)
         if save_shots:
             pg.screenshot(path=os.path.join(SHOT_DIR, '02_story_1_dark.png'))
 
         # Chạm nửa phải để qua slide 2, 3, 4, 5
         box = pg.locator('.wrapped-stage').bounding_box()
-        for step in range(4):
-            pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
-            pg.wait_for_timeout(120)
-            if save_shots and step in (0, 2):
-                pg.screenshot(path=os.path.join(SHOT_DIR, f'02_story_{step+2}_dark.png'))
+        pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
+        pg.wait_for_timeout(420)
+        s2_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
+        ok('2b Slide 2 hiện khớp 1.200 kg và 6,5 km', '1.200 kg' in s2_txt and '6,5 km' in s2_txt)
+        if save_shots:
+            pg.screenshot(path=os.path.join(SHOT_DIR, '02_story_2_dark.png'))
+
+        pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
+        pg.wait_for_timeout(420)
+
+        pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
+        pg.wait_for_timeout(420)
+        s4_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
+        ok('2c Slide 4 nhóm cơ Đùi trước đồng nhất 3 hiệp', '3 hiệp' in s4_txt and 'Đùi trước' in s4_txt)
+        if save_shots:
+            pg.screenshot(path=os.path.join(SHOT_DIR, '02_story_4_dark.png'))
+
+        pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
+        pg.wait_for_timeout(320)
 
         s5_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
-        ok('3 Slide cuối hiện nút Chia sẻ tuần này cho học viên', 'Chia sẻ tuần này' in s5_txt and pg.locator('#btnWrappedShare').is_visible())
+        ok('3 Slide cuối khớp 2/3 · 1.200 kg · 6,5 km + có nút Chia sẻ',
+           'Chia sẻ tuần này' in s5_txt and '2/3' in s5_txt and '1.200 kg' in s5_txt and '6,5 km' in s5_txt and pg.locator('#btnWrappedShare').is_visible())
 
-        # 3. Mở preview thẻ chia sẻ & test Ẩn tên + tải PNG 1080x1920
+        # 3. Mở preview thẻ chia sẻ & đối chiếu payload canvas + Ẩn tên + tải PNG 1080x1920
         pg.click('#btnWrappedShare')
         pg.wait_for_selector('#sharePreviewImg')
+        payload = pg.evaluate("window.__lastSharePayload")
+        p_vals = [st['value'] for st in (payload or {}).get('stats', [])]
+        ok('3b Payload thẻ chia sẻ khớp 2/3 · 1.200 kg · 6,5 km', '2/3' in p_vals and '1.200 kg' in p_vals and '6,5 km' in p_vals)
         src_with_name = pg.get_attribute('#sharePreviewImg', 'src')
         if save_shots:
             pg.screenshot(path=os.path.join(SHOT_DIR, '03_share_preview_dark.png'))
@@ -188,7 +208,10 @@ def run_target(p, name, fake, save_shots=False):
         for _ in range(4):
             pg.mouse.click(cbox['x'] + cbox['width'] * 0.8, cbox['y'] + cbox['height'] * 0.5)
             pg.wait_for_timeout(80)
-        ok('7 Coach mở Tổng kết tuần ở chế độ chỉ xem (không có Chia sẻ)', pg.locator('#btnWrappedShare').count() == 0 and 'chỉ xem' in pg.inner_text('#wrappedOverlay'))
+        csum = pg.evaluate("window.__lastWrappedSummary")
+        ok('7 Coach mở Tổng kết tuần chế độ chỉ xem & khớp 2/3 · 1200 kg · 6.5 km',
+           pg.locator('#btnWrappedShare').count() == 0 and 'chỉ xem' in pg.inner_text('#wrappedOverlay')
+           and csum and csum['completedCount'] == 2 and csum['totalVolumeKg'] == 1200 and csum['totalKm'] == 6.5)
         pg.click('#btnWrappedClose')
 
         # Light theme verification pass when save_shots

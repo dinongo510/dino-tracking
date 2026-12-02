@@ -97,6 +97,80 @@ test('weekly.js: tuần trống không báo sai số', () => {
   assert.equal(empty.streak, 0);
 });
 
+test('weekly.js: computeWeeklySummary xử lý chính xác bài bodyweight, chạy, hiệp chưa done, buổi khác tuần', () => {
+  const exById = new Map([
+    ['sq', { id: 'sq', name_vi: 'Squat', primary_muscles: ['quadriceps'], category: 'strength' }],
+    ['pu', { id: 'pu', name_vi: 'Chống đẩy', primary_muscles: ['chest'], category: 'strength' }],
+    ['run', { id: 'run', name_vi: 'Chạy Z2', primary_muscles: [], category: 'run' }],
+  ]);
+  const res = computeWeeklySummary({
+    weekStart: '2026-11-30',
+    sessions: [
+      { id: 's_prev', phase_id: 'p1', scheduled_on: '2026-11-29' }, // CN tuần trước
+      { id: 's1', phase_id: 'p1', scheduled_on: '2026-12-01' },
+      { id: 's2', phase_id: 'p1', scheduled_on: '2026-12-03', adhoc: true },
+      { id: 's_next', phase_id: 'p1', scheduled_on: '2026-12-07' }, // T2 tuần sau
+    ],
+    feedback: [
+      { session_id: 's_prev', completed: true },
+      { session_id: 's1', completed: true },
+      { session_id: 's2', completed: true },
+    ],
+    items: [
+      { id: 'i_sq', exercise_id: 'sq' },
+      { id: 'i_pu', exercise_id: 'pu' },
+      { id: 'i_run', exercise_id: 'run' },
+    ],
+    logs: [
+      // Khác tuần
+      { block_item_id: 'i_sq', reps: 5, load_kg: 150, done: true, logged_at: '2026-11-29T10:00:00+07:00' },
+      // Hiệp chưa done -> phải bỏ qua cả tạ lẫn muscle set
+      { block_item_id: 'i_sq', reps: 5, load_kg: 140, done: false, logged_at: '2026-12-01T10:00:00+07:00' },
+      // Hiệp tạ hợp lệ: 5 * 100 = 500 kg
+      { block_item_id: 'i_sq', reps: 5, load_kg: 100, done: true, logged_at: '2026-12-01T10:05:00+07:00' },
+      // Hiệp bodyweight (load_kg = 0): 0 kg tổng tạ nhưng vẫn tính là 1 hiệp cơ Ngực
+      { block_item_id: 'i_pu', reps: 15, load_kg: 0, done: true, logged_at: '2026-12-01T10:10:00+07:00' },
+      // Hiệp chạy hợp lệ: 4,2 km
+      { block_item_id: 'i_run', distance_m: 4200, duration_sec: 1500, done: true, logged_at: '2026-12-03T07:00:00+07:00' },
+    ],
+    exById,
+  });
+  assert.equal(res.plannedCount, 1);
+  assert.equal(res.completedCount, 2);
+  assert.equal(res.totalVolumeKg, 500);
+  assert.equal(res.totalKm, 4.2);
+  assert.equal(res.muscleStats.byMuscle.chest.sets, 1);
+  assert.equal(res.muscleStats.byMuscle.quadriceps.sets, 2); // 1 squat (done) + 1 run
+});
+
+test('charts.js: đường TB 7 ngày theo lịch mượt & đơn điệu giảm khi cân dao động ±0,5 kg quanh xu hướng giảm', () => {
+  // 21 ngày liên tiếp, xu hướng giảm đều 0.25 kg/ngày, dao động ±0.5 kg mỗi ngày
+  const measurements = [];
+  for (let i = 0; i < 21; i++) {
+    const day = new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
+    const base = 75.0 - 0.25 * i;
+    const wave = (i % 2 === 0 ? 0.5 : -0.5);
+    if (i === 10) {
+      // Nhiều lần cân cùng ngày D: trung bình hai lần phải bằng base + wave
+      measurements.push({ measured_on: day, weight_kg: base + wave - 0.4 });
+      measurements.push({ measured_on: day, weight_kg: base + wave + 0.4 });
+    } else {
+      measurements.push({ measured_on: day, weight_kg: Math.round((base + wave) * 100) / 100 });
+    }
+  }
+  const r = computeRolling7Weight(measurements);
+  assert.equal(r.raw.length, 21);
+  // Độ lệch chuẩn thay đổi ngày của rolling nhỏ hơn rõ rệt so với raw
+  const diffs = (arr) => arr.slice(1).map((p, idx) => Math.abs(p.y - arr[idx].y));
+  const avgRawStep = diffs(r.raw).reduce((a, b) => a + b, 0) / 20;
+  const avgRollStep = diffs(r.rolling).reduce((a, b) => a + b, 0) / 20;
+  assert.ok(avgRollStep < avgRawStep * 0.4);
+  // Sau khi đủ cửa sổ 7 ngày (từ ngày thứ 7 trở đi), đường TB đơn điệu giảm
+  for (let i = 7; i < r.rolling.length; i++) {
+    assert.ok(r.rolling[i].y <= r.rolling[i - 1].y, `Rolling tăng tại i=${i}: ${r.rolling[i].y} > ${r.rolling[i - 1].y}`);
+  }
+});
+
 test('charts.js: computeRolling7Weight & computeExerciseE1rmSeries', () => {
   const w = computeRolling7Weight([
     { measured_on: '2026-11-01', weight_kg: 72 },

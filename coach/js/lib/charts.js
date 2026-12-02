@@ -92,37 +92,56 @@ export function barChart({ id = '', title, unit = '', labels, series, stacked = 
 const r1 = (v) => (v == null || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 10) / 10);
 
 /**
- * Tính cân nặng thô + trung bình trượt 7 ngày (rolling 7 days) theo ngày đo.
- * @param {Array<{measured_on:string, weight_kg:number|string}>} measurements
+ * Tính cân nặng theo ngày + trung bình trượt theo LỊCH 7 ngày:
+ * - Nhiều lần cân trong cùng 1 ngày D được lấy trung bình ngày D trước.
+ * - Mỗi ngày D có dữ liệu: TB 7 ngày = trung bình của các ngày có dữ liệu trong [D-6, D].
  */
 export function computeRolling7Weight(measurements = [], fromISO = null) {
-  const valid = (measurements || [])
-    .filter((m) => m?.measured_on && m.weight_kg != null && m.weight_kg !== '' && !Number.isNaN(Number(m.weight_kg)))
-    .sort((a, b) => a.measured_on.localeCompare(b.measured_on));
-  if (!valid.length) return { points: [], raw: [], rolling: [], latestRaw: null, latestAvg: null, delta7: null, delta30: null };
-  const allPoints = valid.map((m) => {
-    const d = m.measured_on;
-    const minD = addDays(d, -6);
-    const win = valid.filter((w) => w.measured_on >= minD && w.measured_on <= d);
-    const avg = win.reduce((s, w) => s + Number(w.weight_kg), 0) / win.length;
-    return { x: d, raw: r1(m.weight_kg), avg: r1(avg) };
+  const byDay = new Map();
+  for (const m of (measurements || [])) {
+    if (!m?.measured_on || m.weight_kg == null || m.weight_kg === '') continue;
+    const w = Number(m.weight_kg);
+    if (Number.isNaN(w) || w <= 0) continue;
+    const arr = byDay.get(m.measured_on) || [];
+    arr.push(w);
+    byDay.set(m.measured_on, arr);
+  }
+  const days = [...byDay.keys()].sort();
+  if (!days.length) {
+    return {
+      points: [], raw: [], rolling: [],
+      latestRaw: null, latestAvg: null, delta7: null, delta14: null, delta30: null,
+    };
+  }
+  const daily = days.map((d) => {
+    const vals = byDay.get(d);
+    const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
+    return { x: d, raw: Math.round(mean * 100) / 100 };
+  });
+  const allPoints = daily.map((pt) => {
+    const minD = addDays(pt.x, -6);
+    const win = daily.filter((w) => w.x >= minD && w.x <= pt.x);
+    const avgExact = win.reduce((s, w) => s + w.raw, 0) / win.length;
+    return { x: pt.x, raw: r1(pt.raw), rawExact: pt.raw, avg: Math.round(avgExact * 100) / 100, avg1: r1(avgExact) };
   });
   const vis = fromISO ? allPoints.filter((p) => p.x >= fromISO) : allPoints;
   const last = allPoints[allPoints.length - 1];
-  const pickBefore = (days) => {
-    const target = addDays(last.x, -days);
+  const pickBefore = (deltaDays) => {
+    const target = addDays(last.x, -deltaDays);
     const cands = allPoints.filter((p) => p.x <= target);
     return cands.length ? cands[cands.length - 1] : null;
   };
   const p7 = pickBefore(7);
+  const p14 = pickBefore(14);
   const p30 = pickBefore(30);
   return {
     points: vis,
-    raw: vis.map((p) => ({ x: p.x, y: p.raw })),
+    raw: vis.map((p) => ({ x: p.x, y: p.rawExact })),
     rolling: vis.map((p) => ({ x: p.x, y: p.avg })),
     latestRaw: last.raw,
-    latestAvg: last.avg,
+    latestAvg: last.avg1,
     delta7: p7 ? r1(last.avg - p7.avg) : null,
+    delta14: p14 ? r1(last.avg - p14.avg) : null,
     delta30: p30 ? r1(last.avg - p30.avg) : null,
   };
 }
@@ -196,7 +215,7 @@ export function exercise1rmSvg({ exerciseName = 'Bài tập', series } = {}) {
   const dots = pts.map((p) => {
     const isBest = series.prPoint && p.x === series.prPoint.x && p.y === series.prPoint.y;
     const cx = x(p.x), cy = y(p.y);
-    return `<circle cx="${cx}" cy="${cy}" r="${isBest ? 4.8 : 3}" style="fill:${isBest ? 'var(--a2)' : 'var(--a1)'}" class="${isBest ? 'pr-dot' : ''}" data-x="${p.x}" data-v="${p.y}"><title>${dm(p.x)}: ${fmtNum(p.y)} kg (${p.loadKg}×${p.reps})${isBest ? ' · PR' : ''}</title></circle>${isBest ? `<text x="${cx}" y="${Math.max(T + 6, cy - 8)}" text-anchor="middle" class="mark-label">PR</text>` : ''}`;
+    return `<circle cx="${cx}" cy="${cy}" r="${isBest ? 4.8 : 3}" style="fill:${isBest ? 'var(--a2)' : 'var(--a1)'}" class="${isBest ? 'pr-dot' : ''}" data-s="0" data-x="${p.x}" data-v="${p.y}"><title>${dm(p.x)}: ${fmtNum(p.y)} kg (${p.loadKg}×${p.reps})${isBest ? ' · PR' : ''}</title></circle>${isBest ? `<text x="${cx}" y="${Math.max(T + 6, cy - 8)}" text-anchor="middle" class="mark-label">PR</text>` : ''}`;
   }).join('');
   const label = `Biểu đồ 1RM ước tính cho ${exerciseName}, ${pts.length} buổi${series.latest != null ? `, hiện tại ${fmtNum(series.latest)} kg` : ''}`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${yAxis(sc, y, (v) => fmtNum(v, 0))}${xLabels}${path}${dots}</svg>`;

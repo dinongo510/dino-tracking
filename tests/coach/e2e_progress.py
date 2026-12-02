@@ -39,7 +39,10 @@ db = {
         {"id": "lbp2", "client_id": "a1", "block_item_id": "ibp", "exercise_id": "bp", "set_no": 1, "reps": 8, "load_kg": 67.5, "done": True, "logged_at": MON.isoformat() + "T10:15:00"},
     ],
     "tracked_lifts": [{"id": "t1", "client_id": "a1", "exercise_id": "sq", "order_no": 1}],
-    "measurements": [{"id": f"m{i}", "client_id": "a1", "measured_on": D(-i), "weight_kg": round(72.0 + (i % 5) * 0.2, 1)} for i in range(0, 35, 3)],
+    "measurements": [
+        {"id": f"m{i}", "client_id": "a1", "measured_on": D(-i), "weight_kg": round(71.2 + 0.12 * i + (0.45 if i % 2 == 0 else -0.45), 1)}
+        for i in range(0, 30)
+    ],
     "inbody_scans": [{"id": "ib1", "client_id": "a1", "scanned_on": D(-10), "weight_kg": 72.1, "smm_kg": 32.0, "pbf_pct": 18.5, "ffm_kg": 58.8}],
     "meal_slots": [{"id": "ms1", "client_id": "a1", "order_no": 1, "name": "Trưa", "kcal_pct": 100}],
     "meal_checks": [{"id": "mc1", "client_id": "a1", "slot_id": "ms1", "check_date": D(0), "level": "on"}],
@@ -102,9 +105,11 @@ def run_target(p, name, fake, save_shots=False):
         det = pg.inner_text('#activeMuscleExercises')
         ok('3 Chạm nhóm cơ hiện đúng hiệp tuần này & bài tập', '2 hiệp' in lbl and 'Squat' in det)
 
-        # 4. 1RM từng bài: đổi bài sang Đẩy ngực, đổi khoảng 4t/26t, bật Xem dạng bảng
+        # 4. 1RM từng bài: đổi bài sang Đẩy ngực, đổi khoảng 4t/26t, bật Xem dạng bảng, không còn biểu đồ Epley trùng
         pg.select_option('#singleE1rmEx', 'bp')
-        ok('4 Đổi bài sang Đẩy ngực cập nhật biểu đồ 1RM', 'Đẩy ngực' in pg.get_attribute('[data-chart="e1rm-single"] svg', 'aria-label'))
+        ok('4 Đổi bài sang Đẩy ngực cập nhật biểu đồ 1RM & bỏ biểu đồ trùng',
+           'Đẩy ngực' in pg.get_attribute('[data-chart="e1rm"] svg', 'aria-label')
+           and '1RM ước tính (Epley) cao nhất mỗi tuần' not in pg.inner_text('main'))
         pg.click('[data-e1rm-weeks="26"]')
         ok('5 Chọn khoảng 26 tuần hoạt động', pg.get_attribute('[data-e1rm-weeks="26"]', 'aria-pressed') == 'true')
         pg.click('#btnTableE1rm')

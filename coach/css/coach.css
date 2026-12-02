@@ -1366,12 +1366,13 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 }
 
 /* Progress bodymap 4-level hues & light/dark safety */
+:root { --m0-fill: rgba(162, 168, 184, .28); --m0-stroke: rgba(224, 228, 240, .54); }
+[data-theme="light"] { --m0-fill: rgba(45, 38, 42, .14); --m0-stroke: rgba(45, 38, 42, .42); }
 .muscle-poly { cursor: pointer; transition: fill .18s, stroke .18s; }
-.m-lvl-0 { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .18); stroke-width: 3; }
-[data-theme="light"] .m-lvl-0 { fill: rgba(29, 20, 22, .05); stroke: rgba(29, 20, 22, .22); }
-.m-lvl-1 { fill: hsl(var(--h) 52% 42% / .48); stroke: hsl(var(--h) 65% 55% / .75); stroke-width: 3.5; }
-.m-lvl-2 { fill: hsl(var(--h) 74% 48% / .72); stroke: hsl(var(--h) 85% 64% / .92); stroke-width: 4; }
-.m-lvl-3 { fill: hsl(var(--h) 92% 56% / .94); stroke: hsl(var(--h) 96% 74%); stroke-width: 5; }
+.m-lvl-0 { fill: var(--m0-fill); stroke: var(--m0-stroke); stroke-width: 4; }
+.m-lvl-1 { fill: hsl(var(--h) 52% 42% / .54); stroke: hsl(var(--h) 65% 58% / .82); stroke-width: 4; }
+.m-lvl-2 { fill: hsl(var(--h) 74% 48% / .78); stroke: hsl(var(--h) 85% 66% / .95); stroke-width: 4.5; }
+.m-lvl-3 { fill: hsl(var(--h) 92% 56% / .96); stroke: hsl(var(--h) 96% 76%); stroke-width: 5.5; }
 .muscle-poly.is-selected { stroke: var(--tint); stroke-width: 14; filter: drop-shadow(0 0 8px var(--glow)); }
 
 .bodymap-legend {
@@ -1391,7 +1392,7 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   height: 12px;
   border-radius: 3px;
 }
-.m-swatch.m-lvl-0 { background: rgba(128, 128, 136, .16); border: 1px solid rgba(128, 128, 136, .35); }
+.m-swatch.m-lvl-0 { background: var(--m0-fill); border: 1px solid var(--m0-stroke); }
 .m-swatch.m-lvl-1 { background: hsl(var(--h) 52% 42% / .48); border: 1px solid hsl(var(--h) 65% 55% / .75); }
 .m-swatch.m-lvl-2 { background: hsl(var(--h) 74% 48% / .72); border: 1px solid hsl(var(--h) 85% 64% / .92); }
 .m-swatch.m-lvl-3 { background: hsl(var(--h) 92% 56% / .94); border: 1px solid hsl(var(--h) 96% 74%); }

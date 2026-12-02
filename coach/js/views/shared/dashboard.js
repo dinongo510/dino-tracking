@@ -10,8 +10,8 @@ import {
   computeRolling7Weight, computeExerciseE1rmSeries, exercise1rmSvg, accessibleTableHtml,
 } from '../../lib/charts.js';
 import {
-  RANGE_VI, currentPhase, rangeStart, mondaysBetween, phaseMarkers, weightSeries, circSeries, inbodySeries, logRows, autoTracked, liftedExercises,
-  e1rmWeekly, volumeByMuscle, runWeekly, adherenceWeekly, weightTrend, last7, toCsv, zipStore, exportName,
+  RANGE_VI, currentPhase, rangeStart, mondaysBetween, phaseMarkers, circSeries, inbodySeries, logRows, autoTracked, liftedExercises,
+  volumeByMuscle, runWeekly, adherenceWeekly, last7, toCsv, zipStore, exportName,
   frequencyMatrix14, personalRecords,
 } from '../../lib/dashboard.js';
 import { ANTERIOR_DATA, POSTERIOR_DATA } from '../../lib/bodymap.js';
@@ -34,12 +34,12 @@ function bodymapPolyClass(slug, countsByMuscle, isSelected = false) {
 function bodymapPolyInlineStyle(slug, countsByMuscle, isSelected = false) {
   const mKey = canonicalBodymapSlug(slug);
   const lvl = weeklySetLevel(countsByMuscle?.[mKey]?.sets || 0);
-  let fill = 'rgba(128,128,136,0.12)';
-  let stroke = 'rgba(128,128,136,0.28)';
-  let sw = '3';
-  if (lvl === 1) { fill = 'hsl(var(--h) 52% 42% / 0.48)'; stroke = 'hsl(var(--h) 65% 55% / 0.75)'; sw = '3.5'; }
-  else if (lvl === 2) { fill = 'hsl(var(--h) 74% 48% / 0.72)'; stroke = 'hsl(var(--h) 85% 64% / 0.92)'; sw = '4'; }
-  else if (lvl === 3) { fill = 'hsl(var(--h) 92% 56% / 0.94)'; stroke = 'hsl(var(--h) 96% 74%)'; sw = '5'; }
+  let fill = 'var(--m0-fill, rgba(162,168,184,0.28))';
+  let stroke = 'var(--m0-stroke, rgba(224,228,240,0.54))';
+  let sw = '4';
+  if (lvl === 1) { fill = 'hsl(var(--h) 52% 42% / 0.54)'; stroke = 'hsl(var(--h) 65% 58% / 0.82)'; sw = '4'; }
+  else if (lvl === 2) { fill = 'hsl(var(--h) 74% 48% / 0.78)'; stroke = 'hsl(var(--h) 85% 66% / 0.95)'; sw = '4.5'; }
+  else if (lvl === 3) { fill = 'hsl(var(--h) 92% 56% / 0.96)'; stroke = 'hsl(var(--h) 96% 76%)'; sw = '5.5'; }
   if (isSelected) { stroke = 'var(--tint)'; sw = '14'; }
   return `fill:${fill};stroke:${stroke};stroke-width:${sw};cursor:pointer;transition:all .18s`;
 }
@@ -57,7 +57,8 @@ export async function dashView({ params, profile }) {
   const ph = currentPhase(D.phases, today);
   const firstDay = [...D.measurements.map((m) => m.measured_on), ...D.scans.map((s) => s.scanned_on), ...rows.map((r) => r.day), ...D.sessions.map((s) => s.scheduled_on).filter(Boolean)]
     .filter((x) => x && x <= today).sort()[0];
-  const tr = weightTrend(D.measurements, today), l7 = last7({ ...D, today });
+  const rollAll = computeRolling7Weight(D.measurements.filter((m) => m.measured_on <= today));
+  const l7 = last7({ ...D, today });
   const tile = (label, value, sub = '') => `<div class="card tile"><div class="small muted">${label}</div><div class="tile-v">${value}</div>${sub ? `<div class="tile-s">${sub}</div>` : ''}</div>`;
 
   const now = new Date();
@@ -70,13 +71,17 @@ export async function dashView({ params, profile }) {
   let showE1rmTable = false;
   let selectedMuscle = null;
 
+  const tileDeltaSub = rollAll.delta14 != null
+    ? `${rollAll.delta14 > 0 ? '↑' : rollAll.delta14 < 0 ? '↓' : '—'} ${fmtNum(Math.abs(rollAll.delta14))} kg / 2 tuần`
+    : 'chưa đủ dữ liệu';
+
   render(`
     <div class="row row--between no-print"><a href="${coach ? `#/coach/client/${D.client.id}` : '#/client/body'}">← ${coach ? esc(D.client.full_name || 'Khách') : 'Cơ thể'}</a>
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>
     <div class="tiles">
-      ${tile('Cân TB 7 ngày', tr.now != null ? `${fmtNum(tr.now)} <small>kg</small>` : '—', tr.diff != null ? `${tr.arrow} ${fmtNum(Math.abs(tr.diff))} kg / 2 tuần` : 'chưa đủ dữ liệu')}
+      ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
       ${tile('Ăn đúng 7 ngày', l7.eatPct != null ? `${l7.eatPct}%` : '—')}
       ${tile('Check-in gần nhất', D.lastCheckin ? dm(D.lastCheckin.week_start) : 'chưa có', D.lastCheckin ? (D.lastCheckin.coach_reply ? 'đã trả lời' : 'chờ coach') : '')}
@@ -94,10 +99,9 @@ export async function dashView({ params, profile }) {
   const draw = () => {
     const from = rangeStart(RANGE, today, D.phases, firstDay), to = today;
     const mondays = mondaysBetween(from, to), markers = phaseMarkers(D.phases, from, to);
-    const w = weightSeries(D.measurements, from, to), c = circSeries(D.measurements, from, to), ib = inbodySeries(D.scans, from, to);
-    const roll = computeRolling7Weight(D.measurements, from);
+    const c = circSeries(D.measurements, from, to), ib = inbodySeries(D.scans, from, to);
+    const roll = computeRolling7Weight(D.measurements.filter((m) => m.measured_on <= to), from);
     const tracked = (D.tracked.length ? D.tracked : autoTracked(rows)).filter((id) => exById.has(id));
-    const lifts = e1rmWeekly(rows, tracked, mondays);
     const vol = volumeByMuscle(rows, exById, mondays);
     const run = runWeekly(rows.filter((r) => r.day >= from && r.day <= to), mondays);
     const adh = adherenceWeekly({ ...D, mondays, today });
@@ -107,7 +111,7 @@ export async function dashView({ params, profile }) {
     // Nhóm cơ tuần này (VN timezone Mon..Sun của tuần hiện tại)
     const curWeek = weeks8[0];
     const weekMuscles = countSetsByMuscle({
-      logs: rows,
+      logs: (D.logs || []).map((l) => ({ ...l, day: l.logged_at ? vnDateISO(l.logged_at) : null })),
       items: D.items,
       exById,
       from: curWeek.weekStart,
@@ -197,7 +201,10 @@ export async function dashView({ params, profile }) {
             <h3 style="margin:0">1RM ước tính theo bài</h3>
             ${e1rmSingle.latest != null ? `<div class="small" style="margin-top:2px">Hiện tại: <strong class="num" style="color:var(--tint)">${fmtNum(e1rmSingle.latest)} kg</strong>${e1rmSingle.delta != null ? ` · <span class="num">${fmtDelta(e1rmSingle.delta)}</span> (${E1RM_WEEKS} tuần)` : ''}</div>` : ''}
           </div>
-          <button type="button" class="btn btn--ghost small" id="btnTableE1rm" aria-expanded="${showE1rmTable}">${showE1rmTable ? 'Xem biểu đồ' : 'Xem dạng bảng'}</button>
+          <div class="row no-print" style="gap:6px">
+            ${coach ? '<button type="button" class="btn btn--ghost small" id="pick">Chọn bài theo dõi</button>' : ''}
+            <button type="button" class="btn btn--ghost small" id="btnTableE1rm" aria-expanded="${showE1rmTable}">${showE1rmTable ? 'Xem biểu đồ' : 'Xem dạng bảng'}</button>
+          </div>
         </div>
         ${liftedIds.length ? `
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -215,8 +222,9 @@ export async function dashView({ params, profile }) {
                   headers: ['Ngày', 'Mức tạ × rep', '1RM ước tính'],
                   rows: e1rmSingle.points.map((p) => [dm(p.x), `${fmtNum(p.loadKg)} kg × ${p.reps}`, `${fmtNum(p.y)} kg${p.isPr ? ' (PR)' : ''}`]),
                 })
-              : `<figure class="chart" data-chart="e1rm-single">${exercise1rmSvg({ exerciseName: exName, series: e1rmSingle })}</figure>`}
+              : `<figure class="chart" data-chart="e1rm">${exercise1rmSvg({ exerciseName: exName, series: e1rmSingle })}${D.tracked.length ? `<div class="legend">${tracked.map((id) => `<span style="cursor:pointer" data-pick-ex="${id}">${esc(exById.get(id)?.name_vi || 'Bài tập')}</span>`).join('')}</div>` : ''}</figure>`}
           </div>
+          ${!D.tracked.length && tracked.length ? '<p class="small muted" style="margin:6px 0 0">Đang tự lấy bài tập nhiều nhất' + (coach ? ' — bấm "Chọn bài theo dõi" để chọn.' : '.') + '</p>' : ''}
         ` : '<div class="chart-empty-box"><p class="small muted">Ghi nhận set tạ đầu tiên để theo dõi 1RM ước tính theo từng bài.</p></div>'}
       </div>
 
@@ -241,24 +249,22 @@ export async function dashView({ params, profile }) {
             ? accessibleTableHtml({
                 caption: 'Bảng theo dõi cân nặng và trung bình 7 ngày',
                 headers: ['Ngày', 'Cân ngày', 'TB 7 ngày'],
-                rows: roll.points.map((p) => [dm(p.x), `${fmtNum(p.raw)} kg`, `${fmtNum(p.avg)} kg`]),
+                rows: roll.points.map((p) => [dm(p.x), `${fmtNum(p.raw)} kg`, `${fmtNum(p.avg1)} kg`]),
               })
-            : (w.points.length
-                ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: w.points, line: false }, { name: 'TB 7 ngày', points: w.avg7, dots: false, color: 'var(--a2)' }] })
+            : (roll.raw.length
+                ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: roll.raw, line: false }, { name: 'TB 7 ngày', points: roll.rolling, dots: false, color: 'var(--a2)' }] })
                 : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng này.</p></div>')}
         </div>
       </div>
 
-      <!-- 5. Phần cũ (InBody, Sức mạnh tổng, Khối lượng tuần, Chạy, Tuân thủ, Tần suất, PR) -->
+      <!-- 5. Phần cũ (InBody, Khối lượng tuần, Chạy, Tuân thủ, Tần suất, PR) -->
       <h2>Cơ thể &amp; InBody</h2>
       ${c.waist.length || c.hip.length ? `<div class="card chart-scroll">${L({ id: 'circ', title: 'Vòng eo / mông', unit: 'cm', series: [{ name: 'Eo', points: c.waist }, { name: 'Mông', points: c.hip }] })}</div>` : ''}
       ${ib.smm.length || ib.ffm.length || ib.pbf.length ? `<div class="card chart-scroll">${L({ id: 'inbody', title: 'InBody: cơ (SMM) & khối không mỡ (FFM)', unit: 'kg', series: [{ name: 'SMM', points: ib.smm }, { name: 'FFM', points: ib.ffm }] })}
         ${L({ id: 'pbf', title: 'InBody: mỡ (PBF)', unit: '%', series: [{ name: 'PBF', points: ib.pbf, color: 'var(--a3)' }] })}</div>`
         : (!c.waist.length && !c.hip.length ? '<div class="card"><p class="small muted" style="margin:0">Chưa có dữ liệu vòng đo hoặc InBody trong khoảng này.</p></div>' : '')}
 
-      <div class="row row--between"><h2>Sức mạnh tổng hợp</h2>${coach ? '<button class="btn btn--ghost small no-print" id="pick">Chọn bài theo dõi</button>' : ''}</div>
-      <div class="card chart-scroll">${L({ id: 'e1rm', title: '1RM ước tính (Epley) cao nhất mỗi tuần', unit: 'kg', series: lifts.map((s) => ({ name: exById.get(s.id)?.name_vi || 'Bài tập', points: s.points })), legend: true })}
-        ${!D.tracked.length && tracked.length ? '<p class="small muted" style="margin:6px 0 0">Đang tự lấy bài tập nhiều nhất' + (coach ? ' — bấm "Chọn bài theo dõi" để chọn.' : '.') + '</p>' : ''}</div>
+      <h2>Sức mạnh &amp; Khối lượng</h2>
       <div class="card chart-scroll">${barChart({ id: 'volume', title: 'Khối lượng tạ mỗi tuần theo nhóm cơ', unit: 'kg (rep × tạ)', labels: mondays, series: vol, stacked: true, markers })}</div>
 
       <h2>Chạy</h2>
@@ -330,6 +336,9 @@ export async function dashView({ params, profile }) {
     document.querySelectorAll('[data-e1rm-weeks]').forEach((b) => {
       b.onclick = () => { E1RM_WEEKS = Number(b.dataset.e1rmWeeks) || 12; draw(); };
     });
+    document.querySelectorAll('[data-pick-ex]').forEach((s) => {
+      s.onclick = () => { if (liftedIds.includes(s.dataset.pickEx)) { selectedExId = s.dataset.pickEx; draw(); } };
+    });
     $('#btnTableE1rm')?.addEventListener('click', () => { showE1rmTable = !showE1rmTable; draw(); });
     $('#btnTableWeight')?.addEventListener('click', () => { showWeightTable = !showWeightTable; draw(); });
 
@@ -339,7 +348,7 @@ export async function dashView({ params, profile }) {
         const ws = btn.dataset.wrapWeek;
         const summary = computeWeeklySummary({
           weekStart: ws,
-          sessions: D.allSessions || D.sessions,
+          sessions: D.weeklySessions || D.sessions,
           feedback: D.feedback || [],
           logs: D.logs,
           items: D.items,

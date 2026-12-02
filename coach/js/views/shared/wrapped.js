@@ -24,12 +24,13 @@ function animateCountUps(container) {
     };
     if (reduced || raw <= 0) { renderVal(raw); return; }
     const start = performance.now();
-    const dur = 520;
+    const dur = 260;
     const step = (now) => {
       const t = Math.min(1, (now - start) / dur);
       const eased = 1 - Math.pow(1 - t, 3);
       renderVal(raw * eased);
       if (t < 1 && el.isConnected) requestAnimationFrame(step);
+      else if (el.isConnected) renderVal(raw);
     };
     requestAnimationFrame(step);
   });
@@ -96,7 +97,9 @@ function buildSlides(summary, { firstName, canShare }) {
   // Slide 4: Nhóm cơ & Thói quen
   const tm = s.topMuscle;
   const extras = [];
-  if (tm) extras.push(`<div class="wrapped-stat-row"><span>Nhóm cơ nhiều nhất</span><strong>${esc(tm.label)} (${tm.sets} hiệp)</strong></div>`);
+  if (tm?.exercises?.length) {
+    extras.push(`<div class="wrapped-stat-row"><span>Bài tập nổi bật</span><strong>${esc(tm.exercises.slice(0, 2).map((e) => `${e.name} (${e.sets})`).join(', '))}</strong></div>`);
+  }
   if (s.proteinGoalDays != null) extras.push(`<div class="wrapped-stat-row"><span>Đủ bữa mục tiêu</span><strong>${s.proteinGoalDays}/7 ngày</strong></div>`);
   if (s.avgSteps != null) extras.push(`<div class="wrapped-stat-row"><span>Bước chân trung bình</span><strong class="num">${fmtInt(s.avgSteps)} bước/ngày</strong></div>`);
   slides.push({
@@ -137,6 +140,7 @@ function buildSlides(summary, { firstName, canShare }) {
  */
 export function openWrappedStory({ summary, fullName = '', canShare = true, now = new Date() } = {}) {
   if (!summary) return;
+  if (typeof window !== 'undefined') window.__lastWrappedSummary = summary;
   markWrappedSeen(summary.weekStart);
 
   document.getElementById('wrappedOverlay')?.remove();
@@ -357,6 +361,7 @@ export async function openSharePreviewModal({
         fullName,
         hideName: chkHide.checked,
       });
+      if (typeof window !== 'undefined') window.__lastSharePayload = currentPayload;
       const res = await renderShareCardCanvas(currentPayload);
       currentRendered = res;
       if (closed) return;
