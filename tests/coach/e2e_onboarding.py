@@ -79,14 +79,32 @@ try:
         pg.wait_for_timeout(400)
         ok('4 tải lại không tự hiện lại Onboarding', pg.locator('#onboardingOverlay').count() == 0)
 
-        # Open Account sheet -> "Xem lại hướng dẫn" opens onboarding
+        # Open Account sheet -> "Xem lại hướng dẫn" opens onboarding, hiding #activeMiniBar while open
+        pg.evaluate("""() => {
+            localStorage.setItem('dcoach_active_session', JSON.stringify({
+                sessionId: 's1',
+                route: '#/client/session/s1',
+                exName: 'Squat',
+                setNo: 1,
+                setTotal: 3,
+                lastLoad: 60,
+                restEndsAt: null,
+                updatedAt: Date.now()
+            }));
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+        }""")
+        pg.goto(B + '#/client/plan')
+        pg.wait_for_selector('#activeMiniBar', timeout=4000)
         pg.click('#btnAvatar')
         pg.wait_for_selector('#actOnboarding')
         pg.click('#actOnboarding')
         pg.wait_for_selector('#onboardingOverlay')
-        ok('5 bấm "Xem lại hướng dẫn" trong Tài khoản mở lại Onboarding', pg.locator('#onboardingOverlay').is_visible())
+        minibar_hidden_during_onb = pg.locator('#activeMiniBar').count() == 0
+        ok('5 bấm "Xem lại hướng dẫn" mở lại Onboarding và ẩn mini-bar (không đè)', pg.locator('#onboardingOverlay').is_visible() and minibar_hidden_during_onb)
         pg.click('#btnOnbSkip')
         pg.wait_for_selector('#onboardingOverlay', state='detached')
+        pg.wait_for_selector('#activeMiniBar', timeout=3000)
+        ok('5b đóng Onboarding thì mini-bar buổi tập hiện lại bình thường', pg.locator('#activeMiniBar').is_visible())
 
         # Coach does NOT get onboarding even if flag cleared
         pg.evaluate("""() => {

@@ -2,6 +2,7 @@
 import { esc, icon, toast } from '../../ui.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
 import { getSubscriptionStatus, subscribe as subscribePush } from '../../lib/push.js';
+import { syncMiniBar } from '../../lib/activeSession.js';
 
 export const ONBOARD_KEY = 'dcoach_onboarded_v1';
 
@@ -63,6 +64,7 @@ export async function showOnboarding({ force = false } = {}) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Hướng dẫn sử dụng DINOMET');
   document.body.appendChild(el);
+  syncMiniBar();
 
   const prevOverflow = document.body.style.overflow || '';
   document.body.style.overflow = 'hidden';
@@ -71,6 +73,7 @@ export async function showOnboarding({ force = false } = {}) {
     markOnboarded();
     el.remove();
     document.body.style.overflow = prevOverflow;
+    syncMiniBar();
   };
 
   const draw = () => {

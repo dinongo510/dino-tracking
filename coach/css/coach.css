@@ -1054,7 +1054,7 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .onb-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9400;
+  z-index: 9600;
   background: rgba(0, 0, 0, .72);
   display: flex;
   align-items: center;
