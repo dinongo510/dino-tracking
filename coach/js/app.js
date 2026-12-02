@@ -80,6 +80,7 @@ import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
 import { syncMiniBar } from './lib/activeSession.js';
+import { shouldShowOnboarding, showOnboarding } from './views/client/onboarding.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
 route('/login', loginView, 'public');
@@ -165,7 +166,7 @@ if ('serviceWorker' in navigator) {
   try {
     // Link mời / đặt lại mật khẩu: để supabase-js đọc token từ hash xong rồi mới chuyển trang
     const sess = await getSession();
-    showIntro({ hasSession: !!sess }); // DINO-025a: intro chạy phủ trên nền, không chặn tải app
+    const introDone = showIntro({ hasSession: !!sess }); // DINO-025a: intro chạy phủ trên nền, không chặn tải app
     await onAuthChange((event) => { if (event === 'PASSWORD_RECOVERY') go('#/set-password'); });
     if (linkType === 'invite' || linkType === 'recovery') { history.replaceState(null, '', location.pathname); location.hash = '#/set-password'; }
     if (linkError) {
@@ -177,6 +178,17 @@ if ('serviceWorker' in navigator) {
     }
     await start();
     syncMiniBar();
+    // DINO-026: Onboarding 4 thẻ cho khách lần đầu sau khi intro xong (không chặn app tải)
+    Promise.resolve(introDone).then(async () => {
+      try {
+        const sNow = await getSession();
+        if (!sNow) return;
+        const p = await getProfile();
+        const h = location.hash || '';
+        const blocked = h.startsWith('#/client/intake') || h.startsWith('#/login') || h.startsWith('#/set-password') || h.startsWith('#/coach');
+        if (!blocked && shouldShowOnboarding({ role: p?.role })) showOnboarding();
+      } catch { /* bỏ qua lỗi mạng khi kiểm tra onboarding */ }
+    });
   } catch (err) {
     console.error(err);
     render(`<div class="card card--flag"><h2>Không kết nối được</h2>

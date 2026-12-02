@@ -128,5 +128,97 @@ export function timerPlan(block) {
     return { segments: Array.from({ length: n }, (_, i) => ({ label: 'PHÚT', sec: 60, round: i + 1 })), countUp: false };
   }
   if (block.block_type === 'amrap' && block.time_cap_sec) return { segments: [{ label: 'AMRAP', sec: block.time_cap_sec, round: 1 }], countUp: false };
-  return { segments: [], countUp: true, cap: block.time_cap_sec || null };
+  const cap = block.time_cap_sec || (block.block_type === 'run' ? ((block.items || []).find((it) => Number(it.duration_sec) > 0)?.duration_sec || null) : null);
+  return { segments: [], countUp: true, cap };
+}
+
+/** Khối có hỗ trợ đồng hồ khối / toàn màn hình hay không. */
+export function hasBlockTimer(block) {
+  if (!block) return false;
+  if (!['straight', 'superset', 'corrective', 'run'].includes(block.block_type)) return true;
+  if (block.block_type === 'run') {
+    return Boolean(block.time_cap_sec || (block.items || []).some((it) => Number(it.duration_sec) > 0));
+  }
+  return false;
+}
+
+/** Danh sách trạm (đặc biệt HYROX: hiển thị trạm hiện tại & trạm kế tiếp). */
+export function timerStations(block, exById = new Map()) {
+  const rounds = Math.max(block?.rounds || 1, 1);
+  const items = block?.items || [];
+  if (!items.length) return [];
+  const list = [];
+  for (let r = 1; r <= rounds; r++) {
+    for (const it of items) {
+      const ex = exById.get(it.exercise_id);
+      const nameVi = ex?.name_vi || 'Bài tập';
+      const nameEn = ex?.name_en || nameVi;
+      list.push({ round: r, itemId: it.id, nameVi, nameEn });
+    }
+  }
+  return list;
+}
+
+/** Trạng thái đồng hồ tính thuần theo timestamp Date.now() (không lệ thuộc setInterval). */
+export function createTimerState() {
+  return { elapsedMs: 0, startedAt: null, running: false, lastSeg: 0, stationIdx: 0 };
+}
+
+export function elapsedSecAt(st, now = Date.now()) {
+  const ms = (st?.elapsedMs || 0) + (st?.running && st?.startedAt != null ? Math.max(0, now - st.startedAt) : 0);
+  return ms / 1000;
+}
+
+export function pauseTimerState(st, now = Date.now()) {
+  if (!st?.running) return st;
+  return { ...st, elapsedMs: elapsedSecAt(st, now) * 1000, startedAt: null, running: false };
+}
+
+export function resumeTimerState(st, now = Date.now()) {
+  if (st?.running) return st;
+  return { ...st, startedAt: now, running: true };
+}
+
+export function timerSnapshot(plan, st, now = Date.now()) {
+  const t = elapsedSecAt(st, now);
+  if (plan.countUp) {
+    const cap = plan.cap || null;
+    const clamped = cap ? Math.min(t, cap) : t;
+    const finished = Boolean(cap && t >= cap);
+    return {
+      finished,
+      clockSec: Math.floor(clamped),
+      label: cap ? `Giới hạn ${toClock(cap)}` : 'Bấm giờ',
+      round: 1,
+      segIdx: 0,
+      remainingSegSec: null,
+    };
+  }
+  const ends = [];
+  let sum = 0;
+  for (const sg of plan.segments) {
+    sum += sg.sec;
+    ends.push(sum);
+  }
+  let idx = ends.findIndex((e) => t < e);
+  if (idx === -1) {
+    return {
+      finished: true,
+      clockSec: 0,
+      label: 'XONG',
+      round: plan.segments[plan.segments.length - 1]?.round || 1,
+      segIdx: plan.segments.length,
+      remainingSegSec: 0,
+    };
+  }
+  const sg = plan.segments[idx];
+  const rem = Math.max(0, Math.ceil(ends[idx] - t));
+  return {
+    finished: false,
+    clockSec: rem,
+    label: sg.label,
+    round: sg.round,
+    segIdx: idx,
+    remainingSegSec: rem,
+  };
 }

@@ -27,7 +27,7 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Dino","coach_id":None,"st
 B='http://localhost:8773/coach/'
 D=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
-    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1')}",uid); pg.goto('about:blank'); pg.goto(B+hash)
+    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1')}",uid); pg.goto('about:blank'); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))

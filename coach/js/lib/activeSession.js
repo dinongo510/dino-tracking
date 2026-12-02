@@ -133,6 +133,10 @@ export function syncMiniBar() {
   const data = loadActiveSession();
   let hiddenInSession = false;
   try { hiddenInSession = sessionStorage.getItem(MINIBAR_HIDDEN_KEY) === '1'; } catch { /* */ }
+  if (document.getElementById('onboardingOverlay')) {
+    removeMiniBarDom();
+    return;
+  }
 
   if (!shouldShowMiniBar(hash, data, { hiddenInSession })) {
     removeMiniBarDom();

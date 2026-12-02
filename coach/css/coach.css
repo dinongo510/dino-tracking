@@ -801,4 +801,308 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   .minibar--flash, #achievementCelebrationModal.ach-shake, .ach-rays, .ach-flash, .ach-ring, .ach-particles { animation: none !important; }
   .ach-rays, .ach-flash, .ach-ring, .ach-particles { display: none !important; }
   .ach-slam { animation: achReducedFade 0.25s ease-out both !important; }
+  .fs-timer--urgent .fs-timer__clock { animation: none !important; }
+}
+
+/* ---------- DINO-026: Gợi ý tăng tạ, nhập nhanh, đồng hồ toàn màn hình, onboarding ---------- */
+.prog-box {
+  margin: 6px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prog-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.prog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--a1) 50%, transparent);
+  background: color-mix(in srgb, var(--a1) 14%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prog-chip--prescribed {
+  cursor: default;
+  border-color: var(--line);
+  background: var(--bg);
+}
+.prog-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.prog-reason {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.prog-last {
+  font-size: 12px;
+}
+
+.set-tbl thead tr.set-hdr {
+  display: grid;
+  grid-template-columns: 20px 44px minmax(0, 1fr) 46px 40px;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+.set-tbl thead tr.set-hdr th {
+  font-weight: 500;
+  padding: 2px 0;
+}
+.set-tr__td {
+  padding: 4px 0 !important;
+  border-bottom: 1px solid var(--line);
+}
+.set-tr__main {
+  display: grid;
+  grid-template-columns: 20px 44px minmax(0, 1fr) 46px 40px;
+  gap: 4px;
+  align-items: center;
+}
+.set-tr__no {
+  text-align: center;
+  font-weight: 600;
+}
+.set-in-reps {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 2px;
+  text-align: center;
+  font-size: 17px;
+}
+.kg-stepper {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.kg-step-btn {
+  flex: 0 0 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.kg-step-btn:active {
+  background: color-mix(in srgb, var(--a1) 22%, var(--surface));
+}
+.kg-step-in {
+  flex: 1 1 0;
+  min-width: 34px;
+  width: 100%;
+  min-height: 40px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent;
+  padding: 4px 2px;
+  text-align: center;
+  font-size: 17px;
+}
+.set-rpe {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 2px;
+  text-align: center;
+  text-align-last: center;
+  font-size: 16px;
+}
+.btn.set-done-btn,
+.btn.small.set-done-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.set-tr__sub {
+  display: flex;
+  justify-content: flex-start;
+  padding-left: 26px;
+  margin-top: 4px;
+}
+.set-copy-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.set-copy-btn:active {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Đồng hồ khối toàn màn hình */
+.fs-timer {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+}
+.fs-timer__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fs-timer__title {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.fs-timer__center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 0;
+}
+.fs-timer__round {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.fs-timer__clock {
+  font-size: clamp(68px, 22vw, 118px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.fs-timer__label {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--a1);
+}
+.fs-timer--urgent .fs-timer__clock {
+  color: var(--danger);
+  animation: fsPulse 0.65s ease-in-out infinite;
+}
+@keyframes fsPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.fs-timer__stations {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 8px;
+  text-align: center;
+}
+.fs-timer__st-cur {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.fs-timer__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fs-timer__btn {
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Onboarding 4 thẻ cho khách mới */
+.onb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  background: rgba(0, 0, 0, .72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.onb-card {
+  width: 100%;
+  max-width: 420px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.onb-body {
+  text-align: center;
+  padding: 4px 2px;
+}
+.onb-art {
+  margin: 4px auto 10px;
+}
+.onb-title {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.onb-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.onb-push-box {
+  margin-top: 6px;
+  text-align: left;
+}
+.onb-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.onb-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+}
+.onb-dot.is-on {
+  width: 20px;
+  background: var(--a1);
 }

@@ -114,6 +114,7 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script(f"""
             if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
+            localStorage.setItem('dcoach_onboarded_v1', '1');
             sessionStorage.setItem('dcoach_intro_shown', '1');
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
         """)
@@ -193,6 +194,7 @@ try:
         pg_ios.on('pageerror', lambda e: errs.append('ios: ' + str(e)))
         pg_ios.add_init_script(f"""
             if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
+            localStorage.setItem('dcoach_onboarded_v1', '1');
             sessionStorage.setItem('dcoach_intro_shown', '1');
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
             try {{ Object.defineProperty(navigator, 'standalone', {{ configurable: true, get: () => false }}); }} catch {{}}
