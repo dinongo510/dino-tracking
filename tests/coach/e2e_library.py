@@ -16,7 +16,7 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Dino","coach_id":None,"st
  "health_intakes":[{"id":"h1","client_id":"a1","updated_at":"2026-11-25","goal":"fat_loss","parq":{},"lifestyle":{},"diet":{}}],"exercises":ex}
 B='http://localhost:8772/coach/'
 def login(pg,uid,hash):
-    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));sessionStorage.clear()}",uid); pg.goto('about:blank'); pg.goto(B+hash)
+    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1')}",uid); pg.goto('about:blank'); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))

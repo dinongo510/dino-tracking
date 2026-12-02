@@ -56,7 +56,7 @@ B = f'http://localhost:{PORT}/coach/'
 def login(pg, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
+    pg.evaluate("u => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
     pg.goto(B + '#/')
     pg.goto(B + route_hash)
 

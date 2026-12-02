@@ -72,6 +72,9 @@ export async function resolve() {
   currentHash = location.hash || '#/';
   leaveGuard = null; // Đổi sang view mới thì reset guard của view cũ
   const path = (currentHash.replace(/^#/, '') || '/').split('?')[0];
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('dino:route-leave', { detail: { path } }));
+  }
   const r = routes.find((x) => x.pattern.test(path));
   if (!r) return go('#/');
   const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(path.match(r.pattern)[i + 1])]));
@@ -86,10 +89,14 @@ export async function resolve() {
       if (r.access === 'client' && profile.role !== 'client' && !(profile.role === 'coach' && selfCheck())) return go(homeFor(profile));
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;
       topbar(profile);
-      return await r.view({ params, profile });
+      const out = await r.view({ params, profile });
+      window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path } }));
+      return out;
     }
     topbar(null);
-    return await r.view({ params });
+    const out = await r.view({ params });
+    window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path } }));
+    return out;
   } catch (err) {
     console.error(err);
     render(`<div class="card card--flag"><h2>Không tải được trang</h2><p class="muted">${esc(err.message || err)}</p>

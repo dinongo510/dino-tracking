@@ -14,6 +14,7 @@ try:
   ctx.add_init_script(f"""
     localStorage.setItem('fakedb', JSON.stringify({json.dumps(db)}));
     localStorage.setItem('dcoach_auth', JSON.stringify({{user:{{id:'c1'}}}}));
+    sessionStorage.setItem('dcoach_intro_shown', '1');
   """)
   pg=ctx.new_page();errs=[]
   pg.on('pageerror',lambda e:errs.append(str(e)))

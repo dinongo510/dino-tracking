@@ -51,7 +51,7 @@ B = 'http://localhost:8786/coach/'
 def login(pg, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
+    pg.evaluate("u => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
     pg.goto(B + '#/')
     pg.goto(B + route_hash)
 
@@ -148,10 +148,10 @@ try:
         pg.click('tr[data-set="2"] [data-done]')
         pg.wait_for_timeout(100)
 
-        # Bấm hoàn thành buổi
+        # Bấm hoàn thành buổi (DINO-022c: giữ nguyên ở trang buổi tập & hiện thẻ vinh danh)
         pg.click('#fin button.btn--primary')
-        pg.wait_for_timeout(1000)
-        ok('12 Hoàn thành buổi tập chuyển về trang Lịch tập', '#/client/plan' in pg.url)
+        pg.wait_for_selector('#workoutCelebration', timeout=5000)
+        ok('12 Hoàn thành buổi tập ở lại trang buổi và hiện #workoutCelebration', '#/client/session/s1' in pg.url and pg.locator('#workoutCelebration').is_visible())
 
         # Mở lại buổi tập đã hoàn thành s1 để xem màn kết thúc buổi
         pg.goto(B + '#/client/session/s1')
@@ -159,7 +159,7 @@ try:
         pg.wait_for_timeout(1000)
         celeb_text = pg.inner_text('#workoutCelebration')
         ok('13 Màn kết thúc buổi hiện thẻ vinh danh #workoutCelebration với tổng tạ',
-           'Buổi tập đã hoàn thành!' in celeb_text and ('1.200' in celeb_text or '1200' in celeb_text or '1,200' in celeb_text or '1 200' in celeb_text))
+           'buổi tập đã hoàn thành!' in celeb_text.lower() and ('1.200' in celeb_text or '1200' in celeb_text or '1,200' in celeb_text or '1 200' in celeb_text))
         ok('14 Quy đổi tổng tạ vui chất Việt Nam hiển thị đúng mốc tương đương',
            'xe ba gác' in celeb_text or 'Honda Wave' in celeb_text or 'con trâu' in celeb_text)
 

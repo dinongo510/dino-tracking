@@ -10,7 +10,7 @@ import { wodToAdhoc, parseWodLine } from '../../coach/js/lib/tools.js';
 import { WODS } from '../../coach/js/lib/wods.js';
 import { SFX_FILES, EQ_SOUND, TIER_SOUND, GROUP_SOUND, eqSound } from '../../coach/js/lib/sfx.js';
 import { TONNAGE_MILESTONES, DISTANCE_MILESTONES } from '../../coach/js/lib/equivalents.js';
-import { shouldShowIntro } from '../../coach/js/lib/intro.js';
+import { INTRO_KEY, resolveIntroMode, shouldShowIntro } from '../../coach/js/lib/intro.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -135,11 +135,15 @@ test('Ảnh bản Sáng có đủ cho mọi ảnh gốc (nếu thư mục ảnh 
   }
 });
 
-test('Màn mở đầu: mỗi ngày 1 lần', () => {
-  const mem = { v: null, getItem() { return this.v; }, setItem(_, v) { this.v = v; } };
-  const d = new Date('2026-12-01T03:00:00Z');
-  assert.equal(shouldShowIntro(d, mem), true);
-  mem.v = '2026-12-01';
-  assert.equal(shouldShowIntro(d, mem), false);
-  assert.equal(shouldShowIntro(new Date('2026-12-02T03:00:00Z'), mem), true);
+test('Màn mở đầu (DINO-025a): mỗi phiên mở app + tap-gate khi bật âm thanh (kể cả chưa đăng nhập)', () => {
+  const mem = { v: null, getItem(k) { return k === INTRO_KEY ? this.v : null; }, setItem(k, v) { if (k === INTRO_KEY) this.v = v; } };
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'tap_gate');
+  assert.equal(resolveIntroMode({ hasSession: false, soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'tap_gate');
+  assert.equal(resolveIntroMode({ soundEnabled: false, reducedMotion: false, sessionStore: mem }), 'silent');
+  assert.equal(resolveIntroMode({ hasSession: true, soundEnabled: false, reducedMotion: false, sessionStore: mem }), 'silent');
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: true, sessionStore: mem }), 'skip');
+  assert.equal(shouldShowIntro({ soundEnabled: false, reducedMotion: false, sessionStore: mem }), true);
+  mem.v = '1';
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'skip');
+  assert.equal(shouldShowIntro({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), false);
 });

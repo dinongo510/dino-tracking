@@ -22,6 +22,47 @@ import { coachInboxView } from './views/coach/inbox.js';
 import { flushPending } from './lib/logStore.js';
 import { applyHue, getHue, initTheme } from './lib/theme.js';
 initTheme(); // khởi tạo màu & chế độ sáng/tối (DINO-021)
+
+(function initDebugOverlay() {
+  try {
+    const qSearch = new URLSearchParams(location.search);
+    const qHash = new URLSearchParams(location.hash.split('?')[1] || '');
+    const param = qSearch.get('debug') ?? qHash.get('debug');
+    if (param === '1') localStorage.setItem('dcoach_debug', '1');
+    else if (param === '0') localStorage.removeItem('dcoach_debug');
+    if (localStorage.getItem('dcoach_debug') !== '1') return;
+  } catch { return; }
+
+  const errs = [];
+  const renderBox = () => {
+    if (!document.body || !errs.length) return;
+    let box = document.getElementById('dinoDebugBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dinoDebugBox';
+      box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;border:1.5px solid #fca5a5;border-radius:12px;padding:10px 12px;font:12px/1.4 monospace;box-shadow:0 8px 28px rgba(0,0,0,.6);max-height:42vh;overflow:auto';
+      document.body.appendChild(box);
+    }
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong>DEBUG LỖI (${errs.length})</strong><button type="button" id="dinoDebugClose" style="background:#fff;color:#7f1d1d;border:0;border-radius:6px;padding:2px 8px;font-weight:700;cursor:pointer">Đóng</button></div>`
+      + errs.map((e) => `<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,.2)">${esc(e)}</div>`).join('');
+    box.querySelector('#dinoDebugClose').onclick = () => box.remove();
+  };
+  const pushErr = (msg) => {
+    errs.push(String(msg));
+    if (errs.length > 5) errs.shift();
+    renderBox();
+  };
+  window.addEventListener('error', (e) => {
+    const loc = e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno || 0})` : '';
+    pushErr(`${e.message || 'Error'}${loc}`);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e.reason;
+    const msg = r?.message || String(r || 'Unhandled rejection');
+    const m = String(r?.stack || '').match(/([^\s/()]+\.m?js:\d+)/);
+    pushErr(`${msg}${m ? ` (${m[1]})` : ''}`);
+  });
+})();
 import { coachNutritionView } from './views/coach/nutrition.js';
 import { coachFoodsView } from './views/coach/foods.js';
 import { clientEatView } from './views/client/eat.js';
@@ -38,6 +79,7 @@ import { initSwipe } from './lib/swipe.js';
 import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
+import { syncMiniBar } from './lib/activeSession.js';
 
 route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
 route('/login', loginView, 'public');
@@ -102,7 +144,7 @@ watchOnline();
 initSwipe();
 initArtTheme(); // DINO-022c: ảnh & logo theo Sáng/Tối
 initSfx();
-showIntro();
+addEventListener('dino:route-done', syncMiniBar);
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
 if ('serviceWorker' in navigator) {
   // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay
@@ -119,16 +161,19 @@ if ('serviceWorker' in navigator) {
 (async () => {
   try {
     // Link mời / đặt lại mật khẩu: để supabase-js đọc token từ hash xong rồi mới chuyển trang
-    await getSession();
+    const sess = await getSession();
+    showIntro({ hasSession: !!sess }); // DINO-025a: intro chạy phủ trên nền, không chặn tải app
     await onAuthChange((event) => { if (event === 'PASSWORD_RECOVERY') go('#/set-password'); });
     if (linkType === 'invite' || linkType === 'recovery') { history.replaceState(null, '', location.pathname); location.hash = '#/set-password'; }
     if (linkError) {
       history.replaceState(null, '', location.pathname); location.hash = '#/login';
       await start();
+      syncMiniBar();
       toast(linkError === 'otp_expired' ? 'Link đã hết hạn hoặc đã được dùng. Nhờ Coach gửi lại link mời, hoặc bấm "Quên mật khẩu?".' : 'Link không hợp lệ. Nhờ Coach gửi lại link mời.', 'error');
       return;
     }
     await start();
+    syncMiniBar();
   } catch (err) {
     console.error(err);
     render(`<div class="card card--flag"><h2>Không kết nối được</h2>

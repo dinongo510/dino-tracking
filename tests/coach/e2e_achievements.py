@@ -73,7 +73,7 @@ B = f'http://127.0.0.1:{PORT}/coach/'
 def login(pg, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
+    pg.evaluate("u => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
     pg.goto(B + '#/')
     pg.wait_for_timeout(200)
     pg.goto(B + route_hash)
@@ -99,12 +99,14 @@ try:
         pg.wait_for_selector('#userTierCard', timeout=5000)
         ok("2 Chuyển sang màn hình Thành tựu #/client/achievements thành công", '#/client/achievements' in pg.url)
 
-        # Kiểm tra nếu modal chúc mừng thành tựu tự động bật lên do có thành tựu mới đạt
+        # Kiểm tra nếu modal chúc mừng thành tựu tự động bật lên (hỗ trợ hàng đợi nhiều huy hiệu)
         pg.wait_for_timeout(400)
-        close_cel = pg.query_selector('#achievementCelebrationModal #btnCloseCelebration')
-        if close_cel and close_cel.is_visible():
+        for _ in range(10):
+            close_cel = pg.query_selector('#achievementCelebrationModal[open] #btnCloseCelebration')
+            if not close_cel or not close_cel.is_visible():
+                break
             close_cel.click()
-            pg.wait_for_timeout(200)
+            pg.wait_for_timeout(150)
 
         # 3. Thẻ Cấp bậc (#userTierCard) hiển thị thông tin cấp bậc hiện tại
         tier_title = pg.text_content('#userTierCard')
@@ -138,10 +140,12 @@ try:
         ok("7 Lưu bước chân thành công và cập nhật tổng bước chân tích lũy", '14.500' in total_steps_txt or '8.500' in total_steps_txt)
 
         # Đóng modal chúc mừng nếu mở khóa mốc bước chân mới
-        close_cel_2 = pg.query_selector('#achievementCelebrationModal #btnCloseCelebration')
-        if close_cel_2 and close_cel_2.is_visible():
+        for _ in range(10):
+            close_cel_2 = pg.query_selector('#achievementCelebrationModal[open] #btnCloseCelebration')
+            if not close_cel_2 or not close_cel_2.is_visible():
+                break
             close_cel_2.click()
-            pg.wait_for_timeout(200)
+            pg.wait_for_timeout(150)
 
         # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu
         badge_cards = pg.query_selector_all('.badge-card')
@@ -177,25 +181,35 @@ try:
         coach_step_entry = pg.query_selector('#stepEntryCard')
         ok("13 Coach xem được thành tựu của khách A và không hiển thị ô nhập bước chân", 'Thành tựu' in coach_view_h1 and coach_step_entry is None)
 
-        # 14. Kiểm tra modal chúc mừng thành tựu (#achievementCelebrationModal)
+        # 14. Kiểm tra modal chúc mừng thành tựu bùng nổ + hàng đợi nhiều huy hiệu (#achievementCelebrationModal)
         pg.evaluate("""() => {
             import('/coach/js/lib/achievements.js').then(({ showAchievementModal }) => {
-                showAchievementModal([{
-                    code: 'workout_10',
-                    group: 'workouts',
-                    threshold: 10,
-                    name: 'Vào guồng',
-                    desc: 'Chạm mốc 10 buổi tập đều đặn'
-                }]);
+                showAchievementModal([
+                    { code: 'workout_10', group: 'workouts', threshold: 10, name: 'Vào guồng', desc: 'Chạm mốc 10 buổi tập đều đặn' },
+                    { code: 'streak_7', group: 'streak', threshold: 7, name: 'Một tuần lửa', desc: 'Chuỗi 7 ngày liên tiếp' }
+                ]);
             });
         }""")
-        pg.wait_for_selector('#achievementCelebrationModal', timeout=5000)
+        pg.wait_for_selector('#achievementCelebrationModal[open]', timeout=5000)
         modal_txt = pg.text_content('#achievementCelebrationModal')
-        close_btn = pg.query_selector('#btnCloseCelebration')
-        has_modal = 'THÀNH TỰU MỚI MỞ KHÓA' in modal_txt and 'Vào guồng' in modal_txt
-        if close_btn:
-            close_btn.click()
-        ok("14 Modal chúc mừng mở khóa thành tựu hiển thị với âm báo và nút đóng hoạt động", has_modal)
+        has_fx = (
+            pg.locator('#achievementCelebrationModal .ach-slam').count() == 1
+            and pg.locator('#achievementCelebrationModal .ach-rays').count() == 1
+            and pg.locator('#achievementCelebrationModal .ach-ring').count() >= 1
+            and pg.locator('#achievementCelebrationModal .ach-particle').count() >= 24
+        )
+        btn_txt_1 = pg.inner_text('#btnCloseCelebration').strip()
+        ok("14 Modal chúc mừng bùng nổ: có .ach-slam, .ach-rays, .ach-ring, >=24 hạt confetti và nút Tiếp theo",
+           'THÀNH TỰU MỚI MỞ KHÓA' in modal_txt and 'Vào guồng' in modal_txt and '1 / 2' in modal_txt and has_fx and btn_txt_1 == 'Tiếp theo')
+        pg.click('#btnCloseCelebration')
+        pg.wait_for_timeout(200)
+        modal_txt_2 = pg.text_content('#achievementCelebrationModal')
+        btn_txt_2 = pg.inner_text('#btnCloseCelebration').strip()
+        pg.click('#btnCloseCelebration')
+        pg.wait_for_timeout(200)
+        leftover_particles = pg.locator('#achievementCelebrationModal .ach-particle').count()
+        ok("15 Hàng đợi huy hiệu chuyển sang huy hiệu 2 và tự dọn sạch hạt confetti sau khi đóng",
+           'Một tuần lửa' in modal_txt_2 and '2 / 2' in modal_txt_2 and btn_txt_2 == 'Tuyệt vời!' and leftover_particles == 0)
 
         browser.close()
 finally:

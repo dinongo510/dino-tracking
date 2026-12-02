@@ -19,15 +19,23 @@ function parseDec(val, def = 0) {
 }
 
 export async function toolsView({ profile }) {
-  const isCoach = profile.role === 'coach';
+  const isCoach = profile?.role === 'coach';
   if (isCoach) coachTabs(); else clientTabs();
+  render('<div id="toolsHost"></div>');
+  return mountTools($('#toolsHost'), { inSession: false, profile });
+}
+
+export function mountTools(container, { inSession = false, defaultLoad = null } = {}) {
+  if (!container) return;
+  const q = (sel) => container.querySelector(sel);
 
   // Giá trị khởi tạo
   let paceMin = 5, paceSec = 0;
   let speedKmH = 12.0;
   let testDistKm = 10, testMin = 50, testSec = 0;
   let rmLoad = 80, rmReps = 8;
-  let plateTarget = 87.5, plateBar = 20;
+  let plateTarget = defaultLoad != null && Number(defaultLoad) > 0 ? Number(defaultLoad) : 87.5;
+  let plateBar = 20;
   let curWodType = 'all', curWodMin = 0;
   let curWod = randomWod(WODS);
 
@@ -37,12 +45,12 @@ export async function toolsView({ profile }) {
     const pcts = oneRmPercentages(rm.epley);
     const pl = plateLoad(plateTarget, plateBar);
 
-    render(`
+    container.innerHTML = `
       <div id="tools">
-        <div class="row row--between">
+        ${inSession ? '' : `<div class="row row--between">
           <h1 style="margin:0">Công cụ hỗ trợ</h1>
         </div>
-        <p class="muted small" style="margin-top:2px">Tính toán pace, dự đoán giải chạy, tính 1RM, lắp đĩa tạ và quay WOD ngẫu nhiên.</p>
+        <p class="muted small" style="margin-top:2px">Tính toán pace, dự đoán giải chạy, tính 1RM, lắp đĩa tạ và quay WOD ngẫu nhiên.</p>`}
 
         <!-- 1. Pace & Dự đoán giải chạy -->
         <div class="card" id="cardPace" style="margin-top:12px;padding:20px 16px;text-align:center">
@@ -233,15 +241,15 @@ export async function toolsView({ profile }) {
               ` : ''}
             ` : '<p class="small muted">Không tìm thấy WOD phù hợp bộ lọc.</p>'}
           </div>
-          <button type="button" class="btn btn--block" id="doWod" style="margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px"${curWod ? '' : ' hidden'}>${icon('dumbbell', 16)} Tập WOD này — ghi lại luôn</button>
-          <p class="small muted" style="margin:8px 0 0;text-align:center">Tạo buổi tự do có sẵn các bài của WOD, Coach sẽ thấy kết quả.</p>
+          ${inSession ? '' : `<button type="button" class="btn btn--block" id="doWod" style="margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px"${curWod ? '' : ' hidden'}>${icon('dumbbell', 16)} Tập WOD này — ghi lại luôn</button>
+          <p class="small muted" style="margin:8px 0 0;text-align:center">Tạo buổi tự do có sẵn các bài của WOD, Coach sẽ thấy kết quả.</p>`}
         </div>
       </div>
-    `);
+    `;
 
-    // Gắn sự kiện tương tác
+    // Gắn sự kiện tương tác (scoped vào container để chạy được cả trong modal/sheet)
     // 1. Pace Converter
-    const pM = $('#p_m'), pS = $('#p_s'), pSpd = $('#p_spd');
+    const pM = q('#p_m'), pS = q('#p_s'), pSpd = q('#p_spd');
     pM.oninput = () => {
       paceMin = Math.max(0, parseInt(pM.value, 10) || 0);
       speedKmH = paceToSpeed(paceMin * 60 + paceSec);
@@ -264,7 +272,7 @@ export async function toolsView({ profile }) {
       updateRacePreds();
     };
 
-    const tDist = $('#t_dist'), tMin = $('#t_min'), tSec = $('#t_sec');
+    const tDist = q('#t_dist'), tMin = q('#t_min'), tSec = q('#t_sec');
     const onRaceInput = () => {
       testDistKm = Math.max(0.1, parseDec(tDist.value, 10));
       testMin = Math.max(0, parseInt(tMin.value, 10) || 0);
@@ -276,7 +284,7 @@ export async function toolsView({ profile }) {
     tSec.oninput = onRaceInput;
 
     function updateRacePreds() {
-      const el = $('#racePredGrid');
+      const el = q('#racePredGrid');
       if (!el) return;
       const ps = predictStandardRaces(testDistKm, testMin * 60 + testSec);
       el.innerHTML = ps.map((p) => `
@@ -289,15 +297,15 @@ export async function toolsView({ profile }) {
     }
 
     // 2. 1RM
-    const rmK = $('#rm_kg'), rmR = $('#rm_reps');
+    const rmK = q('#rm_kg'), rmR = q('#rm_reps');
     const onRmInput = () => {
       rmLoad = Math.max(0, parseDec(rmK.value, 0));
       rmReps = Math.max(1, parseInt(rmR.value, 10) || 1);
       const r = oneRm(rmLoad, rmReps);
-      const elEp = $('#rm_res_epley'), elBr = $('#rm_res_brz');
+      const elEp = q('#rm_res_epley'), elBr = q('#rm_res_brz');
       if (elEp) elEp.innerHTML = `${fmtNum(r.epley, 1)} <small style="font-size:13px">kg</small>`;
       if (elBr) elBr.innerHTML = `${fmtNum(r.brzycki, 1)} <small style="font-size:13px">kg</small>`;
-      const tbl = $('#rmTable tbody');
+      const tbl = q('#rmTable tbody');
       if (tbl) {
         const ps = oneRmPercentages(r.epley);
         tbl.innerHTML = ps.map((p) => `<tr style="border-top:1px solid rgba(255,255,255,.05)"><td style="padding:4px"><strong>${p.pct}%</strong></td><td style="padding:4px;text-align:center"><strong style="color:var(--tint)">${fmtNum(p.load, 1)} kg</strong></td><td style="padding:4px;text-align:right;color:var(--text-muted)">~${p.repsEst || '—'} rep</td></tr>`).join('');
@@ -307,12 +315,12 @@ export async function toolsView({ profile }) {
     rmR.oninput = onRmInput;
 
     // 3. Plate calc
-    const plT = $('#pl_target'), plB = $('#pl_bar');
+    const plT = q('#pl_target'), plB = q('#pl_bar');
     const onPlInput = () => {
       plateTarget = Math.max(0, parseDec(plT.value, 0));
       plateBar = parseDec(plB.value, 20);
       const res = plateLoad(plateTarget, plateBar);
-      const box = $('#plResultBox');
+      const box = q('#plResultBox');
       if (!box) return;
       box.innerHTML = `
         <div class="small muted">Mỗi bên lắp:</div>
@@ -336,17 +344,17 @@ export async function toolsView({ profile }) {
     plB.onchange = onPlInput;
 
     // 4. WOD
-    const wType = $('#wod_type'), wMin = $('#wod_min'), btnSpin = $('#spinWod');
-    const doWod = $('#doWod');
+    const wType = q('#wod_type'), wMin = q('#wod_min'), btnSpin = q('#spinWod');
+    const doWod = q('#doWod');
     if (doWod) doWod.onclick = () => { if (curWod) startWod(curWod).catch(() => {}); };
     wType.onchange = () => { curWodType = wType.value; };
     wMin.onchange = () => { curWodMin = parseInt(wMin.value, 10) || 0; };
     btnSpin.onclick = () => {
       curWod = randomWod(WODS, { type: curWodType, minutes: curWodMin });
       playSfx('xuc-xac', { volume: 0.8 });
-      const card = $('#wodCard');
+      const card = q('#wodCard');
       if (!card) return;
-      const doBtn = $('#doWod'); if (doBtn) doBtn.hidden = !curWod;
+      const doBtn = q('#doWod'); if (doBtn) doBtn.hidden = !curWod;
       if (!curWod) {
         card.innerHTML = '<p class="small muted">Không tìm thấy WOD phù hợp bộ lọc.</p>';
         return;
