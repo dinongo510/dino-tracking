@@ -1,5 +1,5 @@
 // DINO-011 — Tab "Ăn" (Khách): mục tiêu ngày, chọn phương án mỗi bữa, check Đúng / Gần đúng / Lệch + ảnh + ghi chú
-import { render, $, esc, toast, icon } from '../../ui.js';
+import { render, $, esc, toast, icon, skeleton } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { addDays, todayISO, DAY_VI } from '../../lib/plan.js';
@@ -17,6 +17,7 @@ const dowVi = (iso) => { const d = new Date(iso + 'T00:00:00Z').getUTCDay(); ret
 
 export async function clientEatView({ profile }) {
   clientTabs();
+  render(skeleton('cards'));
   const today = todayISO();
   const qs = new URLSearchParams(location.hash.split('?')[1] || '');
   const day = qs.get('d') && qs.get('d') <= today ? qs.get('d') : today;

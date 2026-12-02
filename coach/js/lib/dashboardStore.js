@@ -10,7 +10,7 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 export async function dashData(clientId) {
   const d = await sb();
   const q = (t, cols = '*') => d.from(t).select(cols).eq('client_id', clientId);
-  const [client, measurements, scans, phases, sessions, feedback, checks, slots, items, logs, tracked, alerts, checkins] = await Promise.all([
+  const [client, measurements, scans, phases, sessions, feedback, checks, slots, items, logs, tracked, alerts, checkins, achievements, dailySteps, targets] = await Promise.all([
     d.from('profiles').select('id, full_name, status').eq('id', clientId).single().then(must),
     q('measurements', 'measured_on, weight_kg, waist_cm, hip_cm').then(must),
     q('inbody_scans', 'scanned_on, weight_kg, smm_kg, pbf_pct, ffm_kg').then(must),
@@ -20,17 +20,54 @@ export async function dashData(clientId) {
     q('meal_checks', 'check_date, level').then(must),
     q('meal_slots', 'id').then(must),
     q('block_items', 'id, exercise_id, hr_zone').then(must),
-    q('set_logs', 'block_item_id, reps, load_kg, distance_m, duration_sec, done, logged_at').then(must),
+    q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at').then(must),
     q('tracked_lifts', 'exercise_id, order_no').order('order_no').then(must).catch(() => []),
     q('alerts', 'id, kind, message').is('resolved_at', null).then(must).catch(() => []),
     q('weekly_checkins', 'week_start, created_at, coach_reply').order('week_start', { ascending: false }).limit(1).then(must).catch(() => []),
+    q('achievements', 'code, earned_at').then(must).catch(() => []),
+    q('daily_steps', 'day, steps').then(must).catch(() => []),
+    q('nutrition_targets', 'effective_from, protein_g').order('effective_from', { ascending: false }).then(must).catch(() => []),
   ]);
   const pub = new Set(phases.filter((p) => p.status !== 'draft').map((p) => p.id));
   return {
     client, measurements, scans, phases: phases.filter((p) => p.status !== 'draft'),
     sessions: sessions.filter((s) => pub.has(s.phase_id)),
+    allSessions: sessions,
+    feedback,
     doneIds: new Set(feedback.filter((f) => f.completed).map((f) => f.session_id)),
-    checks, slotsCount: slots.length, items, logs, tracked: tracked.map((t) => t.exercise_id), alerts, lastCheckin: checkins[0] || null,
+    checks, slotsCount: slots.length, items, logs, tracked: tracked.map((t) => t.exercise_id),
+    alerts, lastCheckin: checkins[0] || null,
+    achievements, dailySteps, targets,
+  };
+}
+
+/** Tải gói dữ liệu nhẹ phục vụ Tổng kết tuần (Wrapped) cho home / coach client */
+export async function loadWeeklyBundle(clientId) {
+  const d = await sb();
+  const q = (t, cols = '*') => d.from(t).select(cols).eq('client_id', clientId);
+  const [sessions, feedback, items, logs, tracked, achievements, targets, checks, slots, dailySteps] = await Promise.all([
+    q('sessions', 'id, phase_id, scheduled_on').then(must).catch(() => []),
+    q('session_feedback', 'session_id, completed').then(must).catch(() => []),
+    q('block_items', 'id, exercise_id').then(must).catch(() => []),
+    q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at').then(must).catch(() => []),
+    q('tracked_lifts', 'exercise_id, order_no').order('order_no').then(must).catch(() => []),
+    q('achievements', 'code, earned_at').then(must).catch(() => []),
+    q('nutrition_targets', 'effective_from, protein_g').order('effective_from', { ascending: false }).then(must).catch(() => []),
+    q('meal_checks', 'check_date, level').then(must).catch(() => []),
+    q('meal_slots', 'id').then(must).catch(() => []),
+    q('daily_steps', 'day, steps').then(must).catch(() => []),
+  ]);
+  return {
+    sessions,
+    feedback,
+    items,
+    logs,
+    tracked: tracked.map((t) => t.exercise_id),
+    achievements,
+    targets,
+    checks,
+    slotsCount: slots.length,
+    dailySteps,
   };
 }
 

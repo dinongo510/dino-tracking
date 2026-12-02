@@ -362,3 +362,30 @@ export function confirmModal({ title, body, confirmText = 'Thoát', cancelText =
     try { dlg.showModal(); } catch { clean(true); }
   });
 }
+
+/** Skeleton loading cho các màn hình chờ dữ liệu (cards | list | chart | session | recipe-grid) */
+export function skeleton(kind = 'cards') {
+  const bar = (cls = '') => `<div class="skel ${cls}"></div>`;
+  if (kind === 'list') {
+    return `<div class="skel-stack" aria-busy="true" aria-label="Đang tải">${Array.from({ length: 5 }, () => `<div class="skel-row card"><div class="skel skel--avatar"></div><div class="skel-lines">${bar('skel--line')}${bar('skel--line skel--short')}</div></div>`).join('')}</div>`;
+  }
+  if (kind === 'chart') {
+    return `<div class="skel-stack" aria-busy="true" aria-label="Đang tải biểu đồ">
+      <div class="card">${bar('skel--title')}${bar('skel--chart')}</div>
+      <div class="card">${bar('skel--title')}${bar('skel--chart')}</div>
+    </div>`;
+  }
+  if (kind === 'session') {
+    return `<div class="skel-stack" aria-busy="true" aria-label="Đang tải buổi tập">
+      <div class="card">${bar('skel--title')}${bar('skel--line skel--short')}<div class="skel-grid">${bar('skel--pill')}${bar('skel--pill')}${bar('skel--pill')}</div></div>
+      <div class="card">${bar('skel--title')}${bar('skel--line')}${bar('skel--line')}${bar('skel--line skel--short')}</div>
+    </div>`;
+  }
+  if (kind === 'recipe-grid') {
+    return `<div class="skel-recipe-grid" aria-busy="true" aria-label="Đang tải công thức">${Array.from({ length: 6 }, () => `<div class="card skel-recipe">${bar('skel--thumb')}${bar('skel--line')}${bar('skel--line skel--short')}</div>`).join('')}</div>`;
+  }
+  return `<div class="skel-stack" aria-busy="true" aria-label="Đang tải">
+    <div class="card skel-hero">${bar('skel--line skel--short')}${bar('skel--title')}${bar('skel--chart skel--sm')}</div>
+    <div class="card">${bar('skel--line')}${bar('skel--line skel--short')}</div>
+  </div>`;
+}

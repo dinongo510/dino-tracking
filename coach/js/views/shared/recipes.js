@@ -1,5 +1,5 @@
 // DINO-023 — Kho công thức healthy: tìm (không dấu) + lọc nhóm, chi tiết món, "Thêm vào bữa".
-import { render, $, esc, icon } from '../../ui.js';
+import { render, $, esc, icon, skeleton } from '../../ui.js';
 import { sb } from '../../supabaseClient.js';
 import { clientTabs } from '../client/home.js';
 import { todayISO } from '../../lib/plan.js';
@@ -26,7 +26,7 @@ export async function recipesView({ profile }) {
       ${RECIPE_CATS.map((c) => `<button class="chip" data-cat="${c.key}" aria-pressed="${cat === c.key}" style="flex:none;white-space:nowrap">${esc(c.vi)}</button>`).join('')}
     </div>
     <p class="small muted" id="rcount" style="margin:6px 0"></p>
-    <div id="rlist" class="recipe-grid"><p class="small muted">Đang tải công thức…</p></div>
+    <div id="rlist" class="recipe-grid">${skeleton('recipe-grid')}</div>
     <button class="btn btn--block" id="rmore" hidden style="margin-top:12px">Xem thêm</button>
   </div>`);
   const all = await listRecipes();

@@ -1,11 +1,13 @@
 // DINO-010 / DINO-015 — Phiếu buổi tập (Khách): ghi từng hiệp, readiness & khởi động, đồng hồ nghỉ / khối, hoàn thành buổi, chat với coach
-import { render, $, esc, toast, busy, icon } from '../../ui.js';
+import { render, $, esc, toast, busy, icon, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
+import { e1rm } from '../../lib/formulas.js';
+import { openSharePreviewModal } from '../shared/wrapped.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
@@ -130,6 +132,7 @@ export async function clientSessionView({ params, profile }) {
   if (isCoach && !own && !coachPT) { location.hash = `#/coach/review/${params.id}`; return; }
   if (coachPT) coachTabs(); else clientTabs();
   if (phase && phase.status === 'draft') { render('<div class="card"><p>Buổi tập này chưa được phát hành.</p><a href="#/client/plan">← Lịch tập</a></div>'); return; }
+  render(skeleton('session'));
   await flushPending();
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
@@ -336,6 +339,7 @@ export async function clientSessionView({ params, profile }) {
             <div class="celebrate-label" style="margin-top:24px;font-size:24px;font-weight:800;color:var(--tint)">Xuất sắc!</div>
             <div class="celebrate-desc" style="margin-top:12px;font-size:15px;color:var(--text);line-height:1.4">Bạn đã hoàn thành trọn vẹn buổi tập hôm nay.</div>
           ` : ''}
+          ${!coachPT && !isCoach ? `<div style="margin-top:16px"><button type="button" class="btn btn--primary small" id="btnShareSession">Chia sẻ buổi này</button></div>` : ''}
         </div>
       `;
     })() : ''}
@@ -374,6 +378,31 @@ export async function clientSessionView({ params, profile }) {
         playSfx('hoan-thanh', { volume: 0.7 });
         if (eqSound(key)) playSfx(eqSound(key), { delay: 650 });
       }
+      document.getElementById('btnShareSession')?.addEventListener('click', () => {
+        let topPr = null;
+        for (const it of items) {
+          const exObj = exById.get(swaps[it.id]?.exercise_id || it.exercise_id);
+          for (const lg of (logs[it.id] || [])) {
+            if (lg.done !== false && Number(lg.reps) > 0 && Number(lg.load_kg) > 0) {
+              const val = Math.round(e1rm(Number(lg.load_kg), Number(lg.reps)) * 10) / 10;
+              if (!topPr || val > topPr.e1rm) topPr = { name: exName(exObj) || 'Bài tập', e1rm: val };
+            }
+          }
+        }
+        openSharePreviewModal({
+          fullName: profile.full_name,
+          sessionSummary: {
+            title: s.title || 'Buổi tập DINOMET',
+            date: s.scheduled_on || '',
+            volumeKg: completedStats.volume || 0,
+            volumeSub: eqTonnage?.text ? `Bằng ${eqTonnage.text}` : '',
+            km: completedStats.km || 0,
+            distSub: eqDist?.text ? `Bằng ${eqDist.text}` : '',
+            topPr,
+            artPath: eqTonnage?.milestone?.image || eqDist?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp',
+          },
+        });
+      });
     }
 
     const promptSlot = document.getElementById('pushPromptSlot');

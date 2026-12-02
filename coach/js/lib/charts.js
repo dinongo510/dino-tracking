@@ -1,5 +1,7 @@
-// DINO-013 — Biểu đồ SVG tự vẽ (không thư viện, không CDN): màu lấy từ biến CSS của giao diện (--h, --a1…).
+// DINO-013 + DINO-027 — Biểu đồ SVG tự vẽ (không thư viện, không CDN): màu lấy từ biến CSS của giao diện (--h, --a1…).
 // Hàm thuần trả về chuỗi HTML → test được bằng Node, chạy offline trong PWA.
+import { e1rm } from './formulas.js';
+import { addDays, todayISO } from './plan.js';
 
 export const COLORS = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'hsl(calc(var(--h) + 150) 60% 68%)', 'hsl(calc(var(--h) + 220) 55% 72%)', '#8a8a93'];
 const W = 340, H = 170, L = 38, R = 10, T = 14, B = 24;
@@ -85,4 +87,129 @@ export function barChart({ id = '', title, unit = '', labels, series, stacked = 
   const mk = markers.map((m) => { const j = labels.findIndex((lab, k) => m.x >= lab && (k === n - 1 || m.x < labels[k + 1])); return j < 0 ? '' : `<line x1="${L + slot * j + 1}" x2="${L + slot * j + 1}" y1="${T - 4}" y2="${H - B}" class="mark"/><text x="${L + slot * j + 4}" y="${T + 4}" class="mark-label">${esc(m.label)}</text>`; }).join('');
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}" preserveAspectRatio="xMidYMid meet">${yAxis(sc, y, yFmt)}${xl}${mk}${bars}</svg>`;
   return frame(title, unit, svg, series, `data-chart="${esc(id)}"`);
+}
+
+const r1 = (v) => (v == null || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 10) / 10);
+
+/**
+ * Tính cân nặng thô + trung bình trượt 7 ngày (rolling 7 days) theo ngày đo.
+ * @param {Array<{measured_on:string, weight_kg:number|string}>} measurements
+ */
+export function computeRolling7Weight(measurements = [], fromISO = null) {
+  const valid = (measurements || [])
+    .filter((m) => m?.measured_on && m.weight_kg != null && m.weight_kg !== '' && !Number.isNaN(Number(m.weight_kg)))
+    .sort((a, b) => a.measured_on.localeCompare(b.measured_on));
+  if (!valid.length) return { points: [], raw: [], rolling: [], latestRaw: null, latestAvg: null, delta7: null, delta30: null };
+  const allPoints = valid.map((m) => {
+    const d = m.measured_on;
+    const minD = addDays(d, -6);
+    const win = valid.filter((w) => w.measured_on >= minD && w.measured_on <= d);
+    const avg = win.reduce((s, w) => s + Number(w.weight_kg), 0) / win.length;
+    return { x: d, raw: r1(m.weight_kg), avg: r1(avg) };
+  });
+  const vis = fromISO ? allPoints.filter((p) => p.x >= fromISO) : allPoints;
+  const last = allPoints[allPoints.length - 1];
+  const pickBefore = (days) => {
+    const target = addDays(last.x, -days);
+    const cands = allPoints.filter((p) => p.x <= target);
+    return cands.length ? cands[cands.length - 1] : null;
+  };
+  const p7 = pickBefore(7);
+  const p30 = pickBefore(30);
+  return {
+    points: vis,
+    raw: vis.map((p) => ({ x: p.x, y: p.raw })),
+    rolling: vis.map((p) => ({ x: p.x, y: p.avg })),
+    latestRaw: last.raw,
+    latestAvg: last.avg,
+    delta7: p7 ? r1(last.avg - p7.avg) : null,
+    delta30: p30 ? r1(last.avg - p30.avg) : null,
+  };
+}
+
+/**
+ * Chuỗi 1RM ước tính theo buổi tập cho 1 bài tập trong `weeks` tuần gần nhất.
+ */
+export function computeExerciseE1rmSeries({ logs = [], items = [], exerciseId, weeks = 12, today = todayISO() } = {}) {
+  if (!exerciseId) return { points: [], prPoint: null, latest: null, delta: null };
+  const itemEx = new Map((items || []).map((it) => [it.id, it.exercise_id]));
+  const byDay = new Map();
+  let allTimePriorMax = 0;
+  const cutoff = addDays(today, -(Math.max(1, Number(weeks) || 12) * 7));
+
+  const valid = (logs || [])
+    .filter((l) => l && l.done !== false && l.logged_at && Number(l.reps) > 0 && Number(l.load_kg) > 0)
+    .map((l) => {
+      const exId = l.exercise_id || itemEx.get(l.block_item_id) || null;
+      const day = String(l.logged_at).slice(0, 10);
+      const val = r1(e1rm(Number(l.load_kg), Number(l.reps)));
+      return { exId, day, reps: Number(l.reps), loadKg: Number(l.load_kg), val };
+    })
+    .filter((l) => l.exId === exerciseId && l.val > 0)
+    .sort((a, b) => a.day.localeCompare(b.day));
+
+  for (const row of valid) {
+    if (row.day < cutoff) {
+      if (row.val > allTimePriorMax) allTimePriorMax = row.val;
+      continue;
+    }
+    const prev = byDay.get(row.day);
+    if (!prev || row.val > prev.y) {
+      byDay.set(row.day, { x: row.day, y: row.val, reps: row.reps, loadKg: row.loadKg });
+    }
+  }
+
+  let runningMax = allTimePriorMax;
+  let prPoint = null;
+  const points = [...byDay.values()].sort((a, b) => a.x.localeCompare(b.x)).map((pt) => {
+    const isPr = pt.y > runningMax;
+    if (pt.y > runningMax) runningMax = pt.y;
+    const out = { ...pt, isPr };
+    if (isPr || !prPoint || out.y >= prPoint.y) prPoint = out;
+    return out;
+  });
+  const latest = points.length ? points[points.length - 1].y : null;
+  const delta = points.length >= 2 ? r1(latest - points[0].y) : null;
+  return { points, prPoint, latest, delta };
+}
+
+/**
+ * Biểu đồ SVG 1RM ước tính cho 1 bài tập, có điểm nổi bật PR + aria-label.
+ */
+export function exercise1rmSvg({ exerciseName = 'Bài tập', series } = {}) {
+  const pts = series?.points || [];
+  if (!pts.length) {
+    return `<div class="chart-empty-box"><p class="small muted">Chưa có lịch sử set hợp lệ cho ${esc(exerciseName)} trong khoảng này.</p></div>`;
+  }
+  let x0 = ms(pts[0].x), x1 = ms(pts[pts.length - 1].x);
+  if (x1 - x0 < 6 * 864e5) { x0 -= 3 * 864e5; x1 += 3 * 864e5; }
+  const ys = pts.map((p) => p.y);
+  const sc = niceScale(Math.min(...ys), Math.max(...ys), 4);
+  const x = (iso) => Math.round((L + ((ms(iso) - x0) / (x1 - x0)) * (W - L - R)) * 10) / 10;
+  const y = (v) => Math.round((T + (1 - (v - sc.lo) / (sc.hi - sc.lo)) * (H - T - B)) * 10) / 10;
+  const nx = Math.min(4, Math.max(2, pts.length));
+  const xt = Array.from({ length: nx }, (_, i) => new Date(x0 + ((x1 - x0) * i) / (nx - 1)).toISOString().slice(0, 10));
+  const xLabels = xt.map((d, i) => `<text x="${x(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle'}" class="tick">${dm(d)}</text>`).join('');
+  const path = pts.length > 1
+    ? `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)} ${y(p.y)}`).join(' ')}" style="stroke:var(--a1)" class="ln ln--prominent"/>`
+    : '';
+  const dots = pts.map((p) => {
+    const isBest = series.prPoint && p.x === series.prPoint.x && p.y === series.prPoint.y;
+    const cx = x(p.x), cy = y(p.y);
+    return `<circle cx="${cx}" cy="${cy}" r="${isBest ? 4.8 : 3}" style="fill:${isBest ? 'var(--a2)' : 'var(--a1)'}" class="${isBest ? 'pr-dot' : ''}" data-x="${p.x}" data-v="${p.y}"><title>${dm(p.x)}: ${fmtNum(p.y)} kg (${p.loadKg}×${p.reps})${isBest ? ' · PR' : ''}</title></circle>${isBest ? `<text x="${cx}" y="${Math.max(T + 6, cy - 8)}" text-anchor="middle" class="mark-label">PR</text>` : ''}`;
+  }).join('');
+  const label = `Biểu đồ 1RM ước tính cho ${exerciseName}, ${pts.length} buổi${series.latest != null ? `, hiện tại ${fmtNum(series.latest)} kg` : ''}`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${yAxis(sc, y, (v) => fmtNum(v, 0))}${xLabels}${path}${dots}</svg>`;
+}
+
+/**
+ * Bảng dữ liệu thuần cho nút "Xem dạng bảng" (trợ năng & đối chiếu nhanh).
+ */
+export function accessibleTableHtml({ headers = [], rows = [], caption = '' }) {
+  if (!rows.length) return '<p class="small muted">Chưa có dòng dữ liệu.</p>';
+  return `<div class="chart-table-wrap"><table class="tbl chart-table">
+    ${caption ? `<caption class="sr-only">${esc(caption)}</caption>` : ''}
+    <thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
 }
