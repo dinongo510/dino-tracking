@@ -415,7 +415,7 @@ export async function clientSessionView({ params, profile }) {
   let activeFocusLoad = null;
   function getActiveWorkoutMeta(targetEl = null) {
     const itemEl = targetEl?.closest?.('[data-item]')
-      || document.querySelector('#log [data-item]:has(tr[data-set]:not(.row-done))')
+      || [...document.querySelectorAll('#log [data-item]')].find((el) => el.querySelector('tr[data-set]:not(.row-done)'))
       || document.querySelector('#log [data-item]');
     const trEl = targetEl?.closest?.('tr[data-set]')
       || itemEl?.querySelector('tr[data-set]:not(.row-done)')
@@ -459,41 +459,64 @@ export async function clientSessionView({ params, profile }) {
   }
 
   function openToolsSheet() {
-    let dlg = document.getElementById('toolsSheet');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'toolsSheet';
-      dlg.className = 'sheet tools-sheet';
-      document.body.appendChild(dlg);
-    }
-    const meta = getActiveWorkoutMeta();
-    const defaultLoad = (meta.lastLoad && meta.lastLoad > 0) ? meta.lastLoad : (loadActiveSession()?.lastLoad || null);
-    dlg.innerHTML = `
-      <div class="tools-sheet__head" id="toolsSheetDrag">
-        <div class="sheet-handle"></div>
-        <div class="row row--between" style="align-items:center;margin-bottom:10px">
-          <strong style="font-size:17px">Công cụ trong buổi</strong>
-          <button type="button" class="btn btn--ghost small" id="toolsSheetClose" aria-label="Đóng" style="display:inline-flex;align-items:center;gap:4px">${icon('close', 16)} Đóng</button>
+    try {
+      let dlg = document.getElementById('toolsSheet');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'toolsSheet';
+        dlg.className = 'sheet tools-sheet';
+        document.body.appendChild(dlg);
+      }
+      const closeTools = () => {
+        dlg.classList.remove('tools-sheet--fallback');
+        if (typeof dlg.close === 'function' && dlg.open) {
+          try { dlg.close(); } catch { dlg.removeAttribute('open'); }
+        } else {
+          dlg.removeAttribute('open');
+        }
+      };
+      const meta = getActiveWorkoutMeta();
+      const defaultLoad = (meta.lastLoad && meta.lastLoad > 0) ? meta.lastLoad : (loadActiveSession()?.lastLoad || null);
+      dlg.innerHTML = `
+        <div class="tools-sheet__head" id="toolsSheetDrag">
+          <div class="sheet-handle"></div>
+          <div class="row row--between" style="align-items:center;margin-bottom:10px">
+            <strong style="font-size:17px">Công cụ trong buổi</strong>
+            <button type="button" class="btn btn--ghost small" id="toolsSheetClose" aria-label="Đóng" style="display:inline-flex;align-items:center;gap:4px">${icon('close', 16)} Đóng</button>
+          </div>
         </div>
-      </div>
-      <div id="toolsSheetBody" class="tools-sheet__body"></div>`;
-    mountTools($('#toolsSheetBody', dlg), { inSession: true, defaultLoad });
-    $('#toolsSheetClose', dlg).onclick = () => dlg.close();
-    dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
-    // Vuốt xuống để đóng
-    const drag = $('#toolsSheetDrag', dlg);
-    let startY = 0;
-    let deltaY = 0;
-    drag.ontouchstart = (e) => { startY = e.touches[0].clientY; deltaY = 0; };
-    drag.ontouchmove = (e) => {
-      deltaY = Math.max(0, e.touches[0].clientY - startY);
-      if (deltaY > 6) dlg.style.transform = `translateY(${deltaY}px)`;
-    };
-    drag.ontouchend = () => {
-      dlg.style.transform = '';
-      if (deltaY > 60) dlg.close();
-    };
-    dlg.showModal();
+        <div id="toolsSheetBody" class="tools-sheet__body"></div>`;
+      mountTools($('#toolsSheetBody', dlg), { inSession: true, defaultLoad });
+      $('#toolsSheetClose', dlg).onclick = closeTools;
+      dlg.onclick = (e) => { if (e.target === dlg) closeTools(); };
+      // Vuốt xuống để đóng
+      const drag = $('#toolsSheetDrag', dlg);
+      let startY = 0;
+      let deltaY = 0;
+      drag.ontouchstart = (e) => { startY = e.touches[0].clientY; deltaY = 0; };
+      drag.ontouchmove = (e) => {
+        deltaY = Math.max(0, e.touches[0].clientY - startY);
+        if (deltaY > 6) dlg.style.transform = `translateY(${deltaY}px)`;
+      };
+      drag.ontouchend = () => {
+        dlg.style.transform = '';
+        if (deltaY > 60) closeTools();
+      };
+      if (typeof dlg.showModal === 'function') {
+        try {
+          dlg.showModal();
+        } catch {
+          dlg.classList.add('tools-sheet--fallback');
+          dlg.setAttribute('open', '');
+        }
+      } else {
+        dlg.classList.add('tools-sheet--fallback');
+        dlg.setAttribute('open', '');
+      }
+    } catch (err) {
+      console.error('[toolsSheet]', err);
+      toast('Không mở được Công cụ, thử lại', 'error');
+    }
   }
 
   $('#btnLogTools').onclick = openToolsSheet;

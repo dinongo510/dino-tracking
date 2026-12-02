@@ -135,14 +135,15 @@ test('Ảnh bản Sáng có đủ cho mọi ảnh gốc (nếu thư mục ảnh 
   }
 });
 
-test('Màn mở đầu (DINO-025a): mỗi phiên mở app + tap-gate theo session và âm thanh', () => {
+test('Màn mở đầu (DINO-025a): mỗi phiên mở app + tap-gate khi bật âm thanh (kể cả chưa đăng nhập)', () => {
   const mem = { v: null, getItem(k) { return k === INTRO_KEY ? this.v : null; }, setItem(k, v) { if (k === INTRO_KEY) this.v = v; } };
-  assert.equal(resolveIntroMode({ hasSession: false, soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'silent');
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'tap_gate');
+  assert.equal(resolveIntroMode({ hasSession: false, soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'tap_gate');
+  assert.equal(resolveIntroMode({ soundEnabled: false, reducedMotion: false, sessionStore: mem }), 'silent');
   assert.equal(resolveIntroMode({ hasSession: true, soundEnabled: false, reducedMotion: false, sessionStore: mem }), 'silent');
-  assert.equal(resolveIntroMode({ hasSession: true, soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'tap_gate');
-  assert.equal(resolveIntroMode({ hasSession: true, soundEnabled: true, reducedMotion: true, sessionStore: mem }), 'skip');
-  assert.equal(shouldShowIntro({ hasSession: false, soundEnabled: true, reducedMotion: false, sessionStore: mem }), true);
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: true, sessionStore: mem }), 'skip');
+  assert.equal(shouldShowIntro({ soundEnabled: false, reducedMotion: false, sessionStore: mem }), true);
   mem.v = '1';
-  assert.equal(resolveIntroMode({ hasSession: true, soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'skip');
-  assert.equal(shouldShowIntro({ hasSession: true, soundEnabled: true, reducedMotion: false, sessionStore: mem }), false);
+  assert.equal(resolveIntroMode({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), 'skip');
+  assert.equal(shouldShowIntro({ soundEnabled: true, reducedMotion: false, sessionStore: mem }), false);
 });

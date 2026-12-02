@@ -689,6 +689,10 @@ dialog.tools-sheet[open] {
   max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
   padding: 14px 16px calc(18px + var(--safe-b));
 }
+dialog.tools-sheet.tools-sheet--fallback[open] {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+  margin: 0 auto; box-shadow: 0 -14px 48px rgba(0, 0, 0, .75);
+}
 .tools-sheet__head { flex: none; touch-action: none; cursor: grab; }
 .tools-sheet__body { overflow-y: auto; flex: 1; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
 

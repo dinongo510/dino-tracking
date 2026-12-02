@@ -12,6 +12,7 @@ try:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':844});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   B='http://localhost:8766/coach/'
+  pg.add_init_script("sessionStorage.setItem('dcoach_intro_shown','1');")
   pg.goto(B);pg.wait_for_selector('[name=email]');pg.fill('[name=email]','a@x.vn');pg.fill('[name=password]','password1');pg.click('button.btn--primary')
   pg.wait_for_url('**#/client/intake');ok('1 khách mới -> wizard',True)
   # bước 1

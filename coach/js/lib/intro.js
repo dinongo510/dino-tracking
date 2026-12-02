@@ -2,8 +2,8 @@
 // Chế độ:
 // - prefers-reduced-motion → skip
 // - Đã hiện trong phiên (sessionStorage dcoach_intro_shown) → skip
-// - Màn đăng nhập (chưa có session) hoặc âm thanh tắt → silent (chạy luôn không tiếng, không cần chạm)
-// - Đã đăng nhập + âm thanh bật → tap_gate ("Chạm để vào" + nút "Bỏ qua") → chạm để phát tiếng + chạy animation
+// - Âm thanh tắt → silent (chạy luôn không tiếng, không cần chạm)
+// - Âm thanh bật (kể cả chưa đăng nhập) → tap_gate ("Chạm để vào" + nút "Bỏ qua") → chạm để phát tiếng + chạy animation
 
 import { playSfx, soundOn } from './sfx.js';
 
@@ -23,7 +23,6 @@ function isReducedMotion() {
  * Tách hàm thuần để dễ unit test.
  */
 export function resolveIntroMode({
-  hasSession = false,
   soundEnabled = soundOn(),
   reducedMotion = isReducedMotion(),
   sessionStore = (typeof sessionStorage !== 'undefined' ? sessionStorage : null),
@@ -32,8 +31,7 @@ export function resolveIntroMode({
   try {
     if (sessionStore && sessionStore.getItem(INTRO_KEY) === '1') return 'skip';
   } catch { /* */ }
-  if (!hasSession || !soundEnabled) return 'silent';
-  return 'tap_gate';
+  return soundEnabled ? 'tap_gate' : 'silent';
 }
 
 export function shouldShowIntro(opts = {}) {

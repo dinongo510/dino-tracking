@@ -27,35 +27,52 @@ db = {
     "health_intakes": [{"id": "h1", "client_id": A, "updated_at": "2026-11-25", "parq": {}, "lifestyle": {}, "diet": {}}],
 }
 B = f'http://127.0.0.1:{PORT}/coach/'
+BROWSER = os.environ.get('DCOACH_BROWSER', 'chromium').lower()
 errs = []
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(headless=True)
-        ctx = b.new_context(viewport={'width': 390, 'height': 844})
+        if BROWSER == 'webkit':
+            b = p.webkit.launch(headless=True)
+            dev_opts = dict(p.devices['iPhone 13'])
+        else:
+            b = p.chromium.launch(headless=True)
+            dev_opts = {'viewport': {'width': 390, 'height': 844}}
+        ctx = b.new_context(**dev_opts)
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
 
-        # 1. Chưa đăng nhập: intro không tiếng, không chạm chờ, xóa dcoach_intro_day cũ
+        # 1. Chưa đăng nhập + âm thanh BẬT → hiện màn chờ chạm "Chạm để vào", xóa dcoach_intro_day cũ
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script("""
             localStorage.setItem('dcoach_intro_day', '2026-12-01');
+            localStorage.setItem('dcoach_sound', 'on');
         """)
         pg.goto(B + '#/login')
-        pg.wait_for_selector('#introSplash', timeout=4000)
+        pg.wait_for_selector('#introSplash.intro-gate', timeout=4000)
         is_gate = pg.locator('#introSplash.intro-gate').count() > 0
-        ok('1 Chưa đăng nhập: intro chạy ngay, không màn chờ chạm', not is_gate)
+        ok('1 Chưa đăng nhập + âm thanh bật: hiện màn chờ chạm "Chạm để vào"', is_gate)
+        pg.click('#introSplash')
+        pg.wait_for_selector('#introSplash.intro-running .intro-word', timeout=3000)
         pg.wait_for_selector('#introSplash', state='detached', timeout=5000)
         shown = pg.evaluate("sessionStorage.getItem('dcoach_intro_shown')")
         old_day = pg.evaluate("localStorage.getItem('dcoach_intro_day')")
-        ok('2 Sau intro: đặt sessionStorage dcoach_intro_shown=1 và xóa dcoach_intro_day cũ', shown == '1' and old_day is None)
+        ok('2 Chạm vào → chạy animation, đặt dcoach_intro_shown=1 và xóa dcoach_intro_day cũ', shown == '1' and old_day is None)
+
+        # 1b. Chưa đăng nhập + âm thanh TẮT → silent tự chạy, không cần chạm
+        pg1b = ctx.new_page()
+        pg1b.on('pageerror', lambda e: errs.append(str(e)))
+        pg1b.add_init_script("localStorage.setItem('dcoach_sound', 'off');")
+        pg1b.goto(B + '#/login')
+        pg1b.wait_for_selector('#introSplash', timeout=4000)
+        ok('2b Chưa đăng nhập + âm thanh tắt: chạy silent, không màn chờ chạm', pg1b.locator('#introSplash.intro-gate').count() == 0)
 
         # 2. Reload trong cùng tab: KHÔNG hiện lại intro
         pg2 = ctx.new_page()
         pg2.on('pageerror', lambda e: errs.append(str(e)))
+        pg2.add_init_script("sessionStorage.setItem('dcoach_intro_shown', '1');")
         pg2.goto(B + '#/login')
-        pg2.evaluate("sessionStorage.setItem('dcoach_intro_shown', '1')")
         pg2.reload()
         pg2.wait_for_selector('#f', timeout=4000)
         ok('3 Reload cùng tab: không hiện lại intro', pg2.locator('#introSplash').count() == 0)
@@ -109,13 +126,13 @@ try:
         ok('7 Đã đăng nhập + âm thanh tắt: không màn chờ chạm', pg5.locator('#introSplash.intro-gate').count() == 0)
 
         # 6. prefers-reduced-motion → bỏ qua hoàn toàn
-        ctx_rm = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        ctx_rm = b.new_context(**dev_opts, reduced_motion='reduce')
         ctx_rm.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx_rm.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg6 = ctx_rm.new_page()
         pg6.on('pageerror', lambda e: errs.append(str(e)))
         pg6.goto(B + '#/login')
-        pg6.wait_for_selector('#f', timeout=4000)
+        pg6.wait_for_selector('#f', timeout=8000)
         ok('8 prefers-reduced-motion: không hiện intro', pg6.locator('#introSplash').count() == 0)
 
         ok('9 Không có lỗi JS runtime', len(errs) == 0)

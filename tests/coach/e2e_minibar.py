@@ -50,8 +50,12 @@ def go_hash(pg, h):
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(headless=True)
-        ctx = b.new_context(viewport={'width': 390, 'height': 844})
+        if os.environ.get('DCOACH_BROWSER', 'chromium').lower() == 'webkit':
+            b = p.webkit.launch(headless=True)
+            ctx = b.new_context(**p.devices['iPhone 13'])
+        else:
+            b = p.chromium.launch(headless=True)
+            ctx = b.new_context(viewport={'width': 390, 'height': 844})
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg = ctx.new_page()
@@ -102,14 +106,14 @@ try:
         pg.wait_for_selector('#restbar', timeout=3000)
         ok('4 Chạm mini-bar: quay về buổi tập + giữ nguyên đồng hồ nghỉ', '#/client/session/s1' in pg.url and pg.locator('#activeMiniBar').count() == 0)
 
-        # 5. Đẩy restEndsAt còn 700ms trên tab Ăn -> hết giờ nhấp nháy .minibar--flash + "Hết nghỉ!"
+        # 5. Đẩy restEndsAt còn 1800ms trên tab Ăn -> hết giờ nhấp nháy .minibar--flash + "Hết nghỉ!"
         pg.evaluate("""
             const d = JSON.parse(localStorage.getItem('dcoach_active_session'));
-            d.restEndsAt = Date.now() + 900;
+            d.restEndsAt = Date.now() + 1800;
             localStorage.setItem('dcoach_active_session', JSON.stringify(d));
         """)
         go_hash(pg, '#/client/eat')
-        pg.wait_for_selector('#activeMiniBar.minibar--flash', timeout=4000)
+        pg.wait_for_selector('#activeMiniBar.minibar--flash', timeout=5000)
         ok('5 Hết giờ nghỉ ở tab ngoài: nháy cam .minibar--flash + Hết nghỉ!', 'Hết nghỉ!' in pg.inner_text('#minibarClock'))
 
         # 6. Bấm nút ẩn trên mini-bar -> ẩn hết phiên tab

@@ -35,10 +35,14 @@ B='http://localhost:8774/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':900});errs=[]
+  if os.environ.get('DCOACH_BROWSER','chromium').lower()=='webkit':
+   b=p.webkit.launch();ctx=b.new_context(**p.devices['iPhone 13'])
+  else:
+   b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':900})
+  errs=[]
   ctx.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   cl=ctx.new_page();cl.on('pageerror',lambda e:errs.append('client: '+str(e)))
   cl.goto(B);cl.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
