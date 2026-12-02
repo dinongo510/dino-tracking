@@ -40,10 +40,50 @@ const RPES = ['', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'];
 // DINO-022d: đồng hồ tính theo giờ thật (Date.now) → khóa màn hình / chuyển app / sang trang khác vẫn đếm đúng.
 let blockTick = null; // đồng hồ khối (circuit / EMOM / AMRAP / for time) — dừng khi rời trang buổi tập
 let restTick = null;  // đồng hồ nghỉ — đồng bộ qua activeSession khi sang tab khác
+let toolsOpenHandler = null;
+let toolsDocBound = false;
+let toolsTouchTs = 0;
+let savedBodyOverflow = '';
+let toolsEscHandler = null;
+
+function closeToolsSheet() {
+  const sheet = document.getElementById('toolsSheet');
+  if (sheet) {
+    sheet.remove();
+    document.body.style.overflow = savedBodyOverflow;
+    savedBodyOverflow = '';
+  }
+  if (toolsEscHandler) {
+    document.removeEventListener('keydown', toolsEscHandler);
+    toolsEscHandler = null;
+  }
+}
+
+function bindToolsDelegation() {
+  if (toolsDocBound || typeof document === 'undefined') return;
+  toolsDocBound = true;
+  const trigger = (e) => {
+    const btn = e.target?.closest?.('#btnLogTools');
+    if (!btn || !toolsOpenHandler) return;
+    if (e.type === 'touchend') {
+      toolsTouchTs = Date.now();
+      e.preventDefault();
+      toolsOpenHandler();
+      return;
+    }
+    if (Date.now() - toolsTouchTs < 450) return;
+    toolsOpenHandler();
+  };
+  document.addEventListener('click', trigger);
+  document.addEventListener('touchend', trigger, { passive: false });
+}
+
 function hideRestBar() { clearInterval(restTick); restTick = null; document.getElementById('restbar')?.remove(); }
 addEventListener('dino:route-leave', (e) => {
   if (!e?.detail?.path?.startsWith('/client/session/')) {
     clearInterval(blockTick); blockTick = null; hideRestBar();
+    toolsOpenHandler = null;
+    closeToolsSheet();
   }
 });
 export function stopRest(keepEndsAt = false) {
@@ -460,66 +500,62 @@ export async function clientSessionView({ params, profile }) {
 
   function openToolsSheet() {
     try {
-      let dlg = document.getElementById('toolsSheet');
-      if (!dlg) {
-        dlg = document.createElement('dialog');
-        dlg.id = 'toolsSheet';
-        dlg.className = 'sheet tools-sheet';
-        document.body.appendChild(dlg);
-      }
-      const closeTools = () => {
-        dlg.classList.remove('tools-sheet--fallback');
-        if (typeof dlg.close === 'function' && dlg.open) {
-          try { dlg.close(); } catch { dlg.removeAttribute('open'); }
-        } else {
-          dlg.removeAttribute('open');
-        }
-      };
+      closeToolsSheet();
       const meta = getActiveWorkoutMeta();
       const defaultLoad = (meta.lastLoad && meta.lastLoad > 0) ? meta.lastLoad : (loadActiveSession()?.lastLoad || null);
-      dlg.innerHTML = `
-        <div class="tools-sheet__head" id="toolsSheetDrag">
-          <div class="sheet-handle"></div>
-          <div class="row row--between" style="align-items:center;margin-bottom:10px">
-            <strong style="font-size:17px">Công cụ trong buổi</strong>
-            <button type="button" class="btn btn--ghost small" id="toolsSheetClose" aria-label="Đóng" style="display:inline-flex;align-items:center;gap:4px">${icon('close', 16)} Đóng</button>
+      const sheet = document.createElement('div');
+      sheet.id = 'toolsSheet';
+      sheet.className = 'tools-overlay';
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-modal', 'true');
+      sheet.setAttribute('aria-labelledby', 'toolsSheetTitle');
+      sheet.setAttribute('open', '');
+      sheet.innerHTML = `
+        <div class="tools-overlay__panel" id="toolsSheetPanel">
+          <div class="tools-sheet__head" id="toolsSheetDrag">
+            <div class="sheet-handle"></div>
+            <div class="row row--between" style="align-items:center;margin-bottom:10px">
+              <strong id="toolsSheetTitle" style="font-size:17px">Công cụ trong buổi</strong>
+              <button type="button" class="btn btn--ghost small" id="toolsSheetClose" aria-label="Đóng" style="display:inline-flex;align-items:center;gap:4px">${icon('close', 16)} Đóng</button>
+            </div>
           </div>
-        </div>
-        <div id="toolsSheetBody" class="tools-sheet__body"></div>`;
-      mountTools($('#toolsSheetBody', dlg), { inSession: true, defaultLoad });
-      $('#toolsSheetClose', dlg).onclick = closeTools;
-      dlg.onclick = (e) => { if (e.target === dlg) closeTools(); };
+          <div id="toolsSheetBody" class="tools-sheet__body"></div>
+        </div>`;
+
+      savedBodyOverflow = document.body.style.overflow || '';
+      document.body.style.overflow = 'hidden';
+      document.body.appendChild(sheet);
+
+      mountTools($('#toolsSheetBody', sheet), { inSession: true, defaultLoad });
+
+      $('#toolsSheetClose', sheet).onclick = closeToolsSheet;
+      sheet.onclick = (e) => { if (e.target === sheet) closeToolsSheet(); };
+      toolsEscHandler = (e) => { if (e.key === 'Escape') closeToolsSheet(); };
+      document.addEventListener('keydown', toolsEscHandler);
+
       // Vuốt xuống để đóng
-      const drag = $('#toolsSheetDrag', dlg);
+      const panel = $('#toolsSheetPanel', sheet);
+      const drag = $('#toolsSheetDrag', sheet);
       let startY = 0;
       let deltaY = 0;
       drag.ontouchstart = (e) => { startY = e.touches[0].clientY; deltaY = 0; };
       drag.ontouchmove = (e) => {
         deltaY = Math.max(0, e.touches[0].clientY - startY);
-        if (deltaY > 6) dlg.style.transform = `translateY(${deltaY}px)`;
+        if (deltaY > 6) panel.style.transform = `translateY(${deltaY}px)`;
       };
       drag.ontouchend = () => {
-        dlg.style.transform = '';
-        if (deltaY > 60) closeTools();
+        panel.style.transform = '';
+        if (deltaY > 60) closeToolsSheet();
       };
-      if (typeof dlg.showModal === 'function') {
-        try {
-          dlg.showModal();
-        } catch {
-          dlg.classList.add('tools-sheet--fallback');
-          dlg.setAttribute('open', '');
-        }
-      } else {
-        dlg.classList.add('tools-sheet--fallback');
-        dlg.setAttribute('open', '');
-      }
     } catch (err) {
+      closeToolsSheet();
       console.error('[toolsSheet]', err);
       toast('Không mở được Công cụ, thử lại', 'error');
     }
   }
 
-  $('#btnLogTools').onclick = openToolsSheet;
+  bindToolsDelegation();
+  toolsOpenHandler = openToolsSheet;
   $('#log').addEventListener('focusin', (e) => {
     const loadEl = e.target.closest('tr[data-set]')?.querySelector('[data-k="load_kg"]');
     if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);

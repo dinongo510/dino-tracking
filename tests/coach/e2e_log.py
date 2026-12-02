@@ -38,8 +38,11 @@ def login(pg,uid,hash):
     pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
-  if os.environ.get('DCOACH_BROWSER','chromium').lower()=='webkit':
+  br=os.environ.get('DCOACH_BROWSER','chromium').lower()
+  if br=='webkit':
    b=p.webkit.launch();ctx=b.new_context(**p.devices['iPhone 13'])
+  elif br=='android':
+   b=p.chromium.launch();ctx=b.new_context(**p.devices['Pixel 7'])
   else:
    b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':900})
   errs=[]
@@ -63,9 +66,25 @@ try:
   cl.wait_for_selector('#restbar')
   ok('4 tick hiệp có rest_sec → hiện đồng hồ nghỉ', '1:' in cl.inner_text('#rleft') or '0:' in cl.inner_text('#rleft'))
   cl.click('#btnLogTools'); cl.wait_for_selector('#toolsSheet[open]')
-  ok('4b mở sheet Công cụ khi đang nghỉ: điền 60 kg, ẩn WOD, #restbar vẫn chạy',
-     cl.input_value('#toolsSheet #pl_target')=='60' and cl.locator('#toolsSheet #doWod').count()==0 and cl.locator('#restbar').is_visible())
+  body_box = cl.locator('#toolsSheetBody').bounding_box()
+  body_ovf = cl.evaluate("document.body.style.overflow")
+  ok('4b mở sheet Công cụ khi đang nghỉ: cao > 300px, khóa cuộn nền, điền 60 kg, ẩn WOD, #restbar vẫn chạy',
+     body_box and body_box['height']>300 and body_ovf=='hidden' and cl.input_value('#toolsSheet #pl_target')=='60' and cl.locator('#toolsSheet #doWod').count()==0 and cl.locator('#restbar').is_visible())
+  cl.keyboard.press('Escape'); cl.wait_for_selector('#toolsSheet[open]', state='detached')
+  ovf_after_esc = cl.evaluate("document.body.style.overflow")
+  cl.click('#btnLogTools'); cl.wait_for_selector('#toolsSheet[open]')
+  cl.click('#toolsSheet', position={'x': 10, 'y': 10}); cl.wait_for_selector('#toolsSheet[open]', state='detached')
+  cl.evaluate("location.hash='#/client/plan'")
+  try:
+    cl.wait_for_selector('#dlgConfirm', timeout=1500); cl.click('#dlgConfirm')
+  except: pass
+  cl.wait_for_selector('h1:has-text("Lịch tập")')
+  cl.evaluate("location.hash='#/client/session/s1'"); cl.wait_for_selector('#btnLogTools'); cl.wait_for_selector('#restbar')
+  cl.click('#btnLogTools'); cl.wait_for_selector('#toolsSheet[open]')
+  body_box2 = cl.locator('#toolsSheetBody').bounding_box()
   cl.click('#toolsSheetClose'); cl.wait_for_selector('#toolsSheet[open]', state='detached')
+  ok('4c đóng bằng Esc/nền/nút + mở lại Công cụ sau khi view render lại (cao > 300px, #restbar vẫn chạy)',
+     ovf_after_esc!='hidden' and body_box2 and body_box2['height']>300 and cl.locator('#restbar').is_visible())
   cl.click('#rskip')
   sq=[l for l in DB(cl)['set_logs'] if l['block_item_id']=='i_sq']
   ok('5 lưu squat 10 rep × 60 kg RPE 8', len(sq)==3 and all(l['reps']==10 and l['rpe']==8 for l in sq))

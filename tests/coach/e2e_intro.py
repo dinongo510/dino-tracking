@@ -136,6 +136,23 @@ try:
         ok('8 prefers-reduced-motion: không hiện intro', pg6.locator('#introSplash').count() == 0)
 
         ok('9 Không có lỗi JS runtime', len(errs) == 0)
+
+        # 7. ?debug=1 hiện hộp lỗi góc dưới khi có lỗi runtime, ?debug=0 tắt đi
+        pg7 = ctx.new_page()
+        pg7.add_init_script("sessionStorage.setItem('dcoach_intro_shown', '1');")
+        pg7.goto(B + '?debug=1#/login')
+        pg7.wait_for_selector('#f', timeout=4000)
+        pg7.evaluate("setTimeout(() => { throw new Error('test_debug_err'); }, 20)")
+        pg7.wait_for_selector('#dinoDebugBox', timeout=3000)
+        dbg_txt = pg7.inner_text('#dinoDebugBox')
+        pg7.click('#dinoDebugClose')
+        dbg_saved = pg7.evaluate("localStorage.getItem('dcoach_debug')")
+        pg7.goto(B + '?debug=0#/login')
+        pg7.wait_for_selector('#f', timeout=4000)
+        dbg_cleared = pg7.evaluate("localStorage.getItem('dcoach_debug')")
+        ok('10 ?debug=1 hiện hộp lỗi góc dưới, Đóng ẩn hộp và ?debug=0 tắt debug',
+           'test_debug_err' in dbg_txt and dbg_saved == '1' and pg7.locator('#dinoDebugBox').count() == 0 and dbg_cleared is None)
+
         b.close()
 finally:
     srv.terminate()

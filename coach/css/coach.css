@@ -210,6 +210,9 @@ dialog.sheet {
   background: var(--solid); color: var(--text); padding: 20px 18px calc(24px + var(--safe-b));
   box-shadow: 0 -10px 40px rgba(0,0,0,.6);
 }
+dialog.sheet:not(#achievementCelebrationModal) {
+  max-height: 88vh; max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
 dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px); }
 .sheet-handle { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin: -8px auto 16px; }
 
@@ -684,17 +687,31 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   50% { filter: brightness(1.35); transform: translateX(-50%) scale(1.015); }
 }
 
-/* ---------- DINO-025a: Bottom sheet công cụ trong buổi ---------- */
-dialog.tools-sheet[open] {
-  max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
-  padding: 14px 16px calc(18px + var(--safe-b));
+/* ---------- DINO-025a: Bottom sheet công cụ trong buổi (div overlay thuần Safari) ---------- */
+.tools-overlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0, 0, 0, .65);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
-dialog.tools-sheet.tools-sheet--fallback[open] {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
-  margin: 0 auto; box-shadow: 0 -14px 48px rgba(0, 0, 0, .75);
+.tools-overlay__panel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9001;
+  max-width: 560px; margin: 0 auto;
+  height: 85vh; height: 85dvh;
+  display: flex; flex-direction: column;
+  border-radius: 24px 24px 0 0; border: 1px solid var(--line); border-bottom: none;
+  background: var(--solid); color: var(--text);
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .6);
+  overflow: hidden;
+}
+[data-theme="light"] .tools-overlay__panel {
+  background: #FFFFFF; color: #1D1416; border-color: rgba(29, 20, 22, .12);
 }
 .tools-sheet__head { flex: none; touch-action: none; cursor: grab; }
-.tools-sheet__body { overflow-y: auto; flex: 1; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+.tools-sheet__body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; padding-bottom: 8px;
+}
 
 /* ---------- DINO-025a: Huy hiệu bùng nổ ---------- */
 #achievementCelebrationModal { overflow: visible; }
