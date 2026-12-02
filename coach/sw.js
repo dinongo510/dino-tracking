@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v43';
+const VERSION = 'dcoach-v44';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -21,6 +21,7 @@ const SHELL = [
   '/coach/js/lib/recipes.js', '/coach/js/lib/recipeStore.js', '/coach/js/views/shared/recipes.js', '/coach/js/views/shared/addFood.js', // DINO-023
   '/coach/js/lib/aiCoach.js', '/coach/js/views/client/ai.js', // DINO-024
   '/coach/js/lib/activeSession.js', // DINO-025a
+  '/coach/js/lib/push.js', // DINO-025b
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',
@@ -75,5 +76,47 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return res;
     }))
+  );
+});
+
+// ---------- DINO-025b: Web Push ----------
+self.addEventListener('push', (e) => {
+  let payload = {};
+  try { payload = e.data ? e.data.json() : {}; } catch {
+    try { payload = { body: e.data ? e.data.text() : '' }; } catch { payload = {}; }
+  }
+  const title = String(payload.title || 'DINOMET');
+  const options = {
+    body: String(payload.body || ''),
+    icon: '/coach/icons/logo-mark.png',
+    badge: '/coach/icons/logo-mark.png',
+    tag: String(payload.tag || 'dinomet'),
+    data: { url: String(payload.url || '/coach/#/client') },
+  };
+  e.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const targetUrl = String(e.notification.data?.url || '/coach/#/client');
+  const fullTarget = new URL(targetUrl, self.location.origin).href;
+  const hashIdx = targetUrl.indexOf('#');
+  const targetHash = hashIdx >= 0 ? targetUrl.slice(hashIdx) : '';
+
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      for (const c of list) {
+        if (c.url && c.url.includes('/coach')) {
+          if (typeof c.focus === 'function') await c.focus();
+          if (targetHash && typeof c.postMessage === 'function') {
+            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash });
+          } else if (typeof c.navigate === 'function') {
+            await c.navigate(fullTarget);
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(fullTarget);
+    })
   );
 });

@@ -175,6 +175,15 @@ export async function accountSheet(profile) {
       <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
     </label>
 
+    <div class="card stack" id="pushBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+      <div class="row row--between" style="align-items:center;gap:8px">
+        <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <strong>Thông báo</strong></span>
+        <span id="pushStatusText" class="small muted">Đang kiểm tra…</span>
+      </div>
+      <div id="pushActionWrap"></div>
+      <div id="pushPrefsWrap" class="stack" style="gap:6px"></div>
+    </div>
+
     <div style="margin-top:16px">
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
@@ -186,6 +195,90 @@ export async function accountSheet(profile) {
   const snd = $('#actSound'); snd.checked = sfx.soundOn();
   snd.onchange = () => { sfx.setSound(snd.checked); if (snd.checked) sfx.playSfx('whoosh', { volume: 0.5 }); };
 
+  // DINO-025b: Web Push status & preferences
+  const push = await import('./lib/push.js');
+  const drawPushBox = async () => {
+    const st = await push.getSubscriptionStatus();
+    const stEl = $('#pushStatusText', dlg);
+    const actEl = $('#pushActionWrap', dlg);
+    const prefEl = $('#pushPrefsWrap', dlg);
+    if (!stEl || !actEl || !prefEl) return;
+
+    if (st.iosNotInstalled) {
+      stEl.textContent = 'Chưa cài ra MH chính';
+      actEl.innerHTML = '<p class="small muted" style="margin:0">Trên iPhone/iPad: bấm Chia sẻ trong Safari → <strong>Thêm vào MH chính</strong>, mở app từ biểu tượng rồi bật thông báo.</p>';
+      prefEl.innerHTML = '';
+      return;
+    }
+    if (st.permission === 'denied') {
+      stEl.textContent = 'Đang bị chặn';
+      actEl.innerHTML = '<p class="small muted" style="margin:0">Quyền thông báo đang bị chặn. Mở Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo để bật lại.</p>';
+      prefEl.innerHTML = '';
+      return;
+    }
+    if (!st.supported) {
+      stEl.textContent = 'Không hỗ trợ';
+      actEl.innerHTML = '<p class="small muted" style="margin:0">Thiết bị hoặc trình duyệt này chưa hỗ trợ thông báo đẩy.</p>';
+      prefEl.innerHTML = '';
+      return;
+    }
+
+    stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
+    actEl.innerHTML = `<button type="button" class="btn small ${st.subscribed ? '' : 'btn--primary'} btn--block" id="btnPushToggle">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>`;
+    $('#btnPushToggle', dlg).onclick = async () => {
+      const btn = $('#btnPushToggle', dlg);
+      btn.disabled = true;
+      try {
+        if (st.subscribed) {
+          await push.unsubscribe();
+          toast('Đã tắt thông báo.');
+        } else {
+          const r = await push.subscribe();
+          if (r.ok) {
+            push.markPushPrompted();
+            toast('Đã bật thông báo.');
+          } else if (r.reason === 'ios_not_installed') {
+            toast('Hãy thêm app vào màn hình chính từ Safari trước khi bật.', 'error');
+          } else if (r.reason === 'denied') {
+            toast('Bạn đã từ chối quyền thông báo. Bật lại trong Cài đặt nếu cần.', 'error');
+          } else {
+            toast('Không bật được thông báo trên thiết bị này.', 'error');
+          }
+        }
+      } catch (err) {
+        toast(err?.message || 'Lỗi cài đặt thông báo.', 'error');
+      } finally {
+        await drawPushBox();
+      }
+    };
+
+    if (!st.subscribed) {
+      prefEl.innerHTML = '';
+      return;
+    }
+    const prefs = await push.loadPrefs();
+    const rows = isCoach
+      ? [['client_activity', 'Tin nhắn khách & khách hoàn thành buổi / check-in']]
+      : [
+          ['coach_msg', 'Tin nhắn từ Coach'],
+          ['new_plan', 'Giáo án mới'],
+          ['workout_reminder', 'Nhắc buổi tập buổi sáng'],
+          ['checkin_reminder', 'Nhắc check-in Chủ nhật'],
+        ];
+    prefEl.innerHTML = rows.map(([k, label]) => `
+      <label class="row row--between small" style="padding:4px 0;cursor:pointer">
+        <span>${esc(label)}</span>
+        <input type="checkbox" data-push-pref="${k}"${prefs[k] !== false ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--tint)">
+      </label>`).join('');
+    prefEl.querySelectorAll('[data-push-pref]').forEach((chk) => {
+      chk.onchange = async () => {
+        try { await push.savePrefs({ [chk.dataset.pushPref]: chk.checked }); }
+        catch { toast('Không lưu được tùy chọn thông báo.', 'error'); }
+      };
+    });
+  };
+  drawPushBox();
+
   dlg.showModal();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#actCloseSheet').onclick = () => dlg.close();
@@ -193,6 +286,7 @@ export async function accountSheet(profile) {
 
   $('#actSignOut').onclick = async () => {
     dlg.close();
+    try { await push.unsubscribe(); } catch { /* */ }
     const { signOut } = await import('./auth.js');
     await signOut();
     location.hash = '#/login';

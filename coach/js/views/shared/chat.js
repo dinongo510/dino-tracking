@@ -2,6 +2,7 @@
 import { esc, toast } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { listMessages, sendMessage, markRead, watchMessages } from '../../lib/logStore.js';
+import { notifyEvent } from '../../lib/push.js';
 
 let stopWatch = null;
 addEventListener('hashchange', () => { if (stopWatch) { stopWatch(); stopWatch = null; } });
@@ -63,7 +64,12 @@ export async function renderChat(el, { clientId, sessionId, contextId = sessionI
     e.preventDefault();
     const body = ta.value.trim(); if (!body) return;
     const btn = e.submitter || sendBtn; btn.disabled = true;
-    try { add(await sendMessage(clientId, contextId, body, type)); ta.value = ''; }
+    try {
+      const sent = await sendMessage(clientId, contextId, body, type);
+      add(sent);
+      ta.value = '';
+      if (sent?.id) notifyEvent(me === clientId ? 'client_msg' : 'coach_msg', sent.id);
+    }
     catch (err) { toast(viError(err), 'error'); }
     finally { btn.disabled = false; }
   });

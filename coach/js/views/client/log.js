@@ -20,6 +20,9 @@ import {
   saveActiveSession, loadActiveSession, clearActiveSession,
   MINIBAR_HIDDEN_KEY, syncMiniBar,
 } from '../../lib/activeSession.js';
+import {
+  notifyEvent, getSubscriptionStatus, shouldShowPushPrompt, markPushPrompted, subscribe as subscribePush,
+} from '../../lib/push.js';
 
 export const SWAP_REASONS = [
   { code: 'busy', label: 'Kẹt máy' },
@@ -327,6 +330,10 @@ export async function clientSessionView({ params, profile }) {
         </div>
       `;
     })() : ''}
+    ${(() => {
+      if (!fb?.completed || coachPT || isCoach) return '';
+      return '<div id="pushPromptSlot"></div>';
+    })()}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
     <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
@@ -358,6 +365,50 @@ export async function clientSessionView({ params, profile }) {
         playSfx('hoan-thanh', { volume: 0.7 });
         if (eqSound(key)) playSfx(eqSound(key), { delay: 650 });
       }
+    }
+
+    const promptSlot = document.getElementById('pushPromptSlot');
+    if (promptSlot && !coachPT && !isCoach) {
+      getSubscriptionStatus().then((st) => {
+        if (!document.getElementById('pushPromptSlot')) return;
+        if (!shouldShowPushPrompt({
+          isClient: true,
+          completed: true,
+          supported: st.supported,
+          iosNotInstalled: st.iosNotInstalled,
+          permission: st.permission,
+          subscribed: st.subscribed,
+        })) return;
+        promptSlot.innerHTML = `
+          <div class="card card--hi stack" id="pushPromptCard" style="margin-bottom:12px;gap:8px">
+            <div class="row row--between" style="align-items:flex-start;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px">${icon('bell', 16)}<strong>Bật thông báo để không lỡ tin nhắn của Coach</strong></div>
+              <button type="button" class="btn btn--ghost small" id="btnPushPromptClose" aria-label="Đóng">${icon('close', 14)}</button>
+            </div>
+            ${st.iosNotInstalled
+              ? '<p class="small muted" style="margin:0">Trên iPhone/iPad: bấm Chia sẻ trong Safari → Thêm vào MH chính, mở app từ biểu tượng rồi bật trong Tài khoản.</p>'
+              : '<button type="button" class="btn btn--primary small" id="btnPushPromptEnable">Bật thông báo</button>'}
+          </div>`;
+        const dismiss = () => { markPushPrompted(); promptSlot.innerHTML = ''; };
+        const closeBtn = document.getElementById('btnPushPromptClose');
+        if (closeBtn) closeBtn.onclick = dismiss;
+        const enableBtn = document.getElementById('btnPushPromptEnable');
+        if (enableBtn) {
+          enableBtn.onclick = async () => {
+            enableBtn.disabled = true;
+            try {
+              const r = await subscribePush();
+              markPushPrompted();
+              promptSlot.innerHTML = '';
+              if (r.ok) toast('Đã bật thông báo.');
+              else if (r.reason === 'denied') toast('Bạn có thể bật lại trong Cài đặt trình duyệt.', 'error');
+            } catch {
+              enableBtn.disabled = false;
+              toast('Không bật được thông báo lúc này.', 'error');
+            }
+          };
+        }
+      }).catch(() => {});
     }
 
   function blockHtml(b, bi) {
@@ -961,7 +1012,8 @@ export async function clientSessionView({ params, profile }) {
       try {
         const left = await flushPending(); sync();
         if (left) return toast(`Còn ${left} hiệp chưa đồng bộ — có mạng rồi bấm lại nhé.`, 'error');
-        await saveFeedback({ client_id: s.client_id, session_id: s.id, completed: true, session_rpe: f.rpe.value ? Number(f.rpe.value) : null, pain: pain.length ? pain : null, note: f.note.value.trim() || null, coach_reviewed: isCoach, readiness: readiness || fb?.readiness || null });
+        const savedFb = await saveFeedback({ client_id: s.client_id, session_id: s.id, completed: true, session_rpe: f.rpe.value ? Number(f.rpe.value) : null, pain: pain.length ? pain : null, note: f.note.value.trim() || null, coach_reviewed: isCoach, readiness: readiness || fb?.readiness || null });
+        if (!coachPT && !isCoach) notifyEvent('session_done', savedFb?.id || s.id);
         localStorage.removeItem(draftKey);
         clearActiveSession();
         syncMiniBar();
