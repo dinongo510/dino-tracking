@@ -104,6 +104,78 @@ export async function nextItemFor(clientId, session, exerciseId) {
   return null;
 }
 export async function setItemLoad(itemId, load_kg) { must(await (await sb()).from('block_items').update({ load_kg }).eq('id', itemId)); }
+
+/**
+ * Lấy lịch sử các buổi trước của khách theo danh sách exercise_id (dùng truy vấn phẳng tương thích RLS & fake_supabase).
+ * Trả về Map: exerciseId -> [{ sessionId, scheduledOn, sets: [...] }] (từ mới nhất đến cũ hơn).
+ */
+export async function loadExerciseHistory(clientId, currentSessionId, exerciseIds = []) {
+  const out = new Map();
+  const ids = [...new Set(exerciseIds.filter(Boolean))];
+  if (!clientId || !ids.length) return out;
+  const db = await sb();
+
+  const { data: sessions } = await db
+    .from('sessions')
+    .select('id, scheduled_on, created_at')
+    .eq('client_id', clientId)
+    .order('scheduled_on', { ascending: false })
+    .limit(40);
+  const past = (sessions || []).filter((s) => s.id !== currentSessionId);
+  if (!past.length) return out;
+
+  const { data: blocks } = await db
+    .from('session_blocks')
+    .select('id, session_id')
+    .in('session_id', past.map((s) => s.id));
+  if (!blocks?.length) return out;
+
+  const { data: items } = await db
+    .from('block_items')
+    .select('id, block_id, exercise_id')
+    .in('block_id', blocks.map((b) => b.id));
+  if (!items?.length) return out;
+
+  const { data: rawLogs } = await db
+    .from('set_logs')
+    .select('block_item_id, set_no, reps, load_kg, rpe, done, exercise_id')
+    .in('block_item_id', items.map((i) => i.id))
+    .order('set_no');
+  const logs = (rawLogs || []).filter((l) => l.done !== false);
+  if (!logs.length) return out;
+
+  const itemMap = new Map(items.map((i) => [i.id, i]));
+  const blockMap = new Map(blocks.map((b) => [b.id, b.session_id]));
+  const sessOrder = new Map(past.map((s, idx) => [s.id, { idx, scheduledOn: s.scheduled_on || '' }]));
+  const idSet = new Set(ids);
+
+  // Nhóm theo (exerciseId -> sessionId -> sets[])
+  const byExSess = new Map();
+  for (const l of logs) {
+    const it = itemMap.get(l.block_item_id);
+    if (!it) continue;
+    const exId = l.exercise_id || it.exercise_id;
+    if (!idSet.has(exId)) continue;
+    const sid = blockMap.get(it.block_id);
+    if (!sid || !sessOrder.has(sid)) continue;
+    if (!byExSess.has(exId)) byExSess.set(exId, new Map());
+    const sm = byExSess.get(exId);
+    if (!sm.has(sid)) sm.set(sid, []);
+    sm.get(sid).push(l);
+  }
+
+  for (const [exId, sm] of byExSess.entries()) {
+    const sorted = [...sm.entries()]
+      .sort((a, b) => (sessOrder.get(a[0]).idx - sessOrder.get(b[0]).idx))
+      .map(([sessionId, sets]) => ({
+        sessionId,
+        scheduledOn: sessOrder.get(sessionId).scheduledOn,
+        sets: sets.sort((a, b) => a.set_no - b.set_no),
+      }));
+    out.set(exId, sorted);
+  }
+  return out;
+}
 export async function markReviewed(sessionId) {
   const db = await sb();
   const { data: ex } = await db.from('session_feedback').select('id').eq('session_id', sessionId).maybeSingle();

@@ -5,11 +5,13 @@ import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
-import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS } from '../../lib/sessionLog.js';
+import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
-import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedback } from '../../lib/logStore.js';
+import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedback, loadExerciseHistory } from '../../lib/logStore.js';
+import { computeProgression, stepForEquipment, fmtKgVi } from '../../lib/progression.js';
+import { voiceOn, setVoice, warmupSpeech, speak } from '../../lib/voice.js';
 import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { warmupPlan } from '../../lib/prehab.js';
@@ -48,6 +50,7 @@ let toolsDocBound = false;
 let toolsTouchTs = 0;
 let savedBodyOverflow = '';
 let toolsEscHandler = null;
+let fsTimerCleanup = null;
 
 function closeToolsSheet() {
   const sheet = document.getElementById('toolsSheet');
@@ -87,6 +90,7 @@ addEventListener('dino:route-leave', (e) => {
     clearInterval(blockTick); blockTick = null; hideRestBar();
     toolsOpenHandler = null;
     closeToolsSheet();
+    fsTimerCleanup?.(true);
   }
 });
 export function stopRest(keepEndsAt = false) {
@@ -129,7 +133,12 @@ export async function clientSessionView({ params, profile }) {
   await flushPending();
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
-  const [logs, fb, aOhsa] = await Promise.all([loadLogs(items.map((i) => i.id)), loadFeedback(s.id), latestOhsa(s.client_id).catch(() => null)]);
+  const [logs, fb, aOhsa, historyByEx] = await Promise.all([
+    loadLogs(items.map((i) => i.id)),
+    loadFeedback(s.id),
+    latestOhsa(s.client_id).catch(() => null),
+    loadExerciseHistory(s.client_id, s.id, items.map((i) => i.exercise_id)).catch(() => new Map()),
+  ]);
   const ohsa = aOhsa?.ohsa || {};
   let readiness = fb?.readiness || null;
   const offKey = 'dcoach_rd_' + s.id;
@@ -412,16 +421,35 @@ export async function clientSessionView({ params, profile }) {
     }
 
   function blockHtml(b, bi) {
-    const tp = timerPlan(b), timed = !['straight', 'superset', 'corrective', 'run'].includes(b.block_type);
+    const tp = timerPlan(b), timed = hasBlockTimer(b);
     return `<div class="card" data-blk="${bi}">
-      <div class="row row--between"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
-        ${timed ? `<button class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button>` : ''}</div>
+      <div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
+        ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
       ${b.note ? `<p class="small muted">${esc(b.note)}</p>` : ''}
       ${timed ? `<div data-tpanel="${bi}" hidden class="card" style="text-align:center;background:var(--bg)">
         <div class="small muted" data-tlabel></div><div data-tclock style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">${tp.countUp ? '0:00' : toClock(tp.segments[0]?.sec || 0)}</div>
-        <div class="row" style="justify-content:center;gap:6px"><button class="btn btn--primary small" data-tgo>Bắt đầu</button><button class="btn btn--ghost small" data-treset>Đặt lại</button></div></div>` : ''}
+        <div class="row" style="justify-content:center;gap:6px"><button type="button" class="btn btn--primary small" data-tgo>Bắt đầu</button><button type="button" class="btn btn--ghost small" data-treset>Đặt lại</button></div></div>` : ''}
       ${b.items.map((it) => itemHtml(b, it)).join('')}
     </div>`;
+  }
+  function progressionHtml(it, ex) {
+    const hist = historyByEx.get(ex?.id || it.exercise_id) || [];
+    const prog = computeProgression({ item: it, exercise: ex, historySessions: hist, kind: 'reps' });
+    if (!prog || prog.kind === 'none') return { prog, html: '' };
+    let chip = '';
+    if (prog.kind === 'prescribed') {
+      chip = `<div class="prog-row"><span class="prog-chip prog-chip--prescribed">${esc(prog.chipText)}</span></div>`;
+    } else if (prog.kind === 'weight' || prog.kind === 'bodyweight') {
+      const sugReps = prog.suggestedReps ?? prog.repsTarget ?? '';
+      chip = `<div class="prog-row">
+        <button type="button" class="prog-chip" data-apply-sug="${it.id}" data-sug-kg="${prog.suggestedKg ?? ''}" data-sug-reps="${sugReps}">${esc(prog.chipText)}</button>
+        <button type="button" class="prog-info-btn" data-sug-info="${it.id}" aria-label="Giải thích gợi ý" aria-expanded="false">ⓘ</button>
+      </div>
+      <div class="prog-reason small muted" data-sug-reason="${it.id}" hidden>${esc(prog.reason)}</div>`;
+    }
+    const last = prog.historySummary ? `<div class="prog-last small muted">${esc(prog.historySummary)}</div>` : '';
+    if (!chip && !last) return { prog, html: '' };
+    return { prog, html: `<div class="prog-box">${chip}${last}</div>` };
   }
   function itemHtml(b, it) {
     const origEx = exById.get(it.exercise_id);
@@ -429,8 +457,14 @@ export async function clientSessionView({ params, profile }) {
     const ex = sw ? (exById.get(sw.exercise_id) || origEx) : origEx;
     const isPainSwap = sw && (sw.swap_reason === 'pain' || sw.swap_reason === 'Đau/khó chịu');
     const kind = rowKind(b, it, ex), total = TOTAL_BLOCKS.has(b.block_type);
-    const head = kind === 'run' ? '<th>Cự ly (m)</th><th>Thời gian</th><th>HR TB</th><th>Pace</th>'
-      : kind === 'timed' ? '<th>Giây</th>' : `<th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th>`;
+    const { prog, html: progHtml } = (kind === 'reps') ? progressionHtml(it, ex) : { prog: null, html: '' };
+    const eqStep = prog?.step ?? stepForEquipment(ex?.equipment, it.load_kg ?? null);
+    const setHdr = b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp';
+    const head = kind === 'run'
+      ? `<tr class="small muted"><th style="width:44px">${setHdr}</th><th>Cự ly (m)</th><th>Thời gian</th><th>HR TB</th><th>Pace</th><th style="width:52px"></th></tr>`
+      : kind === 'timed'
+        ? `<tr class="small muted"><th style="width:44px">${setHdr}</th><th>Giây</th><th style="width:52px"></th></tr>`
+        : `<tr class="small muted set-hdr"><th>${setHdr}</th><th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th><th></th></tr>`;
     return `<div data-item="${it.id}" style="margin-top:12px">
       <div class="row row--between" style="align-items:center">
         <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px">
@@ -441,17 +475,37 @@ export async function clientSessionView({ params, profile }) {
       </div>
       ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(exName(origEx))} (${esc(swapReasonLabel(sw.swap_reason))})</span></div>` : ''}
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
-      <table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr class="small muted"><th style="width:44px">${b.block_type === 'circuit' || b.block_type === 'hyrox' ? 'Vòng' : 'Hiệp'}</th>${head}<th style="width:52px"></th></tr></thead>
-      <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r)).join('')}</tbody></table></div>`;
+      ${progHtml}
+      <table class="set-tbl" style="width:100%;border-collapse:collapse;margin-top:4px"><thead>${head}</thead>
+      <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r, eqStep)).join('')}</tbody></table></div>`;
   }
-  function rowHtml(kind, r) {
-    const n = (k, w = 64, step = 'any') => `<td><input class="input num" data-k="${k}" type="number" inputmode="decimal" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
-    const cells = kind === 'run'
-      ? `${n('distance_m', 80)}<td><input class="input num" data-k="duration" value="${toClock(r.duration_sec)}" placeholder="mm:ss" style="width:100%;max-width:80px;padding:6px;text-align:center;font-size:20px"></td>${n('avg_hr', 60)}<td class="small" data-pace>${pace(r.distance_m, r.duration_sec) || ''}</td>`
-      : kind === 'timed' ? n('duration_sec', 80)
-        : `${n('reps', 56, 1)}${n('load_kg', 70)}<td><select data-k="rpe" class="num" style="padding:6px;text-align:center;text-align-last:center;font-size:20px">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select></td>`;
-    return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
-      <td><button class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
+  function rowHtml(kind, r, eqStep = 2.5) {
+    const n = (k, w = 64, step = 'any', mode = 'numeric') => `<td><input class="input num" data-k="${k}" type="number" inputmode="${mode}" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
+    if (kind === 'run' || kind === 'timed') {
+      const cells = kind === 'run'
+        ? `${n('distance_m', 80, 1, 'numeric')}<td><input class="input num" data-k="duration" inputmode="numeric" value="${toClock(r.duration_sec)}" placeholder="mm:ss" style="width:100%;max-width:80px;padding:6px;text-align:center;font-size:20px"></td>${n('avg_hr', 60, 1, 'numeric')}<td class="small" data-pace>${pace(r.distance_m, r.duration_sec) || ''}</td>`
+        : n('duration_sec', 80, 1, 'numeric');
+      return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
+        <td><button type="button" class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
+    }
+    const rpeSel = `<select data-k="rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
+    const subRow = r.set_no > 1
+      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
+      : '';
+    return `<tr data-set="${r.set_no}" class="set-tr ${r.done ? 'row-done' : ''}"><td colspan="100%" class="set-tr__td">
+      <div class="set-tr__main">
+        <span class="small set-tr__no">${r.set_no}</span>
+        <input class="input num set-in-reps" data-k="reps" type="number" inputmode="numeric" step="1" min="0" value="${r.reps ?? ''}" aria-label="Rep hiệp ${r.set_no}">
+        <div class="kg-stepper">
+          <button type="button" class="kg-step-btn" data-step-kg="-${eqStep}" aria-label="Giảm ${fmtKgVi(eqStep)} kg">-</button>
+          <input class="input num kg-step-in" data-k="load_kg" type="number" inputmode="decimal" step="any" min="0" value="${r.load_kg ?? ''}" aria-label="Kg hiệp ${r.set_no}">
+          <button type="button" class="kg-step-btn" data-step-kg="${eqStep}" aria-label="Tăng ${fmtKgVi(eqStep)} kg">+</button>
+        </div>
+        ${rpeSel}
+        <button type="button" class="btn small set-done-btn ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}">${icon('check', 14)}</button>
+      </div>
+      ${subRow}
+    </td></tr>`;
   }
 
   // ---------- Ghi hiệp ----------
@@ -610,6 +664,56 @@ export async function clientSessionView({ params, profile }) {
   $('#log').addEventListener('focusin', (e) => {
     const loadEl = e.target.closest('tr[data-set]')?.querySelector('[data-k="load_kg"]');
     if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
+    if (e.target.matches('input[data-k]')) {
+      try { e.target.select(); } catch { /* */ }
+    }
+  });
+  // Vuốt phải >= 60px trên dòng hiệp để đánh dấu xong nhanh (bỏ qua vùng mép trái < 28px dành cho vuốt quay lại)
+  let swipeRow = null;
+  let swipeX0 = 0;
+  let swipeY0 = 0;
+  let swipeDx = 0;
+  $('#log').addEventListener('touchstart', (e) => {
+    const tr = e.target.closest('tr[data-set]');
+    const x0 = e.touches[0].clientX;
+    if (!tr || x0 < 28 || e.target.closest('input, select, button, a')) { swipeRow = null; return; }
+    swipeRow = tr;
+    swipeX0 = x0;
+    swipeY0 = e.touches[0].clientY;
+    swipeDx = 0;
+  }, { passive: true });
+  $('#log').addEventListener('touchmove', (e) => {
+    if (!swipeRow) return;
+    const dx = e.touches[0].clientX - swipeX0;
+    const dy = e.touches[0].clientY - swipeY0;
+    if (Math.abs(dy) > 28 && Math.abs(dx) < Math.abs(dy) * 1.4) {
+      swipeRow.style.transform = '';
+      swipeRow = null;
+      return;
+    }
+    if (dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swipeDx = dx;
+      swipeRow.style.transform = `translateX(${Math.min(dx, 76)}px)`;
+      e.stopPropagation();
+    }
+  }, { passive: true });
+  $('#log').addEventListener('touchend', (e) => {
+    if (!swipeRow) return;
+    const tr = swipeRow;
+    const dx = swipeDx;
+    swipeRow = null;
+    swipeDx = 0;
+    tr.style.transform = '';
+    if (dx >= 60) {
+      e.stopPropagation();
+      try { navigator.vibrate?.(15); } catch { /* */ }
+      tr.querySelector('[data-done]')?.click();
+    }
+  });
+  $('#log').addEventListener('touchcancel', () => {
+    if (swipeRow) swipeRow.style.transform = '';
+    swipeRow = null;
+    swipeDx = 0;
   });
   $('#log').addEventListener('input', (e) => {
     const tr = e.target.closest('tr[data-set]');
@@ -763,6 +867,12 @@ export async function clientSessionView({ params, profile }) {
         if (l.done) saveLog(l).catch(() => {});
       }
 
+      if (!historyByEx.has(newEx.id)) {
+        try {
+          const extra = await loadExerciseHistory(s.client_id, s.id, [newEx.id]);
+          for (const [k, v] of extra.entries()) historyByEx.set(k, v);
+        } catch { /* */ }
+      }
       const blk = s.blocks.find((b) => b.items.some((x) => x.id === it.id));
       const itemContainer = document.querySelector(`[data-item="${it.id}"]`);
       if (itemContainer && blk) {
@@ -918,6 +1028,63 @@ export async function clientSessionView({ params, profile }) {
       openSwapSheet(swapBtn.dataset.swap);
       return;
     }
+    const sugInfo = e.target.closest('[data-sug-info]');
+    if (sugInfo) {
+      const box = document.querySelector(`[data-sug-reason="${sugInfo.dataset.sugInfo}"]`);
+      if (box) {
+        box.hidden = !box.hidden;
+        sugInfo.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+      }
+      return;
+    }
+    const applySug = e.target.closest('[data-apply-sug]');
+    if (applySug) {
+      const itemEl = document.querySelector(`[data-item="${applySug.dataset.applySug}"]`);
+      const kg = applySug.dataset.sugKg;
+      const rp = applySug.dataset.sugReps;
+      let filled = 0;
+      itemEl?.querySelectorAll('tr[data-set]').forEach((tr) => {
+        if (tr.classList.contains('row-done')) return;
+        const loadEl = tr.querySelector('[data-k="load_kg"]');
+        const repsEl = tr.querySelector('[data-k="reps"]');
+        if (kg && loadEl && loadEl.value.trim() === '') { loadEl.value = kg; filled++; }
+        if (rp && repsEl && repsEl.value.trim() === '') { repsEl.value = rp; filled++; }
+      });
+      saveDraft();
+      persistActiveSession({}, itemEl?.querySelector('tr[data-set]:not(.row-done)'));
+      toast(filled ? 'Đã điền gợi ý vào các hiệp trống' : 'Các hiệp chưa xong đều đã có số');
+      return;
+    }
+    const stepBtn = e.target.closest('[data-step-kg]');
+    if (stepBtn) {
+      const tr = stepBtn.closest('tr[data-set]');
+      const input = tr?.querySelector('[data-k="load_kg"]');
+      if (!input) return;
+      const delta = Number(stepBtn.dataset.stepKg) || 0;
+      const cur = Number(input.value) || 0;
+      const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
+      input.value = String(next);
+      activeFocusLoad = next > 0 ? next : activeFocusLoad;
+      saveDraft();
+      persistActiveSession({}, tr);
+      return;
+    }
+    const copyPrev = e.target.closest('[data-copy-prev]');
+    if (copyPrev) {
+      const tr = copyPrev.closest('tr[data-set]');
+      const prev = tr?.previousElementSibling;
+      if (!tr || !prev) return;
+      for (const k of ['reps', 'load_kg', 'rpe']) {
+        const src = prev.querySelector(`[data-k="${k}"]`);
+        const dst = tr.querySelector(`[data-k="${k}"]`);
+        if (src && dst) dst.value = src.value;
+      }
+      const nextLoad = tr.querySelector('[data-k="load_kg"]');
+      if (nextLoad && Number(nextLoad.value) > 0) activeFocusLoad = Number(nextLoad.value);
+      saveDraft();
+      persistActiveSession({}, tr);
+      return;
+    }
     const btn = e.target.closest('[data-done]');
     if (btn) {
       const tr = btn.closest('tr'), itemId = btn.closest('[data-item]').dataset.item, it = items.find((x) => x.id === itemId);
@@ -935,13 +1102,29 @@ export async function clientSessionView({ params, profile }) {
       persistActiveSession({}, tr);
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
       catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
-      if (done && it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
+      if (done) {
+        const nextTr = tr.nextElementSibling;
+        const nextLoad = nextTr?.querySelector('[data-k="load_kg"]');
+        if (nextLoad && nextLoad.value.trim() === '') {
+          try { nextLoad.focus({ preventScroll: true }); } catch { nextLoad.focus(); }
+        }
+        if (it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
+      }
+      return;
+    }
+    const fsBtn = e.target.closest('[data-fs-timer]');
+    if (fsBtn) {
+      warmupSpeech();
+      openFsTimer(+fsBtn.dataset.fsTimer);
       return;
     }
     const tb = e.target.closest('[data-timer]');
     if (tb) { const p = document.querySelector(`[data-tpanel="${tb.dataset.timer}"]`); p.hidden = !p.hidden; return; }
     const go = e.target.closest('[data-tgo]'), rs = e.target.closest('[data-treset]');
-    if (go || rs) blockTimer(+e.target.closest('[data-blk]').dataset.blk, go ? 'toggle' : 'reset');
+    if (go || rs) {
+      if (go) warmupSpeech();
+      blockTimer(+e.target.closest('[data-blk]').dataset.blk, go ? 'toggle' : 'reset');
+    }
   });
 
   // ---------- Đồng hồ nghỉ ----------
@@ -965,39 +1148,250 @@ export async function clientSessionView({ params, profile }) {
     restTick = setInterval(paint, 250);
   }
 
-  // ---------- Đồng hồ khối (circuit / EMOM / AMRAP / for time) ----------
+  // ---------- Đồng hồ khối (circuit / EMOM / AMRAP / for time / HYROX / timed run) ----------
   const tstate = {};
-  function blockTimer(bi, cmd) {
-    const b = s.blocks[bi], plan = timerPlan(b), panel = document.querySelector(`[data-tpanel="${bi}"]`);
-    const ends = []; plan.segments.reduce((acc, sg) => { ends.push(acc + sg.sec); return acc + sg.sec; }, 0);
-    const st = (tstate[bi] ||= { elapsed: 0, startedAt: null, running: false, lastSeg: 0 });
-    const cur = () => st.elapsed + (st.running ? (Date.now() - st.startedAt) / 1000 : 0);
-    const draw = () => {
-      const t = cur();
-      let label, clock;
+  let activeBlockBi = null;
+  function getTimerState(bi) {
+    return (tstate[bi] ||= { ...createTimerState(), spokenCues: new Set() });
+  }
+  function speakCue(st, key, text) {
+    st.spokenCues ||= new Set();
+    if (st.spokenCues.has(key)) return;
+    st.spokenCues.add(key);
+    speak(text);
+  }
+  function drawBlock(bi, now = Date.now()) {
+    const b = s.blocks[bi];
+    if (!b) return;
+    const plan = timerPlan(b);
+    const st = getTimerState(bi);
+    let snap = timerSnapshot(plan, st, now);
+
+    if (st.running) {
       if (plan.countUp) {
-        const up = plan.cap ? Math.min(Math.floor(t), plan.cap) : Math.floor(t);
-        if (plan.cap && t >= plan.cap && st.running) { beep(); st.elapsed = plan.cap; st.running = false; clearInterval(blockTick); blockTick = null; }
-        clock = toClock(up); label = plan.cap ? `Giới hạn ${toClock(plan.cap)}` : 'Bấm giờ';
+        if (plan.cap) {
+          const rem = Math.max(0, plan.cap - snap.clockSec);
+          if (!snap.finished && rem === 10) speakCue(st, 'cap_10', 'Còn mười giây');
+          if (!snap.finished && rem === 3) speakCue(st, 'cap_3', 'Ba, hai, một');
+        }
+        if (snap.finished) {
+          Object.assign(st, pauseTimerState(st, now));
+          if (plan.cap) st.elapsedMs = plan.cap * 1000;
+          if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+          beep();
+          speakCue(st, 'done', 'Hoàn thành');
+          snap = timerSnapshot(plan, st, now);
+        }
       } else {
-        let idx = ends.findIndex((e) => t < e);
-        if (idx === -1) { idx = plan.segments.length; if (st.running) { beep(); st.running = false; st.elapsed = ends[ends.length - 1] || 0; clearInterval(blockTick); blockTick = null; } }
-        if (idx > st.lastSeg && idx < plan.segments.length) beep();
-        st.lastSeg = idx;
-        const sg = plan.segments[idx];
-        clock = toClock(sg ? Math.ceil(ends[idx] - t) : 0);
-        label = sg ? `${sg.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${sg.round}/${b.block_type === 'emom' ? plan.segments.length : (b.rounds || 1)}` : 'XONG';
+        if (snap.segIdx > st.lastSeg && snap.segIdx < plan.segments.length) {
+          beep();
+          const sg = plan.segments[snap.segIdx];
+          if (sg.label === 'NGHỈ') speakCue(st, 'seg_' + snap.segIdx, 'Nghỉ');
+          else if (b.block_type === 'hyrox' || b.block_type === 'circuit') {
+            const stations = timerStations(b, exById);
+            const curSt = stations[st.stationIdx] || stations[0];
+            speakCue(st, 'seg_' + snap.segIdx, curSt ? ('Đổi trạm: ' + curSt.nameEn) : ('Vòng ' + sg.round));
+          } else {
+            speakCue(st, 'seg_' + snap.segIdx, 'Vòng ' + sg.round);
+          }
+        }
+        st.lastSeg = snap.segIdx;
+        if (!snap.finished && snap.remainingSegSec === 10) speakCue(st, '10_' + snap.segIdx, 'Còn mười giây');
+        if (!snap.finished && snap.remainingSegSec === 3) speakCue(st, '3_' + snap.segIdx, 'Ba, hai, một');
+        if (snap.finished) {
+          const totalMs = plan.segments.reduce((acc, g) => acc + g.sec, 0) * 1000;
+          Object.assign(st, pauseTimerState(st, now));
+          st.elapsedMs = totalMs;
+          if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+          beep();
+          speakCue(st, 'done', 'Hoàn thành');
+          snap = timerSnapshot(plan, st, now);
+        }
       }
+    }
+
+    const totalRounds = b.block_type === 'emom' ? plan.segments.length : (b.rounds || 1);
+    const clock = toClock(snap.clockSec);
+    const label = snap.finished
+      ? 'XONG'
+      : (plan.countUp ? snap.label : `${snap.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${snap.round}/${totalRounds}`);
+
+    const panel = document.querySelector(`[data-tpanel="${bi}"]`);
+    if (panel) {
       panel.querySelector('[data-tclock]').textContent = clock;
       panel.querySelector('[data-tlabel]').textContent = label;
       panel.querySelector('[data-tgo]').textContent = st.running ? 'Tạm dừng' : 'Bắt đầu';
-    };
-    if (cmd === 'reset') { clearInterval(blockTick); blockTick = null; Object.assign(st, { elapsed: 0, startedAt: null, running: false, lastSeg: 0 }); return draw(); }
-    if (st.running) { st.elapsed = cur(); st.running = false; clearInterval(blockTick); blockTick = null; return draw(); }
+    }
+
+    const fs = document.getElementById('fsTimerOverlay');
+    if (fs && Number(fs.dataset.fsBi) === bi) {
+      const stations = timerStations(b, exById);
+      const curIdx = stations.length ? (st.stationIdx || 0) % stations.length : 0;
+      const curSt = stations[curIdx];
+      const nextSt = stations.length > 1 ? stations[(curIdx + 1) % stations.length] : null;
+      fs.querySelector('[data-fs-clock]').textContent = clock;
+      fs.querySelector('[data-fs-label]').textContent = label;
+      const roundEl = fs.querySelector('[data-fs-round]');
+      if (roundEl) roundEl.textContent = plan.countUp ? blockSummary(b) : `${b.block_type === 'emom' ? 'Phút' : 'Vòng'} ${snap.round}/${totalRounds}`;
+      const curEl = fs.querySelector('[data-fs-cur-station]');
+      if (curEl) curEl.textContent = curSt ? `${curSt.nameEn}${curSt.nameVi && curSt.nameVi !== curSt.nameEn ? ' · ' + curSt.nameVi : ''}` : 'Hoàn thành theo nhịp';
+      const nxtEl = fs.querySelector('[data-fs-next-station]');
+      if (nxtEl) nxtEl.textContent = nextSt ? nextSt.nameEn : (snap.finished ? 'Đã xong' : 'Hết khối');
+      const goBtn = fs.querySelector('[data-fs-go]');
+      if (goBtn) goBtn.textContent = st.running ? 'Tạm dừng' : 'Bắt đầu';
+      const urgent = !plan.countUp && st.running && !snap.finished && snap.remainingSegSec <= 3 && snap.remainingSegSec > 0;
+      fs.classList.toggle('fs-timer--urgent', urgent);
+    }
+  }
+
+  function blockTimer(bi, cmd) {
+    const b = s.blocks[bi];
+    if (!b) return;
+    const plan = timerPlan(b);
+    const st = getTimerState(bi);
+    const now = Date.now();
+    if (cmd === 'reset') {
+      if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+      Object.assign(st, createTimerState(), { spokenCues: new Set() });
+      drawBlock(bi, now);
+      return;
+    }
+    if (cmd === 'finish') {
+      Object.assign(st, pauseTimerState(st, now));
+      if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+      beep();
+      speakCue(st, 'done', 'Hoàn thành');
+      drawBlock(bi, now);
+      return;
+    }
+    if (cmd === 'next') {
+      const stations = timerStations(b, exById);
+      if (stations.length > 1) {
+        st.stationIdx = ((st.stationIdx || 0) + 1) % stations.length;
+        const curSt = stations[st.stationIdx];
+        if (curSt) speak('Đổi trạm: ' + curSt.nameEn);
+      } else if (!plan.countUp && plan.segments.length > 1) {
+        const snap = timerSnapshot(plan, st, now);
+        const ends = [];
+        plan.segments.reduce((acc, g) => { ends.push(acc + g.sec); return acc + g.sec; }, 0);
+        if (snap.segIdx + 1 < plan.segments.length) {
+          st.elapsedMs = ends[snap.segIdx] * 1000;
+          if (st.running) st.startedAt = now;
+          st.lastSeg = snap.segIdx + 1;
+          const nextSg = plan.segments[snap.segIdx + 1];
+          speak(nextSg.label === 'NGHỈ' ? 'Nghỉ' : `Vòng ${nextSg.round}`);
+        }
+      }
+      drawBlock(bi, now);
+      return;
+    }
+    if (st.running) {
+      Object.assign(st, pauseTimerState(st, now));
+      if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+      drawBlock(bi, now);
+      return;
+    }
     stopRest();
-    if (!plan.countUp && cur() >= (ends[ends.length - 1] || 0)) Object.assign(st, { elapsed: 0, lastSeg: 0 });
-    st.startedAt = Date.now(); st.running = true; draw();
-    clearInterval(blockTick); blockTick = setInterval(draw, 250);
+    if (timerSnapshot(plan, st, now).finished) {
+      Object.assign(st, createTimerState(), { spokenCues: new Set(), stationIdx: st.stationIdx || 0 });
+    }
+    if (st.elapsedMs === 0) speakCue(st, 'start', 'Bắt đầu');
+    Object.assign(st, resumeTimerState(st, now));
+    activeBlockBi = bi;
+    clearInterval(blockTick);
+    blockTick = setInterval(() => drawBlock(bi), 200);
+    drawBlock(bi, now);
+  }
+
+  function openFsTimer(bi) {
+    const b = s.blocks[bi];
+    if (!b) return;
+    fsTimerCleanup?.(false);
+    const plan = timerPlan(b);
+    const stations = timerStations(b, exById);
+    const showNext = stations.length > 1 || (!plan.countUp && plan.segments.length > 1);
+    const savedOv = document.body.style.overflow || '';
+    document.body.style.overflow = 'hidden';
+
+    const el = document.createElement('div');
+    el.id = 'fsTimerOverlay';
+    el.className = 'fs-timer';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.dataset.fsBi = String(bi);
+    el.innerHTML = `
+      <div class="fs-timer__top">
+        <strong class="fs-timer__title">${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn--ghost small" data-fs-voice aria-pressed="${voiceOn() ? 'true' : 'false'}">${voiceOn() ? 'Giọng: Bật' : 'Giọng: Tắt'}</button>
+          <button type="button" class="btn btn--ghost small" data-fs-close aria-label="Đóng đồng hồ">${icon('close', 16)} Đóng</button>
+        </div>
+      </div>
+      <div class="fs-timer__center">
+        <div class="fs-timer__round muted" data-fs-round></div>
+        <div class="fs-timer__clock num" data-fs-clock>0:00</div>
+        <div class="fs-timer__label" data-fs-label></div>
+        ${stations.length ? `<div class="fs-timer__stations card">
+          <div class="small muted">Trạm hiện tại</div>
+          <div class="fs-timer__st-cur" data-fs-cur-station></div>
+          <div class="small muted" style="margin-top:8px">Kế tiếp: <strong data-fs-next-station></strong></div>
+        </div>` : ''}
+      </div>
+      <div class="fs-timer__actions">
+        <button type="button" class="btn btn--primary fs-timer__btn" data-fs-go>Bắt đầu</button>
+        ${showNext ? `<button type="button" class="btn fs-timer__btn" data-fs-next>Trạm tiếp</button>` : ''}
+        <button type="button" class="btn fs-timer__btn" data-fs-finish>Xong khối</button>
+        <button type="button" class="btn btn--ghost fs-timer__btn" data-fs-reset>Đặt lại</button>
+      </div>`;
+    document.body.appendChild(el);
+
+    let wakeLock = null;
+    const reqWake = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener?.('release', () => { wakeLock = null; });
+        }
+      } catch { /* bỏ qua trên thiết bị không hỗ trợ */ }
+    };
+    reqWake();
+    const onVis = () => { if (document.visibilityState === 'visible') reqWake(); };
+    const onKey = (ev) => { if (ev.key === 'Escape') cleanup(false); };
+    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('keydown', onKey);
+
+    function cleanup(stopClock = false) {
+      el.remove();
+      document.body.style.overflow = savedOv;
+      document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('keydown', onKey);
+      try { wakeLock?.release?.().catch(() => {}); } catch { /* */ }
+      wakeLock = null;
+      if (stopClock) { clearInterval(blockTick); blockTick = null; }
+      if (fsTimerCleanup === cleanup) fsTimerCleanup = null;
+    }
+    fsTimerCleanup = cleanup;
+
+    el.querySelector('[data-fs-close]').onclick = () => cleanup(false);
+    el.querySelector('[data-fs-voice]').onclick = (ev) => {
+      const next = !voiceOn();
+      setVoice(next);
+      ev.currentTarget.textContent = next ? 'Giọng: Bật' : 'Giọng: Tắt';
+      ev.currentTarget.setAttribute('aria-pressed', next ? 'true' : 'false');
+      if (next) warmupSpeech();
+    };
+    el.querySelector('[data-fs-go]').onclick = () => { warmupSpeech(); blockTimer(bi, 'toggle'); };
+    el.querySelector('[data-fs-reset]').onclick = () => blockTimer(bi, 'reset');
+    const nxt = el.querySelector('[data-fs-next]');
+    if (nxt) nxt.onclick = () => { warmupSpeech(); blockTimer(bi, 'next'); };
+    el.querySelector('[data-fs-finish]').onclick = () => {
+      warmupSpeech();
+      blockTimer(bi, 'finish');
+      cleanup(false);
+      toast('Đã xong khối!');
+    };
+
+    drawBlock(bi);
   }
 
   // ---------- Hoàn thành buổi ----------
@@ -1018,7 +1412,7 @@ export async function clientSessionView({ params, profile }) {
         clearActiveSession();
         syncMiniBar();
         setLeaveGuard(null);
-        stopRest(false); clearInterval(blockTick); blockTick = null; // DINO-022d: xong buổi → tắt mọi đồng hồ
+        stopRest(false); fsTimerCleanup?.(true); clearInterval(blockTick); blockTick = null; // DINO-022d / DINO-026: xong buổi → tắt mọi đồng hồ
         if (coachPT) {
           const msg = await deductForSession(s);
           toast(msg); setTimeout(() => (location.hash = `#/coach/review/${s.id}`), 1200); return;

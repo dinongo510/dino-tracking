@@ -80,7 +80,7 @@ DB = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg, uid, hash_path):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: u } })); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
+    pg.evaluate("u => { localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: u } })); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
     pg.goto('about:blank')
     pg.goto(B + hash_path)
 

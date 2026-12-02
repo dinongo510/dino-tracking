@@ -165,7 +165,7 @@ export async function accountSheet(profile) {
     <div class="stack" style="gap:8px;margin-bottom:16px">
       ${isCoach && inSelf ? `<button class="btn btn--primary btn--block" id="actBackCoach">← Về giao diện Coach</button>` : ''}
       ${isCoach && !inSelf ? `<button class="btn btn--block" id="actSelfMode">Mở "Tập của tôi" →</button>` : ''}
-      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a>` : ''}
+      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Xem lại hướng dẫn</button>` : ''}
     </div>
 
     ${themePickerHtml()}
@@ -283,6 +283,13 @@ export async function accountSheet(profile) {
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#actCloseSheet').onclick = () => dlg.close();
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
+  if ($('#actOnboarding')) {
+    $('#actOnboarding').onclick = async () => {
+      dlg.close();
+      const { showOnboarding } = await import('./views/client/onboarding.js');
+      showOnboarding({ force: true });
+    };
+  }
 
   $('#actSignOut').onclick = async () => {
     dlg.close();

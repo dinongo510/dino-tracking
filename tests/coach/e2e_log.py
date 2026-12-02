@@ -35,7 +35,7 @@ B='http://localhost:8774/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   br=os.environ.get('DCOACH_BROWSER','chromium').lower()
@@ -59,10 +59,40 @@ try:
   for n in (1,2,3): cl.click(f'[data-item=i_bp] tr[data-set="{n}"] [data-done]')
   cl.wait_for_function("document.querySelectorAll('[data-item=i_bp] [data-done].btn--primary').length===3")
   ok(f'3 ghi 3 hiệp không sửa số ({(time.time()-t0)*1000:.0f} ms)', len([l for l in DB(cl)['set_logs'] if l['block_item_id']=='i_bp'])==3)
-  # 3. Squat: đạt đỉnh 10 rep RPE 8 → đồng hồ nghỉ
-  for n in (1,2,3):
-    cl.fill(f'[data-item=i_sq] tr[data-set="{n}"] [data-k=reps]','10');cl.select_option(f'[data-item=i_sq] tr[data-set="{n}"] [data-k=rpe]','8')
-    cl.click(f'[data-item=i_sq] tr[data-set="{n}"] [data-done]')
+  # 3. Squat: đạt đỉnh 10 rep RPE 8 + kiểm tra DINO-026 nhập nhanh (+/-, = hiệp trước, auto-focus, vuốt phải) → đồng hồ nghỉ
+  cl.click('[data-item=i_sq] tr[data-set="1"] [data-step-kg="2.5"]')
+  kg_plus = cl.input_value('[data-item=i_sq] tr[data-set="1"] [data-k=load_kg]')
+  cl.click('[data-item=i_sq] tr[data-set="1"] [data-step-kg="-2.5"]')
+  kg_minus = cl.input_value('[data-item=i_sq] tr[data-set="1"] [data-k=load_kg]')
+  cl.fill('[data-item=i_sq] tr[data-set="1"] [data-k=reps]', '10')
+  cl.select_option('[data-item=i_sq] tr[data-set="1"] [data-k=rpe]', '8')
+  cl.click('[data-item=i_sq] tr[data-set="2"] [data-copy-prev]')
+  copied_ok = cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=reps]')=='10' and cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=load_kg]')=='60' and cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=rpe]')=='8'
+  cl.fill('[data-item=i_sq] tr[data-set="2"] [data-k=load_kg]', '')
+  cl.click('[data-item=i_sq] tr[data-set="1"] [data-done]')
+  cl.wait_for_timeout(80)
+  focused_s2 = cl.evaluate("() => document.activeElement === document.querySelector('[data-item=i_sq] tr[data-set=\"2\"] [data-k=load_kg]')")
+  cl.fill('[data-item=i_sq] tr[data-set="2"] [data-k=load_kg]', '60')
+  cl.click('[data-item=i_sq] tr[data-set="2"] [data-done]')
+  cl.wait_for_timeout(80)
+  focused_s3 = cl.evaluate("() => document.activeElement === document.querySelector('[data-item=i_sq] tr[data-set=\"3\"] [data-k=load_kg]')")
+  cl.fill('[data-item=i_sq] tr[data-set="3"] [data-k=reps]', '10')
+  cl.select_option('[data-item=i_sq] tr[data-set="3"] [data-k=rpe]', '8')
+  cl.evaluate("""() => {
+    const tr = document.querySelector('[data-item=i_sq] tr[data-set="3"] .set-tr__no');
+    const mk = (type, x) => {
+      const ev = new Event(type, { bubbles: true, cancelable: true });
+      ev.touches = [{ clientX: x, clientY: 100 }];
+      ev.changedTouches = [{ clientX: x, clientY: 100 }];
+      return ev;
+    };
+    tr.dispatchEvent(mk('touchstart', 90));
+    tr.dispatchEvent(mk('touchmove', 175));
+    tr.dispatchEvent(mk('touchend', 175));
+  }""")
+  cl.wait_for_timeout(120)
+  swipe_done = cl.evaluate("() => document.querySelector('[data-item=i_sq] tr[data-set=\"3\"]').classList.contains('row-done')")
+  ok('3b nhập nhanh (+/- stepper 2.5kg, = hiệp trước, auto-focus ô trống, vuốt phải xong hiệp)', kg_plus=='62.5' and kg_minus=='60' and copied_ok and focused_s2 and (not focused_s3) and swipe_done)
   cl.wait_for_selector('#restbar')
   ok('4 tick hiệp có rest_sec → hiện đồng hồ nghỉ', '1:' in cl.inner_text('#rleft') or '0:' in cl.inner_text('#rleft'))
   cl.click('#btnLogTools'); cl.wait_for_selector('#toolsSheet[open]')
@@ -123,6 +153,7 @@ try:
   co.fill('#mf [name=body]','Giảm tải squat buổi sau nhé');co.press('#mf [name=body]','Control+Enter')
   cl.wait_for_selector('#msgs >> text=Giảm tải squat',timeout=4000)
   ok('14 coach gửi bằng Ctrl+Enter → khách thấy ngay', True)
+  co.wait_for_function("() => { const d = JSON.parse(localStorage.getItem('fakedb')||'{}'); return (d.messages||[]).filter(x=>x.client_id==='a1'&&x.author_id==='a1').every(x=>!!x.read_at); }", timeout=3000)
   m=[x for x in DB(cl)['messages'] if x['client_id']==A]
   ok('15 tin của khách đã được coach đánh dấu đọc', all(x['read_at'] for x in m if x['author_id']==A))
   # 7. Hoàn thành buổi có đau
@@ -143,6 +174,7 @@ try:
   ok('22 mở lại hộp việc không nhân đôi cảnh báo bỏ buổi', len([a for a in DB(co)['alerts'] if a['kind']=='missed'])==1)
   # 9. Xem phiếu + gợi ý + áp dụng
   co.click('main a:has-text("Buổi hôm nay") >> nth=0');co.wait_for_selector('h1:has-text("Buổi hôm nay")')
+  co.wait_for_selector('text=Squat tạ đòn', timeout=4000)
   t=co.inner_text('main')
   ok('23 phiếu coach: khối lượng 2.760 kg + 1RM ước tính squat', '2.760 kg' in t and 'Squat tạ đòn' in t and '80 kg' in t)
   ok('24 gợi ý squat 60 → 65 kg (thân dưới +5)', '60 → 65 kg' in t)

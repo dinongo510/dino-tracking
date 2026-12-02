@@ -127,6 +127,8 @@ const functionsApi={async invoke(name,opts={}){
   const me=sess()?.user?.id;
   if(name==='push-notify'){
     if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
+    await new Promise(r=>setTimeout(r,60));
+    reloadDB();
     DB.push_calls||=[];
     DB.push_calls.push({kind:opts?.body?.kind,ref_id:opts?.body?.ref_id,caller:me,at:new Date().toISOString()});
     persist();
