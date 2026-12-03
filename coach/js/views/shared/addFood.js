@@ -1,6 +1,6 @@
 // DINO-023 — Bảng "Thêm món" (dùng ở tab Ăn và trang Công thức).
 // 3 nguồn: Thư viện thực phẩm · Công thức · Tự nhập (tên + kcal + đạm/tinh bột/béo, macro có thể để trống).
-import { esc, toast, icon } from '../../ui.js';
+import { esc, toast, icon, skeleton } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { listFoods } from '../../lib/nutritionStore.js';
 import { listRecipes, addExtra } from '../../lib/recipeStore.js';
@@ -61,7 +61,7 @@ export function openAddFood({ clientId, date, slots = [], slotId = null, recipe 
           <button class="btn btn--primary btn--block">Thêm vào bữa</button></form>`;
       }
       return `<input class="input" id="afQ" placeholder="${cur === 'recipe' ? 'Tìm công thức (gà, bò, phở, chay…)' : 'Tìm thực phẩm (không cần dấu)…'}" autocomplete="off">
-        <ul class="list" id="afRes" style="max-height:46vh;overflow:auto;margin-top:8px"><li class="small muted">Đang tải…</li></ul>`;
+        <ul class="list" id="afRes" style="max-height:46vh;overflow:auto;margin-top:8px"><li class="skel-inline">${skeleton('list')}</li></ul>`;
     }
     function draw() {
       dlg.innerHTML = `<div class="sheet-handle"></div>

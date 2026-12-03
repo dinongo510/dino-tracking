@@ -1,5 +1,5 @@
 // DINO-024 — Màn hình chat AI Coach của khách (#/client/ai)
-import { render, $, toast } from '../../ui.js';
+import { render, $, toast, skeleton } from '../../ui.js';
 import { clientTabs } from './home.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
 import { askCoach, getAiSettings, getAiUsageToday, listMessages } from '../../lib/aiCoach.js';
@@ -30,6 +30,7 @@ function appendMessageEl(container, msg) {
 
 export async function clientAiView({ profile }) {
   clientTabs();
+  render(skeleton('list'));
   const me = profile.id;
   const [settings, usedToday, history] = await Promise.all([
     getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),

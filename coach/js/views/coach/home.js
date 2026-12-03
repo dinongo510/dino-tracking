@@ -1,4 +1,4 @@
-import { render, $, esc, toast, busy, tabbar, fmtDate, icon, getInitials } from '../../ui.js';
+import { render, $, esc, toast, busy, tabbar, fmtDate, icon, getInitials, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { signOut } from '../../auth.js';
 import { go } from '../../router.js';
@@ -19,6 +19,8 @@ export const coachTabs = (badgeCount = 0) => tabbar([
 ]);
 
 export async function coachHomeView({ profile }) {
+  coachTabs(0);
+  render(skeleton('list'));
   const db = await sb();
   const { data: clients, error } = await db.from('profiles')
     .select('id, full_name, phone, status, created_at, coach_mode, avatar_path')

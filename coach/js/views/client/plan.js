@@ -1,5 +1,5 @@
 // DINO-009 / DINO-017 — Khách: lịch tập theo tuần (giai đoạn đã phát hành + buổi ngoài lịch)
-import { render, $, esc, icon } from '../../ui.js';
+import { render, $, esc, icon, skeleton } from '../../ui.js';
 import { clientTabs } from './home.js';
 import { DAY_VI, SESSION_TYPE_VI, addDays, todayISO, sessionTypeArt } from '../../lib/plan.js';
 import { reportOpen } from '../../lib/checkin.js';
@@ -21,6 +21,7 @@ export function currentWeek(phases, today) {
 
 export async function clientPlanView({ profile }) {
   clientTabs();
+  render(skeleton('cards'));
   const [programs, fbs, unread, adhocAll] = await Promise.all([
     loadPlan(profile.id, { publishedOnly: true }),
     feedbackFor(profile.id).catch(() => []),

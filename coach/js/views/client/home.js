@@ -1,4 +1,4 @@
-import { render, $, esc, tabbar, icon, ringSvg, shortName } from '../../ui.js';
+import { render, $, esc, tabbar, icon, ringSvg, shortName, skeleton } from '../../ui.js';
 import { sb } from '../../supabaseClient.js';
 import { signOut } from '../../auth.js';
 import { go } from '../../router.js';
@@ -14,6 +14,10 @@ import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, pkgStatus, pkgLine, autoName, lockState, selfMode, setSelfMode } from '../../lib/packages.js';
 import { getAiSettings } from '../../lib/aiCoach.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
+import { loadExercises } from '../../lib/exercises.js';
+import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
+import { isWrappedCardWindow, targetWrappedWeek, isWrappedSeen, computeWeeklySummary } from '../../lib/weekly.js';
+import { openWrappedStory } from '../shared/wrapped.js';
 
 export const clientTabs = () => tabbar([
   { href: '#/client', label: 'Hôm nay', icon: 'home', also: ['#/client/ai'] },
@@ -27,7 +31,10 @@ export async function clientHomeView({ profile }) {
   const intake = await loadIntake(profile.id);
   if (!intake?.updated_at && profile.role !== 'coach') return go('#/client/intake'); // chưa hoàn thành hồ sơ → vào wizard (coach "Tập của tôi" không bắt buộc)
   clientTabs();
+  render(skeleton('cards'));
   const db = await sb(), me = profile.id, today = todayISO(), from7 = addDays(today, -6);
+  const now = new Date();
+  const showWrapped = isWrappedCardWindow(now);
   const must = (r) => { if (r.error) throw r.error; return r.data; };
   const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg] = await Promise.all([
     profile.coach_id ? db.from('profiles').select('full_name, avatar_path').eq('id', profile.coach_id).maybeSingle().then(async (r) => {
@@ -88,6 +95,21 @@ export async function clientHomeView({ profile }) {
   const when = !nx.main ? '' : nx.kind === 'today' ? 'hôm nay' : nx.kind === 'makeup' ? `lỡ ${dm(nx.main.scheduled_on)}` : dm(nx.main.scheduled_on);
   const otherMissed = nx.missed.filter((s) => s.id !== nx.main?.id);
 
+  let wrappedSummary = null;
+  if (showWrapped) {
+    try {
+      const [bundle, exList] = await Promise.all([loadWeeklyBundle(me), loadExercises()]);
+      const wStart = targetWrappedWeek(now);
+      const sum = computeWeeklySummary({
+        weekStart: wStart,
+        ...bundle,
+        exById: new Map(exList.map((e) => [e.id, e])),
+      });
+      if (sum?.hasActivity) wrappedSummary = sum;
+    } catch (e) { console.warn('wrapped home summary', e); }
+  }
+  const wrappedSeen = wrappedSummary ? isWrappedSeen(wrappedSummary.weekStart) : false;
+
   render(`
     <div class="row row--between" style="margin-top:2px;margin-bottom:14px;align-items:flex-start">
       <div>
@@ -97,6 +119,21 @@ export async function clientHomeView({ profile }) {
       </div>
       ${self ? '<button id="back" class="btn btn--ghost small">← Về Coach</button>' : ''}
     </div>
+    ${wrappedSummary ? `<div class="card wrapped-card" id="wrappedCard" style="margin-bottom:12px">
+      <div class="row row--between" style="gap:12px;align-items:center">
+        <div class="art-frame" style="width:48px;height:48px;flex:none">
+          <img src="/coach/img/art/eq/huy-chuong.webp" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="row" style="gap:6px;align-items:center">
+            <span style="font-size:12px;font-weight:700;color:var(--tint);text-transform:uppercase;letter-spacing:.04em">Tổng kết tuần ${esc(wrappedSummary.weekLabel)}</span>
+            ${wrappedSeen ? '' : '<span class="badge badge--hot" style="font-size:10px;padding:1px 6px">Mới</span>'}
+          </div>
+          <div style="font-weight:700;font-size:15px;margin-top:2px">${wrappedSummary.completedCount}${wrappedSummary.plannedCount ? `/${wrappedSummary.plannedCount}` : ''} buổi${wrappedSummary.totalVolumeKg > 0 ? ` · ${Math.round(wrappedSummary.totalVolumeKg).toLocaleString('vi-VN')} kg` : ''}${wrappedSummary.totalKm > 0 ? ` · ${String(Math.round(wrappedSummary.totalKm * 10) / 10).replace('.', ',')} km` : ''}</div>
+        </div>
+        <button type="button" class="btn btn--primary small" id="btnOpenWrapped">${wrappedSeen ? 'Xem lại' : 'Mở story'}</button>
+      </div>
+    </div>` : ''}
     ${lk.graceLeft ? `<div class="card card--flag small" style="margin-top:12px">Gói tập đã hết hạn — app sẽ tạm khóa sau <strong>${lk.graceLeft} ngày</strong>. Liên hệ Coach để gia hạn.</div>` : ''}
 
     ${adhocToday.length ? adhocToday.map((s) => `
@@ -229,6 +266,11 @@ export async function clientHomeView({ profile }) {
     <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" aria-label="Buổi tự do">+ Buổi tự do</a>
   `);
+  if (wrappedSummary) {
+    $('#btnOpenWrapped')?.addEventListener('click', () => {
+      openWrappedStory({ summary: wrappedSummary, fullName: profile.full_name, canShare: true, now });
+    });
+  }
   if (self) {
     const btn = $('#back');
     if (btn) btn.onclick = () => { setSelfMode(false); go('#/coach'); };

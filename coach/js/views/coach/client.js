@@ -1,5 +1,5 @@
 // DINO-007 — Trang chi tiết khách (Coach): cờ đỏ · hồ sơ · gợi ý · số đo/InBody · OHSA + corrective
-import { render, $, esc, toast, busy, fmtDate, icon } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, icon, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { renderPackages } from './packages.js';
@@ -8,6 +8,10 @@ import { renderPhotos } from '../shared/photos.js';
 import { STEPS, getVal, deriveFlag, coachHints, suggestActivityFactor } from '../../lib/intake.js';
 import { ageFromDob } from '../../lib/formulas.js';
 import { getAiSettings, setAiSettings, listMessages } from '../../lib/aiCoach.js';
+import { loadExercises } from '../../lib/exercises.js';
+import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
+import { targetWrappedWeek, computeWeeklySummary } from '../../lib/weekly.js';
+import { openWrappedStory } from '../shared/wrapped.js';
 
 export const OHSA = [
   ['feet_turn_out', 'Bàn chân xoay ngoài', 'Soleus, bụng ngoài bắp chân, đầu ngắn nhị đầu đùi', 'Bụng trong bắp chân, hamstring trong, gracilis, sartorius'],
@@ -33,6 +37,7 @@ export async function correctiveFor(codes) {
 
 export async function coachClientView({ params, profile }) {
   coachTabs();
+  render(skeleton('cards'));
   const db = await sb();
   const id = params.id;
   const [{ data: c, error }, { data: h }, { data: a }, aiCfg] = await Promise.all([
@@ -60,6 +65,7 @@ export async function coachClientView({ params, profile }) {
       <a class="btn" href="#/client/adhoc/new?client=${id}&mode=pt">+ Buổi ngoài lịch</a>
       <a class="btn" href="#/coach/client/${id}/checkins">Check-in tuần</a>
       <a class="btn" href="#/dash/${id}">Tiến độ & biểu đồ</a>
+      <button type="button" class="btn" id="btnCoachWrapped">Tổng kết tuần</button>
       <a class="btn" href="#/coach/client/${id}/achievements" style="display:inline-flex;align-items:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
       <a class="btn btn--primary" href="#/coach/client/${id}/nutrition">Dinh dưỡng →</a></div>
     <h2>Gói tập & hình thức</h2><div id="pkg"></div>
@@ -117,6 +123,21 @@ export async function coachClientView({ params, profile }) {
     <div id="body"></div>
     <div id="photos"></div>`);
 
+  $('#btnCoachWrapped')?.addEventListener('click', async (e) => {
+    await busy(e.currentTarget, async () => {
+      try {
+        const now = new Date();
+        const [bundle, exList] = await Promise.all([loadWeeklyBundle(id), loadExercises()]);
+        const summary = computeWeeklySummary({
+          weekStart: targetWrappedWeek(now),
+          ...bundle,
+          exById: new Map(exList.map((ex) => [ex.id, ex])),
+        });
+        openWrappedStory({ summary, fullName: c.full_name, canShare: false, now });
+      } catch (err) { toast(viError(err), 'error'); }
+    });
+  });
+
   $('#gf')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const goal = e.target.goal.value || null;
@@ -154,7 +175,7 @@ export async function coachClientView({ params, profile }) {
   $('#aiViewLogs').onclick = async () => {
     const dlg = $('#aiLogDlg');
     const listEl = $('#aiLogList');
-    listEl.innerHTML = '<p class="small muted">Đang tải hội thoại…</p>';
+    listEl.innerHTML = skeleton('list');
     dlg.showModal();
     try {
       const msgs = await listMessages(id, 50);
