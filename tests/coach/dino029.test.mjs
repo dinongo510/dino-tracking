@@ -17,7 +17,7 @@ import {
   vnTodayISO,
 } from '../../coach/js/lib/ics.js';
 import { handleCalendarFeedRequest, sha256Hex } from '../../supabase/functions/calendar-feed/handler.ts';
-import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml } from '../../coach/js/lib/runSyncCard.js';
+import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml, fmtKm, cadenceSpm, paceSecPerKm, normalizeSplits } from '../../coach/js/lib/runSyncCard.js';
 import { mapWatchError, formatRelativeSyncTime } from '../../coach/js/lib/watchLink.js';
 
 const encoder = new TextEncoder();
@@ -160,7 +160,7 @@ test('DINO-029 Edge Function calendar-feed handler: auth 404, 200 text/calendar,
   assert.ok(!ok.body.includes('Khách A'), 'Không chứa họ tên khách hàng trong feed');
 });
 
-test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/độ cao, không splits', () => {
+test('DINO-029b/029c Run Sync Card: nguồn Intervals.icu, km 2 số lẻ, pace/HR/độ cao, không splits', () => {
   assert.equal(fmtDurHMS(1500), '25:00');
   assert.equal(fmtDurHMS(3725), '1:02:05');
   assert.equal(fmtPaceSec(300), '5:00');
@@ -184,8 +184,8 @@ test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/đ�
 
   assert.ok(html.includes('Đồng bộ từ đồng hồ (Intervals.icu)'));
   assert.ok(html.includes('Morning Easy 5K'));
-  assert.ok(html.includes('5 km'));
-  assert.ok(html.includes('25:00 / 25:45'));
+  assert.ok(html.includes('5,00 km'));
+  assert.ok(html.includes('25:00') && html.includes('25:45'));
   assert.ok(html.includes('5:00/km'));
   assert.ok(html.includes('148 / 162 bpm'));
   assert.ok(html.includes('24 m'));
@@ -203,4 +203,18 @@ test('DINO-029b watchLink: map lỗi Intervals.icu & định dạng thời gian 
   assert.equal(formatRelativeSyncTime(new Date(now - 30_000).toISOString(), now), 'Vừa xong');
   assert.equal(formatRelativeSyncTime(new Date(now - 12 * 60_000).toISOString(), now), '12 phút trước');
   assert.equal(formatRelativeSyncTime(new Date(now - 3 * 3600_000).toISOString(), now), '3 giờ trước');
+});
+
+test('DINO-029c số liệu chạy chính xác + split từng km', () => {
+  assert.equal(fmtKm(8020.53), '8,02');
+  assert.equal(fmtKm(5000), '5,00');
+  assert.equal(fmtKm(19), '0,02');
+  assert.equal(cadenceSpm(75.77845), 152);
+  assert.equal(fmtPaceSec(paceSecPerKm(8020.53, 3164)), '6:34');
+  const sp = normalizeSplits([{ km: 1, dist_m: 1000, sec: 393, hr: 129 }, { km: 2, dist_m: 1000, sec: 371, hr: 150 }, { km: 3, dist_m: 20, sec: 8, hr: 160 }]);
+  assert.equal(sp.length, 3);
+  assert.ok(sp[1].fastest && !sp[0].fastest && !sp[2].fastest, 'km nhanh nhất chỉ xét km trọn');
+  const html = renderRunImportCardHtml({ source: 'intervals', name: 'Afternoon Run', device_name: 'Amazfit T-Rex 3 Pro', started_at: '2026-12-03T10:04:02Z', distance_m: 8020.53, moving_s: 3164, elapsed_s: 3165, avg_hr: 150, max_hr: 177, elev_gain_m: 75.43, calories: 639, avg_cadence: 75.77845, splits: [{ km: 1, dist_m: 1000, sec: 393, hr: 129 }, { km: 2, dist_m: 1000, sec: 371, hr: 150 }] });
+  for (const t of ['8,02 km', '6:34/km', '52:44', '52:45', '150 / 177 bpm', '+75 m', '639 kcal', '152 spm', 'Amazfit T-Rex 3 Pro', 'run-splits-table-wrap', '6:33', '6:11', 'is-fastest']) assert.ok(html.includes(t), t);
+  assert.ok(!renderRunImportCardHtml({ distance_m: 1000, moving_s: 300, splits: [{ km: 1, dist_m: 1000, sec: 300 }] }, { compact: true }).includes('run-splits-table-wrap'), 'compact ẩn split');
 });

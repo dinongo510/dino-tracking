@@ -17,6 +17,7 @@ export const SAFE_ZONE = {
 
 const fmtInt = (n) => (Math.round(Number(n) || 0)).toLocaleString('vi-VN');
 const fmtDec = (n) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',');
+const fmtKm = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ',');
 const fmtClock = (s) => {
   const sec = Math.max(0, Math.round(Number(s) || 0));
   const h = Math.floor(sec / 3600);
@@ -49,14 +50,14 @@ export function buildSharePayload({
     const stats = [];
     if (s.durationMin > 0) stats.push({ label: 'THỜI LƯỢNG', value: `${Math.round(s.durationMin)} phút` });
     if (s.volumeKg > 0) stats.push({ label: 'TỔNG TẠ', value: `${fmtInt(s.volumeKg)} kg`, sub: s.volumeSub || '' });
-    if (s.km > 0) stats.push({ label: 'CỰ LY', value: `${fmtDec(s.km)} km`, sub: s.distSub || '' });
+    if (s.km > 0) stats.push({ label: 'CỰ LY', value: `${fmtKm(s.km)} km`, sub: s.distSub || '' });
     if (s.topPr) stats.push({ label: 'PR NỔI BẬT', value: `${s.topPr.name}`, sub: `${fmtDec(s.topPr.e1rm)} kg e1RM` });
     if (!stats.length) stats.push({ label: 'BUỔI TẬP', value: 'Hoàn thành!' });
 
     const items = Array.isArray(s.items)
       ? s.items.filter((it) => it && it.name).map((it) => {
           const lineMetric = it.isRun
-            ? `${fmtDec(it.distanceKm || 0)} km${it.durationSec ? ` · ${fmtClock(it.durationSec)}` : ''}`
+            ? `${fmtKm(it.distanceKm || 0)} km${it.durationSec ? ` · ${fmtClock(it.durationSec)}` : ''}`
             : (it.topKg > 0
                 ? `${it.sets || 1} × ${it.topReps || 0} × ${fmtDec(it.topKg)} kg`
                 : `${it.sets || 1} × ${it.topReps || it.durationSec || 0}${it.topReps ? ' rep' : 's'}`);
@@ -70,7 +71,7 @@ export function buildSharePayload({
 
     const stickerMetrics = [];
     if (s.volumeKg > 0) stickerMetrics.push({ label: 'TỔNG TẠ', value: `${fmtInt(s.volumeKg)} kg` });
-    if (s.km > 0) stickerMetrics.push({ label: 'CHẠY BỘ', value: `${fmtDec(s.km)} km` });
+    if (s.km > 0) stickerMetrics.push({ label: 'CHẠY BỘ', value: `${fmtKm(s.km)} km` });
     if (s.durationMin > 0) stickerMetrics.push({ label: 'THỜI LƯỢNG', value: `${Math.round(s.durationMin)} phút` });
     if (s.topPr && stickerMetrics.length < 3) stickerMetrics.push({ label: 'PR', value: `${s.topPr.name} ${fmtDec(s.topPr.e1rm)} kg` });
     if (items.length && stickerMetrics.length < 3) stickerMetrics.push({ label: 'BÀI TẬP', value: `${items.length} bài` });
@@ -112,7 +113,7 @@ export function buildSharePayload({
   if (w.totalKm > 0) {
     stats.push({
       label: 'CHẠY BỘ',
-      value: `${fmtDec(w.totalKm)} km`,
+      value: `${fmtKm(w.totalKm)} km`,
       sub: w.distEq?.sentence ? w.distEq.sentence : '',
     });
   }
@@ -132,9 +133,9 @@ export function buildSharePayload({
     { label: 'BUỔI TẬP', value: w.plannedCount ? `${w.completedCount}/${w.plannedCount}` : `${w.completedCount || 0}` },
     w.totalVolumeKg > 0
       ? { label: 'TỔNG TẠ', value: `${fmtInt(w.totalVolumeKg)} kg` }
-      : { label: 'CHẠY BỘ', value: `${fmtDec(w.totalKm || 0)} km` },
+      : { label: 'CHẠY BỘ', value: `${fmtKm(w.totalKm || 0)} km` },
     w.totalKm > 0 && w.totalVolumeKg > 0
-      ? { label: 'CHẠY BỘ', value: `${fmtDec(w.totalKm)} km` }
+      ? { label: 'CHẠY BỘ', value: `${fmtKm(w.totalKm)} km` }
       : (w.newPrs?.length ? { label: 'PR MỚI', value: `${w.newPrs[0].name}` } : { label: 'CHUỖI', value: `${w.streak || 0} ngày` }),
   ];
 

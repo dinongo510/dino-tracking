@@ -245,7 +245,7 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         pg.wait_for_selector('#runImportCard')
         dash_ri = pg.inner_text('#runImportCard')
         ok('7 Buổi có run_import nguồn Intervals.icu hiện thẻ đúng km/pace/HR (không splits)',
-           'Intervals.icu' in ri_txt and 'Evening Easy 5K' in ri_txt and '5 km' in ri_txt and '5:00/km' in ri_txt and '148 / 162 bpm' in ri_txt
+           'Intervals.icu' in ri_txt and 'Evening Easy 5K' in ri_txt and '5,00 km' in ri_txt and '5:00/km' in ri_txt and '148 / 162 bpm' in ri_txt
            and 'Intervals.icu' in dash_ri and pg.locator('#btnImportRunHome').count() == 0)
 
         ok('8 Không có JS pageerror hay asset 404', len(errs) == 0 and len(bad_res) == 0)

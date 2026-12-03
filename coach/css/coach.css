@@ -1899,3 +1899,16 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .run-import-metrics strong {
   font-size: 16px;
 }
+
+/* DINO-029c — thẻ buổi chạy kiểu Strava */
+.run-import-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.run-import-metrics > .run-metric--hero strong { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.run-splits-table-wrap { overflow-x: auto; }
+.run-splits { width: 100%; border-collapse: collapse; font-size: 14px; }
+.run-splits th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+.run-splits td { padding: 5px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+.run-splits td.run-split-bar { width: 52%; }
+.run-split-bar span { display: block; height: 10px; border-radius: 6px; background: var(--a2, #ff7a3d); opacity: .55; }
+.run-splits tr.is-fastest td { font-weight: 800; }
+.run-splits tr.is-fastest .run-split-bar span { opacity: 1; }
+@media (max-width: 360px) { .run-import-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

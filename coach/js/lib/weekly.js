@@ -80,6 +80,7 @@ export function computeWorkoutStreak(workoutDaysSet, upToIso) {
 }
 
 const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 /**
  * Tính toàn bộ chỉ số Tổng kết 1 tuần (weekStart..weekStart+6) từ dữ liệu sẵn có.
@@ -148,7 +149,7 @@ export function computeWeeklySummary({
     if (dm > 0) totalDistM += dm;
   }
   totalVolumeKg = Math.round(totalVolumeKg);
-  const totalKm = round1(totalDistM / 1000);
+  const totalKm = round2(totalDistM / 1000);
 
   // PR mới trong tuần: e1RM tốt nhất trong tuần vượt e1RM tốt nhất mọi tuần trước (pre-week)
   const preBest = new Map();
