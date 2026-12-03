@@ -1,6 +1,7 @@
-// DINO-029b (bản thử) — Edge Function: intervals-sync
-// Kéo buổi chạy từ Intervals.icu (Zepp/Amazfit đã liên kết sẵn) về DINOMET thành buổi tự do đã hoàn thành.
-// Idempotent: mỗi hoạt động Intervals chỉ nhập 1 lần (run_imports unique). Gọi bởi pg_cron mỗi 15 phút.
+// DINO-029b — Edge Function: intervals-sync (v2: số liệu đầy đủ, không làm tròn + split từng km)
+// Kéo buổi chạy từ Intervals.icu (Zepp/Amazfit, Garmin… đã liên kết) về DINOMET thành buổi tự do đã hoàn thành.
+// Buổi đã nhập trong khoảng LOOKBACK_DAYS được LÀM MỚI số liệu (nếu Intervals cập nhật) thay vì bỏ qua.
+// Gọi bởi pg_cron mỗi 15 phút và bởi intervals-link sau khi khách kết nối.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const RUN_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun']);
@@ -9,19 +10,59 @@ const LOOKBACK_DAYS = 3;
 function json(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
-
 function vnDate(d: Date): string {
   return new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 }
-
+function num(v: unknown): number | null {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+function clock(sec: number): string {
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+}
 function pace(distM: number, sec: number): string {
   if (!distM || !sec) return '';
-  const s = Math.round(sec / (distM / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}/km`;
+  return `${clock(sec / (distM / 1000))}/km`;
+}
+function kmVi(distM: number): string {
+  return (distM / 1000).toFixed(2).replace('.', ',');
 }
 
-function kmVi(distM: number): string {
-  return (Math.round(distM / 100) / 10).toFixed(1).replace('.', ',');
+type Split = { km: number; dist_m: number; sec: number; hr: number | null };
+
+// Split từng km từ streams (time, distance, heartrate) — nội suy đúng thời điểm chạm mốc mỗi km
+function buildSplits(streams: Array<{ type: string; data: number[] }>): Split[] {
+  if (!Array.isArray(streams)) return [];
+  const get = (t: string) => streams.find((s) => s?.type === t)?.data || [];
+  const time = get('time'), dist = get('distance'), hr = get('heartrate');
+  if (time.length < 2 || dist.length !== time.length) return [];
+  const out: Split[] = [];
+  let startIdx = 0, mark = 1000, lastT = time[0];
+  const total = dist[dist.length - 1] || 0;
+  const hrAvg = (a: number, b: number) => {
+    if (!hr.length) return null;
+    let s = 0, c = 0;
+    for (let i = a; i <= b && i < hr.length; i++) if (hr[i] > 0) { s += hr[i]; c++; }
+    return c ? Math.round(s / c) : null;
+  };
+  for (let i = 1; i < dist.length; i++) {
+    while (dist[i] >= mark) {
+      const d0 = dist[i - 1], d1 = dist[i], t0 = time[i - 1], t1 = time[i];
+      const f = d1 > d0 ? (mark - d0) / (d1 - d0) : 0;
+      const tMark = t0 + f * (t1 - t0);
+      out.push({ km: out.length + 1, dist_m: 1000, sec: Math.round(tMark - lastT), hr: hrAvg(startIdx, i) });
+      lastT = tMark;
+      startIdx = i;
+      mark += 1000;
+    }
+  }
+  const rest = total - out.length * 1000;
+  if (rest >= 50) {
+    out.push({ km: out.length + 1, dist_m: Math.round(rest), sec: Math.round(time[time.length - 1] - lastT), hr: hrAvg(startIdx, time.length - 1) });
+  }
+  return out;
 }
 
 Deno.serve(async (req: Request) => {
@@ -32,31 +73,22 @@ Deno.serve(async (req: Request) => {
   const svc = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   const { data: links, error: linkErr } = await svc
-    .from('intervals_links')
-    .select('client_id, athlete_id, api_key')
-    .eq('enabled', true);
+    .from('intervals_links').select('client_id, athlete_id, api_key').eq('enabled', true);
   if (linkErr) return json(500, { error: 'links_failed' });
 
-  const { data: runEx } = await svc
-    .from('exercises')
-    .select('id')
-    .eq('name_en', 'Easy Run')
-    .limit(1)
-    .maybeSingle();
+  const { data: runEx } = await svc.from('exercises').select('id').eq('name_en', 'Easy Run').limit(1).maybeSingle();
 
   const now = new Date();
   const oldest = vnDate(new Date(now.getTime() - LOOKBACK_DAYS * 86400000));
   const newest = vnDate(new Date(now.getTime() + 86400000));
-  let imported = 0;
+  let imported = 0, refreshed = 0;
   const errors: string[] = [];
 
   for (const link of links || []) {
+    const auth = 'Basic ' + btoa(`API_KEY:${link.api_key}`);
+    const icu = (path: string) => fetch(`https://intervals.icu/api/v1${path}`, { headers: { Authorization: auth, Accept: 'application/json' } });
     try {
-      const auth = 'Basic ' + btoa(`API_KEY:${link.api_key}`);
-      const res = await fetch(
-        `https://intervals.icu/api/v1/athlete/${encodeURIComponent(link.athlete_id)}/activities?oldest=${oldest}&newest=${newest}`,
-        { headers: { Authorization: auth, Accept: 'application/json' } },
-      );
+      const res = await icu(`/athlete/${encodeURIComponent(link.athlete_id)}/activities?oldest=${oldest}&newest=${newest}`);
       if (!res.ok) {
         await svc.from('intervals_links').update({ last_error: `http_${res.status}` }).eq('client_id', link.client_id);
         errors.push(`http_${res.status}`);
@@ -65,85 +97,114 @@ Deno.serve(async (req: Request) => {
       const acts = await res.json();
       for (const a of Array.isArray(acts) ? acts : []) {
         if (!RUN_TYPES.has(String(a?.type))) continue;
-        const distM = Number(a.distance ?? a.icu_distance ?? 0);
-        if (!(distM >= 200)) continue; // bỏ hoạt động rỗng (vd. stub từ Strava)
+        const distM = num(a.distance) ?? num(a.icu_distance);
+        if (!distM || distM < 200) continue; // bỏ hoạt động rỗng (vd. stub từ Strava)
         const ext = String(a.id);
         const startUtc = a.start_date ? new Date(a.start_date) : new Date(String(a.start_date_local) + '+07:00');
         const day = String(a.start_date_local || '').slice(0, 10) || vnDate(startUtc);
-        const moving = Math.round(Number(a.moving_time ?? a.elapsed_time ?? 0)) || null;
-        const elapsed = Math.round(Number(a.elapsed_time ?? 0)) || null;
-        const avgHr = a.average_heartrate ? Math.round(Number(a.average_heartrate)) : null;
-        const maxHr = a.max_heartrate ? Math.round(Number(a.max_heartrate)) : null;
+        const moving = num(a.moving_time) ?? num(a.elapsed_time);
+        const elapsed = num(a.elapsed_time);
+        const avgHr = num(a.average_heartrate);
+        const maxHr = num(a.max_heartrate);
         const elev = a.total_elevation_gain != null ? Number(a.total_elevation_gain) : null;
 
-        // Giữ chỗ (chống nhập trùng khi 2 lần chạy chồng nhau)
-        const { data: claim } = await svc
-          .from('run_imports')
-          .upsert({
-            client_id: link.client_id, source: 'intervals', external_id: ext,
-            name: a.name ? String(a.name).slice(0, 120) : null, started_at: startUtc.toISOString(),
-            distance_m: distM, moving_s: moving, elapsed_s: elapsed, avg_hr: avgHr, max_hr: maxHr, elev_gain_m: elev,
-          }, { onConflict: 'client_id,source,external_id', ignoreDuplicates: true })
+        let splits: Split[] = [];
+        try {
+          const sr = await icu(`/activity/${encodeURIComponent(ext)}/streams?types=time,distance,heartrate`);
+          if (sr.ok) splits = buildSplits(await sr.json());
+        } catch { /* split là phần thêm, lỗi thì bỏ qua */ }
+
+        const metrics = {
+          name: a.name ? String(a.name).slice(0, 120) : null,
+          started_at: startUtc.toISOString(),
+          distance_m: distM,
+          moving_s: moving != null ? Math.round(moving) : null,
+          elapsed_s: elapsed != null ? Math.round(elapsed) : null,
+          avg_hr: avgHr != null ? Math.round(avgHr) : null,
+          max_hr: maxHr != null ? Math.round(maxHr) : null,
+          elev_gain_m: elev,
+          calories: num(a.calories) != null ? Math.round(Number(a.calories)) : null,
+          avg_cadence: num(a.average_cadence),
+          avg_speed: num(a.average_speed),
+          max_speed: num(a.max_speed),
+          training_load: num(a.icu_training_load),
+          device_name: a.device_name ? String(a.device_name).slice(0, 80) : null,
+          splits,
+        };
+        const noteParts = ['Tự đồng bộ từ đồng hồ (Intervals.icu)'];
+        if (moving) noteParts.push(`thời gian ${clock(moving)}`);
+        const p = pace(distM, moving || 0);
+        if (p) noteParts.push(`pace ${p}`);
+        if (avgHr) noteParts.push(`HR TB ${Math.round(avgHr)}${maxHr ? ` · max ${Math.round(maxHr)}` : ''}`);
+        if (elev) noteParts.push(`độ cao +${elev} m`);
+        const title = `Chạy bộ ${kmVi(distM)} km`;
+
+        const { data: existing } = await svc.from('run_imports')
+          .select('id, session_id').eq('client_id', link.client_id).eq('source', 'intervals').eq('external_id', ext).maybeSingle();
+
+        if (existing) {
+          await svc.from('run_imports').update(metrics).eq('id', existing.id);
+          if (existing.session_id) {
+            await svc.from('sessions').update({ title, coach_note: noteParts.join(' · ') }).eq('id', existing.session_id);
+            const { data: blks } = await svc.from('session_blocks').select('id').eq('session_id', existing.session_id);
+            const bIds = (blks || []).map((b) => b.id);
+            if (bIds.length) {
+              const { data: items } = await svc.from('block_items').select('id').in('block_id', bIds);
+              const iIds = (items || []).map((i) => i.id);
+              if (iIds.length) {
+                await svc.from('block_items').update({ distance_m: Math.round(distM), duration_sec: metrics.moving_s }).in('id', iIds);
+                await svc.from('set_logs').update({ distance_m: Math.round(distM), duration_sec: metrics.moving_s, avg_hr: metrics.avg_hr }).in('block_item_id', iIds);
+              }
+            }
+          }
+          refreshed += 1;
+          continue;
+        }
+
+        const { data: claim } = await svc.from('run_imports')
+          .upsert({ client_id: link.client_id, source: 'intervals', external_id: ext, ...metrics },
+            { onConflict: 'client_id,source,external_id', ignoreDuplicates: true })
           .select('id');
         if (!claim || !claim.length) continue;
         const importId = claim[0].id;
         let sessId: string | null = null;
-
         try {
-          const noteParts = ['Tự đồng bộ từ đồng hồ (Intervals.icu)'];
-          const p = pace(distM, moving || 0);
-          if (p) noteParts.push(`pace ${p}`);
-          if (avgHr) noteParts.push(`HR TB ${avgHr}${maxHr ? ` · max ${maxHr}` : ''}`);
-          if (elev) noteParts.push(`độ cao +${Math.round(elev)} m`);
-
           const { data: sess, error: sErr } = await svc.from('sessions').insert({
             client_id: link.client_id, adhoc: true, mode: 'self', created_by: link.client_id,
-            week_no: 0, day_no: 1, scheduled_on: day,
-            title: `Chạy bộ ${kmVi(distM)} km`, session_type: 'run',
-            coach_note: noteParts.join(' · '),
+            week_no: 0, day_no: 1, scheduled_on: day, title, session_type: 'run', coach_note: noteParts.join(' · '),
           }).select('id').single();
           if (sErr) throw sErr;
           sessId = sess.id;
-
           const { data: blk, error: bErr } = await svc.from('session_blocks').insert({
             client_id: link.client_id, session_id: sess.id, order_no: 1, label: 'A', block_type: 'run',
           }).select('id').single();
           if (bErr) throw bErr;
-
           const { data: item, error: iErr } = await svc.from('block_items').insert({
             client_id: link.client_id, block_id: blk.id, exercise_id: runEx?.id ?? null, order_no: 1, sets: 1,
-            distance_m: Math.round(distM), duration_sec: moving,
+            distance_m: Math.round(distM), duration_sec: metrics.moving_s,
           }).select('id').single();
           if (iErr) throw iErr;
-
           const { error: lErr } = await svc.from('set_logs').insert({
             client_id: link.client_id, block_item_id: item.id, set_no: 1,
-            distance_m: Math.round(distM), duration_sec: moving, avg_hr: avgHr, done: true,
+            distance_m: Math.round(distM), duration_sec: metrics.moving_s, avg_hr: metrics.avg_hr, done: true,
             logged_at: startUtc.toISOString(),
           });
           if (lErr) throw lErr;
-
-          const { error: fErr } = await svc.from('session_feedback').insert({
-            client_id: link.client_id, session_id: sess.id, completed: true,
-          });
+          const { error: fErr } = await svc.from('session_feedback').insert({ client_id: link.client_id, session_id: sess.id, completed: true });
           if (fErr) throw fErr;
-
           await svc.from('run_imports').update({ session_id: sess.id }).eq('id', importId);
           imported += 1;
         } catch (e) {
-          // Dọn buổi tạo dở + hủy giữ chỗ để lần sau thử lại
           if (sessId) await svc.from('sessions').delete().eq('id', sessId);
           await svc.from('run_imports').delete().eq('id', importId);
           console.error('import_failed', (e as { code?: string })?.code || 'unknown');
           errors.push('import_failed');
         }
       }
-      await svc.from('intervals_links')
-        .update({ last_synced_at: new Date().toISOString(), last_error: null })
-        .eq('client_id', link.client_id);
+      await svc.from('intervals_links').update({ last_synced_at: new Date().toISOString(), last_error: null }).eq('client_id', link.client_id);
     } catch (_e) {
       errors.push('link_failed');
     }
   }
-  return json(200, { imported, errors });
+  return json(200, { imported, refreshed, errors });
 });
