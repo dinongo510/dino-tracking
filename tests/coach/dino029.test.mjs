@@ -18,6 +18,7 @@ import {
 } from '../../coach/js/lib/ics.js';
 import { handleCalendarFeedRequest, sha256Hex } from '../../supabase/functions/calendar-feed/handler.ts';
 import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml } from '../../coach/js/lib/runSyncCard.js';
+import { mapWatchError, formatRelativeSyncTime } from '../../coach/js/lib/watchLink.js';
 
 const encoder = new TextEncoder();
 
@@ -190,4 +191,16 @@ test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/đ�
   assert.ok(html.includes('24 m'));
   assert.ok(!html.includes('run-splits-table-wrap'), 'Không có splits thì ẩn phần split');
   assert.equal(renderRunImportCardHtml(null), '');
+});
+
+test('DINO-029b watchLink: map lỗi Intervals.icu & định dạng thời gian đồng bộ', () => {
+  assert.equal(mapWatchError('bad_athlete_id'), 'Athlete ID không đúng (dạng i123456).');
+  assert.equal(mapWatchError('bad_api_key'), 'API Key không hợp lệ.');
+  assert.equal(mapWatchError('intervals_rejected'), 'Intervals.icu từ chối — kiểm tra lại Athlete ID và API Key.');
+  assert.equal(mapWatchError('intervals_unreachable'), 'Không kết nối được Intervals.icu, thử lại sau.');
+  const now = Date.UTC(2026, 11, 3, 12, 0, 0);
+  assert.equal(formatRelativeSyncTime(null, now), 'Chưa đồng bộ');
+  assert.equal(formatRelativeSyncTime(new Date(now - 30_000).toISOString(), now), 'Vừa xong');
+  assert.equal(formatRelativeSyncTime(new Date(now - 12 * 60_000).toISOString(), now), '12 phút trước');
+  assert.equal(formatRelativeSyncTime(new Date(now - 3 * 3600_000).toISOString(), now), '3 giờ trước');
 });

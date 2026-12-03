@@ -163,6 +163,40 @@ const functionsApi={async invoke(name,opts={}){
     persist();
     return {data:{...row,cached:false},error:null};
   }
+  if(name==='intervals-link'){
+    if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
+    const caller=DB.profiles.find(p=>p.id===me);
+    if(!caller||caller.role!=='client') return {data:null,error:{status:403,context:{status:403,error:'clients_only'}}};
+    reloadDB();
+    DB.intervals_links||=[]; DB.run_imports||=[];
+    const act=String(opts?.body?.action||'status');
+    const mask=(id)=>id.length<=4?id:`${id.slice(0,2)}…${id.slice(-3)}`;
+    if(act==='status'){
+      const lk=DB.intervals_links.find(x=>x.client_id===me);
+      if(!lk) return {data:{linked:false},error:null};
+      const cnt=DB.run_imports.filter(r=>r.client_id===me).length;
+      return {data:{linked:true,enabled:lk.enabled!==false,athlete:mask(String(lk.athlete_id)),last_synced_at:lk.last_synced_at||null,last_error:lk.last_error||null,linked_at:lk.created_at,runs_imported:cnt},error:null};
+    }
+    if(act==='unlink'){
+      DB.intervals_links=DB.intervals_links.filter(x=>x.client_id!==me);
+      persist();
+      return {data:{linked:false},error:null};
+    }
+    if(act==='link'){
+      const ath=String(opts?.body?.athlete_id||'').trim();
+      const key=String(opts?.body?.api_key||'').trim();
+      if(!/^i?\d{1,12}$/.test(ath)) return {data:null,error:{status:400,context:{status:400,error:'bad_athlete_id'}}};
+      if(key.length<10||key.length>200||/\s/.test(key)) return {data:null,error:{status:400,context:{status:400,error:'bad_api_key'}}};
+      if(DB._watch_mock==='rejected'||key==='reject_me_key') return {data:null,error:{status:400,context:{status:400,error:'intervals_rejected'}}};
+      if(DB._watch_mock==='unreachable') return {data:null,error:{status:502,context:{status:502,error:'intervals_unreachable'}}};
+      DB.intervals_links=DB.intervals_links.filter(x=>x.client_id!==me);
+      const row={client_id:me,athlete_id:ath,api_key:key,enabled:true,last_error:null,last_synced_at:DB._watch_sync_at||null,created_at:new Date().toISOString()};
+      DB.intervals_links.push(row);
+      persist();
+      return {data:{linked:true,athlete:mask(ath)},error:null};
+    }
+    return {data:null,error:{status:400,context:{status:400,error:'bad_action'}}};
+  }
   if(name!=='ai-coach') return {data:null,error:{status:404,context:{status:404,error:'not_found'}}};
   if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
   const msg=typeof opts?.body?.message==='string'?opts.body.message.trim():'';

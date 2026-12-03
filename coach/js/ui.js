@@ -184,6 +184,15 @@ export async function accountSheet(profile) {
       <div id="pushPrefsWrap" class="stack" style="gap:6px"></div>
     </div>
 
+    ${!isCoach ? `
+    <div class="card stack" id="watchBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+      <div class="row row--between" style="align-items:center;gap:8px">
+        <span style="display:inline-flex;align-items:center;gap:8px">${icon('timer', 16)} <strong>Đồng hồ thể thao</strong></span>
+        <span id="watchStatusText" class="small muted">Đang kiểm tra…</span>
+      </div>
+      <div id="watchActionWrap" class="stack" style="gap:6px"></div>
+    </div>` : ''}
+
     <div style="margin-top:16px">
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
@@ -278,6 +287,156 @@ export async function accountSheet(profile) {
     });
   };
   drawPushBox();
+
+  if (!isCoach) {
+    const watch = await import('./lib/watchLink.js');
+    const openConnectWatchSheet = () => {
+      document.getElementById('watchLinkOverlay')?.remove();
+      dlg.close();
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      const ov = document.createElement('div');
+      ov.id = 'watchLinkOverlay';
+      ov.className = 'tools-overlay share-sheet-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', 'Kết nối đồng hồ thể thao');
+      ov.innerHTML = `
+        <div class="tools-overlay__panel">
+          <div class="sheet-handle"></div>
+          <div class="row row--between" style="flex:none;margin-bottom:8px">
+            <strong style="font-size:16px">Kết nối đồng hồ</strong>
+            <button type="button" class="btn btn--ghost small" id="btnWatchClose" aria-label="Đóng">${icon('close', 18)}</button>
+          </div>
+          <div class="tools-sheet__body stack" style="gap:12px">
+            <div class="card stack" style="margin:0;gap:6px">
+              <strong class="small">Hướng dẫn 3 bước:</strong>
+              <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.5">
+                <li>Tạo tài khoản miễn phí tại <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
+                <li>Trong app Zepp (Amazfit): <strong>Hồ sơ → Liên kết tài khoản bên thứ 3 (3rd-party account linking) → Intervals.icu</strong> → đăng nhập. <span class="muted">(Garmin/Coros/Polar/Suunto: kết nối trong intervals.icu → Settings.)</span></li>
+                <li>Trên intervals.icu: <strong>Settings → Developer Settings</strong> → copy <strong>Athlete ID</strong> và <strong>API Key</strong> dán vào đây.</li>
+              </ol>
+              <p class="small muted" style="margin:4px 0 0">Không liên kết qua Strava — dữ liệu Strava không chuyển được.</p>
+            </div>
+            <form id="watchConnectForm" class="card stack" style="margin:0;gap:10px" autocomplete="off">
+              <label class="field">
+                <span>Athlete ID</span>
+                <input type="text" id="inpWatchAthlete" placeholder="i123456" autocomplete="off" spellcheck="false" required>
+              </label>
+              <label class="field">
+                <span>API Key</span>
+                <div class="row" style="gap:6px">
+                  <input type="password" id="inpWatchKey" placeholder="Dán API Key" autocomplete="off" spellcheck="false" required style="flex:1;min-width:0">
+                  <button type="button" class="btn btn--ghost small" id="btnWatchToggleKey" style="flex:none">Hiện</button>
+                </div>
+              </label>
+              <div id="watchErr" class="small" style="color:var(--danger)" hidden></div>
+              <button type="submit" class="btn btn--primary btn--block" id="btnWatchSubmit">Kết nối</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+
+      let closed = false;
+      const closeOv = (reopenAccount = false) => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener('keydown', onKey);
+        document.body.style.overflow = prevOverflow;
+        ov.remove();
+        if (reopenAccount) accountSheet(profile);
+      };
+      const onKey = (e) => { if (e.key === 'Escape') closeOv(false); };
+      document.addEventListener('keydown', onKey);
+      ov.querySelector('#btnWatchClose').onclick = () => closeOv(false);
+      ov.onclick = (e) => { if (e.target === ov) closeOv(false); };
+
+      const keyInp = ov.querySelector('#inpWatchKey');
+      const toggleBtn = ov.querySelector('#btnWatchToggleKey');
+      toggleBtn.onclick = () => {
+        const show = keyInp.type === 'password';
+        keyInp.type = show ? 'text' : 'password';
+        toggleBtn.textContent = show ? 'Ẩn' : 'Hiện';
+      };
+
+      const errEl = ov.querySelector('#watchErr');
+      const subBtn = ov.querySelector('#btnWatchSubmit');
+      ov.querySelector('#watchConnectForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const aidEl = ov.querySelector('#inpWatchAthlete');
+        const aid = aidEl.value;
+        const akey = keyInp.value;
+        aidEl.value = '';
+        keyInp.value = '';
+        keyInp.type = 'password';
+        toggleBtn.textContent = 'Hiện';
+        errEl.hidden = true;
+        errEl.textContent = '';
+        subBtn.disabled = true;
+        subBtn.textContent = 'Đang kết nối…';
+        try {
+          const res = await watch.linkWatch(aid, akey);
+          if (!res.ok) {
+            errEl.textContent = res.error || 'Không kết nối được đồng hồ.';
+            errEl.hidden = false;
+            return;
+          }
+          toast('Đã kết nối đồng hồ thành công.');
+          closeOv(true);
+        } finally {
+          if (!closed) {
+            subBtn.disabled = false;
+            subBtn.textContent = 'Kết nối';
+          }
+        }
+      };
+    };
+
+    const drawWatchBox = async () => {
+      const stEl = $('#watchStatusText', dlg);
+      const actEl = $('#watchActionWrap', dlg);
+      if (!stEl || !actEl) return;
+      const st = await watch.getWatchStatus();
+      if (!st?.linked) {
+        stEl.textContent = 'Chưa kết nối';
+        actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect">Kết nối đồng hồ</button>`;
+        $('#btnWatchConnect', dlg).onclick = openConnectWatchSheet;
+        return;
+      }
+      stEl.textContent = 'Đã kết nối';
+      const rel = watch.formatRelativeSyncTime(st.last_synced_at);
+      const nRuns = Number(st.runs_imported || 0);
+      actEl.innerHTML = `
+        <p id="watchInfoLine" class="small" style="margin:0">Đã kết nối · Athlete ${esc(st.athlete || '')} · Lần đồng bộ: ${esc(rel)} · Đã nhập ${nRuns} buổi chạy</p>
+        ${st.last_error ? `<p id="watchWarn" class="small" style="margin:0;color:var(--danger)">Lần đồng bộ gần nhất lỗi — thử kết nối lại</p>` : ''}
+        <button type="button" class="btn small btn--ghost btn--block" id="btnWatchUnlink" style="color:var(--danger)">Ngắt kết nối</button>
+        <p class="small muted" style="margin:0">Buổi chạy mới tự vào app trong ~15 phút sau khi đồng hồ đồng bộ lên Zepp.</p>
+      `;
+      $('#btnWatchUnlink', dlg).onclick = async () => {
+        const ok = await confirmModal({
+          title: 'Ngắt kết nối đồng hồ?',
+          body: 'Các buổi chạy đã nhập trước đó vẫn được giữ lại, chỉ dừng đồng bộ tự động.',
+          confirmText: 'Ngắt kết nối',
+          cancelText: 'Hủy',
+          danger: true,
+        });
+        if (!ok) return;
+        const btn = $('#btnWatchUnlink', dlg);
+        if (btn) btn.disabled = true;
+        const r = await watch.unlinkWatch();
+        if (!r.ok) {
+          toast(r.error || 'Không ngắt được kết nối.', 'error');
+          if (btn) btn.disabled = false;
+          return;
+        }
+        toast('Đã ngắt kết nối đồng hồ.');
+        await drawWatchBox();
+      };
+    };
+    drawWatchBox();
+  }
 
   dlg.showModal();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
