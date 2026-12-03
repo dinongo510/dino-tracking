@@ -18,7 +18,7 @@ import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
 import { vnDateISO, weekRangeLabel, computeWeeklySummary, targetWrappedWeek } from '../../lib/weekly.js';
 import { personalRecords, logRows } from '../../lib/dashboard.js';
-import { computeAttentionItems, snoozeAttention } from '../../lib/attention.js';
+import { computeAttentionItems, groupAttentionByClient, snoozeAttention } from '../../lib/attention.js';
 import { getWeeklySummaryRecord, generateWeeklySummary } from '../../lib/summary.js';
 
 export const OHSA = [
@@ -193,7 +193,7 @@ export async function coachClientView({ params, profile }) {
 
   render(`
     <p class="small" style="margin-bottom:4px"><a href="#/coach">← Danh sách khách</a></p>
-    <div class="client-hub-head" id="clientHubHead">
+    <div class="client-hero" id="clientHubHead">
       <div class="row" style="gap:12px;align-items:center">
         <div class="avatar-btn" style="width:48px;height:48px;flex:none;font-size:16px;padding:0;overflow:hidden">
           ${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="${esc(c.full_name || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(c.full_name || 'KH'))}
@@ -210,12 +210,40 @@ export async function coachClientView({ params, profile }) {
         <span class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount">${attnList.length} cảnh báo</span>
         <span class="chip" data-status-chip="checkin">Check-in: ${ciThisWeek ? 'đã gửi' : 'chưa gửi tuần này'}</span>
       </div>
+    </div>
+    <div class="client-tabs-sticky" id="clientTabsBar">
+      <div class="client-sticky-name" id="clientStickyName">${esc(c.full_name || '(chưa có tên)')}</div>
       <nav class="seg client-tabs" role="tablist" aria-label="Mục quản lý khách" data-noswipe>
         ${CLIENT_TABS.map(([k, label]) => `<button type="button" class="seg-btn${activeTab === k ? ' active' : ''}" role="tab" data-client-tab="${k}" aria-selected="${activeTab === k}">${label}</button>`).join('')}
       </nav>
     </div>
     <div id="clientTabPanel" style="margin-top:12px"></div>
   `);
+
+  const heroEl = $('#clientHubHead');
+  const tabsBar = $('#clientTabsBar');
+  const syncStickyHead = () => {
+    if (!heroEl || !tabsBar) return;
+    const stuck = heroEl.getBoundingClientRect().bottom <= 60;
+    tabsBar.classList.toggle('is-stuck', stuck);
+  };
+  let heroObs = null;
+  if (typeof IntersectionObserver !== 'undefined' && heroEl && tabsBar) {
+    heroObs = new IntersectionObserver((entries) => {
+      const e = entries[0];
+      if (!e) return;
+      tabsBar.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.bottom <= 60);
+    }, { threshold: 0, rootMargin: '-60px 0px 0px 0px' });
+    heroObs.observe(heroEl);
+  }
+  window.addEventListener('scroll', syncStickyHead, { passive: true });
+  document.addEventListener('scroll', syncStickyHead, { passive: true });
+  syncStickyHead();
+  window.addEventListener('dino:route-leave', () => {
+    window.removeEventListener('scroll', syncStickyHead);
+    document.removeEventListener('scroll', syncStickyHead);
+    heroObs?.disconnect();
+  }, { once: true });
 
   const panel = $('#clientTabPanel');
   const setTabState = (tabKey) => {
@@ -256,9 +284,9 @@ export async function coachClientView({ params, profile }) {
         </div>
       </div>
 
-      <div class="card" id="attnClientBox" style="margin-top:12px">
-        <div class="row row--between" style="margin-bottom:6px">
-          <strong style="font-size:15px">Cần chú ý (${attnList.length})</strong>
+      <div class="card attn-panel" id="attnClientBox" style="margin-top:12px">
+        <div class="row row--between" style="margin-bottom:8px">
+          <strong style="font-size:15px" id="attnClientTitle">Cần chú ý (${attnList.length})</strong>
         </div>
         <div id="attnClientList"></div>
       </div>
@@ -287,8 +315,21 @@ export async function coachClientView({ params, profile }) {
       </div>
     `;
 
+    const renderClientAction = (act, isPrimary) => {
+      if (!act) return '';
+      const cls = `btn attn-btn ${isPrimary ? 'btn--primary' : 'btn--ghost'}`;
+      if (act.kind === 'chat') return `<button type="button" class="${cls}" data-attn-act="chat" data-tpl="${esc(act.templateKey || '')}">${esc(act.label)}</button>`;
+      if (act.kind === 'review' && act.sessionId) return `<a class="${cls}" href="#/coach/review/${esc(act.sessionId)}">${esc(act.label)}</a>`;
+      if (act.kind === 'package') return `<button type="button" class="${cls}" data-attn-act="pkg">${esc(act.label)}</button>`;
+      if (act.kind === 'checkin') return `<button type="button" class="${cls}" data-attn-act="checkin">${esc(act.label)}</button>`;
+      if (act.kind === 'progress') return `<button type="button" class="${cls}" data-attn-act="prog">${esc(act.label)}</button>`;
+      return '';
+    };
+
     const drawAttn = () => {
       attnList = computeClientAttention();
+      const titleEl = $('#attnClientTitle');
+      if (titleEl) titleEl.textContent = `Cần chú ý (${attnList.length})`;
       const chip = $('#chipAttnCount');
       if (chip) {
         chip.textContent = `${attnList.length} cảnh báo`;
@@ -296,32 +337,48 @@ export async function coachClientView({ params, profile }) {
       }
       const box = $('#attnClientList');
       if (!box) return;
-      if (!attnList.length) {
+      const g = groupAttentionByClient(attnList)[0];
+      if (!g) {
         box.innerHTML = '<p class="small muted" style="margin:4px 0 0">Không có cảnh báo đang mở cho khách này.</p>';
         return;
       }
-      box.innerHTML = `<ul class="list">${attnList.map((it) => `
-        <li class="attn-row" data-attn-rule="${esc(it.rule)}">
-          <div style="flex:1;min-width:0">
-            <div><span class="badge ${it.level === 'high' ? 'badge--hot' : it.level === 'medium' ? 'badge--warn' : ''}">${esc(it.label)}</span></div>
-            <div class="small" style="margin-top:4px">${esc(it.reason)}</div>
-          </div>
-          <div class="row" style="gap:6px;flex-wrap:wrap">
-            ${it.actionKind === 'chat' ? `<button type="button" class="btn btn--primary small" data-attn-act="chat" data-tpl="${esc(it.templateKey || '')}">Nhắn tin</button>` : ''}
-            ${it.actionKind === 'review' && it.sessionId ? `<a class="btn btn--primary small" href="#/coach/review/${esc(it.sessionId)}">Xem buổi</a>` : ''}
-            ${it.actionKind === 'package' ? `<button type="button" class="btn btn--primary small" data-attn-act="pkg">Gia hạn gói</button>` : ''}
-            ${it.actionKind === 'progress' ? `<button type="button" class="btn btn--primary small" data-attn-act="prog">Tiến độ</button>` : ''}
-            <button type="button" class="btn btn--ghost small" data-snooze="${esc(it.rule)}">Ẩn 7 ngày</button>
-          </div>
-        </li>`).join('')}</ul>`;
+      box.innerHTML = `
+        <ul class="attn-reasons">
+          ${g.reasons.map((it) => `
+            <li class="attn-reason" data-attn-rule="${esc(it.rule)}">
+              <span class="attn-dot attn-dot--${esc(it.level)}" aria-hidden="true"></span>
+              <span class="attn-reason__txt">${esc(it.reason)}</span>
+            </li>
+          `).join('')}
+        </ul>
+        <div class="attn-actions">
+          ${renderClientAction(g.primary, true)}
+          ${renderClientAction(g.secondary, false)}
+          <button type="button" class="btn btn--ghost attn-more-btn" id="btnClientAttnMenu" aria-expanded="false" aria-label="Ẩn 7 ngày">…</button>
+        </div>
+        <div class="attn-snooze-menu" id="attnClientSnoozeMenu" hidden>
+          ${g.reasons.map((it) => `
+            <button type="button" class="btn btn--ghost attn-snooze-opt" data-snooze="${esc(it.rule)}">
+              <span>Ẩn 7 ngày: ${esc(it.label)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
 
       box.querySelectorAll('[data-attn-act]').forEach((b) => {
         b.onclick = () => {
           const act = b.dataset.attnAct;
           if (act === 'chat') openChatSheet({ clientId: id, clientName: c.full_name || 'Khách', me: profile.id, prefillTemplateKey: b.dataset.tpl || '', templateVars: chatVars });
           else if (act === 'pkg') openTab('profile');
+          else if (act === 'checkin') openTab('checkin');
           else if (act === 'prog') openTab('progress');
         };
+      });
+      box.querySelector('#btnClientAttnMenu')?.addEventListener('click', (e) => {
+        const menu = $('#attnClientSnoozeMenu');
+        if (!menu) return;
+        menu.hidden = !menu.hidden;
+        e.currentTarget.setAttribute('aria-expanded', String(!menu.hidden));
       });
       box.querySelectorAll('[data-snooze]').forEach((b) => {
         b.onclick = () => {

@@ -9,7 +9,7 @@ import { fmtNum } from '../../lib/charts.js';
 import { computeAlerts } from './inbox.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { pkgReasons, MODE_VI, setSelfMode } from '../../lib/packages.js';
-import { computeAttentionItems, snoozeAttention } from '../../lib/attention.js';
+import { computeAttentionItems, groupAttentionByClient, snoozeAttention } from '../../lib/attention.js';
 import { generateWeeklySummary } from '../../lib/summary.js';
 import { vnDateISO } from '../../lib/weekly.js';
 import { openChatSheet } from '../shared/chat.js';
@@ -182,46 +182,69 @@ export async function coachHomeView({ profile }) {
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`);
 
+  const renderHomeAction = (act, cid, isPrimary) => {
+    if (!act) return '';
+    const cls = `btn attn-btn ${isPrimary ? 'btn--primary' : 'btn--ghost'}`;
+    if (act.kind === 'chat') return `<button type="button" class="${cls}" data-attn-msg="${esc(cid)}" data-tpl="${esc(act.templateKey || '')}">${esc(act.label)}</button>`;
+    if (act.kind === 'review' && act.sessionId) return `<a class="${cls}" href="#/coach/review/${esc(act.sessionId)}">${esc(act.label)}</a>`;
+    if (act.kind === 'package') return `<a class="${cls}" href="#/coach/client/${esc(cid)}?tab=profile">${esc(act.label)}</a>`;
+    if (act.kind === 'checkin') return `<a class="${cls}" href="#/coach/client/${esc(cid)}?tab=checkin">${esc(act.label)}</a>`;
+    if (act.kind === 'progress') return `<a class="${cls}" href="#/coach/client/${esc(cid)}?tab=progress">${esc(act.label)}</a>`;
+    return '';
+  };
+
   const drawAttentionHome = () => {
     const host = $('#coachAttentionCard');
     if (!host) return;
-    const attn = getAttn();
-    if (!attn.length) { host.innerHTML = ''; return; }
+    const groups = groupAttentionByClient(getAttn());
+    if (!groups.length) { host.innerHTML = ''; return; }
     host.innerHTML = `
-      <div class="card card--flag" style="padding:12px">
-        <div class="row row--between" style="margin-bottom:8px">
-          <strong style="font-size:15px">Cần chú ý (${attn.length})</strong>
+      <div class="card card--flag attn-panel" style="padding:14px">
+        <div class="row row--between" style="margin-bottom:10px">
+          <strong style="font-size:15px">Cần chú ý (${groups.length})</strong>
           <span class="small muted">Ưu tiên cao → thấp</span>
         </div>
-        <ul class="list" id="attnHomeList">
-          ${attn.map((it) => {
-            const av = it.avatarPath && avatarMap[it.avatarPath] ? avatarMap[it.avatarPath] : null;
+        <div class="attn-list" id="attnHomeList">
+          ${groups.map((g) => {
+            const av = g.avatarPath && avatarMap[g.avatarPath] ? avatarMap[g.avatarPath] : null;
+            const badgeCls = g.level === 'high' ? 'badge--hot' : g.level === 'medium' ? 'badge--warn' : '';
             return `
-              <li class="attn-row" data-attn-client="${esc(it.clientId)}" data-attn-rule="${esc(it.rule)}">
-                <div class="row" style="gap:10px;align-items:flex-start;flex:1;min-width:0">
-                  <div class="avatar-btn" style="width:36px;height:36px;flex:none;font-size:12px;padding:0;overflow:hidden">
-                    ${av ? `<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(it.clientName))}
+              <div class="attn-card" data-attn-client="${esc(g.clientId)}" data-attn-rule="${esc(g.topItem.rule)}">
+                <div class="attn-card__top">
+                  <div class="avatar-btn attn-card__avatar">
+                    ${av ? `<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(g.clientName))}
                   </div>
-                  <div style="flex:1;min-width:0">
-                    <div class="row" style="gap:6px;flex-wrap:wrap">
-                      <a href="#/coach/client/${esc(it.clientId)}" style="color:var(--text);text-decoration:none"><strong>${esc(it.clientName)}</strong></a>
-                      <span class="badge ${it.level === 'high' ? 'badge--hot' : it.level === 'medium' ? 'badge--warn' : ''}">${esc(it.label)}</span>
-                    </div>
-                    <div class="small muted" style="margin-top:2px">${esc(it.reason)}</div>
-                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
-                      ${it.actionKind === 'chat' ? `<button type="button" class="btn btn--primary small" data-attn-msg="${esc(it.clientId)}" data-tpl="${esc(it.templateKey || '')}">Nhắn tin</button>` : ''}
-                      ${it.actionKind === 'review' && it.sessionId ? `<a class="btn btn--primary small" href="#/coach/review/${esc(it.sessionId)}">Xem buổi</a>` : ''}
-                      ${it.actionKind === 'package' ? `<a class="btn btn--primary small" href="#/coach/client/${esc(it.clientId)}?tab=profile">Gia hạn gói</a>` : ''}
-                      ${it.actionKind === 'progress' ? `<a class="btn btn--primary small" href="#/coach/client/${esc(it.clientId)}?tab=progress">Tiến độ</a>` : ''}
-                      ${it.rule === 'no_checkin' ? `<a class="btn btn--ghost small" href="#/coach/client/${esc(it.clientId)}?tab=checkin">Xem check-in</a>` : ''}
-                      <button type="button" class="btn btn--ghost small" data-home-snooze="${esc(it.clientId)}:${esc(it.rule)}">Ẩn 7 ngày</button>
+                  <div class="attn-card__body">
+                    <div class="attn-card__title">
+                      <a href="#/coach/client/${esc(g.clientId)}" class="attn-card__name"><strong>${esc(g.clientName)}</strong></a>
+                      <span class="badge ${badgeCls}">${esc(g.topItem.label)}</span>
                     </div>
                   </div>
                 </div>
-              </li>
+                <ul class="attn-reasons">
+                  ${g.reasons.map((r) => `
+                    <li class="attn-reason" data-attn-rule="${esc(r.rule)}">
+                      <span class="attn-dot attn-dot--${esc(r.level)}" aria-hidden="true"></span>
+                      <span class="attn-reason__txt">${esc(r.reason)}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+                <div class="attn-actions">
+                  ${renderHomeAction(g.primary, g.clientId, true)}
+                  ${renderHomeAction(g.secondary, g.clientId, false)}
+                  <button type="button" class="btn btn--ghost attn-more-btn" data-attn-menu="${esc(g.clientId)}" aria-expanded="false" aria-label="Ẩn 7 ngày">…</button>
+                </div>
+                <div class="attn-snooze-menu" id="attnSnooze_${esc(g.clientId)}" hidden>
+                  ${g.reasons.map((r) => `
+                    <button type="button" class="btn btn--ghost attn-snooze-opt" data-home-snooze="${esc(g.clientId)}:${esc(r.rule)}">
+                      <span>Ẩn 7 ngày: ${esc(r.label)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
             `;
           }).join('')}
-        </ul>
+        </div>
       </div>
     `;
     host.querySelectorAll('[data-attn-msg]').forEach((b) => {
@@ -233,6 +256,17 @@ export async function coachHomeView({ profile }) {
           me: profile.id,
           prefillTemplateKey: b.dataset.tpl || '',
         });
+      };
+    });
+    host.querySelectorAll('[data-attn-menu]').forEach((b) => {
+      b.onclick = () => {
+        const menu = document.getElementById(`attnSnooze_${b.dataset.attnMenu}`);
+        if (!menu) return;
+        const willOpen = menu.hidden;
+        host.querySelectorAll('.attn-snooze-menu').forEach((m) => { m.hidden = true; });
+        host.querySelectorAll('[data-attn-menu]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+        menu.hidden = !willOpen;
+        b.setAttribute('aria-expanded', String(willOpen));
       };
     });
     host.querySelectorAll('[data-home-snooze]').forEach((b) => {

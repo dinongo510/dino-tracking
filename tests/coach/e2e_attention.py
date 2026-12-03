@@ -98,18 +98,25 @@ def run_target(p, name, fake, save_shots=False):
         pg.goto('http://localhost:8784/coach/')
         pg.evaluate("d => { localStorage.clear(); localStorage.setItem('fakedb', JSON.stringify(d)); }", db)
 
-        # 1. Coach Home Cần chú ý card sorted descending by severity
+        # 1. Coach Home Cần chú ý: 1 khách = 1 thẻ, tiêu đề (2) = số khách, tất cả căn trái
         login(pg, 'c1', '#/coach')
-        pg.wait_for_selector('#coachAttentionCard .attn-row')
-        rules = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-row')].map(r => `${r.dataset.attnClient}:${r.dataset.attnRule}`)")
-        ok('1 Home Cần chú ý hiển thị và xếp hạng đau lên đầu', len(rules) >= 4 and rules[0] == 'a1:pain')
+        pg.wait_for_selector('#coachAttentionCard .attn-card')
+        card_clients = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-card')].map(r => r.dataset.attnClient)")
+        card_count_title = pg.inner_text('#coachAttentionCard strong')
+        a1_reasons = pg.locator('#attnHomeList .attn-card[data-attn-client="a1"] .attn-reason').count()
+        left_aligned_home = pg.evaluate("""() => {
+          const els = [...document.querySelectorAll('#coachAttentionCard .attn-panel, #coachAttentionCard .attn-card, #coachAttentionCard .attn-card__name, #coachAttentionCard .attn-reason__txt')];
+          return els.length > 0 && els.every(el => getComputedStyle(el).textAlign !== 'center');
+        }""")
+        ok('1 Home Cần chú ý gộp 1 khách 1 thẻ (2 khách), xếp đau đầu, căn trái 100%',
+           card_clients == ['a1', 'a2'] and '(2)' in card_count_title and a1_reasons >= 2 and left_aligned_home)
 
         if save_shots:
             os.makedirs(SHOT_DIR, exist_ok=True)
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
-            pg.screenshot(path=os.path.join(SHOT_DIR, '03_coach_home_attn_dark.png'))
+            pg.screenshot(path=os.path.join(SHOT_DIR, '03_coach_home_attn_dark_fix.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
-            pg.screenshot(path=os.path.join(SHOT_DIR, '03_coach_home_attn_light.png'))
+            pg.screenshot(path=os.path.join(SHOT_DIR, '03_coach_home_attn_light_fix.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
         # 2. Nhắn tin mở composer + điền sẵn mẫu, KHÔNG tự gửi
@@ -122,25 +129,33 @@ def run_target(p, name, fake, save_shots=False):
         pg.click('#btnChatSheetClose')
         pg.wait_for_selector('#coachChatSheet', state='detached')
 
-        # 3. Ẩn 7 ngày (snooze)
+        # 3. Bấm "…" -> Ẩn 7 ngày lý do đau -> xóa đúng lý do pain, vẫn giữ thẻ a1 với lý do còn lại
+        pg.click('[data-attn-menu="a1"]')
+        pg.wait_for_selector('#attnSnooze_a1:not([hidden])')
         pg.click('[data-home-snooze="a1:pain"]')
         pg.wait_for_timeout(120)
-        rules_after = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-row')].map(r => `${r.dataset.attnClient}:${r.dataset.attnRule}`)")
+        a1_rules_after = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-card[data-attn-client=\"a1\"] .attn-reason')].map(r => r.dataset.attnRule)")
         snooze_saved = pg.evaluate("Boolean(JSON.parse(localStorage.getItem('dcoach_attn_snooze') || '{}')['a1:pain'])")
-        ok('3 Ẩn 7 ngày xóa dòng ngay và lưu dcoach_attn_snooze', 'a1:pain' not in rules_after and snooze_saved)
+        ok('3 Nút "…" ẩn 7 ngày đúng lý do pain và lưu dcoach_attn_snooze', 'pain' not in a1_rules_after and len(a1_rules_after) >= 1 and snooze_saved)
 
         # Reload preserves snooze
         login(pg, 'c1', '#/coach')
-        pg.wait_for_selector('#coachAttentionCard .attn-row')
-        rules_reload = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-row')].map(r => `${r.dataset.attnClient}:${r.dataset.attnRule}`)")
-        ok('4 Reload giữ nguyên trạng thái đã ẩn 7 ngày', 'a1:pain' not in rules_reload)
+        pg.wait_for_selector('#coachAttentionCard .attn-card')
+        a1_rules_reload = pg.evaluate("[...document.querySelectorAll('#attnHomeList .attn-card[data-attn-client=\"a1\"] .attn-reason')].map(r => r.dataset.attnRule)")
+        ok('4 Reload giữ nguyên trạng thái đã ẩn 7 ngày', 'pain' not in a1_rules_reload)
 
-        # 4. Gia hạn gói từ danh sách Cần chú ý -> mở tab Hồ sơ của khách a2
-        pg.click('.attn-row[data-attn-client="a2"][data-attn-rule="package_low"] a')
+        # 4. Vào trang khách a2: Cần chú ý KHÔNG lặp avatar/tên, căn trái, nút Gia hạn gói chuyển sang Hồ sơ
+        pg.click('.attn-card[data-attn-client="a2"] a.attn-card__name')
         pg.wait_for_selector('#clientHubHead')
-        pg.wait_for_selector('#attnClientList')
-        client_rules = pg.evaluate("[...document.querySelectorAll('#attnClientList .attn-row')].map(r => r.dataset.attnRule)")
-        ok('5 Vào trang khách a2 hiện đúng cảnh báo gói tập', 'package_low' in client_rules)
+        pg.wait_for_selector('#attnClientList .attn-reason')
+        client_rules = pg.evaluate("[...document.querySelectorAll('#attnClientList .attn-reason')].map(r => r.dataset.attnRule)")
+        no_repeat_head = pg.locator('#attnClientBox .avatar-btn').count() == 0
+        left_aligned_client = pg.evaluate("""() => {
+          const els = [...document.querySelectorAll('#attnClientBox .attn-reasons, #attnClientBox .attn-reason__txt')];
+          return els.length > 0 && els.every(el => getComputedStyle(el).textAlign !== 'center');
+        }""")
+        ok('5 Trang khách a2 hiện đúng cảnh báo gói tập, không lặp avatar, căn trái',
+           'package_low' in client_rules and no_repeat_head and left_aligned_client)
         pg.click('[data-attn-act="pkg"]')
         pg.wait_for_selector('#pkg')
         ok('6 Bấm Gia hạn gói chuyển thẳng sang tab Hồ sơ (#pkg)', pg.locator('#pkg').is_visible())

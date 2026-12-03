@@ -394,3 +394,54 @@ export function computeAttentionItems({
 export function sortAttentionItems(items = []) {
   return [...items].sort((a, b) => b.score - a.score || String(a.clientName || '').localeCompare(String(b.clientName || ''), 'vi'));
 }
+
+function actionForItem(it) {
+  if (!it) return null;
+  if (it.actionKind === 'review' && it.sessionId) return { kind: 'review', label: 'Xem buổi', sessionId: it.sessionId };
+  if (it.actionKind === 'package' || it.rule === 'package_low') return { kind: 'package', label: 'Gia hạn gói' };
+  if (it.actionKind === 'progress' || it.rule === 'weight_swing') return { kind: 'progress', label: 'Tiến độ' };
+  return { kind: 'chat', label: 'Nhắn tin', templateKey: it.templateKey || '' };
+}
+
+/**
+ * Gộp danh sách "Cần chú ý" theo từng khách, giữ nguyên thứ tự ưu tiên cao → thấp.
+ */
+export function groupAttentionByClient(items = []) {
+  const sorted = sortAttentionItems(items);
+  const byClient = new Map();
+  for (const it of sorted) {
+    let g = byClient.get(it.clientId);
+    if (!g) {
+      g = {
+        clientId: it.clientId,
+        clientName: it.clientName || 'Khách',
+        avatarPath: it.avatarPath || null,
+        topItem: it,
+        maxScore: it.score,
+        level: it.level || 'low',
+        reasons: [],
+      };
+      byClient.set(it.clientId, g);
+    }
+    g.reasons.push(it);
+  }
+
+  return [...byClient.values()].map((g) => {
+    const primary = actionForItem(g.topItem);
+    let secondary = null;
+    if (primary.kind !== 'chat') {
+      const chatSrc = g.reasons.find((r) => r.templateKey) || g.topItem;
+      secondary = { kind: 'chat', label: 'Nhắn tin', templateKey: chatSrc?.templateKey || '' };
+    } else {
+      const rev = g.reasons.find((r) => r.sessionId);
+      const pkg = g.reasons.find((r) => r.rule === 'package_low');
+      const ci = g.reasons.find((r) => r.rule === 'no_checkin');
+      const prog = g.reasons.find((r) => r.actionKind === 'progress');
+      if (rev) secondary = { kind: 'review', label: 'Xem buổi', sessionId: rev.sessionId };
+      else if (pkg) secondary = { kind: 'package', label: 'Gia hạn gói' };
+      else if (ci) secondary = { kind: 'checkin', label: 'Xem check-in' };
+      else if (prog) secondary = { kind: 'progress', label: 'Tiến độ' };
+    }
+    return { ...g, primary, secondary };
+  });
+}

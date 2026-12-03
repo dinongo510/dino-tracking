@@ -134,10 +134,47 @@ def run_target(p, name, fake, save_shots=False):
         if save_shots:
             os.makedirs(SHOT_DIR, exist_ok=True)
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
-            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_overview_dark.png'))
+            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_top_dark_fix.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
-            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_overview_light.png'))
+            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_top_light_fix.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+
+        # 3b. Chỉ thanh tab sticky (không phải phần đầu avatar/tên), chiều cao sticky <= 120px ở 390x844, cuộn xuống hiện tên khách
+        sticky_check = pg.evaluate("""() => {
+          const hero = document.querySelector('#clientHubHead');
+          const bar = document.querySelector('#clientTabsBar');
+          return {
+            heroPos: getComputedStyle(hero).position,
+            barPos: getComputedStyle(bar).position,
+            barH: bar.getBoundingClientRect().height,
+            barBg: getComputedStyle(bar).backgroundColor,
+          };
+        }""")
+        pg.evaluate("window.scrollTo(0, 260); window.dispatchEvent(new Event('scroll'));")
+        pg.wait_for_function("document.querySelector('#clientTabsBar')?.classList.contains('is-stuck')")
+        pg.wait_for_timeout(80)
+        stuck_state = pg.evaluate("""() => {
+          const bar = document.querySelector('#clientTabsBar');
+          const nameEl = document.querySelector('#clientStickyName');
+          return {
+            isStuck: bar.classList.contains('is-stuck'),
+            nameVisible: getComputedStyle(nameEl).display !== 'none',
+            barHStuck: bar.getBoundingClientRect().height,
+            barTop: bar.getBoundingClientRect().top,
+          };
+        }""")
+        if save_shots:
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_scrolled_dark_fix.png'))
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
+            pg.screenshot(path=os.path.join(SHOT_DIR, '01_client_scrolled_light_fix.png'))
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+        pg.evaluate("window.scrollTo(0, 0)")
+        ok('3b Chỉ thanh tab dính (<= 120px, nền đặc), cuộn xuống hiện tên khách',
+           sticky_check['heroPos'] != 'sticky' and 'sticky' in sticky_check['barPos']
+           and sticky_check['barH'] <= 120 and stuck_state['barHStuck'] <= 120
+           and stuck_state['isStuck'] and stuck_state['nameVisible']
+           and not sticky_check['barBg'].startswith('rgba'))
 
         # 4. XSS check on cached AI summary
         pg.evaluate("""() => {
@@ -171,7 +208,7 @@ def run_target(p, name, fake, save_shots=False):
 
         pg.click('[data-client-tab="progress"]')
         pg.wait_for_selector('#clientTabPanel .bar-row, #clientTabPanel canvas, #clientTabPanel svg')
-        ok('8 Tab Tiến độ nhúng dashboard tiến độ không lỗi', 'Tiến độ' in pg.inner_text('#clientHubHead'))
+        ok('8 Tab Tiến độ nhúng dashboard tiến độ không lỗi', 'Tiến độ' in pg.inner_text('#clientTabsBar'))
 
         pg.click('[data-client-tab="nutrition"]')
         pg.wait_for_selector('#tf')

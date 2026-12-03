@@ -187,6 +187,17 @@ function openTemplateSheet({ coachId, templateVars = {}, onPick }) {
     .catch((err) => { if (!closed) bodyEl.innerHTML = `<p class="small err">${esc(viError(err))}</p>`; });
 }
 
+/** Tự giãn chiều cao textarea theo nội dung (tối thiểu 3 dòng, tối đa 45% viewport). */
+export function syncComposerHeight(ta) {
+  if (!ta) return;
+  ta.style.height = 'auto';
+  const vh = (typeof window !== 'undefined' && (window.visualViewport?.height || window.innerHeight)) || 700;
+  const maxH = Math.max(120, Math.round(vh * 0.45));
+  const next = Math.min(Math.max(ta.scrollHeight, 84), maxH);
+  ta.style.height = `${next}px`;
+  ta.style.overflowY = ta.scrollHeight > maxH ? 'auto' : 'hidden';
+}
+
 /** el: phần tử chứa · names: { [id]: tên } */
 export async function renderChat(
   el,
@@ -201,6 +212,7 @@ export async function renderChat(
     templateVars = null,
     prefillText = '',
     prefillTemplateKey = '',
+    sheetMode = false,
   },
 ) {
   const showTemplates = me && clientId && me !== clientId;
@@ -209,18 +221,42 @@ export async function renderChat(
   };
 
   el.innerHTML = `${title ? `<h2>${esc(title)}</h2>` : ''}
-    <div class="card"><div id="msgs" class="stack" style="max-height:360px;overflow:auto"></div>
-      <form id="mf" class="row" style="gap:6px;margin-top:8px;align-items:flex-end">
-        ${showTemplates ? '<button type="button" class="btn btn--ghost small" id="btnChatTemplates" style="flex:none">Mẫu</button>' : ''}
-        <textarea name="body" rows="2" placeholder="Nhắn cho ${me === clientId ? 'Coach' : 'khách'}…" style="flex:1;resize:vertical" required>${esc(prefillText || '')}</textarea>
-        <button class="btn btn--primary" style="flex:none">Gửi</button></form></div>`;
+    <div class="card chat-card${sheetMode ? ' chat-card--sheet' : ''}">
+      <div id="msgs" class="stack chat-msgs"></div>
+      <form id="mf" class="chat-composer">
+        <textarea name="body" class="chat-composer__input" rows="3" placeholder="Nhắn cho ${me === clientId ? 'Coach' : 'khách'}…" required>${esc(prefillText || '')}</textarea>
+        <div class="chat-composer__bar">
+          ${showTemplates ? '<button type="button" class="btn btn--ghost small chat-composer__btn" id="btnChatTemplates">Mẫu</button>' : '<span></span>'}
+          <button type="submit" class="btn btn--primary small chat-composer__btn">Gửi</button>
+        </div>
+      </form>
+    </div>`;
 
   const ta = el.querySelector('#mf textarea[name="body"]');
+  const applyText = (txt, { focus = false } = {}) => {
+    if (!ta) return;
+    ta.value = txt;
+    syncComposerHeight(ta);
+    if (focus) {
+      ta.focus();
+      try { ta.setSelectionRange(txt.length, txt.length); } catch { /* */ }
+      try { ta.scrollIntoView({ block: 'nearest' }); } catch { /* */ }
+    }
+  };
+  syncComposerHeight(ta);
+  ta?.addEventListener('input', () => syncComposerHeight(ta));
+  ta?.addEventListener('focus', () => {
+    setTimeout(() => {
+      syncComposerHeight(ta);
+      try { el.querySelector('#mf')?.scrollIntoView({ block: 'nearest' }); } catch { /* */ }
+    }, 60);
+  });
+
   if (showTemplates && prefillTemplateKey && !prefillText) {
     listTemplates(me)
       .then((rows) => {
         const found = rows.find((t) => matchDefaultTemplateKey(t.title) === prefillTemplateKey) || rows[0];
-        if (found && ta && !ta.value.trim()) ta.value = fillTemplate(found.body, effectiveVars);
+        if (found && ta && !ta.value.trim()) applyText(fillTemplate(found.body, effectiveVars));
       })
       .catch(() => {});
   }
@@ -230,11 +266,7 @@ export async function renderChat(
       openTemplateSheet({
         coachId: me,
         templateVars: effectiveVars,
-        onPick: (txt) => {
-          if (!ta) return;
-          ta.value = txt;
-          ta.focus();
-        },
+        onPick: (txt) => applyText(txt, { focus: true }),
       });
     });
   }
@@ -291,6 +323,7 @@ export async function renderChat(
       const sent = await sendMessage(clientId, contextId, body, type);
       add(sent);
       ta.value = '';
+      syncComposerHeight(ta);
       if (sent?.id) notifyEvent(me === clientId ? 'client_msg' : 'coach_msg', sent.id);
     }
     catch (err) { toast(viError(err), 'error'); }
@@ -319,19 +352,39 @@ export async function openChatSheet({
   overlay.setAttribute('aria-label', `Nhắn cho ${clientName}`);
 
   overlay.innerHTML = `
-    <div class="tools-overlay__panel">
+    <div class="tools-overlay__panel chat-sheet__panel">
       <div class="sheet-handle"></div>
-      <div class="row row--between" style="margin-bottom:8px">
+      <div class="row row--between" style="flex:none;margin-bottom:8px">
         <strong style="font-size:16px">Nhắn tin · ${esc(clientName)}</strong>
         <button type="button" class="btn btn--ghost small" id="btnChatSheetClose" aria-label="Đóng">${icon('close', 18)}</button>
       </div>
-      <div class="tools-overlay__body" id="chatSheetSlot"></div>
+      <div class="chat-sheet__slot" id="chatSheetSlot"></div>
     </div>
   `;
   document.body.appendChild(overlay);
 
+  const panel = overlay.querySelector('.chat-sheet__panel');
+  const syncViewport = () => {
+    const vv = window.visualViewport;
+    if (!vv || !panel) return;
+    const kbBottom = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    panel.style.bottom = `${kbBottom}px`;
+    panel.style.height = `${Math.max(300, Math.round(vv.height * (kbBottom > 40 ? 0.94 : 0.88)))}px`;
+    panel.style.maxHeight = `${Math.round(vv.height - 12)}px`;
+    syncComposerHeight(overlay.querySelector('#mf textarea[name="body"]'));
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+    syncViewport();
+  }
+
   const close = () => {
     document.removeEventListener('keydown', onKey);
+    if (window.visualViewport) {
+      window.visualViewport.removeEventListener('resize', syncViewport);
+      window.visualViewport.removeEventListener('scroll', syncViewport);
+    }
     document.body.style.overflow = prevOverflow;
     overlay.remove();
   };
@@ -350,5 +403,6 @@ export async function openChatSheet({
     prefillText,
     prefillTemplateKey,
     templateVars,
+    sheetMode: true,
   });
 }

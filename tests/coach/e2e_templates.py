@@ -79,14 +79,28 @@ def run_target(p, name, fake, save_shots=False):
             pg.screenshot(path=os.path.join(SHOT_DIR, '04_templates_sheet_light.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
-        # 2. Chọn mẫu "Nhắc gia hạn gói" (chứa {ten}, {conlai}) -> điền vào textarea KHÔNG tự gửi
+        # 2. Chọn mẫu "Nhắc gia hạn gói" (chứa {ten}, {conlai}) -> điền vào textarea, giãn vừa chữ, con trỏ cuối, nút Gửi trong viewport
         msg_before = pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).messages.length")
         pg.click('#tplPickList [data-tpl-pick]:has-text("Nhắc gia hạn gói")')
         pg.wait_for_selector('#tplSheet', state='detached')
-        val = pg.input_value('#coachChatSheet #mf textarea[name="body"]')
+        ta = pg.locator('#coachChatSheet #mf textarea[name="body"]')
+        val = ta.input_value()
         msg_after = pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).messages.length")
-        ok('2 Chọn mẫu thay {ten}/{conlai} sạch sẽ và KHÔNG tự gửi',
-           'Minh' in val and '2 buổi' in val and '{' not in val and msg_before == msg_after)
+        ta_fit = ta.evaluate("el => el.clientHeight >= el.scrollHeight - 2 && el.clientHeight >= 80")
+        send_box = pg.locator('#coachChatSheet #mf button[type="submit"]').bounding_box()
+        tpl_box = pg.locator('#coachChatSheet #btnChatTemplates').bounding_box()
+        vp = pg.viewport_size
+        in_vp = bool(send_box and tpl_box and send_box['height'] >= 43 and tpl_box['height'] >= 43 and send_box['x'] > tpl_box['x'] and send_box['y'] >= 0 and (send_box['y'] + send_box['height']) <= vp['height'])
+        ok('2 Chọn mẫu điền {ten}/{conlai}, textarea không cắt chữ, Mẫu/Gửi 44px trong viewport, KHÔNG tự gửi',
+           'Minh' in val and '2 buổi' in val and '{' not in val and msg_before == msg_after and ta_fit and in_vp)
+
+        if save_shots:
+            os.makedirs(SHOT_DIR, exist_ok=True)
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+            pg.screenshot(path=os.path.join(SHOT_DIR, '04_chat_composer_dark_fix.png'))
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
+            pg.screenshot(path=os.path.join(SHOT_DIR, '04_chat_composer_light_fix.png'))
+            pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
         # 3. Quản lý mẫu: Thêm -> Sửa -> Đổi thứ tự -> Xóa
         pg.click('#btnChatTemplates')

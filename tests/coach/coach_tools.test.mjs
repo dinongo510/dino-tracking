@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  computeAttentionItems, snoozeAttention, getSnoozeMap,
+  computeAttentionItems, groupAttentionByClient, snoozeAttention, getSnoozeMap,
 } from '../../coach/js/lib/attention.js';
 import { DEFAULT_TEMPLATES, fillTemplate } from '../../coach/js/lib/templates.js';
 import { exName } from '../../coach/js/lib/exercises.js';
@@ -70,6 +70,17 @@ test('attention.js: phát hiện đủ quy tắc, xếp hạng theo mức độ 
   assert.ok(rulesMed.includes('no_checkin'));
   assert.ok(items[0].score >= items[items.length - 1].score);
   assert.equal(items[0].rule, 'pain');
+
+  // Gộp theo từng khách: c_high đứng trước c_med, đủ lý do và hành động chính/phụ
+  const groups = groupAttentionByClient(items);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].clientId, 'c_high');
+  assert.equal(groups[0].topItem.rule, 'pain');
+  assert.ok(groups[0].reasons.length >= 4);
+  assert.equal(groups[0].primary.kind, 'chat');
+  assert.equal(groups[1].clientId, 'c_med');
+  assert.equal(groups[1].topItem.rule, 'no_checkin');
+  assert.equal(groups[1].secondary.kind, 'package');
 
   // Snooze 7 ngày ẩn đúng cặp khách + quy tắc
   snoozeAttention('c_high', 'pain', store, now.getTime());
