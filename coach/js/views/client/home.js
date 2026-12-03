@@ -18,7 +18,6 @@ import { loadExercises } from '../../lib/exercises.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
 import { isWrappedCardWindow, targetWrappedWeek, isWrappedSeen, computeWeeklySummary } from '../../lib/weekly.js';
 import { openWrappedStory } from '../shared/wrapped.js';
-import { openRunImportSheet } from '../shared/runImportSheet.js';
 
 export const clientTabs = () => tabbar([
   { href: '#/client', label: 'Hôm nay', icon: 'home', also: ['#/client/ai'] },
@@ -261,17 +260,6 @@ export async function clientHomeView({ profile }) {
       <span style="color:var(--muted)">→</span>
     </a>
 
-    <button type="button" class="card row" id="btnImportRunHome" style="gap:14px;align-items:center;margin-top:10px;width:100%;text-align:left;cursor:pointer">
-      <div class="art-frame" style="width:40px;height:40px;flex:none">
-        <img src="${sessionTypeArt('run', false, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
-      </div>
-      <div style="flex:1;min-width:0">
-        <strong style="font-size:15px;color:var(--text)">Nhập buổi chạy</strong>
-        <div class="small muted">Từ đồng hồ / app (.gpx, .tcx, .fit)</div>
-      </div>
-      <span style="color:var(--muted)">→</span>
-    </button>
-
     <div class="card"><p class="small muted" style="margin:0">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như một ứng dụng
       (Safari: Chia sẻ → Thêm vào MH chính · Chrome: ⋮ → Cài đặt ứng dụng). Đổi màu giao diện ở menu tài khoản góc trên.</p></div>
 
@@ -283,9 +271,6 @@ export async function clientHomeView({ profile }) {
       openWrappedStory({ summary: wrappedSummary, fullName: profile.full_name, canShare: true, now });
     });
   }
-  $('#btnImportRunHome')?.addEventListener('click', () => {
-    openRunImportSheet({ clientId: me, onSaved: () => clientHomeView({ profile }) });
-  });
   if (self) {
     const btn = $('#back');
     if (btn) btn.onclick = () => { setSelfMode(false); go('#/coach'); };

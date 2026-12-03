@@ -58,10 +58,12 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='push_subscriptions'&&op==='update') return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
-  if((t==='calendar_feeds'||t==='run_imports')&&op!=='select'){
+  if(t==='calendar_feeds'&&op!=='select'){
+    if(isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
     if((op==='insert'||op==='upsert')&&arr.some(r=>!r||r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
     if((op==='update'||op==='delete')&&rows().some(r=>r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
   }
+  if(t==='run_imports'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
   if(op==='insert'){
     const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);

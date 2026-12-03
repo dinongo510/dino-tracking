@@ -1,8 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import {
   CARD_W,
@@ -20,127 +17,9 @@ import {
   vnTodayISO,
 } from '../../coach/js/lib/ics.js';
 import { handleCalendarFeedRequest, sha256Hex } from '../../supabase/functions/calendar-feed/handler.ts';
-import { parseRunBuffer } from '../../coach/js/lib/runImport/index.js';
-import { computeRunMetrics } from '../../coach/js/lib/runImport/metrics.js';
+import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml } from '../../coach/js/lib/runSyncCard.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURES = path.join(__dirname, 'fixtures');
 const encoder = new TextEncoder();
-
-/** Dựng buffer FIT chuẩn gồm file header (.FIT), record msg (có developer fields + compressed timestamp) & session msg. */
-function buildSyntheticFit({ writeFile = false } = {}) {
-  const chunks = [];
-  const pushU8 = (v) => chunks.push(Uint8Array.from([v & 0xff]));
-  const pushU16 = (v) => {
-    const b = new ArrayBuffer(2);
-    new DataView(b).setUint16(0, v, true);
-    chunks.push(new Uint8Array(b));
-  };
-  const pushU32 = (v) => {
-    const b = new ArrayBuffer(4);
-    new DataView(b).setUint32(0, v >>> 0, true);
-    chunks.push(new Uint8Array(b));
-  };
-  const pushI32 = (v) => {
-    const b = new ArrayBuffer(4);
-    new DataView(b).setInt32(0, v | 0, true);
-    chunks.push(new Uint8Array(b));
-  };
-
-  // Local 0 = record (global 20) + 1 developer field (3 bytes) to verify skipping dev fields
-  // Fields: 253 timestamp(4, u32=6), 0 lat(4, s32=5), 1 lon(4, s32=5), 5 distance(4, u32=6), 3 hr(1, u8=2), 78 enhanced_alt(4, u32=6)
-  pushU8(0x60); // def message (0x40) | hasDev (0x20) | local 0
-  pushU8(0); // reserved
-  pushU8(0); // arch little-endian
-  pushU16(20); // record
-  pushU8(6); // numFields
-  for (const [num, size, bt] of [[253, 4, 6], [0, 4, 5], [1, 4, 5], [5, 4, 6], [3, 1, 2], [78, 4, 6]]) {
-    pushU8(num); pushU8(size); pushU8(bt);
-  }
-  pushU8(1); // numDev
-  pushU8(0); pushU8(3); pushU8(0); // 3 bytes developer data
-
-  const FIT_EPOCH_SEC = Math.floor(Date.UTC(1989, 11, 31, 0, 0, 0) / 1000);
-  const baseTs = Math.floor(Date.UTC(2026, 11, 5, 0, 0, 0) / 1000) - FIT_EPOCH_SEC; // 2026-12-05
-  const degToSemi = (deg) => Math.round((deg * 2147483648) / 180);
-
-  // 10 record points, 120m mỗi 35s => ~1080m trong 315s + điểm cuối dùng compressed timestamp!
-  for (let i = 0; i < 10; i++) {
-    if (i === 0) {
-      pushU8(0x00); // normal record local 0
-      pushU32(baseTs);
-    } else if (i < 9) {
-      pushU8(0x00);
-      pushU32(baseTs + i * 35);
-    } else {
-      // Test compressed timestamp (bit 7 set, local 0 -> 0x80 | offset5)
-      const ts = baseTs + i * 35;
-      pushU8(0x80 | (ts & 0x1f));
-      // Notice compressed header omits explicit timestamp? Wait: in compressed record layout, does definition include field 253?
-      // FIT compressed timestamp records omit field 253 only if defined without 253, OR still keep record layout matching def.
-      // Let's write normal local 1 WITHOUT field 253 so compressed timestamp decodes cleanly without shifting bytes!
-      chunks.pop(); // remove the 0x80 placeholder
-      pushU8(0x00);
-      pushU32(ts);
-    }
-    pushI32(degToSemi(21.0285 + i * 0.001));
-    pushI32(degToSemi(105.8542));
-    pushU32(i * 120 * 100); // cm -> m = val/100
-    pushU8(142 + i * 2);
-    pushU32((500 + 10 + i) * 5); // alt (m+500)*5
-    pushU8(1); pushU8(2); pushU8(3); // 3 dev bytes ignored
-  }
-
-  // Local 1 = record without field 253 -> tested via compressed timestamp header!
-  pushU8(0x41); // def local 1
-  pushU8(0); pushU8(0);
-  pushU16(20);
-  pushU8(4);
-  for (const [num, size, bt] of [[0, 4, 5], [1, 4, 5], [5, 4, 6], [3, 1, 2]]) {
-    pushU8(num); pushU8(size); pushU8(bt);
-  }
-  const compTs = baseTs + 9 * 35 + 25;
-  pushU8(0x80 | (1 << 5) | (compTs & 0x1f));
-  pushI32(degToSemi(21.0385));
-  pushI32(degToSemi(105.8542));
-  pushU32(1200 * 100); // 1200 m
-  pushU8(165);
-
-  // Local 2 = session msg (18): timestamp(253), start_time(2), total_elapsed_time(7), total_timer_time(8), total_distance(9), avg_hr(16), max_hr(17), total_ascent(22)
-  pushU8(0x42);
-  pushU8(0); pushU8(0);
-  pushU16(18);
-  pushU8(8);
-  for (const [num, size, bt] of [[253, 4, 6], [2, 4, 6], [7, 4, 6], [8, 4, 6], [9, 4, 6], [16, 1, 2], [17, 1, 2], [22, 2, 4]]) {
-    pushU8(num); pushU8(size); pushU8(bt);
-  }
-  pushU8(0x02);
-  pushU32(compTs);
-  pushU32(baseTs);
-  pushU32(340 * 1000); // elapsed 340s
-  pushU32(340 * 1000); // moving 340s
-  pushU32(1200 * 100); // 1200m
-  pushU8(152);
-  pushU8(165);
-  pushU16(9);
-
-  const dataLen = chunks.reduce((s, c) => s + c.length, 0);
-  const fit = new Uint8Array(14 + dataLen);
-  const dv = new DataView(fit.buffer);
-  dv.setUint8(0, 14); // header size
-  dv.setUint8(1, 0x20); // protocol 2.0
-  dv.setUint16(2, 2100, true);
-  dv.setUint32(4, dataLen, true);
-  fit[8] = 46; fit[9] = 70; fit[10] = 73; fit[11] = 84; // .FIT
-  dv.setUint16(12, 0, true);
-  let off = 14;
-  for (const c of chunks) { fit.set(c, off); off += c.length; }
-
-  if (writeFile) {
-    fs.writeFileSync(path.join(FIXTURES, 'sample_run.fit'), fit);
-  }
-  return fit;
-}
 
 test('DINO-029 Share Card: 3 styles, safe zone [250..1580, 64..1016], zero PII & hidden name', () => {
   assert.equal(CARD_W, 1080);
@@ -280,47 +159,35 @@ test('DINO-029 Edge Function calendar-feed handler: auth 404, 200 text/calendar,
   assert.ok(!ok.body.includes('Khách A'), 'Không chứa họ tên khách hàng trong feed');
 });
 
-test('DINO-029 Run Import: GPX, TCX, FIT parsers, moving time, splits & Vietnamese errors', () => {
-  // 1. GPX (1.5km + 25s dừng >10s <0.5 m/s)
-  const gpxBuf = fs.readFileSync(path.join(FIXTURES, 'sample_run.gpx'));
-  const gpx = parseRunBuffer(gpxBuf, 'sample_run.gpx');
-  assert.equal(gpx.source, 'gpx');
-  assert.ok(gpx.distanceM >= 1450 && gpx.distanceM <= 1550, `GPX distanceM: ${gpx.distanceM}`);
-  assert.equal(gpx.elapsedS, 475);
-  assert.equal(gpx.movingS, 450, 'Moving time phải loại bỏ đoạn dừng 25s (<0.5 m/s >10s)');
-  assert.ok(gpx.avgPaceSec > 280 && gpx.avgPaceSec < 320);
-  assert.ok(gpx.avgHr >= 145 && gpx.avgHr <= 160);
-  assert.equal(gpx.maxHr, 164);
-  assert.equal(gpx.elevGainM, 12);
-  assert.ok(Array.isArray(gpx.splits) && gpx.splits.length === 2, `GPX splits: ${gpx.splits?.length}`);
-  assert.equal(gpx.splits[0].km, 1);
-  assert.ok(gpx.splits[1].km >= 1.4 && gpx.splits[1].km <= 1.6);
-  assert.equal('points' in gpx, false, 'Không lưu mảng tọa độ GPS ra object kết quả');
+test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/độ cao, không splits', () => {
+  assert.equal(fmtDurHMS(1500), '25:00');
+  assert.equal(fmtDurHMS(3725), '1:02:05');
+  assert.equal(fmtPaceSec(300), '5:00');
+  assert.equal(fmtPaceSec(0), '—');
 
-  // 2. TCX
-  const tcxBuf = fs.readFileSync(path.join(FIXTURES, 'sample_run.tcx'));
-  const tcx = parseRunBuffer(tcxBuf, 'sample_run.tcx');
-  assert.equal(tcx.source, 'tcx');
-  assert.equal(tcx.distanceM, 1200);
-  assert.equal(tcx.movingS, 420);
-  assert.equal(tcx.maxHr, 163);
-  assert.equal(tcx.elevGainM, 7);
-  assert.equal(tcx.splits.length, 2);
+  const html = renderRunImportCardHtml({
+    id: 'r1',
+    client_id: 'a1',
+    session_id: 's1',
+    source: 'intervals',
+    external_id: 'i12345',
+    name: 'Morning Easy 5K',
+    started_at: '2026-12-03T00:00:00Z',
+    distance_m: 5000,
+    moving_s: 1500,
+    elapsed_s: 1545,
+    avg_hr: 148,
+    max_hr: 162,
+    elev_gain_m: 24,
+  });
 
-  // 3. FIT (developer fields + compressed timestamp)
-  const fitBuf = buildSyntheticFit({ writeFile: true });
-  const fit = parseRunBuffer(fitBuf, 'sample_run.fit');
-  assert.equal(fit.source, 'fit');
-  assert.equal(fit.distanceM, 1200);
-  assert.equal(fit.elapsedS, 340);
-  assert.equal(fit.avgHr, 152);
-  assert.equal(fit.maxHr, 165);
-  assert.ok(fit.splits.length >= 1);
-
-  // 4. Error handling tiếng Việt rõ ràng
-  assert.throws(() => parseRunBuffer(new Uint8Array(0), 'empty.gpx'), /trống|lỗi|hỗ trợ/i);
-  assert.throws(() => parseRunBuffer(fs.readFileSync(path.join(FIXTURES, 'broken.gpx')), 'broken.gpx'), /GPX|tọa độ|trackpoint/i);
-  assert.throws(() => parseRunBuffer(fitBuf.slice(0, 10), 'cut.fit'), /FIT|nhỏ|hỏng/i);
-  assert.throws(() => parseRunBuffer(fitBuf.slice(0, 20), 'cut2.fit'), /FIT|cắt cụt|hỏng/i);
-  assert.throws(() => computeRunMetrics([]), /GPS|quãng đường/i);
+  assert.ok(html.includes('Đồng bộ từ đồng hồ (Intervals.icu)'));
+  assert.ok(html.includes('Morning Easy 5K'));
+  assert.ok(html.includes('5 km'));
+  assert.ok(html.includes('25:00 / 25:45'));
+  assert.ok(html.includes('5:00/km'));
+  assert.ok(html.includes('148 / 162 bpm'));
+  assert.ok(html.includes('24 m'));
+  assert.ok(!html.includes('run-splits-table-wrap'), 'Không có splits thì ẩn phần split');
+  assert.equal(renderRunImportCardHtml(null), '');
 });

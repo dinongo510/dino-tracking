@@ -19,7 +19,7 @@ import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel } 
 import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.js';
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
-import { renderRunImportCardHtml } from '../../lib/runImportStore.js';
+import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';

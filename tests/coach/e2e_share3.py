@@ -1,6 +1,6 @@
 # DINO-029 — E2E Thẻ chia sẻ 3 kiểu (Chi tiết, Sticker PNG trong suốt, Ảnh của bạn) trên 3 trình duyệt
 # Chạy: py -3 tests/coach/e2e_share3.py [--browser chromium|webkit|pixel7|all] [--shots]
-import subprocess, time, os, sys, struct, zlib
+import subprocess, time, os, sys, struct, zlib, tempfile
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +41,14 @@ db = {
     "set_logs": [
         {"id": "l1", "client_id": "a1", "block_item_id": "i1", "exercise_id": "sq", "set_no": 1, "reps": 5, "load_kg": 120, "done": True, "logged_at": "2026-12-02T10:00:00+07:00"},
         {"id": "l2", "client_id": "a1", "block_item_id": "i2", "exercise_id": "bp", "set_no": 1, "reps": 8, "load_kg": 75, "done": True, "logged_at": "2026-12-02T10:15:00+07:00"},
+    ],
+    "run_imports": [
+        {
+            "id": "ri1", "client_id": "a1", "session_id": "s2", "source": "intervals",
+            "external_id": "i99001", "name": "Evening Easy 5K",
+            "started_at": "2026-12-04T10:30:00Z", "distance_m": 5000,
+            "moving_s": 1500, "elapsed_s": 1545, "avg_hr": 148, "max_hr": 162, "elev_gain_m": 24,
+        },
     ],
 }
 
@@ -227,8 +235,20 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         sp = pg.evaluate("window.__lastSharePayload")
         ok('6 Nút Chia sẻ từ buổi tập mở thẻ Chi tiết với tên bài tiếng Anh',
            sp and sp.get('mode') == 'session' and any('Barbell' in it.get('name', '') for it in sp.get('items', [])))
+        pg.click('#btnShareClose')
 
-        ok('7 Không có JS pageerror hay asset 404', len(errs) == 0 and len(bad_res) == 0)
+        # 7. Buổi có run_import nguồn Intervals.icu (schema 0022) hiện đúng km / pace / HR ở buổi & Tiến độ
+        login(pg, 'a1', '#/client/session/s2')
+        pg.wait_for_selector('#runImportCard')
+        ri_txt = pg.inner_text('#runImportCard')
+        login(pg, 'a1', '#/client/dash')
+        pg.wait_for_selector('#runImportCard')
+        dash_ri = pg.inner_text('#runImportCard')
+        ok('7 Buổi có run_import nguồn Intervals.icu hiện thẻ đúng km/pace/HR (không splits)',
+           'Intervals.icu' in ri_txt and 'Evening Easy 5K' in ri_txt and '5 km' in ri_txt and '5:00/km' in ri_txt and '148 / 162 bpm' in ri_txt
+           and 'Intervals.icu' in dash_ri and pg.locator('#btnImportRunHome').count() == 0)
+
+        ok('8 Không có JS pageerror hay asset 404', len(errs) == 0 and len(bad_res) == 0)
         if errs: print(f'PageErrors [{name}]:', errs)
         if bad_res: print(f'BadResponses [{name}]:', bad_res)
     finally:
@@ -241,7 +261,7 @@ def main():
         mode = sys.argv[sys.argv.index('--browser') + 1]
     targets = ['chromium', 'webkit', 'pixel7'] if mode == 'all' else [mode]
 
-    sample_photo = os.path.join(HERE, 'fixtures', 'sample_photo_tmp.png')
+    sample_photo = os.path.join(tempfile.gettempdir(), 'sample_photo_tmp.png')
     make_sample_photo_png(sample_photo)
 
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8785', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

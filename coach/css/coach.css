@@ -1899,7 +1899,3 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .run-import-metrics strong {
   font-size: 16px;
 }
-.run-splits-table-wrap {
-  max-height: 180px;
-  overflow-y: auto;
-}

@@ -10,7 +10,7 @@ import { loadLogs, loadFeedback, markReviewed, nextItemFor, setItemLoad } from '
 import { useForSession } from '../../lib/packageStore.js';
 import { renderChat } from '../shared/chat.js';
 import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
-import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runImportStore.js';
+import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'rgba(255,255,255,.03)' };

@@ -8,8 +8,7 @@ import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
 import { e1rm } from '../../lib/formulas.js';
 import { openSharePreviewModal } from '../shared/wrapped.js';
-import { openRunImportSheet } from '../shared/runImportSheet.js';
-import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runImportStore.js';
+import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
@@ -145,7 +144,6 @@ export async function clientSessionView({ params, profile }) {
     loadExerciseHistory(s.client_id, s.id, items.map((i) => i.exercise_id)).catch(() => new Map()),
     loadRunImportForSession(s.id).catch(() => null),
   ]);
-  const hasRunBlock = s.blocks.some((b) => b.block_type === 'run' || b.items.some((it) => rowKind(b, it, exById.get(it.exercise_id)) === 'run'));
   const ohsa = aOhsa?.ohsa || {};
   let readiness = fb?.readiness || null;
   const offKey = 'dcoach_rd_' + s.id;
@@ -352,7 +350,6 @@ export async function clientSessionView({ params, profile }) {
       return '<div id="pushPromptSlot"></div>';
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
-    ${hasRunBlock && !coachPT && !isCoach ? `<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnImportRunSession">${runImport ? 'Nhập lại file chạy (.gpx / .tcx / .fit)' : 'Nhập buổi chạy (.gpx / .tcx / .fit)'}</button></div>` : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
     <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
@@ -783,10 +780,6 @@ export async function clientSessionView({ params, profile }) {
     const loadEl = tr.querySelector('[data-k="load_kg"]');
     if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
     persistActiveSession({}, tr);
-  });
-
-  $('#btnImportRunSession')?.addEventListener('click', () => {
-    openRunImportSheet({ clientId: s.client_id, presetSession: s, onSaved: () => rerender() });
   });
 
   if (!fb?.completed && !coachPT) {
