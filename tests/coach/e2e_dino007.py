@@ -41,7 +41,7 @@ try:
   pg.screenshot(path=os.path.join(tmpdir, 'dino007_client_body.png'),full_page=False)
   pg.evaluate("localStorage.removeItem('dcoach_auth')");pg.goto(B+'#/login');pg.wait_for_selector('[name=email]')
   pg.fill('[name=email]','coach@x.vn');pg.fill('[name=password]','password1');pg.click('button.btn--primary');pg.wait_for_selector('.list')
-  pg.click('text=Khách A');pg.wait_for_selector('text=Tóm tắt')
+  pg.click('text=Khách A');pg.wait_for_selector('[data-client-tab="profile"]');pg.click('[data-client-tab="profile"]');pg.wait_for_selector('text=Tóm tắt')
   t=pg.inner_text('main');ok('9 coach thấy cờ đỏ','Cờ đỏ' in t);ok('10 mục tiêu suy ra Giảm mỡ','Giảm mỡ' in t)
   ok('11 gợi ý: ngồi lâu + đường cao + mới tập','Ngồi lâu' in t and 'bữa phụ' in t and 'Mới tập' in t)
   ok('12 hệ số vận động 1.375','1.375' in t)

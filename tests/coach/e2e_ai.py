@@ -70,7 +70,7 @@ try:
         ok('3 RLS: Khách tự bật ai_settings bị chặn', rls is True)
 
         # 4. Coach bật AI Coach cho Khách A với giới hạn 2 câu/ngày
-        login(pg, C, f'#/coach/client/{A}')
+        login(pg, C, f'#/coach/client/{A}?tab=profile')
         pg.wait_for_selector('#aiCfgForm')
         pg.check('#aiEnabled')
         pg.fill('#aiLimit', '2')
@@ -141,7 +141,7 @@ try:
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
         # 11. Coach xem hội thoại AI & tắt AI Coach
-        login(pg, C, f'#/coach/client/{A}')
+        login(pg, C, f'#/coach/client/{A}?tab=profile')
         pg.wait_for_selector('#aiViewLogs')
         pg.click('#aiViewLogs')
         pg.wait_for_selector('#aiLogDlg[open] .ai-msg')

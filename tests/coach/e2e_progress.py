@@ -107,8 +107,8 @@ def run_target(p, name, fake, save_shots=False):
 
         # 4. 1RM từng bài: đổi bài sang Đẩy ngực, đổi khoảng 4t/26t, bật Xem dạng bảng, không còn biểu đồ Epley trùng
         pg.select_option('#singleE1rmEx', 'bp')
-        ok('4 Đổi bài sang Đẩy ngực cập nhật biểu đồ 1RM & bỏ biểu đồ trùng',
-           'Đẩy ngực' in pg.get_attribute('[data-chart="e1rm"] svg', 'aria-label')
+        ok('4 Đổi bài sang Bench Press cập nhật biểu đồ 1RM & bỏ biểu đồ trùng',
+           'Bench Press' in pg.get_attribute('[data-chart="e1rm"] svg', 'aria-label')
            and '1RM ước tính (Epley) cao nhất mỗi tuần' not in pg.inner_text('main'))
         pg.click('[data-e1rm-weeks="26"]')
         ok('5 Chọn khoảng 26 tuần hoạt động', pg.get_attribute('[data-e1rm-weeks="26"]', 'aria-pressed') == 'true')

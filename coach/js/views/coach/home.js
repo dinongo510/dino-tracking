@@ -4,11 +4,15 @@ import { signOut } from '../../auth.js';
 import { go } from '../../router.js';
 import { groupData } from '../../lib/dashboardStore.js';
 import { groupRow, sortByAttention } from '../../lib/dashboard.js';
-import { todayISO } from '../../lib/plan.js';
+import { addDays, mondayOf, todayISO } from '../../lib/plan.js';
 import { fmtNum } from '../../lib/charts.js';
 import { computeAlerts } from './inbox.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { pkgReasons, MODE_VI, setSelfMode } from '../../lib/packages.js';
+import { computeAttentionItems, snoozeAttention } from '../../lib/attention.js';
+import { generateWeeklySummary } from '../../lib/summary.js';
+import { vnDateISO } from '../../lib/weekly.js';
+import { openChatSheet } from '../shared/chat.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
@@ -46,20 +50,63 @@ export async function coachHomeView({ profile }) {
   const totalAlerts = rows.reduce((n, r) => n + (r.alerts || 0), 0);
   coachTabs(totalAlerts);
 
+  const clientIds = clients.map((c) => c.id);
+  const now = new Date();
+  const vnToday = vnDateISO(now) || today;
+  const lastMon = addDays(mondayOf(vnToday), -7);
+  const from21 = addDays(vnToday, -20);
+  const mustArr = (r) => (r.error ? [] : (r.data || []));
+  const [attnAlerts, attnSess, attnFb, attnLogs, attnChecks, attnSlots, attnMeas, attnCi, attnMsgs] = clientIds.length
+    ? await Promise.all([
+        db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
+        db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
+        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
+        db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
+        db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('measurements').select('client_id, measured_on, weight_kg').in('client_id', clientIds).gte('measured_on', from21).then(mustArr).catch(() => []),
+        db.from('weekly_checkins').select('client_id, week_start, created_at').in('client_id', clientIds).gte('week_start', addDays(lastMon, -7)).then(mustArr).catch(() => []),
+        db.from('messages').select('client_id, author_id, context_type, context_id, created_at').in('client_id', clientIds).order('created_at', { ascending: false }).limit(60).then(mustArr).catch(() => []),
+      ])
+    : [[], [], [], [], [], [], [], [], []];
+
+  const slotsByClient = {};
+  for (const sl of attnSlots) slotsByClient[sl.client_id] = (slotsByClient[sl.client_id] || 0) + 1;
+
+  const getAttn = () => computeAttentionItems({
+    clients,
+    alerts: attnAlerts,
+    sessions: attnSess,
+    feedback: attnFb,
+    logs: attnLogs,
+    checks: attnChecks,
+    slotsByClient,
+    measurements: attnMeas,
+    checkins: attnCi,
+    messages: attnMsgs,
+    packages: PK.packages,
+    pkgUsesById: PK.usedById,
+    now,
+  });
+
   const pct = (v) => (v == null ? '—' : `${v}%`);
   const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : 'chưa');
 
   render(`
-    <div class="row row--between" style="margin-bottom:12px">
-      <div>
+    <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
+      <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
         <p class="muted small" style="margin:2px 0 0">${active} đang tập${needAttention ? ` · <span style="color:var(--warn)">${needAttention} cần chú ý</span>` : ''}</p>
       </div>
-      <button class="btn btn-icon" id="btnInvite" aria-label="Mời khách mới" title="Mời khách mới">
+      <button class="btn btn-icon" id="btnInvite" aria-label="Mời khách mới" title="Mời khách mới" style="flex:none">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <div style="display:none"><button id="out">Đăng xuất</button></div>
     </div>
+    ${active ? '<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnBatchAiSummary">Tóm tắt tất cả khách tuần này</button></div>' : ''}
+    <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
+
+    <div id="coachAttentionCard" style="margin-bottom:14px"></div>
 
     <div class="card" style="padding:4px 12px">${rows.length ? `
       <ul class="list" id="group">${rows.map((r) => {
@@ -134,6 +181,100 @@ export async function coachHomeView({ profile }) {
       <div class="row"><button type="button" id="cancel" class="btn btn--ghost">Hủy</button>
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`);
+
+  const drawAttentionHome = () => {
+    const host = $('#coachAttentionCard');
+    if (!host) return;
+    const attn = getAttn();
+    if (!attn.length) { host.innerHTML = ''; return; }
+    host.innerHTML = `
+      <div class="card card--flag" style="padding:12px">
+        <div class="row row--between" style="margin-bottom:8px">
+          <strong style="font-size:15px">Cần chú ý (${attn.length})</strong>
+          <span class="small muted">Ưu tiên cao → thấp</span>
+        </div>
+        <ul class="list" id="attnHomeList">
+          ${attn.map((it) => {
+            const av = it.avatarPath && avatarMap[it.avatarPath] ? avatarMap[it.avatarPath] : null;
+            return `
+              <li class="attn-row" data-attn-client="${esc(it.clientId)}" data-attn-rule="${esc(it.rule)}">
+                <div class="row" style="gap:10px;align-items:flex-start;flex:1;min-width:0">
+                  <div class="avatar-btn" style="width:36px;height:36px;flex:none;font-size:12px;padding:0;overflow:hidden">
+                    ${av ? `<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(it.clientName))}
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <div class="row" style="gap:6px;flex-wrap:wrap">
+                      <a href="#/coach/client/${esc(it.clientId)}" style="color:var(--text);text-decoration:none"><strong>${esc(it.clientName)}</strong></a>
+                      <span class="badge ${it.level === 'high' ? 'badge--hot' : it.level === 'medium' ? 'badge--warn' : ''}">${esc(it.label)}</span>
+                    </div>
+                    <div class="small muted" style="margin-top:2px">${esc(it.reason)}</div>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+                      ${it.actionKind === 'chat' ? `<button type="button" class="btn btn--primary small" data-attn-msg="${esc(it.clientId)}" data-tpl="${esc(it.templateKey || '')}">Nhắn tin</button>` : ''}
+                      ${it.actionKind === 'review' && it.sessionId ? `<a class="btn btn--primary small" href="#/coach/review/${esc(it.sessionId)}">Xem buổi</a>` : ''}
+                      ${it.actionKind === 'package' ? `<a class="btn btn--primary small" href="#/coach/client/${esc(it.clientId)}?tab=profile">Gia hạn gói</a>` : ''}
+                      ${it.actionKind === 'progress' ? `<a class="btn btn--primary small" href="#/coach/client/${esc(it.clientId)}?tab=progress">Tiến độ</a>` : ''}
+                      ${it.rule === 'no_checkin' ? `<a class="btn btn--ghost small" href="#/coach/client/${esc(it.clientId)}?tab=checkin">Xem check-in</a>` : ''}
+                      <button type="button" class="btn btn--ghost small" data-home-snooze="${esc(it.clientId)}:${esc(it.rule)}">Ẩn 7 ngày</button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+      </div>
+    `;
+    host.querySelectorAll('[data-attn-msg]').forEach((b) => {
+      b.onclick = () => {
+        const cl = clients.find((x) => x.id === b.dataset.attnMsg);
+        openChatSheet({
+          clientId: b.dataset.attnMsg,
+          clientName: cl?.full_name || 'Khách',
+          me: profile.id,
+          prefillTemplateKey: b.dataset.tpl || '',
+        });
+      };
+    });
+    host.querySelectorAll('[data-home-snooze]').forEach((b) => {
+      b.onclick = () => {
+        const [cid, rule] = b.dataset.homeSnooze.split(':');
+        snoozeAttention(cid, rule);
+        toast('Đã ẩn mục này 7 ngày.');
+        drawAttentionHome();
+      };
+    });
+  };
+  drawAttentionHome();
+
+  $('#btnBatchAiSummary')?.addEventListener('click', async (e) => {
+    const activeClients = clients.filter((c) => c.status === 'active');
+    if (!activeClients.length) return toast('Chưa có khách đang tập.');
+    const btn = e.currentTarget;
+    const stEl = $('#batchSummaryStatus');
+    btn.disabled = true;
+    stEl.hidden = false;
+    let done = 0;
+    try {
+      for (let i = 0; i < activeClients.length; i++) {
+        const cl = activeClients[i];
+        stEl.textContent = `Đang tóm tắt ${i + 1}/${activeClients.length}: ${cl.full_name || 'Khách'}…`;
+        try {
+          await generateWeeklySummary({ clientId: cl.id, weekStart: lastMon, force: false });
+          done += 1;
+        } catch (err) {
+          if (err?.status === 429 || err?.code === 'quota_exceeded') {
+            stEl.textContent = `Đã dừng ở ${done}/${activeClients.length} khách (hết quota AI tóm tắt hôm nay).`;
+            toast('Đã hết quota AI tóm tắt hôm nay — đã dừng hàng loạt.', 'error');
+            return;
+          }
+        }
+      }
+      stEl.textContent = `Đã hoàn tất tóm tắt ${done}/${activeClients.length} khách cho tuần ${lastMon.slice(8, 10)}/${lastMon.slice(5, 7)}.`;
+      toast(`Đã tóm tắt xong ${done}/${activeClients.length} khách.`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   $('#btnInvite').onclick = () => $('#dlgInvite').showModal();
   $('#out').onclick = async () => { await signOut(); go('#/login'); };

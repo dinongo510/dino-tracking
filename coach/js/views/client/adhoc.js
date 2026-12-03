@@ -3,7 +3,7 @@ import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { coachTabs } from '../coach/home.js';
-import { loadExercises, norm, filterExercises, exerciseNameHtml } from '../../lib/exercises.js';
+import { loadExercises, norm, filterExercises, exerciseNameHtml, exName } from '../../lib/exercises.js';
 import { SESSION_TYPE_VI, BLOCK_VI, todayISO, defaultAdhocTitle } from '../../lib/plan.js';
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
@@ -175,7 +175,7 @@ export async function clientAdhocView({ params, profile }) {
       return `
         <div class="card" data-idx="${idx}" style="padding:12px">
           <div class="row row--between">
-            <span style="min-width:0;flex:1"><span class="num" style="color:var(--tint);margin-right:6px">${idx + 1}.</span>${ex ? exerciseNameHtml(ex, esc) : 'Bài tập'}</span>
+            <span style="min-width:0;flex:1"><span class="num" style="color:var(--tint);margin-right:6px">${idx + 1}.</span>${ex ? esc(exName(ex)) : 'Bài tập'}</span>
             ${!isCompleted ? `<button type="button" class="btn btn--ghost small" data-del-item="${idx}" style="padding:2px 8px;color:var(--danger);display:inline-flex;align-items:center;justify-content:center" aria-label="Xóa">${icon('close', 14)}</button>` : ''}
           </div>
           <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">

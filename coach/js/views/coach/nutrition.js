@@ -16,7 +16,11 @@ const fmtQty = (q) => String(q).replace('.', ',');
 
 export async function coachNutritionView({ params, profile }) {
   coachTabs();
-  const clientId = params.id;
+  const root = document.querySelector('main') || document.body;
+  return renderNutritionPanel(null, { clientId: params.id, profile, embedded: false, useMain: true });
+}
+
+export async function renderNutritionPanel(el, { clientId, profile, embedded = false, useMain = false } = {}) {
   const today = todayISO(), from = addDays(today, -6);
   const [{ data: client }, N, B, T, checks, extras] = await Promise.all([
     (await sb()).from('profiles').select('id, full_name').eq('id', clientId).single(),
@@ -30,7 +34,7 @@ export async function coachNutritionView({ params, profile }) {
   const st = cur ? slotTargets(cur, N.slots) : [];
   const itemsText = (items) => items.map((i) => `${esc(foodById.get(i.food_id)?.name_vi || '(món đã xóa)')} ×${fmtQty(i.qty)}`).join(' · ');
   const totText = (t) => `${t.kcal} kcal · P ${t.proteinG} · C ${t.carbG} · F ${t.fatG}`;
-  const reload = () => coachNutritionView({ params, profile });
+  const reload = () => renderNutritionPanel(el, { clientId, profile, embedded, useMain });
   const v = (k) => (cur ? cur[k] : sug[{ kcal: 'kcal', protein_g: 'proteinG', carb_g: 'carbG', fat_g: 'fatG' }[k]]) ?? '';
 
   // Nhật ký 7 ngày
@@ -38,9 +42,9 @@ export async function coachNutritionView({ params, profile }) {
   const urls = await signedUrls(checks.map((c) => c.photo_path)).catch(() => ({}));
   const adh = adherenceRange(checks, N.slots.length, 7);
 
-  render(`<div id="nv">
-    <p class="small"><a href="#/coach/client/${clientId}">← ${esc(client?.full_name || 'Khách')}</a> · <a href="#/coach/foods">Kho món</a></p>
-    <h1>Dinh dưỡng</h1>
+  const html = `<div id="nv">
+    ${embedded ? `<p class="small"><a href="#/coach/foods">Kho món →</a></p>` : `<p class="small"><a href="#/coach/client/${clientId}">← ${esc(client?.full_name || 'Khách')}</a> · <a href="#/coach/foods">Kho món</a></p>
+    <h1>Dinh dưỡng</h1>`}
 
     <h2>1. Mục tiêu ngày</h2>
     <div class="card">
@@ -105,7 +109,9 @@ export async function coachNutritionView({ params, profile }) {
       <div id="obRows" class="stack"></div>
       <p class="small" id="obTot"></p>
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Lưu phương án</button></div>
-    </form></dialog></div>`);
+    </form></dialog></div>`;
+  if (useMain || !el) render(html);
+  else el.innerHTML = html;
 
   // ---------- Mục tiêu ----------
   const tf = $('#tf');

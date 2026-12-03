@@ -125,7 +125,11 @@ export async function coachPlanView({ params, profile }) {
 
   document.querySelectorAll('dialog [data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
   const exList = await loadExercises();
-  const exByName = new Map(exList.map((e) => [norm(e.name_vi), e]));
+  const exByName = new Map();
+  for (const e of exList) {
+    if (e.name_vi) exByName.set(norm(e.name_vi), e);
+    if (e.name_en) exByName.set(norm(e.name_en), e);
+  }
   const fromTemplate = (tplId) => { const t = templates.find((x) => x.id === tplId); return t ? templateToTree(t.payload, exByName, norm) : null; };
   const warnMissing = (tree) => { if (tree?.missing.length) toast(`Mẫu có ${tree.missing.length} bài không tìm thấy trong thư viện (đã bỏ qua): ${tree.missing.slice(0, 3).join(', ')}`, 'error'); };
   const cleanTree = (sessions) => sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => ({ ...b, items: b.items.filter((i) => i.exercise_id) })) }));

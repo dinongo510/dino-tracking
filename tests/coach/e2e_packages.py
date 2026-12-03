@@ -46,7 +46,7 @@ try:
   t=lambda c: co.inner_text(f'#group li[data-client={c}]')
   ok('2 lý do: đã khóa / hết hạn ân hạn / còn nợ; nhãn Offline', 'app đã khóa' in t(L) and 'gói hết hạn 2 ngày' in t(G) and 'còn nợ 1.000.000 đ' in t(A) and 'Offline' in t(A) and 'Online' in t(N))
   # 2. Trang khách A: gói
-  co.goto(B+f'#/coach/client/{A}');co.wait_for_selector('[data-pkg=pA]')
+  co.goto(B+f'#/coach/client/{A}?tab=profile');co.wait_for_selector('[data-pkg=pA]')
   ok('3 gói A: còn 3/3 buổi · không thời hạn, giá 3.000.000 đ, còn nợ 1.000.000 đ, hình thức Offline',
      'còn 3/3 buổi · không thời hạn' in co.inner_text('[data-pkg=pA]') and 'còn nợ 1.000.000 đ' in co.inner_text('[data-pkg=pA]') and co.input_value('#cmode')=='offline')
   co.click('[data-use=pA]');co.wait_for_selector('#udlg[open]');co.fill('#uf [name=note]','PT ngoài lịch');co.click('#uf .btn--primary');co.wait_for_selector('text=Đã trừ 1 buổi.')
@@ -103,7 +103,7 @@ try:
   login(gr,G,'#/client');gr.wait_for_selector('main .card')
   ok('20 hết hạn 2 ngày → chưa khóa, báo "khóa sau 2 ngày"', gr.locator('#locked').count()==0 and 'khóa sau 2 ngày' in gr.inner_text('main'))
   # coach gia hạn → khách mở lại
-  co.goto(B+f'#/coach/client/{L}');co.wait_for_selector('text=App của khách đang khóa')
+  co.goto(B+f'#/coach/client/{L}?tab=profile');co.wait_for_selector('text=App của khách đang khóa')
   co.click('#newpkg');co.wait_for_selector('#pdlg[open]');co.select_option('#pf [name=dur]','1');co.click('#pf .btn--primary');co.wait_for_selector('text=Đã thêm gói.')
   lk.evaluate("location.reload()");lk.wait_for_selector('main');time.sleep(1.2)
   ok('21 coach thêm gói 1 tháng → khách hết khóa', lk.locator('#locked').count()==0)

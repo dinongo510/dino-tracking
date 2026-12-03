@@ -1450,3 +1450,109 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   .skel { animation: none; background-position: 0 0; }
   .wrapped-slide.is-active { animation: none; }
 }
+
+/* ==== DINO-028: Coach Client Hub (sticky header, 6 tabs, 2x2 actions, Attention, Templates) ==== */
+
+.client-hub-head {
+  position: sticky;
+  top: 56px;
+  z-index: 40;
+  background: rgba(12, 12, 16, .92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+[data-theme="light"] .client-hub-head {
+  background: rgba(250, 247, 245, .94);
+}
+.client-status-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 6px;
+  margin: 10px 0 8px;
+  padding-bottom: 2px;
+}
+.client-status-chips .chip {
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 4px 10px;
+  min-height: 28px;
+}
+.chip--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(255, 69, 58, .12);
+}
+[data-theme="light"] .chip--danger {
+  background: rgba(180, 20, 30, .10);
+}
+.client-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 6px;
+  padding: 4px;
+}
+.client-tabs .seg-btn {
+  flex: none;
+  white-space: nowrap;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.quick-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-btn {
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.attn-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 0;
+}
+.badge--warn {
+  background: rgba(255, 179, 64, .18);
+  color: var(--warn);
+  border: 1px solid rgba(255, 179, 64, .4);
+}
+[data-theme="light"] .badge--warn {
+  background: rgba(200, 110, 0, .12);
+  color: #9A5200;
+}
+
+.ai-sum-line {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-sum-line:last-child { margin-bottom: 0; }
+
+.tpl-pick-btn {
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+.tpl-pick-btn:hover { opacity: .85; }
