@@ -35,8 +35,8 @@ try:
   pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   pg.goto(B);pg.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
   # 1. Trang khách có nút Giáo án
-  login(pg,'c1','#/coach/client/a1');pg.wait_for_selector('text=Giáo án tập luyện')
-  pg.click('text=Giáo án tập luyện');pg.wait_for_selector('#np')
+  login(pg,'c1','#/coach/client/a1?tab=training');pg.wait_for_selector('a:has-text("Giáo án tập luyện")')
+  pg.click('a:has-text("Giáo án tập luyện")');pg.wait_for_selector('#np')
   ok('1 trang khách → Giáo án → form tạo', pg.is_visible('#np [name=tpl]'))
   # 2. Tạo từ mẫu + sinh tuần
   pg.fill('#np [name=start]',monday.isoformat());pg.select_option('#np [name=tpl]','t1');pg.click('#np .btn--primary')

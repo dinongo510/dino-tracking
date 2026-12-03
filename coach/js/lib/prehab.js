@@ -102,6 +102,7 @@ export function warmupPlan({ ohsa = {}, sessionType = 'strength', pain = [], exe
 
     const items = picked.map((e) => ({
       exercise_id: e.id,
+      name_en: e.name_en || null,
       name_vi: e.name_vi,
       dose: meta.dose,
       tags: e.tags || [],
@@ -127,7 +128,7 @@ export function warmupPlan({ ohsa = {}, sessionType = 'strength', pain = [], exe
       const avail = correctives.filter((e) => e.corrective_step === p.step && !usedIds.has(e.id));
       if (avail.length > 0) {
         const extra = avail[0];
-        p.items.push({ exercise_id: extra.id, name_vi: extra.name_vi, dose: meta.dose, tags: extra.tags || [] });
+        p.items.push({ exercise_id: extra.id, name_en: extra.name_en || null, name_vi: extra.name_vi, dose: meta.dose, tags: extra.tags || [] });
         usedIds.add(extra.id);
         p.sec += meta.sec;
         totalSec += meta.sec;

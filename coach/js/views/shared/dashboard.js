@@ -3,7 +3,7 @@ import { render, $, esc, toast, busy, icon, skeleton } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { coachTabs } from '../coach/home.js';
 import { clientTabs } from '../client/home.js';
-import { loadExercises } from '../../lib/exercises.js';
+import { loadExercises, exName as getExName } from '../../lib/exercises.js';
 import { todayISO, addDays } from '../../lib/plan.js';
 import {
   lineChart, barChart, fmtNum, fmtPace,
@@ -50,6 +50,14 @@ export async function dashView({ params, profile }) {
   const coach = profile.role === 'coach';
   if (coach) coachTabs(); else clientTabs();
   render(skeleton('chart'));
+  return renderProgressPanel(null, { params, profile, embedded: false });
+}
+
+export async function renderProgressPanel(hostEl, { params, profile, embedded = false } = {}) {
+  const coach = profile.role === 'coach';
+  const put = (html) => { if (hostEl) hostEl.innerHTML = html; else render(html); };
+  const q = (sel) => (hostEl || document).querySelector(sel);
+  const qa = (sel) => (hostEl || document).querySelectorAll(sel);
 
   const [D, exList] = await Promise.all([dashData(params.id), loadExercises()]);
   const exById = new Map(exList.map((e) => [e.id, e]));
@@ -75,11 +83,12 @@ export async function dashView({ params, profile }) {
     ? `${rollAll.delta14 > 0 ? '↑' : rollAll.delta14 < 0 ? '↓' : '—'} ${fmtNum(Math.abs(rollAll.delta14))} kg / 2 tuần`
     : 'chưa đủ dữ liệu';
 
-  render(`
-    <div class="row row--between no-print"><a href="${coach ? `#/coach/client/${D.client.id}` : '#/client/body'}">← ${coach ? esc(D.client.full_name || 'Khách') : 'Cơ thể'}</a>
+  put(`
+    ${embedded ? (coach ? '<div class="row row--between no-print" style="margin-bottom:8px"><h2 style="margin:0">Tiến độ &amp; biểu đồ</h2><button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button></div>' : '')
+      : `<div class="row row--between no-print"><a href="${coach ? `#/coach/client/${D.client.id}` : '#/client/body'}">← ${coach ? esc(D.client.full_name || 'Khách') : 'Cơ thể'}</a>
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
-    <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>
+    <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
     <div class="tiles">
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
@@ -120,7 +129,7 @@ export async function dashView({ params, profile }) {
 
     // 1RM từng bài theo khoảng 4 / 12 / 26 tuần
     if (selectedExId && !liftedIds.includes(selectedExId)) selectedExId = defaultEx;
-    const exName = exById.get(selectedExId)?.name_vi || 'Bài tập';
+    const exName = getExName(exById.get(selectedExId)) || 'Bài tập';
     const e1rmSingle = computeExerciseE1rmSeries({
       logs: D.logs,
       items: D.items,
@@ -209,7 +218,7 @@ export async function dashView({ params, profile }) {
         ${liftedIds.length ? `
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <select class="input" id="singleE1rmEx" aria-label="Chọn bài tập" style="flex:1;min-width:160px">
-              ${liftedIds.map((id) => `<option value="${id}"${id === selectedExId ? ' selected' : ''}>${esc(exById.get(id).name_vi)}</option>`).join('')}
+              ${liftedIds.map((id) => `<option value="${id}"${id === selectedExId ? ' selected' : ''}>${esc(getExName(exById.get(id)))}</option>`).join('')}
             </select>
             <div class="chips" role="group" aria-label="Số tuần 1RM">
               ${[4, 12, 26].map((wk) => `<button type="button" class="chip" data-e1rm-weeks="${wk}" aria-pressed="${E1RM_WEEKS === wk}">${wk}t</button>`).join('')}
@@ -222,7 +231,7 @@ export async function dashView({ params, profile }) {
                   headers: ['Ngày', 'Mức tạ × rep', '1RM ước tính'],
                   rows: e1rmSingle.points.map((p) => [dm(p.x), `${fmtNum(p.loadKg)} kg × ${p.reps}`, `${fmtNum(p.y)} kg${p.isPr ? ' (PR)' : ''}`]),
                 })
-              : `<figure class="chart" data-chart="e1rm">${exercise1rmSvg({ exerciseName: exName, series: e1rmSingle })}${D.tracked.length ? `<div class="legend">${tracked.map((id) => `<span style="cursor:pointer" data-pick-ex="${id}">${esc(exById.get(id)?.name_vi || 'Bài tập')}</span>`).join('')}</div>` : ''}</figure>`}
+              : `<figure class="chart" data-chart="e1rm">${exercise1rmSvg({ exerciseName: exName, series: e1rmSingle })}${D.tracked.length ? `<div class="legend">${tracked.map((id) => `<span style="cursor:pointer" data-pick-ex="${id}">${esc(getExName(exById.get(id)) || 'Bài tập')}</span>`).join('')}</div>` : ''}</figure>`}
           </div>
           ${!D.tracked.length && tracked.length ? '<p class="small muted" style="margin:6px 0 0">Đang tự lấy bài tập nhiều nhất' + (coach ? ' — bấm "Chọn bài theo dõi" để chọn.' : '.') + '</p>' : ''}
         ` : '<div class="chart-empty-box"><p class="small muted">Ghi nhận set tạ đầu tiên để theo dõi 1RM ước tính theo từng bài.</p></div>'}
@@ -422,18 +431,18 @@ export async function dashView({ params, profile }) {
   draw();
 
   // ---- Coach: chọn bài theo dõi ----
-  const dlg = $('#dlg');
+  const dlg = q('#dlg');
   function openPicker() {
-    const ids = liftedExercises(rows).filter((id) => exById.has(id)).sort((a, b) => exById.get(a).name_vi.localeCompare(exById.get(b).name_vi, 'vi'));
+    const ids = liftedExercises(rows).filter((id) => exById.has(id)).sort((a, b) => getExName(exById.get(a)).localeCompare(getExName(exById.get(b)), 'vi'));
     const cur = new Set(D.tracked);
-    $('#tl').innerHTML = ids.length ? ids.map((id) => `<label class="row" style="gap:10px;min-height:40px"><input type="checkbox" name="ex" value="${id}" ${cur.has(id) ? 'checked' : ''}> ${esc(exById.get(id).name_vi)}</label>`).join('')
+    q('#tl').innerHTML = ids.length ? ids.map((id) => `<label class="row" style="gap:10px;min-height:40px"><input type="checkbox" name="ex" value="${id}" ${cur.has(id) ? 'checked' : ''}> ${esc(getExName(exById.get(id)))}</label>`).join('')
       : '<p class="muted small">Khách chưa ghi bài nào có tạ.</p>';
     dlg.showModal();
   }
-  $('#tcancel').onclick = () => dlg.close();
-  $('#tf').addEventListener('submit', async (e) => {
+  q('#tcancel').onclick = () => dlg.close();
+  q('#tf').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ids = [...document.querySelectorAll('#tl input:checked')].map((i) => i.value);
+    const ids = [...qa('#tl input:checked')].map((i) => i.value);
     if (ids.length > 5) return toast('Chọn tối đa 5 bài.', 'error');
     await busy(e.submitter, async () => {
       try { await saveTracked(D.client.id, ids); D.tracked = ids; dlg.close(); toast('Đã lưu bài theo dõi.'); draw(); } catch (err) { toast(viError(err), 'error'); }
@@ -441,7 +450,7 @@ export async function dashView({ params, profile }) {
   });
 
   // ---- Coach: xuất CSV (.zip) ----
-  $('#csv')?.addEventListener('click', async (e) => {
+  q('#csv')?.addEventListener('click', async (e) => {
     await busy(e.currentTarget, async () => {
       try {
         const tables = await exportTables(D.client.id);

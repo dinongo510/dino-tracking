@@ -37,7 +37,7 @@ try:
   co=ctx.new_page();co.on('pageerror',lambda e:errs.append('coach: '+str(e)));co.on('dialog',lambda d:d.accept())
   co.goto(B);co.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
   # 1. Mục tiêu
-  login(co,'c1','#/coach/client/a1');co.wait_for_selector('text=Dinh dưỡng →');co.click('text=Dinh dưỡng →');co.wait_for_selector('#tf')
+  login(co,'c1','#/coach/client/a1');co.wait_for_selector('[data-client-tab="nutrition"]');co.click('[data-client-tab="nutrition"]');co.wait_for_selector('#tf')
   t=co.inner_text('main')
   ok('1 tự tính: Mifflin BMR 1749 · TDEE 2405 · 1980 kcal P176 C175 F64', 'BMR 1749 · TDEE 2405' in t and '1980 kcal · P 176 · C 175 · F 64' in t)
   ok('2 form điền sẵn đề xuất', co.input_value('#tf [name=kcal]')=='1980' and co.input_value('#tf [name=carb_g]')=='175')

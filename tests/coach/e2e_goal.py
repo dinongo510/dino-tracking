@@ -19,7 +19,7 @@ try:
   pg=ctx.new_page();errs=[]
   pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
-  pg.goto('http://localhost:8769/coach/#/coach/client/a1')
+  pg.goto('http://localhost:8769/coach/#/coach/client/a1?tab=profile')
   pg.wait_for_selector('#gf')
   t=pg.inner_text('main');print('PASS' if 'Chưa chốt' in t else 'FAIL','16a điểm bằng nhau -> "Chưa chốt"')
   print('PASS' if 'Giảm cân 10' in t else 'FAIL','16b hiện điểm khách tự chấm')

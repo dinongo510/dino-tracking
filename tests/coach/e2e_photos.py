@@ -54,7 +54,7 @@ try:
   pg.wait_for_timeout(300);rows=pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).progress_photos")
   ok(f'10 khách xóa ảnh của mình (còn {len(rows)}/4 dòng, file trong kho cũng bị xóa)', len(rows)==3 and len(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('fakestore')))"))==4)
   # --- Coach xem ---
-  login(pg,'c1','#/coach/client/a1');
+  login(pg,'c1','#/coach/client/a1?tab=profile');
   pg.wait_for_selector('#photos img')
   ok('11 coach thấy ảnh của khách A', pg.locator('#photos img').count()>=3)
   ok('12 coach không có nút xóa ảnh do khách tải', pg.locator('#photos [data-del]').count()==0)

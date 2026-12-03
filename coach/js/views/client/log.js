@@ -219,7 +219,7 @@ export async function clientSessionView({ params, profile }) {
                   <button type="button" class="btn btn--ghost small" data-wtimer="${i}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} ${st.sec}s</button>
                 </div>
                 <ul class="list small" style="margin-top:4px">
-                  ${st.items.map((it) => `<li><span>${esc(it.name_vi)}</span><span class="muted">${esc(it.dose)}</span></li>`).join('')}
+                  ${st.items.map((it) => `<li><span>${esc(exName(it))}</span><span class="muted">${esc(it.dose)}</span></li>`).join('')}
                 </ul>
               </div>
             `).join('')}
@@ -1263,7 +1263,7 @@ export async function clientSessionView({ params, profile }) {
       const roundEl = fs.querySelector('[data-fs-round]');
       if (roundEl) roundEl.textContent = plan.countUp ? blockSummary(b) : `${b.block_type === 'emom' ? 'Phút' : 'Vòng'} ${snap.round}/${totalRounds}`;
       const curEl = fs.querySelector('[data-fs-cur-station]');
-      if (curEl) curEl.textContent = curSt ? `${curSt.nameEn}${curSt.nameVi && curSt.nameVi !== curSt.nameEn ? ' · ' + curSt.nameVi : ''}` : 'Hoàn thành theo nhịp';
+      if (curEl) curEl.textContent = curSt ? curSt.nameEn : 'Hoàn thành theo nhịp';
       const nxtEl = fs.querySelector('[data-fs-next-station]');
       if (nxtEl) nxtEl.textContent = nextSt ? nextSt.nameEn : (snap.finished ? 'Đã xong' : 'Hết khối');
       const goBtn = fs.querySelector('[data-fs-go]');

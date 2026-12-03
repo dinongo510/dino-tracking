@@ -112,7 +112,7 @@ export function countSetsByMuscle({ logs = [], items = [], exById = new Map(), f
 
     const exId = log.exercise_id || item?.exercise_id;
     const ex = exById.get(exId);
-    const exTitle = ex?.name_vi || ex?.name_en || 'Bài tập';
+    const exTitle = ex?.name_en || ex?.name_vi || 'Exercise';
     const rawSlugs = resolveExerciseMuscles(ex);
     if (rawSlugs.length === 1 && rawSlugs[0] === 'other' && exId) {
       unmappedSet.add(exId);

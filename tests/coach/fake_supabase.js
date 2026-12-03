@@ -9,7 +9,9 @@ const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));
 let n=0; const uid=()=>'id'+(++n)+Date.now();
 function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(['exercises','foods','meal_templates','day_plan_templates','recipes'].includes(t))return true;
-  if(t==='program_templates')return row.coach_id===me;
+  if(t==='program_templates'||t==='message_templates')return row.coach_id===me;
+  if(t==='ai_summaries')return prof?.role==='coach'&&DB.profiles.find(p=>p.id===row.client_id)?.coach_id===me;
+  if(t==='ai_summary_usage')return prof?.role==='coach'&&row.coach_id===me;
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs')return row.user_id===me;
@@ -49,7 +51,8 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
    return false;
  };
  const exec=()=>{ if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
-  if(t==='ai_usage'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
+  if((t==='ai_usage'||t==='ai_summaries'||t==='ai_summary_usage')&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='message_templates'&&!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='push_subscriptions'&&op==='update') return {data:null,error:{message:'new row violates row-level security policy'}};
@@ -72,7 +75,7 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
     return{data:Array.isArray(payload)?toAdd:(toAdd[0]||null),error:null};
   }
   if(op==='upsert'){const keys=(conf||'id').split(',');const out=[];for(const p of arr){const ex=DB[t].find(x=>keys.every(k=>x[k]===p[k]));if(ex){if(!ignoreDup){const o={...ex};Object.assign(ex,p);guardRow(t,ex,o);}out.push(ex);}else{const r={id:uid(),created_at:new Date().toISOString(),entered_by:me,...p};guardRow(t,r,null);DB[t].push(r);out.push(r);}}if(t==='session_feedback')out.forEach(feedbackTrigger);persist();return{data:out,error:null};}
-  if(op==='update'){rows().forEach(x=>{const o={...x};Object.assign(x,payload);guardRow(t,x,o);});persist();return{error:null};}
+  if(op==='update'){const upd=rows();upd.forEach(x=>{const o={...x};Object.assign(x,payload);guardRow(t,x,o);});persist();return{data:structuredClone(upd),error:null};}
   if(op==='delete'){const del=rows();DB[t]=DB[t].filter(x=>!del.includes(x));cascade(t,del.map(x=>x.id));persist();return{error:null};}
   return{data:structuredClone(rows()),error:null};};
  const api={select(){return api},eq(k,v){f.push(x=>x[k]===v);return api},in(k,arr){f.push(x=>arr.includes(x[k]));return api},gte(k,v){f.push(x=>x[k]>=v);return api},lte(k,v){f.push(x=>x[k]<=v);return api},gt(k,v){f.push(x=>x[k]>v);return api},lt(k,v){f.push(x=>x[k]<v);return api},neq(k,v){f.push(x=>x[k]!==v);return api},is(k,v){f.push(x=>v===null?x[k]==null:x[k]===v);return api},not(k,o,v){f.push(x=>o==='is'&&v===null?x[k]!=null:x[k]!==v);return api},overlaps(k,arr){f.push(x=>(x[k]||[]).some(v=>arr.includes(v)));return api},
@@ -133,6 +136,25 @@ const functionsApi={async invoke(name,opts={}){
     DB.push_calls.push({kind:opts?.body?.kind,ref_id:opts?.body?.ref_id,caller:me,at:new Date().toISOString()});
     persist();
     return {data:{ok:true,sent:1,skipped:null},error:null};
+  }
+  if(name==='ai-coach-summary'){
+    if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
+    const caller=DB.profiles.find(p=>p.id===me);
+    if(!caller||caller.role!=='coach') return {data:null,error:{status:403,context:{status:403,error:'forbidden_coach_only'}}};
+    const cid=opts?.body?.client_id;
+    const ws=opts?.body?.week_start||'2026-11-23';
+    const force=Boolean(opts?.body?.force);
+    DB.ai_summaries||=[]; DB._sum_calls=(DB._sum_calls||0)+1;
+    const existing=DB.ai_summaries.find(x=>x.client_id===cid&&x.week_start===ws);
+    if(!force&&existing) return {data:{...existing,cached:true},error:null};
+    if(DB._sum_mock==='quota') return {data:null,error:{status:429,context:{status:429,error:'quota_exceeded'}}};
+    if(DB._sum_mock==='unavailable') return {data:null,error:{status:502,context:{status:502,error:'ai_unavailable'}}};
+    const content=DB._sum_reply||`Tập luyện: Khách tập tốt tuần ${ws}.\nDinh dưỡng: Tuân thủ ổn định.\nHồi phục: Giấc ngủ và năng lượng tốt.\nGợi ý cho coach: Tiếp tục giữ tải và hỏi thăm sau buổi nặng.`;
+    const row={id:existing?.id||uid(),client_id:cid,week_start:ws,content,model:'mock-gpt-oss-120b',created_at:new Date().toISOString()};
+    DB.ai_summaries=DB.ai_summaries.filter(x=>!(x.client_id===cid&&x.week_start===ws));
+    DB.ai_summaries.push(row);
+    persist();
+    return {data:{...row,cached:false},error:null};
   }
   if(name!=='ai-coach') return {data:null,error:{status:404,context:{status:404,error:'not_found'}}};
   if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
