@@ -15,6 +15,7 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs')return row.user_id===me;
+  if(t==='calendar_feeds')return row.client_id===me;
   const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||c?.coach_id===me;}
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
 function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
@@ -57,6 +58,10 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='push_subscriptions'&&op==='update') return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
+  if((t==='calendar_feeds'||t==='run_imports')&&op!=='select'){
+    if((op==='insert'||op==='upsert')&&arr.some(r=>!r||r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if((op==='update'||op==='delete')&&rows().some(r=>r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
   if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
   if(op==='insert'){
     const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);

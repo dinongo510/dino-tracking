@@ -8,6 +8,8 @@ import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
 import { e1rm } from '../../lib/formulas.js';
 import { openSharePreviewModal } from '../shared/wrapped.js';
+import { openRunImportSheet } from '../shared/runImportSheet.js';
+import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runImportStore.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
@@ -136,12 +138,14 @@ export async function clientSessionView({ params, profile }) {
   await flushPending();
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
-  const [logs, fb, aOhsa, historyByEx] = await Promise.all([
+  const [logs, fb, aOhsa, historyByEx, runImport] = await Promise.all([
     loadLogs(items.map((i) => i.id)),
     loadFeedback(s.id),
     latestOhsa(s.client_id).catch(() => null),
     loadExerciseHistory(s.client_id, s.id, items.map((i) => i.exercise_id)).catch(() => new Map()),
+    loadRunImportForSession(s.id).catch(() => null),
   ]);
+  const hasRunBlock = s.blocks.some((b) => b.block_type === 'run' || b.items.some((it) => rowKind(b, it, exById.get(it.exercise_id)) === 'run'));
   const ohsa = aOhsa?.ohsa || {};
   let readiness = fb?.readiness || null;
   const offKey = 'dcoach_rd_' + s.id;
@@ -347,6 +351,8 @@ export async function clientSessionView({ params, profile }) {
       if (!fb?.completed || coachPT || isCoach) return '';
       return '<div id="pushPromptSlot"></div>';
     })()}
+    ${runImport ? renderRunImportCardHtml(runImport) : ''}
+    ${hasRunBlock && !coachPT && !isCoach ? `<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnImportRunSession">${runImport ? 'Nhập lại file chạy (.gpx / .tcx / .fit)' : 'Nhập buổi chạy (.gpx / .tcx / .fit)'}</button></div>` : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
     <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
@@ -380,20 +386,47 @@ export async function clientSessionView({ params, profile }) {
       }
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         let topPr = null;
+        let totalRunSec = 0;
+        const shareItems = [];
         for (const it of items) {
           const exObj = exById.get(swaps[it.id]?.exercise_id || it.exercise_id);
-          for (const lg of (logs[it.id] || [])) {
-            if (lg.done !== false && Number(lg.reps) > 0 && Number(lg.load_kg) > 0) {
-              const val = Math.round(e1rm(Number(lg.load_kg), Number(lg.reps)) * 10) / 10;
-              if (!topPr || val > topPr.e1rm) topPr = { name: exName(exObj) || 'Bài tập', e1rm: val };
+          const doneLogs = (logs[it.id] || []).filter((lg) => lg.done !== false);
+          if (!doneLogs.length) continue;
+          let exVol = 0, topKg = 0, topReps = 0, distM = 0, durS = 0;
+          for (const lg of doneLogs) {
+            const reps = Number(lg.reps) || 0;
+            const kg = Number(lg.load_kg) || 0;
+            if (reps > 0 && kg > 0) {
+              exVol += reps * kg;
+              if (kg > topKg || (kg === topKg && reps > topReps)) { topKg = kg; topReps = reps; }
+              const val = Math.round(e1rm(kg, reps) * 10) / 10;
+              if (!topPr || val > topPr.e1rm) topPr = { name: exName(exObj) || 'Exercise', e1rm: val };
+            } else if (reps > topReps) {
+              topReps = reps;
             }
+            distM += Number(lg.distance_m) || 0;
+            durS += Number(lg.duration_sec) || 0;
           }
+          totalRunSec += durS;
+          shareItems.push({
+            name: exName(exObj) || 'Exercise',
+            sets: doneLogs.length,
+            topReps,
+            topKg,
+            volumeKg: exVol,
+            isRun: distM > 0,
+            distanceKm: Math.round((distM / 1000) * 10) / 10,
+            durationSec: durS,
+          });
         }
         openSharePreviewModal({
           fullName: profile.full_name,
           sessionSummary: {
             title: s.title || 'Buổi tập DINOMET',
             date: s.scheduled_on || '',
+            dateLabel: dm(s.scheduled_on || ''),
+            durationMin: totalRunSec > 0 ? Math.round(totalRunSec / 60) : 0,
+            items: shareItems,
             volumeKg: completedStats.volume || 0,
             volumeSub: eqTonnage?.text ? `Bằng ${eqTonnage.text}` : '',
             km: completedStats.km || 0,
@@ -750,6 +783,10 @@ export async function clientSessionView({ params, profile }) {
     const loadEl = tr.querySelector('[data-k="load_kg"]');
     if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
     persistActiveSession({}, tr);
+  });
+
+  $('#btnImportRunSession')?.addEventListener('click', () => {
+    openRunImportSheet({ clientId: s.client_id, presetSession: s, onSaved: () => rerender() });
   });
 
   if (!fb?.completed && !coachPT) {

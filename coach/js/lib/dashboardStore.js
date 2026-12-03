@@ -10,7 +10,7 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 export async function dashData(clientId) {
   const d = await sb();
   const q = (t, cols = '*') => d.from(t).select(cols).eq('client_id', clientId);
-  const [client, measurements, scans, phases, sessions, feedback, checks, slots, items, logs, tracked, alerts, checkins, achievements, dailySteps, targets] = await Promise.all([
+  const [client, measurements, scans, phases, sessions, feedback, checks, slots, items, logs, tracked, alerts, checkins, achievements, dailySteps, targets, runImports] = await Promise.all([
     d.from('profiles').select('id, full_name, status').eq('id', clientId).single().then(must),
     q('measurements', 'measured_on, weight_kg, waist_cm, hip_cm').then(must),
     q('inbody_scans', 'scanned_on, weight_kg, smm_kg, pbf_pct, ffm_kg').then(must),
@@ -27,6 +27,7 @@ export async function dashData(clientId) {
     q('achievements', 'code, earned_at').then(must).catch(() => []),
     q('daily_steps', 'day, steps').then(must).catch(() => []),
     q('nutrition_targets', 'effective_from, protein_g').order('effective_from', { ascending: false }).then(must).catch(() => []),
+    q('run_imports', 'id, session_id, source, started_at, distance_m, moving_s, elapsed_s, avg_hr, max_hr, elev_gain_m, splits').order('started_at', { ascending: false }).then(must).catch(() => []),
   ]);
   const pub = new Set(phases.filter((p) => p.status !== 'draft').map((p) => p.id));
   return {
@@ -37,7 +38,7 @@ export async function dashData(clientId) {
     doneIds: new Set(feedback.filter((f) => f.completed).map((f) => f.session_id)),
     checks, slotsCount: slots.length, items, logs, tracked: tracked.map((t) => t.exercise_id),
     alerts, lastCheckin: checkins[0] || null,
-    achievements, dailySteps, targets,
+    achievements, dailySteps, targets, runImports,
   };
 }
 

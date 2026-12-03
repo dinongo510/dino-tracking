@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v47';
+const VERSION = 'dcoach-v48';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -25,6 +25,9 @@ const SHELL = [
   '/coach/js/lib/progression.js', '/coach/js/lib/voice.js', '/coach/js/views/client/onboarding.js', // DINO-026
   '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027
   '/coach/js/lib/attention.js', '/coach/js/lib/templates.js', '/coach/js/lib/summary.js', // DINO-028
+  '/coach/js/views/shared/shareSheet.js', '/coach/js/lib/ics.js', '/coach/js/lib/calendarStore.js', '/coach/js/views/client/calendarSheet.js',
+  '/coach/js/lib/runImport/metrics.js', '/coach/js/lib/runImport/gpx.js', '/coach/js/lib/runImport/tcx.js', '/coach/js/lib/runImport/fit.js',
+  '/coach/js/lib/runImport/index.js', '/coach/js/lib/runImport/worker.js', '/coach/js/lib/runImportStore.js', '/coach/js/views/shared/runImportSheet.js', // DINO-029
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',

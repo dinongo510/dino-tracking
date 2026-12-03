@@ -3,7 +3,7 @@ import { esc, icon, toast } from '../../ui.js';
 import { applyArtTheme } from '../../lib/art.js';
 import { playSfx } from '../../lib/sfx.js';
 import { markWrappedSeen } from '../../lib/weekly.js';
-import { buildSharePayload, renderShareCardCanvas, shareOrDownloadCard } from '../../lib/shareCard.js';
+import { openShareSheet } from './shareSheet.js';
 
 const SLIDE_MS = 4000;
 const prefersReduced = () =>
@@ -292,97 +292,8 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
 }
 
 /**
- * Modal xem trước & chia sẻ Thẻ Story PNG 1080×1920 (tuần hoặc buổi tập).
+ * Modal xem trước & chia sẻ Thẻ 3 kiểu PNG (Chi tiết / Sticker / Ảnh của bạn).
  */
-export async function openSharePreviewModal({
-  summary = null,
-  sessionSummary = null,
-  fullName = '',
-  onClose = null,
-} = {}) {
-  document.getElementById('sharePreviewOverlay')?.remove();
-  const prevOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
-
-  const modal = document.createElement('div');
-  modal.id = 'sharePreviewOverlay';
-  modal.className = 'share-overlay';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-label', 'Xem trước thẻ chia sẻ');
-
-  modal.innerHTML = `
-    <div class="share-card-box card">
-      <div class="row row--between" style="margin-bottom:10px">
-        <strong style="font-size:15px">Thẻ Story 9:16</strong>
-        <button type="button" class="btn btn--ghost small" id="btnShareClose" aria-label="Đóng">${icon('close', 18)}</button>
-      </div>
-      <div class="share-preview-frame" id="sharePreviewFrame">
-        <div class="skel skel--chart" style="height:260px"></div>
-      </div>
-      <label class="row share-privacy-toggle" style="gap:8px;margin-top:10px;cursor:pointer">
-        <input type="checkbox" id="chkHideShareName">
-        <span class="small">Ẩn tên khỏi thẻ</span>
-      </label>
-      <div class="row" style="gap:8px;margin-top:12px">
-        <button type="button" class="btn btn--primary" id="btnDoShare" style="flex:1" disabled>Chia sẻ / Tải ảnh</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  let currentRendered = null;
-  let currentPayload = null;
-  let closed = false;
-
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    document.removeEventListener('keydown', onKey);
-    document.body.style.overflow = document.getElementById('wrappedOverlay') ? 'hidden' : prevOverflow;
-    modal.remove();
-    onClose?.();
-  };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
-  modal.querySelector('#btnShareClose').onclick = close;
-  modal.onclick = (e) => { if (e.target === modal) close(); };
-
-  const btnShare = modal.querySelector('#btnDoShare');
-  const frame = modal.querySelector('#sharePreviewFrame');
-  const chkHide = modal.querySelector('#chkHideShareName');
-
-  const drawPreview = async () => {
-    btnShare.disabled = true;
-    try {
-      currentPayload = buildSharePayload({
-        summary,
-        sessionSummary,
-        fullName,
-        hideName: chkHide.checked,
-      });
-      if (typeof window !== 'undefined') window.__lastSharePayload = currentPayload;
-      const res = await renderShareCardCanvas(currentPayload);
-      currentRendered = res;
-      if (closed) return;
-      frame.innerHTML = `<img id="sharePreviewImg" class="share-preview-img" src="${res.dataUrl}" alt="Thẻ chia sẻ DINOMET">`;
-      btnShare.disabled = false;
-    } catch (err) {
-      console.error('renderShareCardCanvas', err);
-      frame.innerHTML = '<p class="small err">Không tạo được ảnh chia sẻ, vui lòng thử lại.</p>';
-    }
-  };
-
-  chkHide.onchange = drawPreview;
-  btnShare.onclick = async () => {
-    if (!currentRendered?.blob || !currentPayload) return;
-    btnShare.disabled = true;
-    try {
-      await shareOrDownloadCard(currentRendered, currentPayload.title);
-    } finally {
-      if (!closed) btnShare.disabled = false;
-    }
-  };
-
-  await drawPreview();
+export function openSharePreviewModal(opts = {}) {
+  return openShareSheet(opts);
 }

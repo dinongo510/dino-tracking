@@ -8,6 +8,8 @@ import { SESSION_TYPE_VI, BLOCK_VI, todayISO, defaultAdhocTitle } from '../../li
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
 import { toClock, fromClock } from '../../lib/sessionLog.js';
+import { go } from '../../router.js';
+import { openRunImportSheet } from '../shared/runImportSheet.js';
 
 export async function clientAdhocView({ params, profile }) {
   const isCoach = profile.role === 'coach';
@@ -81,6 +83,7 @@ export async function clientAdhocView({ params, profile }) {
         ${isCoach && targetClientId !== profile.id ? `<a href="#/coach/client/${targetClientId}/plan">← Giáo án khách</a>` : '<a href="#/client/plan">← Lịch tập</a>'}
       </p>
       <h1>${isEditing ? 'Sửa buổi tự do' : 'Tạo buổi tập ngoài lịch'}</h1>
+      ${!isEditing && !isCompleted ? `<div style="margin:6px 0 12px"><button type="button" class="btn btn--ghost btn--block small" id="btnImportRunAdhoc">Nhập buổi chạy từ đồng hồ (.gpx / .tcx / .fit)</button></div>` : ''}
       ${isCompleted ? '<div class="card card--hi small"><strong style="color:var(--tint)">Buổi tập này đã hoàn thành.</strong> Không thể sửa bài tập.</div>' : ''}
 
       <form id="adhocForm" class="stack" style="gap:14px">
@@ -303,6 +306,13 @@ export async function clientAdhocView({ params, profile }) {
         } catch (err) {
           toast(viError(err), 'error');
         }
+      });
+    });
+
+    $('#btnImportRunAdhoc')?.addEventListener('click', () => {
+      openRunImportSheet({
+        clientId: targetClientId,
+        onSaved: ({ sessionId }) => go(`#/client/session/${sessionId}`),
       });
     });
 
