@@ -8,6 +8,7 @@ import { SESSION_TYPE_VI, BLOCK_VI, todayISO, defaultAdhocTitle } from '../../li
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
 import { toClock, fromClock } from '../../lib/sessionLog.js';
+import { go } from '../../router.js';
 
 export async function clientAdhocView({ params, profile }) {
   const isCoach = profile.role === 'coach';

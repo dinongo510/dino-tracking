@@ -10,6 +10,7 @@ import { loadLogs, loadFeedback, markReviewed, nextItemFor, setItemLoad } from '
 import { useForSession } from '../../lib/packageStore.js';
 import { renderChat } from '../shared/chat.js';
 import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
+import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'rgba(255,255,255,.03)' };
@@ -22,8 +23,9 @@ export async function coachReviewView({ params, profile }) {
   const [{ session: s, phase }, exList] = await Promise.all([loadSession(params.id), loadExercises()]);
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
-  const [logs, fb, { data: client }] = await Promise.all([loadLogs(items.map((i) => i.id)), loadFeedback(s.id),
-    (await sb()).from('profiles').select('id, full_name').eq('id', s.client_id).single()]);
+  const [logs, fb, { data: client }, runImport] = await Promise.all([loadLogs(items.map((i) => i.id)), loadFeedback(s.id),
+    (await sb()).from('profiles').select('id, full_name').eq('id', s.client_id).single(),
+    loadRunImportForSession(s.id).catch(() => null)]);
   const st = sessionStats(s, logs, exById), sug = suggestions(s, logs, exById);
   const use = s.mode === 'pt' ? await useForSession(s.id).catch(() => null) : null;
   const anyLog = Object.values(logs).some((a) => a.some((l) => l.done !== false));
@@ -61,6 +63,7 @@ export async function coachReviewView({ params, profile }) {
         ${st.km ? `<div><div class="small muted">Chạy</div><strong>${st.km.toLocaleString('vi-VN')} km</strong></div>` : ''}
         <div><div class="small muted">Hiệp đạt / vượt / hụt</div><strong>${st.counts.hit} / ${st.counts.over} / ${st.counts.under}</strong></div></div>
       ${st.best.length ? `<p class="small" style="margin:8px 0 0">1RM ước tính (Epley): ${st.best.slice(0, 3).map((b) => `<strong>${esc(b.ex?.name_en || b.ex?.name_vi || '')}</strong> ${b.e1rm} kg <span class="muted">(${b.kg} kg × ${b.reps})</span>`).join(' · ')}</p>` : ''}</div>` : ''}
+    ${runImport ? renderRunImportCardHtml(runImport) : ''}
 
     ${sug.length ? `<h2>Gợi ý tải buổi sau</h2><div class="card"><ul class="list">${sug.map((g, i) => `<li>
         <div style="flex:1"><strong>${esc(g.ex?.name_en || g.ex?.name_vi || '')}</strong>: ${g.current} → <strong>${g.loadKg} kg</strong>

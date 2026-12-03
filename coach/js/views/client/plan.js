@@ -5,6 +5,7 @@ import { DAY_VI, SESSION_TYPE_VI, addDays, todayISO, sessionTypeArt } from '../.
 import { reportOpen } from '../../lib/checkin.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { feedbackFor, unreadBySession } from '../../lib/logStore.js';
+import { openCalendarSheet } from './calendarSheet.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 
@@ -36,9 +37,12 @@ export async function clientPlanView({ profile }) {
 
   if (!auto) {
     render(`
-      <div class="row row--between" style="margin-bottom:8px">
+      <div class="row row--between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
         <h1 style="margin:0">Lịch tập</h1>
-        <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn btn--ghost small" id="btnOpenCalendar">Thêm vào lịch ĐT</button>
+          <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+        </div>
       </div>
       ${adhocAll.length ? `
         <h2 style="font-size:16px;margin:12px 0 6px">Buổi tự do (${adhocAll.length})</h2>
@@ -68,6 +72,7 @@ export async function clientPlanView({ profile }) {
         <p class="muted small" style="margin:0">Coach đang chuẩn bị giáo án cho bạn. Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p>
       </div>
     `);
+    $('#btnOpenCalendar')?.addEventListener('click', () => openCalendarSheet({ clientId: profile.id, sessions: adhocAll }));
     return;
   }
 
@@ -82,9 +87,12 @@ export async function clientPlanView({ profile }) {
   const adhocThisWeek = adhocAll.filter((s) => s.scheduled_on >= start && s.scheduled_on <= end).sort((a, b) => a.scheduled_on.localeCompare(b.scheduled_on));
 
   render(`
-    <div class="row row--between" style="margin-bottom:8px">
+    <div class="row row--between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
       <h1 style="margin:0">Lịch tập</h1>
-      <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn btn--ghost small" id="btnOpenCalendar">Thêm vào lịch ĐT</button>
+        <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+      </div>
     </div>
     <div class="card"><strong>${esc(phase.name)}</strong>
       <div class="small muted">Giai đoạn ${idx + 1}/${phases.length} · ${phase.weeks} tuần · ${dm(phase.start_date)} → ${dm(phase.end_date)}</div>
@@ -131,4 +139,6 @@ export async function clientPlanView({ profile }) {
       </ul>
     ` : ''}
   `);
+  const allUpcoming = [...phases.flatMap((p) => p.sessions || []), ...adhocAll];
+  $('#btnOpenCalendar')?.addEventListener('click', () => openCalendarSheet({ clientId: profile.id, sessions: allUpcoming }));
 }

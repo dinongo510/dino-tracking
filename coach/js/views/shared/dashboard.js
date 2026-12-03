@@ -19,6 +19,7 @@ import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel } 
 import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.js';
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
+import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
@@ -280,6 +281,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${run.any ? `<div class="card chart-scroll">${barChart({ id: 'km', title: 'Km mỗi tuần', unit: 'km', labels: mondays, series: [{ name: 'km', values: run.km }], yFmt: (v) => fmtNum(v), markers })}
         ${L({ id: 'pace', title: run.easyOnly ? 'Pace TB các buổi easy (vùng tim 1–2)' : 'Pace TB các buổi chạy', unit: 'phút/km', series: [{ name: 'Pace', points: run.pace, color: 'var(--a2)' }], yFmt: fmtPace })}</div>`
         : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng này.</p></div>'}
+      ${D.runImports?.length ? renderRunImportCardHtml(D.runImports[0], { compact: true }) : ''}
 
       <h2>Tuân thủ</h2>
       <div class="card chart-scroll">${barChart({ id: 'adherence', title: '% buổi hoàn thành & % ăn đúng mỗi tuần', unit: '%', labels: mondays, series: [{ name: 'Buổi tập', values: adh.sessions }, { name: 'Ăn đúng', values: adh.eat, color: 'var(--a2)' }], max: 100, markers })}</div>

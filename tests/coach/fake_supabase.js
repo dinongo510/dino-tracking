@@ -15,6 +15,7 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs')return row.user_id===me;
+  if(t==='calendar_feeds')return row.client_id===me;
   const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||c?.coach_id===me;}
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
 function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
@@ -57,6 +58,12 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='push_subscriptions'&&op==='update') return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
+  if(t==='calendar_feeds'&&op!=='select'){
+    if(isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if((op==='insert'||op==='upsert')&&arr.some(r=>!r||r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if((op==='update'||op==='delete')&&rows().some(r=>r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
+  if(t==='run_imports'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
   if(op==='insert'){
     const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);
@@ -155,6 +162,40 @@ const functionsApi={async invoke(name,opts={}){
     DB.ai_summaries.push(row);
     persist();
     return {data:{...row,cached:false},error:null};
+  }
+  if(name==='intervals-link'){
+    if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
+    const caller=DB.profiles.find(p=>p.id===me);
+    if(!caller||caller.role!=='client') return {data:null,error:{status:403,context:{status:403,error:'clients_only'}}};
+    reloadDB();
+    DB.intervals_links||=[]; DB.run_imports||=[];
+    const act=String(opts?.body?.action||'status');
+    const mask=(id)=>id.length<=4?id:`${id.slice(0,2)}…${id.slice(-3)}`;
+    if(act==='status'){
+      const lk=DB.intervals_links.find(x=>x.client_id===me);
+      if(!lk) return {data:{linked:false},error:null};
+      const cnt=DB.run_imports.filter(r=>r.client_id===me).length;
+      return {data:{linked:true,enabled:lk.enabled!==false,athlete:mask(String(lk.athlete_id)),last_synced_at:lk.last_synced_at||null,last_error:lk.last_error||null,linked_at:lk.created_at,runs_imported:cnt},error:null};
+    }
+    if(act==='unlink'){
+      DB.intervals_links=DB.intervals_links.filter(x=>x.client_id!==me);
+      persist();
+      return {data:{linked:false},error:null};
+    }
+    if(act==='link'){
+      const ath=String(opts?.body?.athlete_id||'').trim();
+      const key=String(opts?.body?.api_key||'').trim();
+      if(!/^i?\d{1,12}$/.test(ath)) return {data:null,error:{status:400,context:{status:400,error:'bad_athlete_id'}}};
+      if(key.length<10||key.length>200||/\s/.test(key)) return {data:null,error:{status:400,context:{status:400,error:'bad_api_key'}}};
+      if(DB._watch_mock==='rejected'||key==='reject_me_key') return {data:null,error:{status:400,context:{status:400,error:'intervals_rejected'}}};
+      if(DB._watch_mock==='unreachable') return {data:null,error:{status:502,context:{status:502,error:'intervals_unreachable'}}};
+      DB.intervals_links=DB.intervals_links.filter(x=>x.client_id!==me);
+      const row={client_id:me,athlete_id:ath,api_key:key,enabled:true,last_error:null,last_synced_at:DB._watch_sync_at||null,created_at:new Date().toISOString()};
+      DB.intervals_links.push(row);
+      persist();
+      return {data:{linked:true,athlete:mask(ath)},error:null};
+    }
+    return {data:null,error:{status:400,context:{status:400,error:'bad_action'}}};
   }
   if(name!=='ai-coach') return {data:null,error:{status:404,context:{status:404,error:'not_found'}}};
   if(!me) return {data:null,error:{status:401,context:{status:401,error:'unauthorized'}}};
