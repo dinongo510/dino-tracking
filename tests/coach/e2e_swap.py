@@ -51,18 +51,20 @@ B = 'http://localhost:8785/coach/'
 def login(pg, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
+    pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
     pg.goto(B + route_hash)
 
+had_err = False
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
+        ctx.add_init_script("localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1');")
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg = ctx.new_page()
         pg.goto(B)
-        pg.evaluate("d => { localStorage.clear(); localStorage.setItem('fakedb', JSON.stringify(d)); }", db)
+        pg.evaluate("d => { localStorage.clear(); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1'); localStorage.setItem('fakedb', JSON.stringify(d)); }", db)
 
         # 1. Đăng nhập khách A -> trang Hôm nay
         login(pg, A, '#/client')
@@ -202,6 +204,7 @@ try:
 
 except Exception as e:
     import traceback
+    had_err = True
     print("ERROR:", e)
     traceback.print_exc()
 finally:
@@ -209,5 +212,5 @@ finally:
 
 fails = [r for r in R if r.startswith('FAIL')]
 print(f"\nTotal: {len(R)}, Passes: {len(R) - len(fails)}, Fails: {len(fails)}")
-if fails:
+if had_err or fails:
     sys.exit(1)
