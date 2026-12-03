@@ -27,11 +27,28 @@ export const clientTabs = () => tabbar([
   { href: '#/client/profile', label: 'Hồ sơ', icon: 'user', also: ['#/tools'] },
 ]);
 
+/** DINO-029d: mở app → kiểm tra huy hiệu mới (VD buổi chạy vừa đồng bộ từ đồng hồ). Tối đa 1 lần / 10 phút,
+ *  chờ intro / hướng dẫn lần đầu đóng xong mới hiện chúc mừng. */
+function scheduleAchievementCheck(clientId) {
+  const homeHash = location.hash;
+  let tries = 0;
+  const busyUi = () => document.getElementById('introSplash') || document.querySelector('#onboardingOverlay, #wrappedOverlay, dialog[open]');
+  // Chỉ chúc mừng khi người dùng vẫn đang ở Trang chủ và không mở cửa sổ nào khác
+  const canShow = () => location.hash === homeHash && !busyUi();
+  const run = () => {
+    if (location.hash !== homeHash) return;
+    if (busyUi()) { if (tries++ < 10) setTimeout(run, 2000); return; }
+    import('../../lib/achievements.js').then((m) => m.refreshAchievements(clientId, { minGapMs: 10 * 60 * 1000, canShow })).catch(() => {});
+  };
+  setTimeout(run, 2500);
+}
+
 export async function clientHomeView({ profile }) {
   const intake = await loadIntake(profile.id);
   if (!intake?.updated_at && profile.role !== 'coach') return go('#/client/intake'); // chưa hoàn thành hồ sơ → vào wizard (coach "Tập của tôi" không bắt buộc)
   clientTabs();
   render(skeleton('cards'));
+  if (profile.role !== 'coach') scheduleAchievementCheck(profile.id);
   const db = await sb(), me = profile.id, today = todayISO(), from7 = addDays(today, -6);
   const now = new Date();
   const showWrapped = isWrappedCardWindow(now);

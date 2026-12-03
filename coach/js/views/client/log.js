@@ -19,7 +19,8 @@ import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
-import { playSfx, eqSound, soundOn, setSound } from '../../lib/sfx.js';
+import { playSfx, eqSound, soundOn, setSound, stopAllSfx } from '../../lib/sfx.js';
+import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
 import {
   saveActiveSession, loadActiveSession, clearActiveSession,
@@ -319,8 +320,9 @@ export async function clientSessionView({ params, profile }) {
             Buổi tập đã hoàn thành!
           </div>
           <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
-            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate" width="200" height="200" loading="lazy" style="width:58%;max-width:220px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate eq-replay" id="eqReplayImg" width="200" height="200" loading="lazy" style="width:58%;max-width:220px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
           </div>
+          ${eqSound(eqTonnage?.milestone?.key || eqDist?.milestone?.key) ? '<div class="eq-replay-hint">Bấm vào hình để nghe lại</div>' : ''}
           ${completedStats.volume > 0 ? `
             <div class="num" id="animTonnage" style="margin-top:24px;font-size:36px;font-weight:800;color:var(--tint);line-height:1.1">
               ${completedStats.volume.toLocaleString('vi-VN')} <span style="font-size:18px;font-weight:500;color:var(--text)">kg</span>
@@ -378,9 +380,22 @@ export async function clientSessionView({ params, profile }) {
       if (justDone) {
         document.getElementById('workoutCelebration')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
-        playSfx('hoan-thanh', { volume: 0.7 });
-        if (eqSound(key)) playSfx(eqSound(key), { delay: 650 });
+        // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
+        if (eqSound(key)) {
+          playSfx('hoan-thanh', { volume: 0.4, maxMs: 900 });
+          playSfx(eqSound(key), { delay: 1000, volume: 1 });
+        } else {
+          playSfx('hoan-thanh', { volume: 0.55, maxMs: 2200 });
+        }
+        // Huy hiệu mới (buổi tập, km chạy, PR…) hiện sau khi tiếng thành tựu phát xong
+        if (own && !isCoach) setTimeout(() => { refreshAchievements(profile.id); }, eqSound(key) ? 3200 : 2600);
       }
+      const replayKey = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
+      document.getElementById('eqReplayImg')?.addEventListener('click', () => {
+        if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
+        stopAllSfx();
+        playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+      });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         let topPr = null;
         let totalRunSec = 0;

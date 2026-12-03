@@ -1912,3 +1912,10 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .run-splits tr.is-fastest td { font-weight: 800; }
 .run-splits tr.is-fastest .run-split-bar span { opacity: 1; }
 @media (max-width: 360px) { .run-import-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* DINO-029d — bấm huy hiệu / hình thành tựu để nghe lại */
+.badge-card--ping { animation: badgePing .45s ease-out; }
+@keyframes badgePing { 0% { transform: scale(1); } 40% { transform: scale(.94); } 100% { transform: scale(1); } }
+.eq-replay { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.eq-replay-hint { margin-top: 6px; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .badge-card--ping { animation: none; } }

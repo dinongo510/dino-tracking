@@ -202,3 +202,40 @@ test('Achievements: svgBadgeIcon sinh SVG hợp lệ cho tất cả icon', () =>
     assert.match(svg, /<\/svg>/);
   }
 });
+
+test('DINO-029d: achievementInputsFromRows đọc đúng bảng thật — buổi chạy từ đồng hồ được tính km + buổi tập', async () => {
+  const { achievementInputsFromRows, evaluateMetrics: em, evaluateBadges: eb } = await import('../../coach/js/lib/achievements.js');
+  const inputs = achievementInputsFromRows({
+    feedback: [{ session_id: 's1', completed: true }, { session_id: 's2', completed: true }, { session_id: 's3', completed: false }],
+    items: [{ id: 'i1', exercise_id: 'e_run' }, { id: 'i2', exercise_id: 'e_bench' }, { id: 'i3', exercise_id: 'e_sled' }],
+    logs: [
+      { block_item_id: 'i1', distance_m: 8020.53, duration_sec: 3164, done: true, logged_at: '2026-12-03T10:00:00Z' },
+      { block_item_id: 'i2', reps: 5, load_kg: 80, done: true, logged_at: '2026-12-01T10:00:00Z' },
+      { block_item_id: 'i3', distance_m: 50, done: true, logged_at: '2026-12-01T10:00:00Z' },
+    ],
+    exercises: [{ id: 'e_run', category: 'run', name_en: 'Easy Run' }, { id: 'e_bench', category: 'strength', name_en: 'Bench' }, { id: 'e_sled', category: 'hyrox', name_en: 'Sled Push' }],
+    measurements: [{ measured_on: '2026-11-01', weight_kg: '78' }, { measured_on: '2026-12-01', weight_kg: '75.5' }],
+    scans: [{ scanned_on: '2026-11-02', weight_kg: 77, smm_kg: 30 }, { scanned_on: '2026-12-02', weight_kg: 75, smm_kg: 31.2 }],
+    checkins: [{ week_start: '2026-11-23' }, { week_start: '2026-11-30' }],
+    today: '2026-12-04',
+  });
+  const m = em(inputs);
+  assert.equal(m.workouts, 2, 'chỉ đếm buổi completed');
+  assert.equal(m.running_km, 8.02, 'chỉ cộng bài chạy, không cộng sled');
+  assert.equal(m.weight_loss, 3);
+  assert.equal(m.muscle_gain, 1.2);
+  assert.equal(m.checkin_streak, 2);
+  assert.ok(m.prs >= 1);
+  const run5 = eb(m, []).find((b) => b.code === 'run_5');
+  assert.equal(run5.unlocked, true);
+  assert.equal(run5.isNew, true);
+});
+
+test('DINO-029d: huy hiệu đã lưu trong DB luôn hiện Đã đạt', async () => {
+  const { evaluateBadges: eb } = await import('../../coach/js/lib/achievements.js');
+  const w10 = eb({ workouts: 3 }, ['workout_10']).find((b) => b.code === 'workout_10');
+  assert.equal(w10.unlocked, true);
+  assert.equal(w10.isNew, false);
+  assert.equal(w10.progress, 100);
+  assert.equal(w10.remainingLabel, '');
+});

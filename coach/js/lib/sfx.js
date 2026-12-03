@@ -29,7 +29,7 @@ const cache = new Map();
 let unlocked = false;
 
 /** Phát 1 tiếng theo tên. Trả về Promise<boolean> (false nếu tắt âm / không phát được). */
-export function playSfx(name, { volume = 0.9, delay = 0 } = {}) {
+export function playSfx(name, { volume = 0.9, delay = 0, maxMs = 0 } = {}) {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return Promise.resolve(false);
   if (!name || !SFX_FILES.includes(name) || !soundOn()) return Promise.resolve(false);
   const fire = () => {
@@ -39,6 +39,7 @@ export function playSfx(name, { volume = 0.9, delay = 0 } = {}) {
       const node = a.paused ? a : a.cloneNode();
       node.volume = Math.max(0, Math.min(1, volume));
       node.currentTime = 0;
+      if (maxMs > 0) fadeOutAfter(node, maxMs, node.volume);
       const p = node.play();
       if (p && p.then) return p.then(() => true).catch(() => false);
       return Promise.resolve(true);
@@ -46,6 +47,28 @@ export function playSfx(name, { volume = 0.9, delay = 0 } = {}) {
   };
   if (delay <= 0) return fire();
   return new Promise((resolve) => { setTimeout(() => fire().then(resolve), delay); });
+}
+
+/** DINO-029d: cắt ngắn 1 tiếng (VD tiếng vỗ tay) — sau maxMs giảm dần âm lượng trong ~450ms rồi dừng. */
+function fadeOutAfter(node, maxMs, vol) {
+  setTimeout(() => {
+    if (node.paused) return;
+    const steps = 9;
+    let i = 0;
+    const t = setInterval(() => {
+      i++;
+      try { node.volume = Math.max(0, vol * (1 - i / steps)); } catch { /* iOS có thể bỏ qua volume */ }
+      if (i >= steps) { clearInterval(t); try { node.pause(); node.volume = vol; } catch { /* */ } }
+    }, 50);
+  }, maxMs);
+}
+
+/** DINO-029d: tiếng của 1 huy hiệu / mốc quy đổi (để bấm vào hình nghe lại). */
+export const badgeSound = (b) => (b && GROUP_SOUND[b.group]) || null;
+
+/** Dừng mọi tiếng đang phát (trước khi phát tiếng thành tựu để không bị át). */
+export function stopAllSfx() {
+  for (const a of cache.values()) { try { if (!a.paused) a.pause(); } catch { /* */ } }
 }
 
 /** Nạp trước vài tiếng hay dùng (gọi sau lần chạm đầu tiên của người dùng). */

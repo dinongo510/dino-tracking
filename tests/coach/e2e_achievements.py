@@ -36,9 +36,14 @@ db = {
     "programs": [{"id": "pr1", "client_id": A, "name": "P", "model": "linear", "status": "published", "start_date": MON.isoformat()}],
     "phases": [{"id": "ph1", "client_id": A, "program_id": "pr1", "order_no": 1, "name": "G1", "weeks": 4, "start_date": MON.isoformat(), "end_date": D(30), "status": "published"}],
     "sessions": [
-        {"id": "s1", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 1, "scheduled_on": D(-7), "title": "Buổi 1", "session_type": "strength", "status": "completed", "completed_at": D(-7) + "T10:00:00Z"},
-        {"id": "s2", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 3, "scheduled_on": D(-5), "title": "Buổi 2", "session_type": "strength", "status": "completed", "completed_at": D(-5) + "T10:00:00Z"},
-        {"id": "s3", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 5, "scheduled_on": D(-3), "title": "Buổi 3", "session_type": "strength", "status": "completed", "completed_at": D(-3) + "T10:00:00Z"}
+        {"id": "s1", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 1, "scheduled_on": D(-7), "title": "Buổi 1", "session_type": "strength", "adhoc": False},
+        {"id": "s2", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 3, "scheduled_on": D(-5), "title": "Buổi 2", "session_type": "strength", "adhoc": False},
+        {"id": "s3", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": 5, "scheduled_on": D(-3), "title": "Buổi 3", "session_type": "strength", "adhoc": False}
+    ],
+    "session_feedback": [
+        {"id": "f1", "client_id": A, "session_id": "s1", "completed": True},
+        {"id": "f2", "client_id": A, "session_id": "s2", "completed": True},
+        {"id": "f3", "client_id": A, "session_id": "s3", "completed": True}
     ],
     "meal_checks": [
         {"id": "mc1", "client_id": A, "check_date": D(-3), "level": 1},
@@ -46,10 +51,10 @@ db = {
         {"id": "mc3", "client_id": A, "check_date": D(-1), "level": 1}
     ],
     "measurements": [
-        {"id": "m1", "client_id": A, "measured_on": D(-14), "weight_kg": 78, "muscle_mass_kg": 30},
-        {"id": "m2", "client_id": A, "measured_on": D(-1), "weight_kg": 75, "muscle_mass_kg": 31}
+        {"id": "m1", "client_id": A, "measured_on": D(-14), "weight_kg": 78},
+        {"id": "m2", "client_id": A, "measured_on": D(-1), "weight_kg": 75}
     ],
-    "checkins": [
+    "weekly_checkins": [
         {"id": "ci1", "client_id": A, "week_start": D(-14)},
         {"id": "ci2", "client_id": A, "week_start": D(-7)}
     ],
@@ -60,10 +65,13 @@ db = {
         {"id": "ds1", "client_id": A, "day": D(-1), "steps": 6000, "created_at": D(-1) + "T20:00:00Z"}
     ],
     "progress_photos": [],
-    "inbody_scans": [],
+    "inbody_scans": [
+        {"id": "ib1", "client_id": A, "scanned_on": D(-14), "weight_kg": 78, "smm_kg": 30},
+        {"id": "ib2", "client_id": A, "scanned_on": D(-1), "weight_kg": 75, "smm_kg": 31}
+    ],
     "assessments": [],
     "coach_notes": [],
-    "workout_logs": [],
+    "set_logs": [],
     "block_items": [],
     "session_blocks": []
 }
@@ -173,6 +181,16 @@ try:
         pg.wait_for_timeout(300)
         meal_cards = pg.query_selector_all('#badgesGrid .badge-card')
         ok("12 Lọc theo nhóm 'Nồi cơm nhà' hiển thị đúng 6 huy hiệu của nhóm", len(meal_cards) == 6)
+
+        # 12b. DINO-029d: bấm huy hiệu đã đạt → phát lại tiếng của nó
+        pg.evaluate("""() => { localStorage.setItem('dcoach_sound', 'on'); window.__played = [];
+            const Orig = window.Audio; window.Audio = function (src) { const a = new Orig(); a.play = () => { window.__played.push(src || a.src); return Promise.resolve(); }; return a; }; }""")
+        un = pg.query_selector('#badgesGrid .badge-card--unlocked')
+        if un:
+            un.click()
+            pg.wait_for_timeout(200)
+        played = pg.evaluate("window.__played")
+        ok("12b Bấm huy hiệu đã đạt phát lại tiếng thành tựu", bool(un) and any('/coach/sfx/' in (x or '') for x in played))
 
         # 13. Coach xem thành tựu của khách (#/coach/client/a1/achievements)
         login(pg, 'c1', '#/coach/client/a1/achievements')
