@@ -129,7 +129,7 @@ export async function clientHomeView({ profile }) {
             <span style="font-size:12px;font-weight:700;color:var(--tint);text-transform:uppercase;letter-spacing:.04em">Tổng kết tuần ${esc(wrappedSummary.weekLabel)}</span>
             ${wrappedSeen ? '' : '<span class="badge badge--hot" style="font-size:10px;padding:1px 6px">Mới</span>'}
           </div>
-          <div style="font-weight:700;font-size:15px;margin-top:2px">${wrappedSummary.completedCount}${wrappedSummary.plannedCount ? `/${wrappedSummary.plannedCount}` : ''} buổi${wrappedSummary.totalVolumeKg > 0 ? ` · ${Math.round(wrappedSummary.totalVolumeKg).toLocaleString('vi-VN')} kg` : ''}${wrappedSummary.totalKm > 0 ? ` · ${String(Math.round(wrappedSummary.totalKm * 10) / 10).replace('.', ',')} km` : ''}</div>
+          <div style="font-weight:700;font-size:15px;margin-top:2px">${wrappedSummary.completedCount}${wrappedSummary.plannedCount ? `/${wrappedSummary.plannedCount}` : ''} buổi${wrappedSummary.totalVolumeKg > 0 ? ` · ${Math.round(wrappedSummary.totalVolumeKg).toLocaleString('vi-VN')} kg` : ''}${wrappedSummary.totalKm > 0 ? ` · ${(Math.round(wrappedSummary.totalKm * 100) / 100).toFixed(2).replace('.', ',')} km` : ''}</div>
         </div>
         <button type="button" class="btn btn--primary small" id="btnOpenWrapped">${wrappedSeen ? 'Xem lại' : 'Mở story'}</button>
       </div>
