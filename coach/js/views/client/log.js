@@ -8,7 +8,7 @@ import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
 import { e1rm } from '../../lib/formulas.js';
 import { openSharePreviewModal } from '../shared/wrapped.js';
-import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runSyncCard.js';
+import { loadRunImportForSession, renderRunImportCardHtml, cadenceSpm, normalizeSplits } from '../../lib/runSyncCard.js';
 import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib/equivalents.js';
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
@@ -397,53 +397,87 @@ export async function clientSessionView({ params, profile }) {
         playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
+        // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)
         let topPr = null;
+        let topSet = null;
         let totalRunSec = 0;
+        let totalSets = 0;
+        let totalReps = 0;
+        const stamps = [];
         const shareItems = [];
         for (const it of items) {
           const exObj = exById.get(swaps[it.id]?.exercise_id || it.exercise_id);
-          const doneLogs = (logs[it.id] || []).filter((lg) => lg.done !== false);
+          const nm = exName(exObj) || 'Exercise';
+          const doneLogs = (logs[it.id] || []).filter((lg) => lg.done !== false).sort((a, b) => (a.set_no || 0) - (b.set_no || 0));
           if (!doneLogs.length) continue;
           let exVol = 0, topKg = 0, topReps = 0, distM = 0, durS = 0;
+          const setsDetail = [];
           for (const lg of doneLogs) {
             const reps = Number(lg.reps) || 0;
             const kg = Number(lg.load_kg) || 0;
+            if (lg.logged_at) stamps.push(Date.parse(lg.logged_at));
             if (reps > 0 && kg > 0) {
               exVol += reps * kg;
               if (kg > topKg || (kg === topKg && reps > topReps)) { topKg = kg; topReps = reps; }
               const val = Math.round(e1rm(kg, reps) * 10) / 10;
-              if (!topPr || val > topPr.e1rm) topPr = { name: exName(exObj) || 'Exercise', e1rm: val };
+              if (!topPr || val > topPr.e1rm) topPr = { name: nm, e1rm: val };
+              if (!topSet || val > topSet.e1rm) topSet = { name: nm, kg, reps, e1rm: val };
             } else if (reps > topReps) {
               topReps = reps;
             }
             distM += Number(lg.distance_m) || 0;
             durS += Number(lg.duration_sec) || 0;
+            if (!(Number(lg.distance_m) > 0)) setsDetail.push({ reps, kg, sec: Number(lg.duration_sec) || 0 });
           }
-          totalRunSec += durS;
+          if (distM > 0) totalRunSec += durS;
+          else { totalSets += doneLogs.length; totalReps += setsDetail.reduce((a, x) => a + x.reps, 0); }
           shareItems.push({
-            name: exName(exObj) || 'Exercise',
+            name: nm,
             sets: doneLogs.length,
             topReps,
             topKg,
             volumeKg: exVol,
             isRun: distM > 0,
-            distanceKm: Math.round((distM / 1000) * 10) / 10,
+            distanceKm: Math.round(distM / 10) / 100,
             durationSec: durS,
+            setsDetail,
           });
         }
+        // Thời gian tập kháng lực: từ hiệp đầu tới hiệp cuối (chỉ khi >= 5 phút, có dữ liệu giờ thật)
+        const valid = stamps.filter(Number.isFinite).sort((a, b) => a - b);
+        const spanSec = valid.length > 1 ? Math.round((valid[valid.length - 1] - valid[0]) / 1000) : 0;
+        const run = runImport ? {
+          name: runImport.name || '',
+          distM: Number(runImport.distance_m) || 0,
+          movingS: Number(runImport.moving_s) || 0,
+          elapsedS: Number(runImport.elapsed_s) || 0,
+          avgHr: Number(runImport.avg_hr) || null,
+          maxHr: Number(runImport.max_hr) || null,
+          elevM: runImport.elev_gain_m != null ? Number(runImport.elev_gain_m) : null,
+          calories: Number(runImport.calories) || null,
+          cadence: cadenceSpm(runImport.avg_cadence),
+          device: runImport.device_name || '',
+          timeLabel: runImport.started_at ? new Date(runImport.started_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '',
+          splits: normalizeSplits(runImport.splits),
+        } : null;
         openSharePreviewModal({
           fullName: profile.full_name,
           sessionSummary: {
             title: s.title || 'Buổi tập DINOMET',
             date: s.scheduled_on || '',
             dateLabel: dm(s.scheduled_on || ''),
-            durationMin: totalRunSec > 0 ? Math.round(totalRunSec / 60) : 0,
+            durationSec: !run && totalSets > 0 && spanSec >= 300 ? spanSec : 0,
+            runSec: totalRunSec,
+            totalSets,
+            totalReps,
             items: shareItems,
             volumeKg: completedStats.volume || 0,
             volumeSub: eqTonnage?.text ? `Bằng ${eqTonnage.text}` : '',
             km: completedStats.km || 0,
             distSub: eqDist?.text ? `Bằng ${eqDist.text}` : '',
             topPr,
+            topSet,
+            run,
             artPath: eqTonnage?.milestone?.image || eqDist?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp',
           },
         });

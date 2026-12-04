@@ -1842,7 +1842,7 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   flex-direction: column;
 }
 .share-safe-guide__top {
-  height: 13.02%; /* 250 / 1920 */
+  height: 8.33%; /* 160 / 1920 */
   background: rgba(255, 69, 58, .18);
   border-bottom: 1px dashed rgba(255, 160, 140, .65);
   color: rgba(255, 255, 255, .85);
@@ -1853,12 +1853,12 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 }
 .share-safe-guide__mid {
   flex: 1 1 auto;
-  margin: 0 5.92%; /* 64 / 1080 */
+  margin: 0 5.19%; /* 56 / 1080 */
   border-left: 1px dashed rgba(255, 255, 255, .32);
   border-right: 1px dashed rgba(255, 255, 255, .32);
 }
 .share-safe-guide__bot {
-  height: 17.71%; /* 340 / 1920 */
+  height: 11.46%; /* 220 / 1920 */
   background: rgba(255, 69, 58, .18);
   border-top: 1px dashed rgba(255, 160, 140, .65);
   color: rgba(255, 255, 255, .85);
@@ -1919,3 +1919,11 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .eq-replay { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .eq-replay-hint { margin-top: 6px; font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .badge-card--ping { animation: none; } }
+
+/* DINO-029c — chia sẻ kiểu Strava: sticker cắt sát, kéo khối chữ trên ảnh */
+.share-stage.is-sticker { width: min(330px, 86vw); aspect-ratio: auto; height: 230px; }
+.share-stage.is-photo { cursor: grab; }
+.share-stage.is-dragging { cursor: grabbing; }
+.share-block-img { position: absolute; left: 0; top: 0; pointer-events: none; outline: 1px dashed rgba(255,255,255,.75); outline-offset: 4px; }
+.share-layout-seg { margin-top: 2px; }
+.share-metric-chips .chip--muted { opacity: .45; }
