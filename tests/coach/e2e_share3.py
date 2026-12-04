@@ -48,6 +48,8 @@ db = {
             "external_id": "i99001", "name": "Evening Easy 5K",
             "started_at": "2026-12-04T10:30:00Z", "distance_m": 5000,
             "moving_s": 1500, "elapsed_s": 1545, "avg_hr": 148, "max_hr": 162, "elev_gain_m": 24,
+            "calories": 380, "avg_cadence": 82, "device_name": "Amazfit T-Rex 3 Pro",
+            "splits": [{"km": i + 1, "dist_m": 1000, "sec": 300 + i * 2, "hr": 140 + i} for i in range(5)],
         },
     ],
 }
@@ -160,60 +162,78 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         ok('2 Toggle Ẩn tên xóa tên & không lộ họ tên',
            p_shown and p_shown.get('firstName') == 'Minh' and p_hidden and p_hidden.get('firstName') == '')
 
-        # Style 2: Sticker (1080×1080 trong suốt alpha == 0 ở góc)
+        # Style 2: Sticker — PNG trong suốt, cắt sát nội dung, chọn chỉ số + 3 kiểu sắp
         pg.click('[data-share-style="sticker"]')
-        pg.wait_for_timeout(180)
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
         stage_cls = pg.get_attribute('#shareStage', 'class') or ''
+        n_chips = pg.locator('#shareMetricChips [data-metric]').count()
+        # chọn thêm tới khi đủ 4, chip thứ 5 bị chặn
+        for i in range(n_chips):
+            pg.locator('#shareMetricChips [data-metric]').nth(i).click()
+            pg.wait_for_timeout(60)
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        st_keys = pg.evaluate("window.__shareState.metricKeys")
+        pg.click('[data-block-layout="row"]')
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
         with pg.expect_download() as dl2:
             pg.click('#btnDoSave')
         p2 = dl2.value.path()
         w2, h2 = png_dims(p2)
         corner_alpha = pg.evaluate("""async () => {
           const img = document.getElementById('sharePreviewImg');
-          const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+          await img.decode().catch(() => {});
+          const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
           const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-          return x.getImageData(4, 4, 1, 1).data[3];
+          return x.getImageData(2, 2, 1, 1).data[3];
         }""")
-        ok('3 Style Sticker xuất 1080x1080 PNG nền trong suốt (alpha=0)',
-           w2 == 1080 and h2 == 1080 and 'is-square' in stage_cls and 'is-transparent' in stage_cls and corner_alpha == 0)
+        ok('3 Sticker PNG trong suốt (alpha=0), cắt sát (không còn 1080×1080), tối đa 4 chỉ số, kiểu Ngang',
+           0 < w2 < 1080 and 0 < h2 < 600 and 'is-sticker' in stage_cls and 'is-transparent' in stage_cls
+           and corner_alpha == 0 and len(st_keys) <= 4 and n_chips >= 3)
         if save_shots:
-            dl2.value.save_as(os.path.join(SHOT_DIR, 'sample_sticker.png'))
+            dl2.value.save_as(os.path.join(SHOT_DIR, 'sample_sticker_row.png'))
+        pg.click('[data-block-layout="hero"]')
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        hero_ok = pg.evaluate("window.__shareState.blockLayout") == 'hero'
+        pg.click('[data-sticker-color="black"]')
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        ok('4 Sticker đổi kiểu Lớn + chữ đen', hero_ok and pg.evaluate("window.__shareState.stickerColor") == 'black')
 
-        # Kiểm tra nút nền tối cho Sticker
-        pg.check('#chkStickerDark')
-        pg.wait_for_timeout(120)
-        ok('4 Sticker nền tối bỏ lớp trong suốt', 'is-transparent' not in (pg.get_attribute('#shareStage', 'class') or ''))
-
-        # Style 3: Ảnh của bạn (upload PNG + kéo + zoom + 3 bố cục + khung an toàn)
+        # Style 3: Ảnh của bạn — upload, kéo khối chữ & hít góc, bóng mờ, vùng an toàn
         pg.click('[data-share-style="photo"]')
-        pg.wait_for_timeout(120)
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
         pg.set_input_files('#inpSharePhoto', sample_photo)
-        pg.wait_for_timeout(250)
-        pg.click('[data-photo-layout="center"]')
-        pg.wait_for_timeout(100)
-        pg.evaluate("(() => { const r = document.getElementById('rngPhotoZoom'); r.value = '1.6'; r.dispatchEvent(new Event('input', { bubbles: true })); })()")
-        pg.wait_for_timeout(120)
-        # Kéo ảnh trên stage (dùng PointerEvent để tương thích WebKit has_touch)
+        pg.wait_for_timeout(300)
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        pos0 = pg.evaluate("window.__shareState.blockPos")
+        # Kéo khối chữ (PointerEvent thật trên stage) về gần góc trên-phải
         box = pg.locator('#shareStage').bounding_box()
-        if box:
-            cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
-            pg.evaluate("""([x, y]) => {
+        if box and pos0:
+            sc = box['width'] / 1080
+            sx, sy = box['x'] + (pos0['x'] + 20) * sc, box['y'] + (pos0['y'] + 20) * sc
+            pg.evaluate("""([x, y, tx, ty]) => {
               const st = document.getElementById('shareStage');
-              st.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 1 }));
-              window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x + 25, clientY: y - 20, pointerId: 1 }));
-              window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x + 25, clientY: y - 20, pointerId: 1 }));
-            }""", [cx, cy])
+              st.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 }));
+              window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: tx, clientY: ty, pointerId: 1 }));
+              window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: tx, clientY: ty, pointerId: 1 }));
+            }""", [sx, sy, box['x'] + box['width'] - 4, box['y'] + 4])
+        pg.wait_for_timeout(400)
         pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
-        # Bật khung vùng an toàn xem trước (không xuất ra PNG)
+        pos1 = pg.evaluate("window.__shareState.blockPos")
+        snap = pg.evaluate("window.__shareDropBlock(5000, 5000)")
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        pos2 = pg.evaluate("window.__shareState.blockPos")
+        pg.uncheck('#chkScrim')
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
         pg.check('#chkSafeGuide')
-        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
         guide_hidden = pg.evaluate("document.getElementById('shareSafeGuide')?.hidden")
         with pg.expect_download() as dl3:
             pg.click('#btnDoSave')
         p3 = dl3.value.path()
         w3, h3 = png_dims(p3)
-        ok('5 Style Ảnh của bạn upload/pan/zoom/layout & khung vùng an toàn preview -> PNG 1080x1920',
-           w3 == 1080 and h3 == 1920 and guide_hidden is False)
+        ok('5 Ảnh của bạn: mặc định dưới-trái, kéo lên trên-phải, hít góc dưới-phải, trong vùng an toàn, PNG 1080x1920',
+           w3 == 1080 and h3 == 1920 and guide_hidden is False and pos0 and pos0['x'] == 56
+           and pos1 and pos1['y'] == 160 and pos1['x'] > 300
+           and snap and snap.get('snap') == 'br' and pos2 and pos2['x'] > 56 and pos2['y'] > 900)
         if save_shots:
             dl3.value.save_as(os.path.join(SHOT_DIR, 'sample_photo.png'))
             pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
@@ -235,6 +255,23 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         sp = pg.evaluate("window.__lastSharePayload")
         ok('6 Nút Chia sẻ từ buổi tập mở thẻ Chi tiết với tên bài tiếng Anh',
            sp and sp.get('mode') == 'session' and any('Barbell' in it.get('name', '') for it in sp.get('items', [])))
+        pg.click('#btnShareClose')
+
+        # 6b. Chia sẻ buổi chạy từ đồng hồ: thẻ kiểu Strava (8 chỉ số + split)
+        login(pg, 'a1', '#/client/session/s2')
+        pg.wait_for_selector('#btnShareSession')
+        pg.click('#btnShareSession')
+        pg.wait_for_selector('#sharePreviewOverlay')
+        pg.wait_for_function("!document.getElementById('btnDoSave')?.disabled")
+        rp = pg.evaluate("window.__lastSharePayload")
+        rkeys = {m['key']: m['value'] for m in (rp or {}).get('metrics', [])}
+        ok('6b Chia sẻ buổi chạy: Quãng đường 5,00 km · Pace 5:00 /km · 25:00 · 5 split · 164 spm',
+           rp and rp.get('kind') == 'run' and rkeys.get('dist') == '5,00 km' and rkeys.get('pace') == '5:00 /km'
+           and rkeys.get('time') == '25:00' and rkeys.get('cadence') == '164 spm' and len(rp['run']['splits']) == 5)
+        if save_shots:
+            with pg.expect_download() as d_r:
+                pg.click('#btnDoSave')
+            d_r.value.save_as(os.path.join(SHOT_DIR, 'run_detailed.png'))
         pg.click('#btnShareClose')
 
         # 7. Buổi có run_import nguồn Intervals.icu (schema 0022) hiện đúng km / pace / HR ở buổi & Tiến độ
