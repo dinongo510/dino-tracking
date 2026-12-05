@@ -1,88 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldIgnoreSwipe, calcSwipeAction } from '../../coach/js/lib/swipe.js';
 import { suggestExerciseSwaps } from '../../coach/js/lib/exercises.js';
 import { logRows } from '../../coach/js/lib/dashboard.js';
 import { sessionStats } from '../../coach/js/lib/sessionLog.js';
-
-test('calcSwipeAction: bỏ qua khi không đạt ngưỡng khoảng cách, góc hoặc thời gian', () => {
-  // Khoảng cách quá ngắn (<= 60px)
-  assert.equal(calcSwipeAction({ startX: 100, dx: 50, dy: 5, dt: 200, tabs: [], currentHref: '' }), null);
-  // Góc vuốt chéo quá nhiều (|dx| <= 1.5 * |dy|)
-  assert.equal(calcSwipeAction({ startX: 100, dx: 70, dy: 60, dt: 200, tabs: [], currentHref: '' }), null);
-  // Quá chậm (dt >= 600ms)
-  assert.equal(calcSwipeAction({ startX: 100, dx: 80, dy: 5, dt: 700, tabs: [], currentHref: '' }), null);
-});
-
-test('calcSwipeAction: vuốt từ mép trái (startX < 24px, dx > 60px) -> back', () => {
-  const action = calcSwipeAction({
-    startX: 15,
-    dx: 80,
-    dy: 10,
-    dt: 250,
-    tabs: [{ href: '#/client' }, { href: '#/client/plan' }],
-    currentHref: '#/client/plan',
-  });
-  assert.deepEqual(action, { type: 'back' });
-});
-
-test('calcSwipeAction: chuyển tab trái / phải theo danh sách tab', () => {
-  const tabs = [
-    { href: '#/client', label: 'Hôm nay' },
-    { href: '#/client/plan', label: 'Lịch tập' },
-    { href: '#/client/eat', label: 'Ăn' },
-    { href: '#/client/body', label: 'Tiến độ' },
-    { href: '#/client/profile', label: 'Hồ sơ' },
-  ];
-
-  // Vuốt sang trái (dx < -60) ở tab 0 -> chuyển sang tab 1
-  const nextAction = calcSwipeAction({
-    startX: 120,
-    dx: -80,
-    dy: 10,
-    dt: 200,
-    tabs,
-    currentHref: '#/client',
-  });
-  assert.equal(nextAction?.type, 'tab');
-  assert.equal(nextAction?.href, '#/client/plan');
-  assert.equal(nextAction?.direction, 'next');
-
-  // Vuốt sang phải (dx > 60) ở tab 2 -> chuyển sang tab 1
-  const prevAction = calcSwipeAction({
-    startX: 120,
-    dx: 80,
-    dy: 10,
-    dt: 200,
-    tabs,
-    currentHref: '#/client/eat',
-  });
-  assert.equal(prevAction?.type, 'tab');
-  assert.equal(prevAction?.href, '#/client/plan');
-  assert.equal(prevAction?.direction, 'prev');
-
-  // Ở tab đầu tiên vuốt phải -> không có tab trước
-  const atStart = calcSwipeAction({
-    startX: 120,
-    dx: 80,
-    dy: 10,
-    dt: 200,
-    tabs,
-    currentHref: '#/client',
-  });
-  assert.equal(atStart, null);
-
-  // Ở tab cuối cùng vuốt trái -> không có tab sau
-  const atEnd = calcSwipeAction({
-    startX: 120,
-    dx: -80,
-    dy: 10,
-    dt: 200,
-    tabs,
-    currentHref: '#/client/profile',
-  });
-  assert.equal(atEnd, null);
-});
 
 test('suggestExerciseSwaps: cùng nhóm cơ chính + cùng chuyển động + ưu tiên khác dụng cụ', () => {
   const benchBarbell = {

@@ -54,9 +54,48 @@ def login(pg, uid, route_hash):
     pg.evaluate("u => { sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: u}})); }", uid)
     pg.goto(B + route_hash)
 
+def do_swipe(page, x1, x2, y=300):
+    page.evaluate("""([x1, x2, y]) => {
+        const el = document.getElementById('app');
+        try {
+            const ts = new Touch({ identifier: 1, target: el, clientX: x1, clientY: y });
+            const te = new Touch({ identifier: 1, target: el, clientX: x2, clientY: y });
+            el.dispatchEvent(new TouchEvent('touchstart', { touches: [ts], changedTouches: [ts], bubbles: true }));
+            el.dispatchEvent(new TouchEvent('touchmove', { touches: [te], changedTouches: [te], bubbles: true }));
+            el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [te], bubbles: true }));
+        } catch {}
+    }""", [x1, x2, y])
+    page.mouse.move(x1, y)
+    page.mouse.down()
+    page.mouse.move(x2, y, steps=8)
+    page.mouse.up()
+
+
 had_err = False
 try:
     with sync_playwright() as p:
+        mode = 'chromium'
+        if '--browser' in sys.argv:
+            mode = sys.argv[sys.argv.index('--browser') + 1]
+        if mode in ('webkit', 'all'):
+            wb = p.webkit.launch()
+            wctx = wb.new_context(**p.devices['iPhone 13'])
+            wctx.add_init_script("localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1');")
+            wctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
+            wctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
+            wpg = wctx.new_page()
+            wpg.goto(B)
+            wpg.evaluate("d => { localStorage.clear(); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1'); localStorage.setItem('fakedb', JSON.stringify(d)); }", db)
+            login(wpg, A, '#/client')
+            wpg.wait_for_selector('main .card--hi')
+            do_swipe(wpg, 280, 120, 300)
+            wpg.wait_for_timeout(300)
+            ok('2b [webkit] Vuốt ngang trên Trang chủ KHÔNG đổi tab', '#/client/plan' not in wpg.url)
+            wb.close()
+
+        if mode == 'webkit':
+            # chạy xong kịch bản chính trên Chromium bên dưới luôn nếu chỉ gọi webkit? Không, chạy luôn ở Chromium khi chromium/all!
+            pass
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
         ctx.add_init_script("localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1');")
@@ -71,32 +110,15 @@ try:
         pg.wait_for_selector('main .card--hi')
         ok('1 Đăng nhập vào trang Hôm nay thành công', '#/client' in pg.url)
 
-        # 2. Test Vuốt chuyển tab (swipe left: Hôm nay -> Lịch tập)
-        app_box = pg.locator('#app').bounding_box()
-        # Vuốt sang trái từ 280 sang 120 (dx = -160, dy = 0)
-        pg.touchscreen.tap(200, 300)
-        pg.evaluate("""() => {
-            const el = document.getElementById('app');
-            const ts = new Touch({ identifier: 1, target: el, clientX: 280, clientY: 300 });
-            const te = new Touch({ identifier: 1, target: el, clientX: 120, clientY: 300 });
-            el.dispatchEvent(new TouchEvent('touchstart', { touches: [ts], changedTouches: [ts] }));
-            el.dispatchEvent(new TouchEvent('touchmove', { touches: [te], changedTouches: [te] }));
-            el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [te] }));
-        }""")
-        pg.wait_for_timeout(350)
-        ok('2 Vuốt sang trái trên trang chính chuyển sang tab Lịch tập', '#/client/plan' in pg.url)
+        # 2. Vuốt ngang trên Trang chủ KHÔNG còn đổi tab (DINO-030a)
+        do_swipe(pg, 280, 120, 300)
+        pg.wait_for_timeout(300)
+        ok('2 Vuốt sang trái trên Trang chủ KHÔNG đổi tab', '#/client/plan' not in pg.url)
 
-        # Vuốt sang phải từ 120 sang 280 (dx = 160) -> quay lại tab Hôm nay
-        pg.evaluate("""() => {
-            const el = document.getElementById('app');
-            const ts = new Touch({ identifier: 2, target: el, clientX: 120, clientY: 300 });
-            const te = new Touch({ identifier: 2, target: el, clientX: 280, clientY: 300 });
-            el.dispatchEvent(new TouchEvent('touchstart', { touches: [ts], changedTouches: [ts] }));
-            el.dispatchEvent(new TouchEvent('touchmove', { touches: [te], changedTouches: [te] }));
-            el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [te] }));
-        }""")
-        pg.wait_for_timeout(350)
-        ok('3 Vuốt sang phải chuyển lại tab Hôm nay', '#/client' in pg.url and '#/client/plan' not in pg.url)
+        # 3. Vuốt mép trái KHÔNG back khỏi Trang chủ
+        do_swipe(pg, 10, 180, 300)
+        pg.wait_for_timeout(300)
+        ok('3 Vuốt mép trái KHÔNG back khỏi Trang chủ', '#/client' in pg.url)
 
         # 3. Mở phiếu tập s1
         pg.goto(B + '#/client/session/s1')

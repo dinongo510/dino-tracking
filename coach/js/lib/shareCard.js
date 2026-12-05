@@ -544,10 +544,15 @@ function paintDarkBg(ctx) {
   g.addColorStop(1, '#14090d');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
-  const glow = ctx.createRadialGradient(CARD_W, 0, 10, CARD_W, 0, 900);
-  glow.addColorStop(0, 'rgba(255, 77, 94, 0.22)');
-  glow.addColorStop(1, 'rgba(255, 77, 94, 0)');
-  ctx.fillStyle = glow;
+  const glowTop = ctx.createRadialGradient(CARD_W, 0, 10, CARD_W, 0, 900);
+  glowTop.addColorStop(0, 'rgba(255, 77, 94, 0.22)');
+  glowTop.addColorStop(1, 'rgba(255, 77, 94, 0)');
+  ctx.fillStyle = glowTop;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const glowBot = ctx.createRadialGradient(0, CARD_H, 10, 0, CARD_H, 760);
+  glowBot.addColorStop(0, 'rgba(255, 140, 50, 0.11)');
+  glowBot.addColorStop(1, 'rgba(255, 140, 50, 0)');
+  ctx.fillStyle = glowBot;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 }
 
@@ -565,8 +570,19 @@ function numUnit(ctx, m, x, y, size, color = '#ffffff') {
   textAt(ctx, m.num, x, y, f, color);
   ctx.font = f;
   const w = ctx.measureText(m.num).width;
-  if (m.unit) textAt(ctx, m.unit, x + w + 8, y + size * 0.5, `700 ${Math.round(size * 0.42)}px ${NUM}`, 'rgba(255,255,255,0.7)');
+  if (m.unit) textAt(ctx, m.unit, x + w + 8, y + size * 0.5, `700 ${Math.round(size * 0.42)}px ${NUM}`, '#ff9d7a');
   return w;
+}
+
+function pillBar(ctx, x, y, w, h) {
+  const r = Math.min(h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 function renderDetailedCard(ctx, payload, logoImg) {
@@ -594,12 +610,14 @@ function renderDetailedCard(ctx, payload, logoImg) {
     const head = boxes.find((x) => x.kind === 'splitHead');
     const rows = boxes.filter((x) => x.kind === 'split');
     if (head && rows.length) {
-      textAt(ctx, 'Split', minX, head.top, `700 32px ${FONT}`, '#ffffff');
+      ctx.fillStyle = 'rgba(255, 77, 94, 0.32)';
+      ctx.fillRect(minX, head.top - 14, W, 2);
+      textAt(ctx, 'Split', minX, head.top + 4, `600 26px ${FONT}`, 'rgba(255,255,255,0.58)');
       const colPace = minX + 110;
       const barX = minX + 250;
       const barMaxW = W - 250 - 110;
-      textAt(ctx, 'Pace', colPace, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.55)');
-      textAt(ctx, 'HR', maxX, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.55)', 'right');
+      textAt(ctx, 'Pace', colPace, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.58)');
+      textAt(ctx, 'HR', maxX, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.58)', 'right');
       const paces = payload.run.splits.filter((s) => s.full).map((s) => s.paceSec);
       const fast = Math.min(...(paces.length ? paces : [1]));
       const slow = Math.max(...(paces.length ? paces : [1]));
@@ -608,14 +626,30 @@ function renderDetailedCard(ctx, payload, logoImg) {
         const rowH = b.bottom - b.top + 4;
         const fs = Math.max(18, Math.min(34, Math.round(rowH * 0.56)));
         const ty = b.top + (rowH - 4 - fs) / 2;
-        const col = sp.fastest ? TINT : '#ffffff';
+        const col = sp.fastest ? '#ff9d7a' : '#ffffff';
         textAt(ctx, sp.km, minX, ty, `700 ${fs}px ${NUM}`, 'rgba(255,255,255,0.8)');
         textAt(ctx, sp.pace, colPace, ty, `700 ${fs}px ${NUM}`, col);
         const ratio = slow > fast ? 0.45 + 0.55 * ((slow - sp.paceSec) / (slow - fast)) : 1;
         const bw = Math.max(16, Math.round(barMaxW * Math.min(1, Math.max(0.3, sp.full ? ratio : 0.45))));
         const bh = Math.max(8, Math.round((rowH - 4) * 0.5));
-        ctx.fillStyle = sp.fastest ? TINT : 'rgba(120, 150, 255, 0.55)';
-        ctx.fillRect(barX, b.top + (rowH - 4 - bh) / 2, bw, bh);
+        const by = b.top + (rowH - 4 - bh) / 2;
+        const barGrad = ctx.createLinearGradient(barX, by, barX + bw, by);
+        if (sp.fastest) {
+          barGrad.addColorStop(0, '#ff3e4f');
+          barGrad.addColorStop(1, '#ff8a3c');
+        } else {
+          barGrad.addColorStop(0, 'rgba(255, 62, 79, 0.55)');
+          barGrad.addColorStop(1, 'rgba(255, 138, 60, 0.55)');
+        }
+        ctx.save();
+        if (sp.fastest) {
+          ctx.shadowColor = 'rgba(255, 62, 79, 0.72)';
+          ctx.shadowBlur = 18;
+        }
+        ctx.fillStyle = barGrad;
+        pillBar(ctx, barX, by, bw, bh);
+        ctx.fill();
+        ctx.restore();
         if (sp.hr) textAt(ctx, String(sp.hr), maxX, ty, `700 ${fs}px ${NUM}`, 'rgba(255,255,255,0.8)', 'right');
       });
     }
@@ -635,7 +669,7 @@ function renderDetailedCard(ctx, payload, logoImg) {
       textAt(ctx, m.label, minX + i * colW, tb.top, `500 28px ${FONT}`, 'rgba(255,255,255,0.62)');
       numUnit(ctx, m, minX + i * colW, tb.top + 40, size);
     });
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillStyle = 'rgba(255, 77, 94, 0.32)';
     ctx.fillRect(minX, tb.bottom + 14, W, 2);
 
     const rows = boxes.filter((x) => x.kind === 'ex');

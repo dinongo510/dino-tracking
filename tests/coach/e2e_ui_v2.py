@@ -64,10 +64,11 @@ errs = []
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        bname = os.environ.get('DCOACH_BROWSER', 'chromium')
+        browser = (p.webkit if bname == 'webkit' else p.chromium).launch()
 
         # Test at 375px (iPhone SE / mini)
-        ctx = browser.new_context(viewport={'width': 375, 'height': 667})
+        ctx = browser.new_context(viewport={'width': 375, 'height': 667}, has_touch=(bname == 'webkit'))
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg = ctx.new_page()

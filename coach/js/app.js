@@ -75,7 +75,6 @@ import { clientAdhocView } from './views/client/adhoc.js';
 import { clientAiView } from './views/client/ai.js';
 import { recipesView, recipeView } from './views/shared/recipes.js';
 import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
-import { initSwipe } from './lib/swipe.js';
 import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
@@ -142,7 +141,6 @@ setClientGuard(async (profile) => {
 });
 
 watchOnline();
-initSwipe();
 initArtTheme(); // DINO-022c: ảnh & logo theo Sáng/Tối
 initSfx();
 addEventListener('dino:route-done', syncMiniBar);

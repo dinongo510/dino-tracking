@@ -82,8 +82,9 @@ def login(pg, uid, hash_path):
 
 try:
   with sync_playwright() as p:
-    b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 390, 'height': 844})
+    bname = os.environ.get('DCOACH_BROWSER', 'chromium')
+    b = (p.webkit if bname == 'webkit' else p.chromium).launch()
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=(bname == 'webkit'))
     errs = []
     ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
     ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
