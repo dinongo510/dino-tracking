@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
-SHOT_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '029_shots')
+SHOT_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '030a_shots')
 
 # CN 06/12/2026 19:00 UTC+7 -> hiện Wrapped & Share
 FIXED_UTC = '2026-12-06T12:00:00Z'
@@ -138,6 +138,11 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         login(pg, 'a1', '#/client')
         pg.wait_for_selector('#btnOpenWrapped')
         pg.click('#btnOpenWrapped')
+        pg.wait_for_selector('#wrappedOverlay .wrapped-slide.is-active')
+        wbox = pg.locator('.wrapped-stage').bounding_box()
+        for _ in range(4):
+            pg.mouse.click(wbox['x'] + wbox['width'] * 0.8, wbox['y'] + wbox['height'] * 0.5)
+            pg.wait_for_timeout(120)
         pg.wait_for_selector('#btnWrappedShare')
         pg.click('#btnWrappedShare')
         pg.wait_for_selector('#sharePreviewOverlay')
@@ -255,6 +260,10 @@ def run_target(p, name, fake, sample_photo, save_shots=False):
         sp = pg.evaluate("window.__lastSharePayload")
         ok('6 Nút Chia sẻ từ buổi tập mở thẻ Chi tiết với tên bài tiếng Anh',
            sp and sp.get('mode') == 'session' and any('Barbell' in it.get('name', '') for it in sp.get('items', [])))
+        if save_shots:
+            with pg.expect_download() as d_s:
+                pg.click('#btnDoSave')
+            d_s.value.save_as(os.path.join(SHOT_DIR, 'strength_detailed.png'))
         pg.click('#btnShareClose')
 
         # 6b. Chia sẻ buổi chạy từ đồng hồ: thẻ kiểu Strava (8 chỉ số + split)
