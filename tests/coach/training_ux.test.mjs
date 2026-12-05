@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  VOICE_KEY, FS_TICK_KEY, FS_MUSIC_KEY, voiceOn, setVoice, fsTickOn, setFsTick, fsMusicOn, setFsMusic, canSpeak, resolveVoiceClip, speak,
+  VOICE_KEY, FS_COUNT_KEY, FS_MUSIC_KEY, voiceOn, setVoice, fsCountOn, setFsCount, fsMusicOn, setFsMusic, canSpeak, resolveVoiceClip, speak,
 } from '../../coach/js/lib/voice.js';
 import {
   hasBlockTimer, timerStations, timerPlan, cuesAt,
@@ -23,20 +23,23 @@ function makeStore(init = {}) {
 test('voice.js respects soundOn & dcoach_fs_* toggles and resolves pre-recorded clips without speechSynthesis', () => {
   const store = makeStore();
   assert.equal(voiceOn(store), true);
-  assert.equal(fsTickOn(store), true);
+  assert.equal(fsCountOn(store), true);
   assert.equal(fsMusicOn(store), true);
   setVoice(false, store);
-  setFsTick(false, store);
+  setFsCount(false, store);
   setFsMusic(false, store);
   assert.equal(store.getItem(VOICE_KEY), 'off');
-  assert.equal(store.getItem(FS_TICK_KEY), 'off');
+  assert.equal(store.getItem(FS_COUNT_KEY), 'off');
   assert.equal(store.getItem(FS_MUSIC_KEY), 'off');
   assert.equal(voiceOn(store), false);
+  // Migrates legacy dcoach_fs_tick='off' cleanly when dcoach_fs_count is unset
+  assert.equal(fsCountOn(makeStore({ dcoach_fs_tick: 'off' })), false);
   assert.equal(canSpeak({ soundEnabled: false, voiceEnabled: true }), false);
   assert.equal(canSpeak({ soundEnabled: true, voiceEnabled: false }), false);
   assert.equal(canSpeak({ soundEnabled: true, voiceEnabled: true }), true);
 
   assert.equal(resolveVoiceClip('Bắt đầu'), 'bat-dau');
+  assert.equal(resolveVoiceClip('Tiếp tục'), 'tiep-tuc');
   assert.equal(resolveVoiceClip('Đổi trạm: Sled Push'), 'doi-tram');
   assert.equal(resolveVoiceClip('Vòng 12'), 'vong-12');
   assert.equal(resolveVoiceClip('vong-cuoi'), 'vong-cuoi');

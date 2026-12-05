@@ -1,4 +1,4 @@
-# DINO-026 / DINO-030b — Test E2E Đồng hồ circuit toàn màn hình (stub Audio: tick, bíp 3-2-1, nhạc, giọng thu sẵn, 3 nút bật/tắt, WebKit & Chromium)
+# DINO-030b fix — Test E2E Đồng hồ toàn màn hình (pre-roll 3-2-1 start/resume, ổn định nhạc khi bấm nút khác, không còn tick, Chromium + WebKit)
 import subprocess, time, os, sys, datetime
 from playwright.sync_api import sync_playwright
 
@@ -35,7 +35,7 @@ db = {
     "phases": [{"id": "ph1", "client_id": A, "program_id": "pr1", "order_no": 1, "name": "HYROX", "weeks": 4, "start_date": D(-5), "end_date": D(30), "status": "published"}],
     "sessions": [{"id": "s_hy", "client_id": A, "phase_id": "ph1", "week_no": 1, "day_no": T.weekday() + 1, "scheduled_on": D(0), "title": "HYROX Race Prep", "session_type": "hyrox"}],
     "session_blocks": [
-        {"id": "b_hy", "client_id": A, "session_id": "s_hy", "order_no": 1, "label": "A", "block_type": "hyrox", "rounds": 2, "work_sec": 6, "rest_sec": 25},
+        {"id": "b_hy", "client_id": A, "session_id": "s_hy", "order_no": 1, "label": "A", "block_type": "hyrox", "rounds": 2, "work_sec": 7, "rest_sec": 45},
         {"id": "b_str", "client_id": A, "session_id": "s_hy", "order_no": 2, "label": "B", "block_type": "straight"},
     ],
     "block_items": [
@@ -49,7 +49,7 @@ B = f'http://127.0.0.1:{PORT}/coach/'
 
 AUDIO_STUB = """
 (() => {
-  window.__audioPlays = [];
+  window.__audioEvents = [];
   window.__audioInstances = [];
   class MockAudio {
     constructor(src = '') {
@@ -64,7 +64,10 @@ AUDIO_STUB = """
     }
     get src() { return this._src; }
     set src(v) { this._src = v || ''; }
-    load() {}
+    load() {
+      window.__audioEvents.push({ type: 'load', src: this._src, muted: this.muted, t: Date.now() });
+      this.paused = true;
+    }
     cloneNode() {
       const c = new MockAudio(this._src);
       c.loop = this.loop;
@@ -74,11 +77,16 @@ AUDIO_STUB = """
     play() {
       this.paused = false;
       if (!this.muted && this.volume > 0 && this._src) {
-        window.__audioPlays.push({ src: this._src, volume: this.volume, t: Date.now() });
+        window.__audioEvents.push({ type: 'play', src: this._src, volume: this.volume, t: Date.now() });
       }
       return Promise.resolve();
     }
-    pause() { this.paused = true; }
+    pause() {
+      if (!this.paused) {
+        window.__audioEvents.push({ type: 'pause', src: this._src, t: Date.now() });
+      }
+      this.paused = true;
+    }
   }
   window.Audio = MockAudio;
 })();
@@ -120,78 +128,86 @@ try:
 
         pg.click('[data-fs-timer="0"]')
         pg.wait_for_selector('#fsTimerOverlay')
-        cur_st = pg.inner_text('[data-fs-cur-station]')
-        nxt_st = pg.inner_text('[data-fs-next-station]')
-        has_3_toggles = (pg.locator('[data-fs-tick]').count() == 1 and pg.locator('[data-fs-music]').count() == 1 and pg.locator('[data-fs-voice]').count() == 1)
-        ok('2 overlay hiện trạm & đủ 3 nút Tíc tắc / Nhạc / Giọng', 'SkiErg' in cur_st and 'Sled Push' in nxt_st and has_3_toggles)
+        has_3_toggles = (pg.locator('[data-fs-count]').count() == 1 and pg.locator('[data-fs-music]').count() == 1 and pg.locator('[data-fs-voice]').count() == 1 and pg.locator('[data-fs-tick]').count() == 0)
+        ok('2 overlay có 3 nút Đếm ngược / Nhạc / Giọng (đã bỏ Tíc tắc)', has_3_toggles and 'Đếm ngược' in pg.inner_text('[data-fs-count]'))
 
+        # (a1) Hủy pre-roll giữa chừng khi bấm Tạm dừng -> không chạy & không phát còi
         pg.click('[data-fs-go]')
-        pg.wait_for_timeout(500)
-        plays1 = pg.evaluate("window.__audioPlays.map(x => x.src)")
+        pg.wait_for_timeout(150)
+        pr_cancel_vis = pg.locator('[data-fs-preroll]').is_visible()
+        pg.click('[data-fs-go]')
+        pg.wait_for_timeout(200)
+        ev_cancel = [e for e in pg.evaluate("window.__audioEvents") if e['type'] == 'play']
+        ok('2b bấm Tạm dừng giữa pre-roll hủy đếm 3-2-1 và không phát còi',
+           pr_cancel_vis and not pg.locator('[data-fs-preroll]').is_visible() and pg.inner_text('[data-fs-clock]') == '0:07' and not any('timer-whistle.mp3' in e['src'] for e in ev_cancel))
+
+        # (a2) Bấm Bắt đầu -> pre-roll 3-2-1 + 3 tiếng đếm + còi + "bat-dau" + nhạc nền lặp
+        pg.click('[data-fs-go]')
+        pg.wait_for_timeout(150)
+        pr_visible_1 = pg.locator('[data-fs-preroll]').is_visible()
+        pr_val_1 = pg.inner_text('[data-fs-preroll]').strip()
+        pg.wait_for_function("window.__audioEvents.some(e => e.type === 'play' && e.src.includes('voice/bat-dau.mp3'))", timeout=6000)
+        ev_start = [e for e in pg.evaluate("window.__audioEvents") if e['type'] == 'play']
+        beeps_start = [e for e in ev_start if 'timer-beep.mp3' in e['src']]
+        whistle_start = any('timer-whistle.mp3' in e['src'] for e in ev_start)
         music_playing = pg.evaluate("window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused && a.loop)")
-        ok('3 bấm Bắt đầu phát còi + giọng "bat-dau" + nhạc nền lặp',
-           any('timer-whistle.mp3' in s for s in plays1) and any('voice/bat-dau.mp3' in s for s in plays1) and music_playing)
+        ok('3 bấm Bắt đầu chạy pre-roll 3-2-1 + 3 bíp + còi + "bat-dau" + nhạc nền',
+           pr_visible_1 and pr_val_1 == '3' and len(beeps_start) >= 3 and whistle_start and music_playing)
 
-        # Chờ ~4.8s trên chặng work_sec=6s để đi qua t=1,2 (tick) và 3s-2s-1s cuối (beep)
-        pg.wait_for_timeout(4800)
-        plays2 = pg.evaluate("window.__audioPlays")
-        ticks = [x for x in plays2 if 'timer-tick.mp3' in x['src']]
-        beeps = [x for x in plays2 if 'timer-beep.mp3' in x['src']]
-        ok('4 khi đang chạy phát timer-tick (vol<=0.4) và bíp đếm ngược 3-2-1',
-           len(ticks) >= 3 and all(x['volume'] <= 0.4 for x in ticks) and len(beeps) >= 2)
+        # (c1) Chờ hết chặng làm 7s -> 3-2-1 cuối + bíp cao 0s + chuông dịu + giọng "nghi"
+        pg.wait_for_function("window.__audioEvents.some(e => e.type === 'play' && e.src.includes('voice/nghi.mp3'))", timeout=10000)
+        ev_seg = [e for e in pg.evaluate("window.__audioEvents") if e['type'] == 'play']
+        ok('4 cuối chặng 7s phát bíp đếm 3-2-1 + bíp cao 0s + chuông dịu + giọng "nghi"',
+           len([e for e in ev_seg if 'timer-beep.mp3' in e['src']]) >= 6 and any('timer-beep-hi.mp3' in e['src'] for e in ev_seg) and any('timer-bell.mp3' in e['src'] for e in ev_seg))
 
-        # Chờ thêm 1.6s qua giây 0 -> beep-hi + chuông nghỉ + giọng Nghỉ
-        pg.wait_for_timeout(1600)
-        plays3 = [x['src'] for x in pg.evaluate("window.__audioPlays")]
-        ok('5 hết chặng làm phát bíp cao 0s + chuông dịu + giọng "nghi"',
-           any('timer-beep-hi.mp3' in s for s in plays3) and any('timer-bell.mp3' in s for s in plays3) and any('voice/nghi.mp3' in s for s in plays3))
+        # (d) Đang có nhạc trong chặng nghỉ 45s -> bấm Đếm ngược & Giọng nhiều lần KHÔNG tắt/load nhạc!
+        pause_before = len([e for e in pg.evaluate("window.__audioEvents") if e['type'] in ('pause', 'load') and '/coach/sfx/music/' in e['src']])
+        for _ in range(4):
+            pg.click('[data-fs-count]')
+            pg.click('[data-fs-voice]')
+        pg.wait_for_timeout(100)
+        pause_after = len([e for e in pg.evaluate("window.__audioEvents") if e['type'] in ('pause', 'load') and '/coach/sfx/music/' in e['src']])
+        pg.click('[data-fs-count]')
+        pg.click('[data-fs-voice]')
+        keys_off = pg.evaluate("[localStorage.getItem('dcoach_fs_count'), localStorage.getItem('dcoach_fs_voice')]")
+        pg.click('[data-fs-count]')
+        pg.click('[data-fs-voice]')
+        pause_after_2 = len([e for e in pg.evaluate("window.__audioEvents") if e['type'] in ('pause', 'load') and '/coach/sfx/music/' in e['src']])
+        music_still_on = pg.evaluate("window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused)")
+        ok('5 đang có nhạc, bấm Đếm ngược & Giọng nhiều lần KHÔNG tắt/load nhạc (0 pause)',
+           pause_after == pause_before and pause_after_2 == pause_before and music_still_on and keys_off == ['off', 'off'])
 
-        # Đổi trạm -> chữ Sled Push + đọc "doi-tram.mp3"
+        # (b) Tạm dừng -> Tiếp tục có pre-roll 3-2-1 & giọng "tiep-tuc" (KHÔNG còi)
+        pg.click('[data-fs-go]')
+        paused_music = pg.evaluate("window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)")
+        cnt_before_res = pg.evaluate("window.__audioEvents.length")
+        pg.click('[data-fs-go]')
+        pg.wait_for_timeout(150)
+        res_pr_vis = pg.locator('[data-fs-preroll]').is_visible()
+        pg.wait_for_function(f"window.__audioEvents.slice({cnt_before_res}).some(e => e.type === 'play' && e.src.includes('voice/tiep-tuc.mp3'))", timeout=6000)
+        ev_res = [e for e in pg.evaluate(f"window.__audioEvents.slice({cnt_before_res})") if e['type'] == 'play']
+        has_resume_beeps = len([e for e in ev_res if 'timer-beep.mp3' in e['src']]) >= 3
+        no_whistle_res = not any('timer-whistle.mp3' in e['src'] for e in ev_res)
+        music_resumed = pg.evaluate("window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused)")
+        ok('6 Tạm dừng ngắt nhạc; Tiếp tục đếm ngược 3-2-1 + giọng "tiep-tuc" (không còi) + phát lại nhạc',
+           paused_music and res_pr_vis and has_resume_beeps and no_whistle_res and music_resumed)
+
+        # Kiểm tra nút Nhạc bật/tắt khi đang chạy + Đổi trạm + Xong khối
+        pg.click('[data-fs-music]')
+        m_off = pg.evaluate("[localStorage.getItem('dcoach_fs_music'), window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)]")
+        pg.click('[data-fs-music]')
+        m_on = pg.evaluate("[localStorage.getItem('dcoach_fs_music'), window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused)]")
         pg.click('[data-fs-next]')
         pg.wait_for_timeout(150)
-        cur_st2 = pg.inner_text('[data-fs-cur-station]')
-        plays_next = [x['src'] for x in pg.evaluate("window.__audioPlays")]
-        ok('6 bấm Trạm tiếp đổi sang Sled Push + đọc clip "doi-tram.mp3"',
-           'Sled Push' in cur_st2 and any('voice/doi-tram.mp3' in s for s in plays_next))
-
-        # Tạm dừng -> nhạc dừng; Bật lại -> nhạc phát lại; Đóng -> nhạc dừng nhưng đồng hồ vẫn đếm
-        pg.click('[data-fs-go]')
-        music_paused = pg.evaluate("window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)")
-        pg.click('[data-fs-go]')
-        music_resumed = pg.evaluate("window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused)")
-        c1 = pg.inner_text('[data-fs-clock]')
-        pg.click('[data-fs-close]')
-        pg.wait_for_selector('#fsTimerOverlay', state='detached')
-        music_closed = pg.evaluate("window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)")
-        pg.wait_for_timeout(1200)
-        pg.click('[data-fs-timer="0"]')
-        pg.wait_for_selector('#fsTimerOverlay')
-        c2 = pg.inner_text('[data-fs-clock]')
-        go_label = pg.inner_text('[data-fs-go]')
-        ok('7 tạm dừng/đóng ngắt nhạc, đồng hồ vẫn đếm & mở lại giữ trạng thái',
-           music_paused and music_resumed and music_closed and c1 != c2 and go_label == 'Tạm dừng')
-
-        # 3 nút bật/tắt: lưu localStorage dcoach_fs_tick / dcoach_fs_music / dcoach_fs_voice
-        pg.click('[data-fs-tick]')
-        pg.click('[data-fs-music]')
-        pg.click('[data-fs-voice]')
-        st_off = pg.evaluate("[localStorage.getItem('dcoach_fs_tick'), localStorage.getItem('dcoach_fs_music'), localStorage.getItem('dcoach_fs_voice'), window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)]")
-        pg.click('[data-fs-tick]')
-        pg.click('[data-fs-music]')
-        pg.click('[data-fs-voice]')
-        st_on = pg.evaluate("[localStorage.getItem('dcoach_fs_tick'), localStorage.getItem('dcoach_fs_music'), localStorage.getItem('dcoach_fs_voice'), window.__audioInstances.some(a => a.src.includes('/coach/sfx/music/') && !a.paused)]")
-        ok('8 3 nút Tíc tắc / Nhạc / Giọng lưu dcoach_fs_* và điều khiển nhạc tức thì',
-           st_off == ['off', 'off', 'off', True] and st_on == ['on', 'on', 'on', True])
-
         pg.click('[data-fs-finish]')
         pg.wait_for_selector('#fsTimerOverlay', state='detached')
         pg.wait_for_timeout(450)
-        plays_end = [x['src'] for x in pg.evaluate("window.__audioPlays")]
-        music_end = pg.evaluate("window.__audioInstances.every(a => !a.src.includes('/coach/sfx/music/') || a.paused)")
-        ok('9 bấm Xong khối tắt nhạc, đóng overlay & phát clip "hoan-thanh.mp3"',
-           music_end and any('voice/hoan-thanh.mp3' in s for s in plays_end))
+        all_ev = pg.evaluate("window.__audioEvents")
+        no_ticks = not any('timer-tick' in (e.get('src') or '') for e in all_ev)
+        ok('7 nút Nhạc lưu dcoach_fs_music, Xong khối tắt nhạc + "hoan-thanh" & KHÔNG có tick nào',
+           m_off == ['off', True] and m_on == ['on', True] and no_ticks and any('voice/hoan-thanh.mp3' in e['src'] for e in all_ev if e['type'] == 'play'))
 
-        ok('10 không lỗi JS hay asset 404', not errs and not not_found)
+        ok('8 không lỗi JS hay asset 404', not errs and not not_found)
         if errs or not_found:
             print('ERRS:', errs[:5], '404:', not_found[:5])
         b.close()

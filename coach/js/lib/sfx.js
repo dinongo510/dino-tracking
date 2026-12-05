@@ -15,7 +15,7 @@ export const SFX_FILES = [
   // ui-* (thao tác giao diện)
   'ui-intro', 'ui-whoosh', 'ui-dice',
   // timer-* (đồng hồ circuit toàn màn hình)
-  'timer-tick', 'timer-beep', 'timer-beep-hi', 'timer-whistle', 'timer-bell',
+  'timer-beep', 'timer-beep-hi', 'timer-whistle', 'timer-bell',
 ];
 
 /** Mốc quy đổi tạ / km → tiếng riêng. */

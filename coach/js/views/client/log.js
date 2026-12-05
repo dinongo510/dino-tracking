@@ -15,8 +15,8 @@ import { coachTabs } from '../coach/home.js';
 import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedback, loadExerciseHistory } from '../../lib/logStore.js';
 import { computeProgression, stepForEquipment, fmtKgVi } from '../../lib/progression.js';
 import {
-  voiceOn, setVoice, fsTickOn, setFsTick, fsMusicOn, setFsMusic,
-  speak, unlockFsAudio, selectNextMusicTrack, syncFsMusic, stopFsMusic, playFsCues,
+  voiceOn, setVoice, fsCountOn, setFsCount, fsMusicOn, setFsMusic,
+  speak, unlockFsAudio, selectNextMusicTrack, syncFsMusic, stopFsMusic, playFsCues, cancelPendingCues,
 } from '../../lib/voice.js';
 import { renderChat } from '../shared/chat.js';
 import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../../lib/readiness.js';
@@ -1264,7 +1264,14 @@ export async function clientSessionView({ params, profile }) {
   const tstate = {};
   let activeBlockBi = null;
   function getTimerState(bi) {
-    return (tstate[bi] ||= { ...createTimerState(), lastCueSec: -1 });
+    return (tstate[bi] ||= { ...createTimerState(), lastCueSec: -1, preRoll: null });
+  }
+  function cancelPreRoll(bi, st = getTimerState(bi)) {
+    if (!st.preRoll) return false;
+    st.preRoll = null;
+    cancelPendingCues();
+    if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
+    return true;
   }
   function drawBlock(bi, now = Date.now()) {
     const b = s.blocks[bi];
@@ -1273,9 +1280,28 @@ export async function clientSessionView({ params, profile }) {
     const st = getTimerState(bi);
     const stations = timerStations(b, exById);
     const hasStations = stations.length > 1;
-    let snap = timerSnapshot(plan, st, now);
+    const fsOpen = Boolean(document.getElementById('fsTimerOverlay'));
 
-    if (st.running) {
+    if (st.preRoll) {
+      const pr = st.preRoll;
+      const elapsedPr = Math.max(0, (now - pr.startedAt) / 1000);
+      const rollCues = cuesAt({ preRoll: pr.mode }, pr.lastSec, elapsedPr);
+      pr.lastSec = elapsedPr;
+      if (rollCues.length) playFsCues(rollCues);
+      if (elapsedPr >= 3) {
+        const mode = pr.mode;
+        st.preRoll = null;
+        if (timerSnapshot(plan, st, now).finished) {
+          Object.assign(st, createTimerState(), { lastCueSec: -1, stationIdx: st.stationIdx || 0, preRoll: null });
+        }
+        st.lastCueSec = mode === 'start' && st.elapsedMs === 0 ? 0 : elapsedSecAt(st, now);
+        Object.assign(st, resumeTimerState(st, now));
+        syncFsMusic({ running: fsOpen, visible: document.visibilityState !== 'hidden' });
+      }
+    }
+
+    let snap = timerSnapshot(plan, st, now);
+    if (!st.preRoll && st.running) {
       const totalSec = plan.countUp
         ? (plan.cap || null)
         : plan.segments.reduce((acc, g) => acc + g.sec, 0);
@@ -1296,15 +1322,20 @@ export async function clientSessionView({ params, profile }) {
 
     const totalRounds = b.block_type === 'emom' ? plan.segments.length : (b.rounds || 1);
     const clock = toClock(snap.clockSec);
-    const label = snap.finished
-      ? 'XONG'
-      : (plan.countUp ? snap.label : `${snap.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${snap.round}/${totalRounds}`);
+    const prActive = Boolean(st.preRoll);
+    const prNum = prActive ? Math.max(1, 3 - Math.floor(Math.max(0, (now - st.preRoll.startedAt) / 1000))) : 0;
+    const label = prActive
+      ? (st.preRoll.mode === 'resume' ? 'Chuẩn bị tiếp tục...' : 'Chuẩn bị bắt đầu...')
+      : (snap.finished
+        ? 'XONG'
+        : (plan.countUp ? snap.label : `${snap.label} · ${b.block_type === 'emom' ? 'phút' : 'vòng'} ${snap.round}/${totalRounds}`));
+    const btnIdleLabel = st.elapsedMs > 0 && !snap.finished ? 'Tiếp tục' : 'Bắt đầu';
 
     const panel = document.querySelector(`[data-tpanel="${bi}"]`);
     if (panel) {
       panel.querySelector('[data-tclock]').textContent = clock;
       panel.querySelector('[data-tlabel]').textContent = label;
-      panel.querySelector('[data-tgo]').textContent = st.running ? 'Tạm dừng' : 'Bắt đầu';
+      panel.querySelector('[data-tgo]').textContent = (st.running || prActive) ? 'Tạm dừng' : btnIdleLabel;
     }
 
     const fs = document.getElementById('fsTimerOverlay');
@@ -1312,6 +1343,12 @@ export async function clientSessionView({ params, profile }) {
       const curIdx = stations.length ? (st.stationIdx || 0) % stations.length : 0;
       const curSt = stations[curIdx];
       const nextSt = stations.length > 1 ? stations[(curIdx + 1) % stations.length] : null;
+      fs.classList.toggle('fs-timer--preroll', prActive);
+      const prEl = fs.querySelector('[data-fs-preroll]');
+      if (prEl) {
+        prEl.hidden = !prActive;
+        if (prActive) prEl.textContent = String(prNum);
+      }
       fs.querySelector('[data-fs-clock]').textContent = clock;
       fs.querySelector('[data-fs-label]').textContent = label;
       const roundEl = fs.querySelector('[data-fs-round]');
@@ -1321,13 +1358,13 @@ export async function clientSessionView({ params, profile }) {
       const nxtEl = fs.querySelector('[data-fs-next-station]');
       if (nxtEl) nxtEl.textContent = nextSt ? nextSt.nameEn : (snap.finished ? 'Đã xong' : 'Hết khối');
       const goBtn = fs.querySelector('[data-fs-go]');
-      if (goBtn) goBtn.textContent = st.running ? 'Tạm dừng' : 'Bắt đầu';
-      const urgent = !plan.countUp && st.running && !snap.finished && snap.remainingSegSec <= 3 && snap.remainingSegSec > 0;
+      if (goBtn) goBtn.textContent = (st.running || prActive) ? 'Tạm dừng' : btnIdleLabel;
+      const urgent = !prActive && !plan.countUp && st.running && !snap.finished && snap.remainingSegSec <= 3 && snap.remainingSegSec > 0;
       fs.classList.toggle('fs-timer--urgent', urgent);
     }
   }
 
-  function blockTimer(bi, cmd) {
+  function blockTimer(bi, cmd, { preRoll = false } = {}) {
     const b = s.blocks[bi];
     if (!b) return;
     const plan = timerPlan(b);
@@ -1335,13 +1372,15 @@ export async function clientSessionView({ params, profile }) {
     const now = Date.now();
     const fsOpen = Boolean(document.getElementById('fsTimerOverlay'));
     if (cmd === 'reset') {
+      cancelPreRoll(bi, st);
       if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
-      Object.assign(st, createTimerState(), { lastCueSec: -1 });
+      Object.assign(st, createTimerState(), { lastCueSec: -1, preRoll: null });
       syncFsMusic({ running: false });
       drawBlock(bi, now);
       return;
     }
     if (cmd === 'finish') {
+      cancelPreRoll(bi, st);
       Object.assign(st, pauseTimerState(st, now));
       if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
       stopFsMusic();
@@ -1370,7 +1409,13 @@ export async function clientSessionView({ params, profile }) {
       drawBlock(bi, now);
       return;
     }
+    if (st.preRoll) {
+      cancelPreRoll(bi, st);
+      drawBlock(bi, now);
+      return;
+    }
     if (st.running) {
+      cancelPendingCues();
       Object.assign(st, pauseTimerState(st, now));
       if (activeBlockBi === bi) { clearInterval(blockTick); blockTick = null; }
       syncFsMusic({ running: false });
@@ -1378,8 +1423,18 @@ export async function clientSessionView({ params, profile }) {
       return;
     }
     stopRest();
-    if (timerSnapshot(plan, st, now).finished) {
-      Object.assign(st, createTimerState(), { lastCueSec: -1, stationIdx: st.stationIdx || 0 });
+    const isFinished = timerSnapshot(plan, st, now).finished;
+    if (isFinished) {
+      Object.assign(st, createTimerState(), { lastCueSec: -1, stationIdx: st.stationIdx || 0, preRoll: null });
+    }
+    if (preRoll && fsOpen) {
+      const mode = st.elapsedMs > 0 ? 'resume' : 'start';
+      st.preRoll = { mode, startedAt: now, lastSec: -1 };
+      activeBlockBi = bi;
+      clearInterval(blockTick);
+      blockTick = setInterval(() => drawBlock(bi), 100);
+      drawBlock(bi, now);
+      return;
     }
     if (st.elapsedMs === 0) st.lastCueSec = -1;
     Object.assign(st, resumeTimerState(st, now));
@@ -1395,7 +1450,7 @@ export async function clientSessionView({ params, profile }) {
     if (!b) return;
     fsTimerCleanup?.(false);
     const stCur = getTimerState(bi);
-    if (!stCur.running) selectNextMusicTrack();
+    if (!stCur.running && !stCur.preRoll && stCur.elapsedMs === 0) selectNextMusicTrack();
     const plan = timerPlan(b);
     const stations = timerStations(b, exById);
     const showNext = stations.length > 1 || (!plan.countUp && plan.segments.length > 1);
@@ -1412,7 +1467,7 @@ export async function clientSessionView({ params, profile }) {
       <div class="fs-timer__top">
         <strong class="fs-timer__title">${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
         <div class="fs-timer__toggles">
-          <button type="button" class="btn btn--ghost small fs-toggle" data-fs-tick aria-pressed="${fsTickOn() ? 'true' : 'false'}">${icon('timer', 15)} <span>Tíc tắc</span></button>
+          <button type="button" class="btn btn--ghost small fs-toggle" data-fs-count aria-pressed="${fsCountOn() ? 'true' : 'false'}">${icon('timer', 15)} <span>Đếm ngược</span></button>
           <button type="button" class="btn btn--ghost small fs-toggle" data-fs-music aria-pressed="${fsMusicOn() ? 'true' : 'false'}">${icon('music', 15)} <span>Nhạc</span></button>
           <button type="button" class="btn btn--ghost small fs-toggle" data-fs-voice aria-pressed="${voiceOn() ? 'true' : 'false'}">${icon('volume', 15)} <span>Giọng</span></button>
           <button type="button" class="btn btn--ghost small" data-fs-close aria-label="Đóng đồng hồ">${icon('close', 16)} Đóng</button>
@@ -1420,6 +1475,7 @@ export async function clientSessionView({ params, profile }) {
       </div>
       <div class="fs-timer__center">
         <div class="fs-timer__round muted" data-fs-round></div>
+        <div class="fs-timer__preroll num" data-fs-preroll hidden></div>
         <div class="fs-timer__clock num" data-fs-clock>0:00</div>
         <div class="fs-timer__label" data-fs-label></div>
         ${stations.length ? `<div class="fs-timer__stations card">
@@ -1456,6 +1512,7 @@ export async function clientSessionView({ params, profile }) {
     document.addEventListener('keydown', onKey);
 
     function cleanup(stopClock = false) {
+      cancelPreRoll(bi);
       el.remove();
       document.body.style.overflow = savedOv;
       document.removeEventListener('visibilitychange', onVis);
@@ -1469,26 +1526,24 @@ export async function clientSessionView({ params, profile }) {
     fsTimerCleanup = cleanup;
 
     el.querySelector('[data-fs-close]').onclick = () => cleanup(false);
-    el.querySelector('[data-fs-tick]').onclick = (ev) => {
-      const next = !fsTickOn();
-      setFsTick(next);
+    el.querySelector('[data-fs-count]').onclick = (ev) => {
+      const next = !fsCountOn();
+      setFsCount(next);
       ev.currentTarget.setAttribute('aria-pressed', next ? 'true' : 'false');
-      if (next) unlockFsAudio({ includeMusic: true });
     };
     el.querySelector('[data-fs-music]').onclick = (ev) => {
       const next = !fsMusicOn();
       setFsMusic(next);
       ev.currentTarget.setAttribute('aria-pressed', next ? 'true' : 'false');
-      if (next) unlockFsAudio({ includeMusic: true });
+      if (next && getTimerState(bi).running) unlockFsAudio({ includeMusic: true });
       syncFsMusic({ running: Boolean(getTimerState(bi).running), visible: document.visibilityState !== 'hidden' });
     };
     el.querySelector('[data-fs-voice]').onclick = (ev) => {
       const next = !voiceOn();
       setVoice(next);
       ev.currentTarget.setAttribute('aria-pressed', next ? 'true' : 'false');
-      if (next) unlockFsAudio({ includeMusic: true });
     };
-    el.querySelector('[data-fs-go]').onclick = () => { unlockFsAudio({ includeMusic: true }); blockTimer(bi, 'toggle'); };
+    el.querySelector('[data-fs-go]').onclick = () => { unlockFsAudio({ includeMusic: true }); blockTimer(bi, 'toggle', { preRoll: true }); };
     el.querySelector('[data-fs-reset]').onclick = () => blockTimer(bi, 'reset');
     const nxt = el.querySelector('[data-fs-next]');
     if (nxt) nxt.onclick = () => { unlockFsAudio({ includeMusic: true }); blockTimer(bi, 'next'); };

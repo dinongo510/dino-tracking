@@ -1,10 +1,10 @@
-// DINO-026 / DINO-030b — Âm thanh & câu nhắc giọng thu sẵn cho đồng hồ circuit toàn màn hình.
-// Bỏ speechSynthesis: dùng clip thu sẵn trong /coach/sfx/voice/*.mp3 + nhạc nền /coach/sfx/music/*.mp3 + bíp/tick pool an toàn iOS Safari.
+// DINO-026 / DINO-030b / DINO-030b fix — Âm thanh & câu nhắc giọng thu sẵn cho đồng hồ circuit toàn màn hình.
+// Bỏ tíc tắc từng giây; 1 Audio nhạc sống suốt phiên đồng hồ (không qua stopAllSfx, không load() khi bấm nút khác).
 import { soundOn, SFX_BASE, SFX_FILES } from './sfx.js';
 
 export const VOICE_BASE = '/coach/sfx/voice/';
 export const VOICE_FILES = [
-  'bat-dau', 'nghi', 'hiep-tiep-theo', 'doi-tram', 'con-muoi-giay',
+  'bat-dau', 'tiep-tuc', 'nghi', 'hiep-tiep-theo', 'doi-tram', 'con-muoi-giay',
   'nua-chang-roi', 'vong-cuoi', 'co-len', 'hoan-thanh', 'tuyet-voi',
   ...Array.from({ length: 20 }, (_, i) => `vong-${i + 1}`),
 ];
@@ -17,7 +17,7 @@ export const MUSIC_TRACKS = [
 ];
 
 export const VOICE_KEY = 'dcoach_fs_voice';
-export const FS_TICK_KEY = 'dcoach_fs_tick';
+export const FS_COUNT_KEY = 'dcoach_fs_count';
 export const FS_MUSIC_KEY = 'dcoach_fs_music';
 export const FS_TRACK_KEY = 'dcoach_fs_track';
 
@@ -39,8 +39,8 @@ function writeToggle(key, on, store = (typeof localStorage !== 'undefined' ? loc
 
 export const voiceOn = (store) => readToggle(VOICE_KEY, store, 'dcoach_voice');
 export const setVoice = (on, store) => writeToggle(VOICE_KEY, on, store);
-export const fsTickOn = (store) => readToggle(FS_TICK_KEY, store);
-export const setFsTick = (on, store) => writeToggle(FS_TICK_KEY, on, store);
+export const fsCountOn = (store) => readToggle(FS_COUNT_KEY, store, 'dcoach_fs_tick');
+export const setFsCount = (on, store) => writeToggle(FS_COUNT_KEY, on, store);
 export const fsMusicOn = (store) => readToggle(FS_MUSIC_KEY, store);
 export const setFsMusic = (on, store) => writeToggle(FS_MUSIC_KEY, on, store);
 
@@ -50,6 +50,7 @@ export function canSpeak({ soundEnabled = soundOn(), voiceEnabled = voiceOn() } 
 
 const PHRASE_MAP = new Map([
   ['bắt đầu', 'bat-dau'],
+  ['tiếp tục', 'tiep-tuc'],
   ['nghỉ', 'nghi'],
   ['hiệp tiếp theo', 'hiep-tiep-theo'],
   ['đổi trạm', 'doi-tram'],
@@ -78,9 +79,10 @@ export function resolveVoiceClip(keyOrText) {
   return null;
 }
 
-// ---------- iOS Safari Audio Engine (1 nhạc + 1 giọng + pool nhỏ bíp/tick) ----------
+// ---------- iOS Safari Audio Engine (1 nhạc duy nhất + 1 giọng + pool nhỏ bíp/còi/chuông) ----------
 const pools = new Map();
 const poolCursor = new Map();
+const pendingCueTimers = new Set();
 let musicEl = null;
 let voiceEl = null;
 let duckTimer = null;
@@ -121,9 +123,8 @@ function ensureVoiceEl() {
 }
 
 function primeNode(node) {
-  if (!node || node._dinoPrimed) return;
+  if (!node || node._dinoPrimed || !node.paused || node._dinoPlayingReal) return;
   node._dinoPrimed = true;
-  if (node._dinoPlayingReal) return;
   try {
     const prevMuted = node.muted;
     node.muted = true;
@@ -144,10 +145,12 @@ function primeNode(node) {
   } catch { /* */ }
 }
 
-/** Mở khóa toàn bộ Audio pool + thẻ nhạc ngay trong user gesture (bấm Bắt đầu / mở đồng hồ). */
+/**
+ * Mở khóa các kênh âm thanh ngay trong user gesture trên iOS Safari.
+ * AN TOÀN VỚI NHẠC: KHÔNG gọi load() hoặc động tới thẻ nhạc đang phát.
+ */
 export function unlockFsAudio({ includeMusic = false } = {}) {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-  getPool('timer-tick', 2);
   getPool('timer-beep', 2);
   getPool('timer-beep-hi', 1);
   getPool('timer-whistle', 1);
@@ -155,7 +158,7 @@ export function unlockFsAudio({ includeMusic = false } = {}) {
   const v = ensureVoiceEl();
   if (includeMusic) {
     const m = ensureMusicEl();
-    if (m) m.load?.();
+    if (m && m.paused && !m._dinoPrimed) primeNode(m);
   }
   if (audioUnlocked) return;
   audioUnlocked = true;
@@ -165,7 +168,7 @@ export function unlockFsAudio({ includeMusic = false } = {}) {
   if (v && v.src) primeNode(v);
 }
 
-/** Chọn bài nhạc kế tiếp khi mở đồng hồ toàn màn hình (xoay vòng 4 bài). */
+/** Chọn bài nhạc kế tiếp khi mở mới một phiên đồng hồ toàn màn hình (khi chưa chạy & nhạc đang dừng). */
 export function selectNextMusicTrack(store = (typeof localStorage !== 'undefined' ? localStorage : null)) {
   let prev = -1;
   try {
@@ -176,37 +179,49 @@ export function selectNextMusicTrack(store = (typeof localStorage !== 'undefined
   try { store?.setItem(FS_TRACK_KEY, String(activeTrackIdx)); } catch { /* */ }
   const src = MUSIC_TRACKS[activeTrackIdx];
   const m = ensureMusicEl();
-  if (m && !m.src?.endsWith(src)) {
-    const wasPlaying = !m.paused;
-    try { m.pause(); } catch { /* */ }
+  if (m && m.paused && !m.src?.endsWith(src)) {
     m.src = src;
-    m.load?.();
-    if (wasPlaying) m.play?.().catch(() => {});
+    m._dinoPlayingReal = false;
   }
   return src;
 }
 
-/** Hạ nhạc nền xuống ~30% khi có bíp hoặc giọng nhắc rồi trả lại. */
+/** Hủy hẹn giờ hạ âm lượng và trả nhạc về mức bình thường ngay lập tức. */
+export function clearDuck() {
+  clearTimeout(duckTimer);
+  duckTimer = null;
+  if (musicEl) {
+    try { musicEl.volume = MUSIC_NORMAL_VOL; } catch { /* */ }
+  }
+}
+
+/** Hạ nhạc nền xuống ~30% khi có bíp hoặc giọng nhắc rồi tự trả lại mức cũ. */
 export function duckMusic(durationMs = 850) {
   if (!musicEl || musicEl.paused) return;
   try { musicEl.volume = MUSIC_DUCK_VOL; } catch { /* */ }
   clearTimeout(duckTimer);
   duckTimer = setTimeout(() => {
-    duckTimer = null;
-    try { if (musicEl) musicEl.volume = MUSIC_NORMAL_VOL; } catch { /* */ }
+    clearDuck();
   }, durationMs);
 }
 
-/** Bật/tắt nhạc nền đồng bộ theo trạng thái chạy, công tắc Nhạc, công tắc chung & hiển thị trang. */
+/** Hủy các âm cue/giọng hẹn giờ đang chờ (khi bấm Tạm dừng / Đóng lúc đếm ngược pre-roll) và trả lại mức nhạc. */
+export function cancelPendingCues() {
+  for (const id of pendingCueTimers) clearTimeout(id);
+  pendingCueTimers.clear();
+  clearDuck();
+}
+
+/** Bật/tắt nhạc nền CHỈ khi trạng thái phát thay đổi (tránh play/pause thừa làm ngắt nhạc trên iOS). */
 export function syncFsMusic({ running = false, visible = true, store } = {}) {
   const shouldPlay = Boolean(running && visible && soundOn() && fsMusicOn(store));
   const m = ensureMusicEl();
   if (!m) return false;
   if (!shouldPlay) {
-    try { m.pause(); } catch { /* */ }
-    clearTimeout(duckTimer);
-    duckTimer = null;
-    try { m.volume = MUSIC_NORMAL_VOL; } catch { /* */ }
+    if (!m.paused) {
+      try { m.pause(); } catch { /* */ }
+    }
+    clearDuck();
     return false;
   }
   const want = MUSIC_TRACKS[(activeTrackIdx < 0 ? 0 : activeTrackIdx) % MUSIC_TRACKS.length];
@@ -216,8 +231,8 @@ export function syncFsMusic({ running = false, visible = true, store } = {}) {
   try {
     m._dinoPrimed = true;
     m._dinoPlayingReal = true;
-    m.volume = duckTimer ? m.volume : MUSIC_NORMAL_VOL;
     m.muted = false;
+    if (!duckTimer) m.volume = MUSIC_NORMAL_VOL;
     if (m.paused) {
       const p = m.play();
       if (p && p.catch) p.catch(() => {});
@@ -227,14 +242,17 @@ export function syncFsMusic({ running = false, visible = true, store } = {}) {
 }
 
 export function stopFsMusic() {
+  cancelPendingCues();
   if (!musicEl) return;
-  try { musicEl.pause(); musicEl.currentTime = 0; } catch { /* */ }
-  clearTimeout(duckTimer);
+  try {
+    if (!musicEl.paused) musicEl.pause();
+    musicEl.currentTime = 0;
+  } catch { /* */ }
 }
 
 export function playFsEffect(name, { volume = 0.85, duck = false } = {}) {
   if (typeof Audio === 'undefined' || !soundOn() || !SFX_FILES.includes(name)) return false;
-  const list = getPool(name, name === 'timer-tick' || name === 'timer-beep' ? 2 : 1);
+  const list = getPool(name, name === 'timer-beep' ? 2 : 1);
   if (!list.length) return false;
   const idx = (poolCursor.get(name) || 0) % list.length;
   poolCursor.set(name, idx + 1);
@@ -244,7 +262,7 @@ export function playFsEffect(name, { volume = 0.85, duck = false } = {}) {
     node._dinoPlayingReal = true;
     node.muted = false;
     node.volume = Math.max(0, Math.min(1, volume));
-    node.currentTime = 0;
+    try { node.currentTime = 0; } catch { /* */ }
     const p = node.play();
     if (p && p.catch) p.catch(() => {});
     if (duck) duckMusic(700);
@@ -279,8 +297,8 @@ export function speak(keyOrText, {
     v._dinoPlayingReal = true;
     v.muted = false;
     v.volume = 0.95;
-    v.src = url;
-    v.currentTime = 0;
+    if (!v.src || !v.src.endsWith(url)) v.src = url;
+    try { v.currentTime = 0; } catch { /* */ }
     duckMusic(1100);
     const p = v.play();
     if (p && p.catch) p.catch(() => {});
@@ -290,48 +308,62 @@ export function speak(keyOrText, {
   }
 }
 
-/** Chạy toàn bộ cues do cuesAt(...) sinh ra, tôn trọng dcoach_sound / dcoach_fs_tick / dcoach_fs_voice. */
+function scheduleCue(delayMs, fn) {
+  if (delayMs <= 0) {
+    fn();
+    return;
+  }
+  const id = setTimeout(() => {
+    pendingCueTimers.delete(id);
+    fn();
+  }, delayMs);
+  pendingCueTimers.add(id);
+}
+
+/** Chạy toàn bộ cues do cuesAt(...) sinh ra, tôn trọng dcoach_sound / dcoach_fs_count / dcoach_fs_voice. */
 export function playFsCues(cues, { store } = {}) {
   if (!Array.isArray(cues) || !cues.length || !soundOn()) return;
-  const tickEnabled = fsTickOn(store);
+  const countEnabled = fsCountOn(store);
   const voiceEnabled = voiceOn(store);
+  let delayGoMs = 0;
   let delayVoiceMs = 0;
 
   for (const cue of cues) {
-    if (cue.type === 'tick') {
-      if (tickEnabled) playFsEffect('timer-tick', { volume: 0.35, duck: false });
-      continue;
-    }
     if (cue.type === 'beep3' || cue.type === 'beep2' || cue.type === 'beep1') {
-      playFsEffect('timer-beep', { volume: 0.85, duck: true });
+      if (countEnabled) playFsEffect('timer-beep', { volume: 0.85, duck: true });
       continue;
     }
     if (cue.type === 'beep0') {
-      playFsEffect('timer-beep-hi', { volume: 0.92, duck: true });
-      delayVoiceMs = 260;
+      if (countEnabled) {
+        playFsEffect('timer-beep-hi', { volume: 0.9, duck: true });
+        delayGoMs = 160;
+        delayVoiceMs = 260;
+      }
       continue;
     }
     if (cue.type === 'go') {
-      if (delayVoiceMs > 0) setTimeout(() => playFsEffect('timer-whistle', { volume: 0.85, duck: true }), 180);
-      else playFsEffect('timer-whistle', { volume: 0.85, duck: true });
-      delayVoiceMs = Math.max(delayVoiceMs, 380);
+      scheduleCue(delayGoMs, () => {
+        if (soundOn()) playFsEffect('timer-whistle', { volume: 0.85, duck: true });
+      });
+      delayVoiceMs = Math.max(delayVoiceMs, delayGoMs + 280);
       continue;
     }
     if (cue.type === 'rest') {
-      if (delayVoiceMs > 0) setTimeout(() => playFsEffect('timer-bell', { volume: 0.82, duck: true }), 180);
-      else playFsEffect('timer-bell', { volume: 0.82, duck: true });
-      delayVoiceMs = Math.max(delayVoiceMs, 380);
+      scheduleCue(delayGoMs, () => {
+        if (soundOn()) playFsEffect('timer-bell', { volume: 0.82, duck: true });
+      });
+      delayVoiceMs = Math.max(delayVoiceMs, delayGoMs + 280);
       continue;
     }
     if (cue.type === 'voice' && cue.voice && voiceEnabled) {
       const k = cue.voice;
-      if (delayVoiceMs > 0) setTimeout(() => speak(k, { soundEnabled: soundOn(), voiceEnabled: voiceOn(store) }), delayVoiceMs);
-      else speak(k, { soundEnabled: soundOn(), voiceEnabled: voiceOn(store) });
+      scheduleCue(delayVoiceMs, () => {
+        speak(k, { soundEnabled: soundOn(), voiceEnabled: voiceOn(store) });
+      });
     }
   }
 }
 
-/** Giữ tương thích chữ ký cũ nếu có nơi gọi khi chạm mở đồng hồ. */
 export function warmupSpeech() {
   unlockFsAudio({ includeMusic: true });
   return true;

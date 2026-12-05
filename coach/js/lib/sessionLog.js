@@ -224,25 +224,39 @@ export function timerSnapshot(plan, st, now = Date.now()) {
 }
 
 /**
- * DINO-030b — Lịch phát âm thuần túy cho đồng hồ toàn màn hình khi elapsed chạy từ prevSec → curSec.
- * @returns {Array<{type:string, sound?:string, voice?:string, sec:number}>}
+ * DINO-030b / DINO-030b fix — Lịch phát âm thuần túy cho đồng hồ toàn màn hình khi elapsed chạy từ prevSec → curSec.
+ * Hỗ trợ cả pre-roll (`plan.preRoll = 'start' | 'resume'`) lẫn đồng hồ đang chạy (không còn cue tick từng giây).
+ * @returns {Array<{type:string, sound?:string, voice?:string, num?:number, sec:number}>}
  */
-export function cuesAt(plan, prevSec, curSec, { hasStations = false } = {}) {
+export function cuesAt(plan, prevSec, curSec, { hasStations = false, preRoll = null } = {}) {
   if (!plan || curSec == null || Number.isNaN(curSec) || curSec <= prevSec) return [];
   const cues = [];
   const p = Number.isFinite(prevSec) ? prevSec : -1;
   const c = curSec;
   const crossed = (t) => p < t && c >= t;
 
+  const roll = preRoll || plan.preRoll;
+  if (roll === 'start' || roll === 'resume') {
+    if (crossed(0)) cues.push({ type: 'beep3', sound: 'timer-beep', num: 3, sec: 0 });
+    if (crossed(1)) cues.push({ type: 'beep2', sound: 'timer-beep', num: 2, sec: 1 });
+    if (crossed(2)) cues.push({ type: 'beep1', sound: 'timer-beep', num: 1, sec: 2 });
+    if (crossed(3)) {
+      cues.push({ type: 'beep0', sound: 'timer-beep-hi', num: 0, sec: 3 });
+      if (roll === 'start') {
+        cues.push({ type: 'go', sound: 'timer-whistle', sec: 3 });
+        cues.push({ type: 'voice', voice: 'bat-dau', sec: 3 });
+      } else {
+        cues.push({ type: 'voice', voice: 'tiep-tuc', sec: 3 });
+      }
+    }
+    return cues;
+  }
+
   if (plan.countUp) {
     const cap = plan.cap ? Number(plan.cap) : null;
     if (crossed(0)) {
       cues.push({ type: 'go', sound: 'timer-whistle', sec: 0 });
       cues.push({ type: 'voice', voice: 'bat-dau', sec: 0 });
-    }
-    const maxTickSec = cap ? Math.min(Math.floor(c), cap - 1) : Math.floor(c);
-    for (let s = Math.max(1, Math.floor(Math.max(0, p)) + 1); s <= maxTickSec; s++) {
-      cues.push({ type: 'tick', sound: 'timer-tick', sec: s });
     }
     if (cap && cap > 0) {
       if (cap >= 30 && crossed(cap / 2)) cues.push({ type: 'voice', voice: 'nua-chang-roi', sec: cap / 2 });
@@ -286,11 +300,6 @@ export function cuesAt(plan, prevSec, curSec, { hasStations = false } = {}) {
       cues.push({ type: 'go', sound: 'timer-whistle', sec: 0 });
       cues.push({ type: 'voice', voice: 'bat-dau', sec: 0 });
     }
-  }
-
-  const maxTick = Math.min(Math.floor(c), totalSec - 1);
-  for (let s = Math.max(1, Math.floor(Math.max(0, p)) + 1); s <= maxTick; s++) {
-    cues.push({ type: 'tick', sound: 'timer-tick', sec: s });
   }
 
   if (totalSec >= 30) {

@@ -50,9 +50,8 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 | `ui-intro.mp3` | `coach/sfx-raw/intro.mp3` (DINO-022c) | Local repository (`coach/sfx-raw/intro.mp3`) | Internal project asset |
 | `ui-whoosh.mp3` | `coach/sfx-raw/whoosh.mp3` (DINO-022c) | Local repository (`coach/sfx-raw/whoosh.mp3`) | Internal project asset |
 | `ui-dice.mp3` | `xuc-xac.mp3` (DINO-022d) | Local repository | Internal project asset |
-| `timer-tick.mp3` | Mixkit — Clock ticker single (`1061`) | https://assets.mixkit.co/active_storage/sfx/1061/1061-preview.mp3 | Mixkit Free License |
-| `timer-beep.mp3` | Mixkit — Positive interface beep (`221`) | https://assets.mixkit.co/active_storage/sfx/221/221-preview.mp3 | Mixkit Free License |
-| `timer-beep-hi.mp3` | Mixkit — Censorship beep (`1082`, pitch-shifted +1.32x) | https://assets.mixkit.co/active_storage/sfx/1082/1082-preview.mp3 | Mixkit Free License |
+| `timer-beep.mp3` | Tự tạo (`ffmpeg` `sine=660Hz`, 120ms, fade-in/out) | Generated in repo | Project-owned (CC0 / Original) |
+| `timer-beep-hi.mp3` | Tự tạo (`ffmpeg` `sine=990Hz`, 350ms, fade-in/out) | Generated in repo | Project-owned (CC0 / Original) |
 | `timer-whistle.mp3` | Mixkit — Police short whistle (`615`) | https://assets.mixkit.co/active_storage/sfx/615/615-preview.mp3 | Mixkit Free License |
 | `timer-bell.mp3` | Mixkit — Relaxing bell chime (`3109`) | https://assets.mixkit.co/active_storage/sfx/3109/3109-preview.mp3 | Mixkit Free License |
 
@@ -67,4 +66,4 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 ## 6. Câu nhắc giọng tiếng Việt thu sẵn (`voice/*`)
 | Files | Nguồn | URL | Giấy phép |
 |---|---|---|---|
-| `voice/bat-dau.mp3`, `nghi.mp3`, `hiep-tiep-theo.mp3`, `doi-tram.mp3`, `con-muoi-giay.mp3`, `nua-chang-roi.mp3`, `vong-cuoi.mp3`, `co-len.mp3`, `hoan-thanh.mp3`, `tuyet-voi.mp3`, `vong-1.mp3`…`vong-20.mp3` (30 files) | Piper TTS `vi_VN-vais1000-medium` (synthesized offline) | https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium | Piper: MIT · VAIS-1000 Dataset: CC BY 4.0 |
+| `voice/bat-dau.mp3`, `tiep-tuc.mp3`, `nghi.mp3`, `hiep-tiep-theo.mp3`, `doi-tram.mp3`, `con-muoi-giay.mp3`, `nua-chang-roi.mp3`, `vong-cuoi.mp3`, `co-len.mp3`, `hoan-thanh.mp3`, `tuyet-voi.mp3`, `vong-1.mp3`…`vong-20.mp3` (31 files) | Piper TTS `vi_VN-vais1000-medium` (synthesized offline) | https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium | Piper: MIT · VAIS-1000 Dataset: CC BY 4.0 |

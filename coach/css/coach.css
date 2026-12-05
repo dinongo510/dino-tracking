@@ -807,7 +807,7 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   .minibar--flash, #achievementCelebrationModal.ach-shake, .ach-rays, .ach-flash, .ach-ring, .ach-particles { animation: none !important; }
   .ach-rays, .ach-flash, .ach-ring, .ach-particles { display: none !important; }
   .ach-slam { animation: achReducedFade 0.25s ease-out both !important; }
-  .fs-timer--urgent .fs-timer__clock { animation: none !important; }
+  .fs-timer--urgent .fs-timer__clock, .fs-timer--preroll .fs-timer__preroll { animation: none !important; }
 }
 
 /* ---------- DINO-026: Gợi ý tăng tạ, nhập nhanh, đồng hồ toàn màn hình, onboarding ---------- */
@@ -1051,6 +1051,17 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 .fs-timer--urgent .fs-timer__clock {
   color: var(--danger);
   animation: fsPulse 0.65s ease-in-out infinite;
+}
+.fs-timer__preroll {
+  font-size: clamp(96px, 32vw, 156px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--a1);
+  text-shadow: 0 0 28px var(--glow);
+  animation: fsPulse 0.85s ease-in-out infinite;
+}
+.fs-timer--preroll .fs-timer__clock {
+  display: none;
 }
 @keyframes fsPulse {
   0%, 100% { transform: scale(1); }
