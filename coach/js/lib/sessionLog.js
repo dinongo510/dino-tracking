@@ -222,3 +222,125 @@ export function timerSnapshot(plan, st, now = Date.now()) {
     remainingSegSec: rem,
   };
 }
+
+/**
+ * DINO-030b / DINO-030b fix — Lịch phát âm thuần túy cho đồng hồ toàn màn hình khi elapsed chạy từ prevSec → curSec.
+ * Hỗ trợ cả pre-roll (`plan.preRoll = 'start' | 'resume'`) lẫn đồng hồ đang chạy (không còn cue tick từng giây).
+ * @returns {Array<{type:string, sound?:string, voice?:string, num?:number, sec:number}>}
+ */
+export function cuesAt(plan, prevSec, curSec, { hasStations = false, preRoll = null } = {}) {
+  if (!plan || curSec == null || Number.isNaN(curSec) || curSec <= prevSec) return [];
+  const cues = [];
+  const p = Number.isFinite(prevSec) ? prevSec : -1;
+  const c = curSec;
+  const crossed = (t) => p < t && c >= t;
+
+  const roll = preRoll || plan.preRoll;
+  if (roll === 'start' || roll === 'resume') {
+    if (crossed(0)) cues.push({ type: 'beep3', sound: 'timer-beep', num: 3, sec: 0 });
+    if (crossed(1)) cues.push({ type: 'beep2', sound: 'timer-beep', num: 2, sec: 1 });
+    if (crossed(2)) cues.push({ type: 'beep1', sound: 'timer-beep', num: 1, sec: 2 });
+    if (crossed(3)) {
+      cues.push({ type: 'beep0', sound: 'timer-beep-hi', num: 0, sec: 3 });
+      if (roll === 'start') {
+        cues.push({ type: 'go', sound: 'timer-whistle', sec: 3 });
+        cues.push({ type: 'voice', voice: 'bat-dau', sec: 3 });
+      } else {
+        cues.push({ type: 'voice', voice: 'tiep-tuc', sec: 3 });
+      }
+    }
+    return cues;
+  }
+
+  if (plan.countUp) {
+    const cap = plan.cap ? Number(plan.cap) : null;
+    if (crossed(0)) {
+      cues.push({ type: 'go', sound: 'timer-whistle', sec: 0 });
+      cues.push({ type: 'voice', voice: 'bat-dau', sec: 0 });
+    }
+    if (cap && cap > 0) {
+      if (cap >= 30 && crossed(cap / 2)) cues.push({ type: 'voice', voice: 'nua-chang-roi', sec: cap / 2 });
+      if (cap >= 15 && crossed(cap - 10)) cues.push({ type: 'voice', voice: 'con-muoi-giay', sec: cap - 10 });
+      if (cap >= 4) {
+        for (const rem of [3, 2, 1]) {
+          if (crossed(cap - rem)) cues.push({ type: `beep${rem}`, sound: 'timer-beep', sec: cap - rem });
+        }
+      }
+      if (crossed(cap)) {
+        cues.push({ type: 'beep0', sound: 'timer-beep-hi', sec: cap });
+        cues.push({ type: 'voice', voice: 'hoan-thanh', sec: cap });
+      }
+    }
+    return cues;
+  }
+
+  const segs = Array.isArray(plan.segments) ? plan.segments : [];
+  if (!segs.length) return [];
+
+  const starts = [];
+  const ends = [];
+  let sum = 0;
+  for (const sg of segs) {
+    starts.push(sum);
+    sum += Number(sg.sec) || 0;
+    ends.push(sum);
+  }
+  const totalSec = sum;
+  if (totalSec <= 0) return [];
+
+  const workCount = segs.filter((g) => g.label !== 'NGHỈ').length;
+  const lastWorkIdx = segs.reduce((acc, g, idx) => (g.label !== 'NGHỈ' ? idx : acc), -1);
+
+  if (crossed(0)) {
+    const first = segs[0];
+    if (first.label === 'NGHỈ') {
+      cues.push({ type: 'rest', sound: 'timer-bell', sec: 0 });
+      cues.push({ type: 'voice', voice: 'nghi', sec: 0 });
+    } else {
+      cues.push({ type: 'go', sound: 'timer-whistle', sec: 0 });
+      cues.push({ type: 'voice', voice: 'bat-dau', sec: 0 });
+    }
+  }
+
+  if (totalSec >= 30) {
+    const half = totalSec / 2;
+    if (crossed(half) && !starts.some((st) => Math.abs(st - half) < 0.001)) {
+      cues.push({ type: 'voice', voice: 'nua-chang-roi', sec: half });
+    }
+  }
+
+  for (let i = 0; i < segs.length; i++) {
+    const sg = segs[i];
+    const end = ends[i];
+    if (sg.sec >= 15 && crossed(end - 10)) {
+      cues.push({ type: 'voice', voice: 'con-muoi-giay', sec: end - 10 });
+    }
+    if (sg.sec >= 4) {
+      for (const rem of [3, 2, 1]) {
+        if (crossed(end - rem)) cues.push({ type: `beep${rem}`, sound: 'timer-beep', sec: end - rem });
+      }
+    }
+    if (i < segs.length - 1 && crossed(end)) {
+      const nxt = segs[i + 1];
+      cues.push({ type: 'beep0', sound: 'timer-beep-hi', sec: end });
+      if (nxt.label === 'NGHỈ') {
+        cues.push({ type: 'rest', sound: 'timer-bell', sec: end });
+        cues.push({ type: 'voice', voice: 'nghi', sec: end });
+      } else {
+        cues.push({ type: 'go', sound: 'timer-whistle', sec: end });
+        let vk = 'hiep-tiep-theo';
+        if (hasStations) vk = 'doi-tram';
+        else if (workCount >= 2 && i + 1 === lastWorkIdx) vk = 'vong-cuoi';
+        else if (nxt.round >= 1 && nxt.round <= 20) vk = `vong-${nxt.round}`;
+        cues.push({ type: 'voice', voice: vk, sec: end });
+      }
+    }
+  }
+
+  if (crossed(totalSec)) {
+    cues.push({ type: 'beep0', sound: 'timer-beep-hi', sec: totalSec });
+    cues.push({ type: 'voice', voice: 'hoan-thanh', sec: totalSec });
+  }
+
+  return cues;
+}

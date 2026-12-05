@@ -99,7 +99,7 @@ export function showIntro({ hasSession = false } = {}) {
 
       if (withAudio) {
         // Phát ngay trong tick chạm (cần cho iOS/Safari)
-        playSfx('intro', { volume: 0.9, delay: 0 });
+        playSfx('ui-intro', { volume: 0.9, delay: 0 });
       }
 
       // Rung nhẹ 120ms đúng nhịp logo đập (~1.2s)

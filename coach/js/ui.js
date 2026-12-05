@@ -69,6 +69,8 @@ const ICONS = {
   camera: '<path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/>',
   bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   bellOff: '<path d="M8.66 8.66A6 6 0 0 0 6 8c0 7-3 9-3 9h14.5M10.27 2.18A6 6 0 0 1 18 8c0 2.22-.5 4.12-1.35 5.65M13.73 21a2 2 0 0 1-3.46 0M2 2l20 20"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/>',
   check: '<path d="m4.5 12.5 5 5 10-10"/>',
   close: '<path d="m18 6-12 12M6 6l12 12"/>',
@@ -202,7 +204,7 @@ export async function accountSheet(profile) {
   // DINO-022d: bật/tắt âm thanh hiệu ứng (dùng chung cho cả app)
   const sfx = await import('./lib/sfx.js');
   const snd = $('#actSound'); snd.checked = sfx.soundOn();
-  snd.onchange = () => { sfx.setSound(snd.checked); if (snd.checked) sfx.playSfx('whoosh', { volume: 0.5 }); };
+  snd.onchange = () => { sfx.setSound(snd.checked); if (snd.checked) sfx.playSfx('ui-whoosh', { volume: 0.5 }); };
 
   // DINO-025b: Web Push status & preferences
   const push = await import('./lib/push.js');

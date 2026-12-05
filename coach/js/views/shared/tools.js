@@ -351,7 +351,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null } 
     wMin.onchange = () => { curWodMin = parseInt(wMin.value, 10) || 0; };
     btnSpin.onclick = () => {
       curWod = randomWod(WODS, { type: curWodType, minutes: curWodMin });
-      playSfx('xuc-xac', { volume: 0.8 });
+      playSfx('ui-dice', { volume: 0.8 });
       const card = q('#wodCard');
       if (!card) return;
       const doBtn = q('#doWod'); if (doBtn) doBtn.hidden = !curWod;
