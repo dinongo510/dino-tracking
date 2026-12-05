@@ -16,15 +16,21 @@ import {
 } from './context.ts';
 import { buildProviderRequest, callAiProvider, type ProviderEnv } from './providers.ts';
 import {
+  computeMealTarget,
+  countRemainingMeals,
   detectIntent,
+  finalizeAiReply,
   formatCandidatesContext,
   isWorkoutSafetyBlocked,
   parseActions,
   pickExerciseCandidates,
   pickMealCandidates,
+  pickMealCombos,
+  splitTodaySessions,
   validateActions,
   type ExerciseCandidateRow,
   type MealCandidate,
+  type MealCombo,
 } from './actions.ts';
 
 const CORS_HEADERS: Record<string, string> = {
@@ -358,6 +364,17 @@ Deno.serve(async (req: Request) => {
     const ci = checkinRes.data;
     const meas = measRes.data;
     const tgt = targetRes.data;
+    const checkedSlotSet = new Set(
+      (checksRes.data || [])
+        .filter((c) => c.level !== 'off' && c.slot_id)
+        .map((c) => c.slot_id),
+    );
+    const totalSlots = (slotsRes.data || []).length;
+    const checkedSlots = totalSlots
+      ? (slotsRes.data || []).filter((s) => checkedSlotSet.has(s.id)).length
+      : checkedSlotSet.size;
+    const remainingMeals = countRemainingMeals({ totalSlots, checkedSlots });
+
     const contextTextBase = buildClientContext({
       today,
       intake: intakeRes.data,
@@ -381,8 +398,8 @@ Deno.serve(async (req: Request) => {
         eaten_protein_g: eatenP,
         eaten_carb_g: eatenC,
         eaten_fat_g: eatenF,
-        meals_checked: (checksRes.data || []).length,
-        meals_total: (slotsRes.data || []).length,
+        meals_checked: checkedSlots,
+        meals_total: totalSlots,
         steps_today: stepsRes.data?.steps ?? null,
       },
       exercisesById,
@@ -399,20 +416,22 @@ Deno.serve(async (req: Request) => {
           fat_g: Math.max(0, Number(tgt.fat_g || 0) - eatenF),
         }
       : null;
+    const mealTarget = computeMealTarget(remMacros, remainingMeals);
 
     const mealsByRef: Record<string, MealCandidate> = {};
     const exercisesByRef: Record<string, ExerciseCandidateRow> = {};
     let mealCandidates: MealCandidate[] = [];
+    let bestCombo: MealCombo | null = null;
     const safety = isWorkoutSafetyBlocked({ intake: intakeRes.data, userMessage: message });
-    const todayCoachSessRaw = todaySessions.find((s) => !s.adhoc) || null;
-    const todayCoachSession = todayCoachSessRaw
-      ? {
-          title: todayCoachSessRaw.title,
-          items: (todayCoachSessRaw.items || []).map((it) => ({
-            name: exercisesById.get(it.exercise_id)?.name_en || exercisesById.get(it.exercise_id)?.name_vi || 'Exercise',
-          })),
-        }
-      : null;
+    const { coachSession: todayCoachSessRaw, adhocSessions: todayAdhocRaw } = splitTodaySessions(todaySessions);
+    const mapSessionSummary = (s: SessionInfo) => ({
+      title: s.title,
+      items: (s.items || []).map((it) => ({
+        name: exercisesById.get(it.exercise_id)?.name_en || exercisesById.get(it.exercise_id)?.name_vi || 'Exercise',
+      })),
+    });
+    const todayCoachSession = todayCoachSessRaw ? mapSessionSummary(todayCoachSessRaw) : null;
+    const todayAdhocSessions = todayAdhocRaw.map(mapSessionSummary);
     const latestReadinessFb = feedbacks.find((f) => f.readiness && typeof f.readiness === 'object');
     const latestReadiness = latestReadinessFb?.readiness
       ? { score: Number((latestReadinessFb.readiness as Record<string, unknown>).score ?? 0) || null, level: String((latestReadinessFb.readiness as Record<string, unknown>).level || '') || null }
@@ -439,14 +458,22 @@ Deno.serve(async (req: Request) => {
       mealCandidates = pickMealCandidates(remMacros, recipesData, {
         category: intentInfo.mealFilter.category,
         veg: intentInfo.mealFilter.veg,
+        remainingMeals,
+        dailyRemaining: remMacros,
         limit: 8,
       });
       if (!mealCandidates.length && intentInfo.mealFilter.category && intentInfo.mealFilter.veg) {
-        mealCandidates = pickMealCandidates(remMacros, recipesData, { veg: true, limit: 8 });
+        mealCandidates = pickMealCandidates(remMacros, recipesData, {
+          veg: true,
+          remainingMeals,
+          dailyRemaining: remMacros,
+          limit: 8,
+        });
       }
       mealCandidates.forEach((c, idx) => {
         mealsByRef[`M${idx + 1}`] = c;
       });
+      bestCombo = pickMealCombos(mealTarget, mealCandidates, { limit: 1 })[0] || null;
     }
 
     if (intentInfo.intent === 'workout' && allowSessionSetting && !safety.blocked && !todayCoachSession) {
@@ -471,10 +498,14 @@ Deno.serve(async (req: Request) => {
       ? formatCandidatesContext({
           intent: intentInfo.intent,
           remaining: remMacros,
+          mealTarget,
+          remainingMeals,
           hasApprovedTarget,
           mealCandidates,
           mealsByRef,
+          bestCombo,
           todayCoachSession,
+          todayAdhocSessions,
           readiness: latestReadiness,
           recentMuscles,
           exercisesByRef,
@@ -516,7 +547,12 @@ Deno.serve(async (req: Request) => {
       allowMeal: allowMealSetting && intentInfo.intent === 'meal',
       allowSession: allowSessionSetting && intentInfo.intent === 'workout' && !safety.blocked && !todayCoachSession,
     });
-    const cleanReply = parsedReply.text || (validatedActions.length ? 'Gợi ý phù hợp cho bạn bên dưới:' : aiRes.reply);
+    const cleanReply = finalizeAiReply(parsedReply.text || (validatedActions.length ? '' : aiRes.reply), {
+      mealsByRef,
+      exercisesByRef,
+      safetyBlocked: safety,
+      hasActions: validatedActions.length > 0,
+    });
 
     const t0 = Date.now();
     let assistantMessageId: string | null = null;

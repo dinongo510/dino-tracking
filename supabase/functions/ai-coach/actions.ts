@@ -34,6 +34,37 @@ export interface MealCandidate {
   per_carb_g: number;
   per_fat_g: number;
   score: number;
+  crossCategory?: boolean;
+  note?: string;
+}
+
+export interface MealComboItem {
+  id: string;
+  name: string;
+  category: string;
+  qty: number;
+  kcal: number;
+  protein_g: number;
+  carb_g: number;
+  fat_g: number;
+  crossCategory?: boolean;
+}
+
+export interface MealCombo {
+  items: MealComboItem[];
+  total: {
+    kcal: number;
+    protein_g: number;
+    carb_g: number;
+    fat_g: number;
+  };
+  diff: {
+    kcal: number;
+    protein_g: number;
+    carb_g: number;
+    fat_g: number;
+  };
+  score: number;
 }
 
 export interface ExerciseCandidateRow {
@@ -51,6 +82,8 @@ export interface SafetyIntake {
   return_cleared?: boolean | null;
   injuries?: string | null;
 }
+
+export type SafetyReason = 'parq_flag' | 'return_cleared' | 'user_symptom';
 
 export type AiIntentKind = 'meal' | 'workout' | 'chat';
 
@@ -96,6 +129,9 @@ export interface ValidatedSessionAction {
 
 export type ValidatedAction = ValidatedMealAction | ValidatedSessionAction;
 
+export const PARQ_SAFE_REPLY =
+  'Hồ sơ sức khỏe của bạn có mục Coach Dino cần xác nhận trước, nên mình chưa gợi ý buổi tập mới. Hôm nay mệt thì nghỉ ngơi, đi bộ nhẹ 15–20 phút và ngủ đủ; nhắn Coach Dino để được xếp buổi phù hợp.';
+
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -108,26 +144,82 @@ export function normVi(s: unknown): string {
     .trim();
 }
 
+export function vnHour(now: Date = new Date()): number {
+  const vnMs = now.getTime() + 7 * 3600_000;
+  return new Date(vnMs).getUTCHours();
+}
+
+export function countRemainingMeals(opts: {
+  totalSlots?: number;
+  checkedSlots?: number;
+  now?: Date;
+} = {}): number {
+  if (vnHour(opts.now) >= 20) return 1;
+  const total = Math.max(0, Math.floor(Number(opts.totalSlots || 0)));
+  if (total === 0) return 1;
+  const checked = Math.max(0, Math.floor(Number(opts.checkedSlots || 0)));
+  return Math.max(1, total - checked);
+}
+
+export function computeMealTarget(
+  remaining: RemainingMacros | null | undefined,
+  remainingMeals = 1,
+): RemainingMacros | null {
+  if (!remaining || remaining.kcal == null || !Number.isFinite(Number(remaining.kcal))) {
+    return null;
+  }
+  const remKcal = Number(remaining.kcal);
+  if (remKcal <= 0) {
+    return { kcal: 0, protein_g: 0, carb_g: 0, fat_g: 0 };
+  }
+  const meals = Math.max(1, Math.floor(Number(remainingMeals) || 1));
+  return {
+    kcal: Math.round(remKcal / meals),
+    protein_g: r1(Math.max(0, Number(remaining.protein_g ?? 0)) / meals),
+    carb_g: r1(Math.max(0, Number(remaining.carb_g ?? 0)) / meals),
+    fat_g: r1(Math.max(0, Number(remaining.fat_g ?? 0)) / meals),
+  };
+}
+
 export function hasSafetySymptom(message: string): boolean {
-  const n = normVi(message);
-  if (!n) return false;
+  const raw = String(message || '').toLowerCase();
+  if (!raw.trim()) return false;
+
+  // Tách đau cổ (cổ có dấu) khỏi DOMS / đau nhức cơ (không phải triệu chứng chặn)
+  const hasNeckPainAccented = /\bđau\s+cổ\b/.test(raw);
+  if (hasNeckPainAccented) return true;
+
+  const withoutDoms = raw
+    .replace(/\b(?:đau\s+nhức|đau|nhức|mỏi)\s+cơ(?:\s+(?:bắp|đùi|tay|chân|lưng|vai|ngực|mông|bụng))?\b/g, ' ')
+    .replace(/\bê\s+ẩm(?:\s+(?:cơ|người|mình))?\b/g, ' ')
+    .replace(/\bđau\s+nhức(?:\s+nhẹ)?(?!\s*(?:khớp|gối|lưng|cổ|vai|ngực|đầu|cột\s+sống))\b/g, ' ');
+
+  const n = normVi(withoutDoms)
+    .replace(/\b(?:dau\s+nhuc|dau|nhuc|moi)\s+co\s+(?:bap|dui|nguoi)\b/g, ' ')
+    .replace(/\bdau\s+nhuc(?:\s+co)?(?:\s+nhe)?(?!\s*(?:khop|goi|lung|co|vai|nguc|dau|cot\s+song))\b/g, ' ')
+    .replace(/\be\s+am\b/g, ' ');
+
   if (
-    /\b(chan\s*thuong|chong\s*mat|hoa\s*mat|choang\s*vang|buon\s*non|tuc\s*nguc|kho\s*tho|bong\s*gan|trat\s*khop|te\s*bi|chuot\s*rut|ngat\s*xiu|bi\s*thuong|dau\s*nhuc|e\s*am)\b/.test(n)
+    /\b(chan\s*thuong|chong\s*mat|hoa\s*mat|choang\s*vang|buon\s*non|tuc\s*nguc|kho\s*tho|bong\s*gan|trat\s*khop|te\s*bi|chuot\s*rut|ngat\s*xiu|bi\s*thuong)\b/.test(n)
   ) {
     return true;
   }
-  const cleanCulinary = n.replace(/\bdau\s+(?:hu|nanh|phong|do|xanh|den|trang|dua|bep|tien|tuan|thang|ngay)\b/g, ' ').replace(/\bbat\s+dau\b/g, ' ');
+
+  const cleanCulinary = n
+    .replace(/\bdau\s+(?:hu|nanh|phong|do|xanh|den|trang|dua|bep|tien|tuan|thang|ngay)\b/g, ' ')
+    .replace(/\bbat\s+dau\b/g, ' ');
+
   return (
-    /\bdau\s+(?:co|lung|goi|vai|khop|tay|chan|bung|nguc|dau|mat\s*ca|hang|mong|bap|khuyu|got|that\s*lung|cot\s*song|qua|lam|roi|nhoi|khi|luc)\b/.test(cleanCulinary)
+    /\bdau\s+(?:co\s+(?:tay|chan|gai)|lung|goi|vai|khop|tay|chan|bung|nguc|dau|mat\s*ca|hang|mong|khuyu|got|that\s*lung|cot\s*song|qua|lam|roi|nhoi|khi|luc)\b/.test(cleanCulinary)
     || /\b(?:bi|hoi|rat|qua)\s+dau\b/.test(cleanCulinary)
-    || /\bnhuc\s+(?:moi|khop|lung|goi|vai|co|tay|chan)\b/.test(cleanCulinary)
+    || /\bnhuc\s+(?:khop|lung|goi|vai|dau|tay|chan)\b/.test(cleanCulinary)
   );
 }
 
 export function isWorkoutSafetyBlocked(opts: {
   intake?: SafetyIntake | null;
   userMessage?: string;
-}): { blocked: boolean; reason: 'parq_flag' | 'return_cleared' | 'user_symptom' | null } {
+}): { blocked: boolean; reason: SafetyReason | null } {
   if (opts.intake?.parq_flag === true) {
     return { blocked: true, reason: 'parq_flag' };
   }
@@ -142,14 +234,14 @@ export function isWorkoutSafetyBlocked(opts: {
 
 export function detectIntent(message: string): IntentResult {
   const n = normVi(message);
-  const safetyReport = hasSafetySymptom(n);
-  const tired = /\b(met|met\s*qua|met\s*moi|u\s*e|kiet\s*suc|thieu\s*ngu|dau\s*nhuc|nhe\s*nhang|phuc\s*hoi)\b/.test(n);
+  const safetyReport = hasSafetySymptom(message);
+  const tired = /\b(met|met\s*qua|met\s*moi|u\s*e|kiet\s*suc|thieu\s*ngu|dau\s*nhuc|dau\s*co|e\s*am|nhuc\s*moi|doms|nhe\s*nhang|phuc\s*hoi)\b/.test(n);
 
   const hasMealSignal = /\b(an\s+gi|an\s+them|mon|macro|con\s+thieu|con\s+bao\s+nhieu|du\s+dam|thieu\s+dam|protein|kcal|calo|tinh\s+bot|chat\s+beo|bua\s*(?:sang|trua|toi|phu|an)|thuc\s*don|cong\s+thuc|nau\s+gi|chay|thuan\s+chay)\b/.test(n)
     || /\b(uc\s*ga|thit\s*bo|thit\s*ga|thit\s*heo|hai\s*san|banh\s*mi|nui|pho|bun|hu\s*tieu)\b/.test(n);
 
   const hasWorkoutSignal = /\b(tap\s+gi|buoi\s*tap|bai\s*tap|hom\s+nay\s+tap|ngay\s+mai\s+tap|mai\s+tap|tap\s+them|tap\s+nhe|tap\s+luyen|mobility|corrective|gian\s+co|phuc\s+hoi)\b/.test(n)
-    || (/\bmet\b/.test(n) && /\btap\b/.test(n))
+    || (tired && /\btap\b/.test(n))
     || (safetyReport && /\btap\b/.test(n));
 
   let category: string | null = null;
@@ -178,7 +270,6 @@ export function detectIntent(message: string): IntentResult {
   } else if (hasWorkoutSignal && !hasMealSignal) {
     intent = 'workout';
   } else if (hasMealSignal && hasWorkoutSignal) {
-    // Ưu tiên workout nếu khách vừa báo đau/mệt hỏi tập gì, ngược lại ưu tiên meal khi hỏi ăn/macro
     intent = safetyReport ? 'workout' : 'meal';
   }
 
@@ -190,12 +281,138 @@ export function detectIntent(message: string): IntentResult {
   };
 }
 
+export function splitTodaySessions<T extends { adhoc?: boolean | null }>(sessions: T[] | null | undefined): {
+  coachSession: T | null;
+  adhocSessions: T[];
+} {
+  const list = Array.isArray(sessions) ? sessions : [];
+  const coachSession = list.find((s) => !s.adhoc) || null;
+  const adhocSessions = list.filter((s) => s.adhoc === true);
+  return { coachSession, adhocSessions };
+}
+
 const CANDIDATE_QTYS = [0.5, 1, 1.5, 2] as const;
+const CARB_CATEGORIES = new Set(['com', 'mi_bun_pho', 'banhmi', 'nui']);
+const PROTEIN_CATEGORIES = new Set(['ga', 'bo', 'heo', 'ca_haisan', 'trung']);
+
+interface ResolvedTarget {
+  kcal: number;
+  protein_g: number;
+  carb_g: number;
+  fat_g: number;
+  normKcal: number;
+  normP: number;
+  normC: number;
+  normF: number;
+}
+
+function resolveMacroTarget(target: RemainingMacros): ResolvedTarget {
+  const kcal = Math.max(1, Number(target.kcal || 0));
+  const protein_g = target.protein_g != null ? Math.max(0, Number(target.protein_g)) : (kcal * 0.25) / 4;
+  const carb_g = target.carb_g != null ? Math.max(0, Number(target.carb_g)) : (kcal * 0.45) / 4;
+  const fat_g = target.fat_g != null ? Math.max(0, Number(target.fat_g)) : (kcal * 0.30) / 9;
+  return {
+    kcal,
+    protein_g,
+    carb_g,
+    fat_g,
+    normKcal: Math.max(kcal, 100),
+    normP: Math.max(protein_g, 10),
+    normC: Math.max(carb_g, 15),
+    normF: Math.max(fat_g, 5),
+  };
+}
+
+/** Chấm điểm độ khớp 4 chỉ số: kcal 35%, protein 30%, carb 20%, fat 15%, phạt vượt kcal > 10%. */
+function scoreMacros4(
+  actual: { kcal: number; protein_g: number; carb_g: number; fat_g: number },
+  resolved: ResolvedTarget,
+): number {
+  const dKcal = Math.abs(actual.kcal - resolved.kcal) / resolved.normKcal;
+  const dP = Math.abs(actual.protein_g - resolved.protein_g) / resolved.normP;
+  const dC = Math.abs(actual.carb_g - resolved.carb_g) / resolved.normC;
+  const dF = Math.abs(actual.fat_g - resolved.fat_g) / resolved.normF;
+  const weightedDiff = 0.35 * dKcal + 0.30 * dP + 0.20 * dC + 0.15 * dF;
+
+  const kcalCap = resolved.kcal * 1.1;
+  const overPenalty = actual.kcal > kcalCap
+    ? 25 + ((actual.kcal - kcalCap) / resolved.normKcal) * 80
+    : 0;
+
+  return r2(100 * (1 - weightedDiff) - overPenalty);
+}
+
+export function isCarbRichRecipe(c: { category: string; per_kcal: number; per_carb_g: number }): boolean {
+  if (CARB_CATEGORIES.has(c.category)) return true;
+  return c.per_kcal > 0 && (c.per_carb_g * 4) / c.per_kcal >= 0.4;
+}
+
+export function isProteinRichRecipe(c: { category: string; per_kcal: number; per_protein_g: number }): boolean {
+  if (PROTEIN_CATEGORIES.has(c.category)) return true;
+  if (c.per_protein_g >= 20) return true;
+  return c.per_kcal > 0 && (c.per_protein_g * 4) / c.per_kcal >= 0.25;
+}
+
+function buildBestCandidateForRecipe(
+  r: MealRecipeRow,
+  resolved: ResolvedTarget,
+  maxKcal: number,
+  extra?: { crossCategory?: boolean; note?: string },
+): MealCandidate | null {
+  const perKcal = Number(r.kcal || 0);
+  if (!Number.isFinite(perKcal) || perKcal <= 0) return null;
+  const perP = Number(r.protein_g || 0);
+  const perC = Number(r.carb_g || 0);
+  const perF = Number(r.fat_g || 0);
+
+  let best: MealCandidate | null = null;
+  for (const qty of CANDIDATE_QTYS) {
+    const kcal = Math.round(perKcal * qty);
+    if (kcal <= 0 || kcal > maxKcal) continue;
+
+    const protein_g = r1(perP * qty);
+    const carb_g = r1(perC * qty);
+    const fat_g = r1(perF * qty);
+    const score = scoreMacros4({ kcal, protein_g, carb_g, fat_g }, resolved);
+
+    if (!best || score > best.score) {
+      best = {
+        id: r.id,
+        name: r.name_vi,
+        category: r.category,
+        is_veg: Boolean(r.is_veg),
+        qty,
+        kcal,
+        protein_g,
+        carb_g,
+        fat_g,
+        per_kcal: perKcal,
+        per_protein_g: perP,
+        per_carb_g: perC,
+        per_fat_g: perF,
+        score,
+        ...(extra?.crossCategory ? { crossCategory: true } : {}),
+        ...(extra?.note ? { note: extra.note } : {}),
+      };
+    }
+  }
+  return best;
+}
+
+function sortMealCandidates(list: MealCandidate[]): MealCandidate[] {
+  return list.sort((a, b) => (b.score - a.score) || a.name.localeCompare(b.name, 'vi'));
+}
 
 export function pickMealCandidates(
   remaining: RemainingMacros | null | undefined,
   recipes: MealRecipeRow[],
-  opts: { category?: string | null; veg?: boolean; limit?: number } = {},
+  opts: {
+    category?: string | null;
+    veg?: boolean;
+    limit?: number;
+    remainingMeals?: number;
+    dailyRemaining?: RemainingMacros | null;
+  } = {},
 ): MealCandidate[] {
   if (!remaining || remaining.kcal == null || !Number.isFinite(Number(remaining.kcal))) {
     return [];
@@ -203,75 +420,199 @@ export function pickMealCandidates(
   const remKcal = Number(remaining.kcal);
   if (remKcal <= 0) return [];
 
-  const maxKcal = remKcal * 1.1;
-  const remP = Math.max(0, Number(remaining.protein_g ?? 0));
-  const remC = Math.max(0, Number(remaining.carb_g ?? 0));
-  const remF = Math.max(0, Number(remaining.fat_g ?? 0));
-  const pTarget = remP > 0 ? remP : (remKcal * 0.25) / 4;
+  const meals = Math.max(1, Math.floor(Number(opts.remainingMeals || 1)));
+  const dailyRem = opts.dailyRemaining || remaining;
+  const mealTarget = meals > 1 ? (computeMealTarget(remaining, meals) || remaining) : remaining;
+
+  const resolved = resolveMacroTarget(mealTarget);
+  const dailyMaxKcal = Math.max(0, Number(dailyRem.kcal ?? remKcal)) * 1.1;
+  const maxKcal = meals > 1 ? Math.min(dailyMaxKcal, resolved.kcal * 1.35) : dailyMaxKcal;
   const limit = opts.limit ?? 8;
 
-  const picked: MealCandidate[] = [];
+  const needCarb = Math.max(Number(mealTarget.carb_g ?? 0), Number(dailyRem.carb_g ?? 0));
+  const needProtein = Math.max(Number(mealTarget.protein_g ?? 0), Number(dailyRem.protein_g ?? 0));
 
-  for (const r of recipes || []) {
-    if (r.published === false) continue;
-    const perKcal = Number(r.kcal || 0);
-    if (!Number.isFinite(perKcal) || perKcal <= 0) continue;
+  const matchesVeg = (r: MealRecipeRow) => opts.veg !== true || Boolean(r.is_veg) || r.category === 'chay';
+  const matchesCategory = (r: MealRecipeRow, cat: string) =>
+    cat === 'chay' ? (Boolean(r.is_veg) || r.category === 'chay') : r.category === cat;
 
-    if (opts.veg === true && !r.is_veg && r.category !== 'chay') continue;
-    if (opts.category) {
-      if (opts.category === 'chay') {
-        if (!r.is_veg && r.category !== 'chay') continue;
-      } else if (r.category !== opts.category) {
-        continue;
+  const pool = (recipes || []).filter((r) => r.published !== false && matchesVeg(r));
+
+  if (opts.category) {
+    const cat = opts.category;
+    const catPicked: MealCandidate[] = [];
+    for (const r of pool) {
+      if (!matchesCategory(r, cat)) continue;
+      const cand = buildBestCandidateForRecipe(r, resolved, maxKcal);
+      if (cand) catPicked.push(cand);
+    }
+    sortMealCandidates(catPicked);
+
+    // Nếu lọc món giàu đạm (vd gà/bò/heo/cá/trứng) nhưng carb còn thiếu >= 30g và nhóm đó chưa có món giàu carb:
+    // cho phép thêm tối đa 1 món carb ngoài category để ghép combo cân macro.
+    if (
+      catPicked.length > 0
+      && !CARB_CATEGORIES.has(cat)
+      && cat !== 'chay'
+      && needCarb >= 30
+      && !catPicked.some(isCarbRichRecipe)
+    ) {
+      const outsideCarbs: MealCandidate[] = [];
+      for (const r of pool) {
+        if (matchesCategory(r, cat)) continue;
+        const perKcal = Number(r.kcal || 0);
+        const perCarb = Number(r.carb_g || 0);
+        if (!isCarbRichRecipe({ category: r.category, per_kcal: perKcal, per_carb_g: perCarb })) continue;
+        const cand = buildBestCandidateForRecipe(r, resolved, maxKcal, {
+          crossCategory: true,
+          note: `Món carb đi kèm ngoài nhóm ${cat} để cân macro`,
+        });
+        if (cand) outsideCarbs.push(cand);
+      }
+      sortMealCandidates(outsideCarbs);
+      if (outsideCarbs.length) {
+        const sliced = catPicked.slice(0, Math.max(1, limit - 1));
+        sliced.push(outsideCarbs[0]);
+        return sliced;
       }
     }
 
-    const perP = Number(r.protein_g || 0);
-    const perC = Number(r.carb_g || 0);
-    const perF = Number(r.fat_g || 0);
-
-    let bestForRecipe: MealCandidate | null = null;
-    for (const qty of CANDIDATE_QTYS) {
-      const kcal = Math.round(perKcal * qty);
-      if (kcal <= 0 || kcal > maxKcal) continue;
-
-      const protein_g = r1(perP * qty);
-      const carb_g = r1(perC * qty);
-      const fat_g = r1(perF * qty);
-
-      const pCoverage = pTarget > 0 ? Math.min(protein_g, pTarget) / pTarget : 0;
-      const pOver = pTarget > 0 ? Math.max(0, protein_g - pTarget * 1.25) / Math.max(pTarget, 20) : 0;
-      const pDensity = (protein_g * 4) / Math.max(kcal, 1);
-      const kcalFit = 1 - Math.min(1.5, Math.abs(kcal - remKcal) / Math.max(remKcal, 150));
-      const cPenalty = remC > 0 && carb_g > remC * 1.25 ? 1.5 : 0;
-      const fPenalty = remF > 0 && fat_g > remF * 1.25 ? 1.5 : 0;
-
-      const score = r2(pCoverage * 55 + pDensity * 28 + kcalFit * 22 - pOver * 15 - cPenalty - fPenalty);
-      if (!bestForRecipe || score > bestForRecipe.score) {
-        bestForRecipe = {
-          id: r.id,
-          name: r.name_vi,
-          category: r.category,
-          is_veg: Boolean(r.is_veg),
-          qty,
-          kcal,
-          protein_g,
-          carb_g,
-          fat_g,
-          per_kcal: perKcal,
-          per_protein_g: perP,
-          per_carb_g: perC,
-          per_fat_g: perF,
-          score,
-        };
-      }
-    }
-
-    if (bestForRecipe) picked.push(bestForRecipe);
+    return catPicked.slice(0, limit);
   }
 
-  picked.sort((a, b) => (b.score - a.score) || (b.protein_g - a.protein_g) || a.name.localeCompare(b.name, 'vi'));
-  return picked.slice(0, limit);
+  const allScored: MealCandidate[] = [];
+  for (const r of pool) {
+    const cand = buildBestCandidateForRecipe(r, resolved, maxKcal);
+    if (cand) allScored.push(cand);
+  }
+  sortMealCandidates(allScored);
+
+  const selected: MealCandidate[] = [];
+  const usedIds = new Set<string>();
+  const catCounts: Record<string, number> = {};
+
+  const tryAdd = (c: MealCandidate): boolean => {
+    if (selected.length >= limit || usedIds.has(c.id)) return false;
+    if ((catCounts[c.category] || 0) >= 2) return false;
+    usedIds.add(c.id);
+    catCounts[c.category] = (catCounts[c.category] || 0) + 1;
+    selected.push(c);
+    return true;
+  };
+
+  if (needCarb >= 30) {
+    let carbAdded = 0;
+    for (const c of allScored) {
+      if (carbAdded >= 2) break;
+      if (isCarbRichRecipe(c) && tryAdd(c)) carbAdded += 1;
+    }
+  }
+
+  if (needProtein >= 20) {
+    let protAdded = selected.filter((c) => isProteinRichRecipe(c) && !isCarbRichRecipe(c)).length;
+    for (const c of allScored) {
+      if (protAdded >= 2) break;
+      if (isProteinRichRecipe(c) && !isCarbRichRecipe(c) && tryAdd(c)) protAdded += 1;
+    }
+    let totalProt = selected.filter(isProteinRichRecipe).length;
+    for (const c of allScored) {
+      if (totalProt >= 2) break;
+      if (isProteinRichRecipe(c) && tryAdd(c)) totalProt += 1;
+    }
+  }
+
+  for (const c of allScored) {
+    if (selected.length >= limit) break;
+    tryAdd(c);
+  }
+
+  return sortMealCandidates(selected);
+}
+
+/** Chọn 1–3 món (từ tối đa 8 ứng viên, bước 0.5 phần) có tổng sát mealTarget nhất. */
+export function pickMealCombos(
+  target: RemainingMacros | null | undefined,
+  candidates: MealCandidate[],
+  opts: { limit?: number } = {},
+): MealCombo[] {
+  if (!target || target.kcal == null || !Number.isFinite(Number(target.kcal)) || Number(target.kcal) <= 0) {
+    return [];
+  }
+  const pool = (candidates || []).slice(0, 8);
+  if (!pool.length) return [];
+
+  const resolved = resolveMacroTarget(target);
+  const hasPrimary = pool.some((c) => !c.crossCategory);
+  const maxComboKcal = resolved.kcal * 1.45;
+  const maxOut = opts.limit ?? 3;
+
+  const makeItem = (c: MealCandidate, qty: number): MealComboItem => ({
+    id: c.id,
+    name: c.name,
+    category: c.category,
+    qty,
+    kcal: Math.round(c.per_kcal * qty),
+    protein_g: r1(c.per_protein_g * qty),
+    carb_g: r1(c.per_carb_g * qty),
+    fat_g: r1(c.per_fat_g * qty),
+    ...(c.crossCategory ? { crossCategory: true } : {}),
+  });
+
+  const bestByRecipeSet = new Map<string, MealCombo>();
+
+  const evalCombo = (items: MealComboItem[]) => {
+    if (hasPrimary && !items.some((it) => !it.crossCategory)) return;
+    const total = {
+      kcal: items.reduce((s, x) => s + x.kcal, 0),
+      protein_g: r1(items.reduce((s, x) => s + x.protein_g, 0)),
+      carb_g: r1(items.reduce((s, x) => s + x.carb_g, 0)),
+      fat_g: r1(items.reduce((s, x) => s + x.fat_g, 0)),
+    };
+    const score = r2(scoreMacros4(total, resolved) - 0.3 * (items.length - 1));
+    const key = items.map((x) => x.id).sort().join('|');
+    const prev = bestByRecipeSet.get(key);
+    if (!prev || score > prev.score) {
+      bestByRecipeSet.set(key, {
+        items,
+        total,
+        diff: {
+          kcal: Math.round(resolved.kcal - total.kcal),
+          protein_g: r1(resolved.protein_g - total.protein_g),
+          carb_g: r1(resolved.carb_g - total.carb_g),
+          fat_g: r1(resolved.fat_g - total.fat_g),
+        },
+        score,
+      });
+    }
+  };
+
+  for (let i = 0; i < pool.length; i += 1) {
+    for (const qi of CANDIDATE_QTYS) {
+      const a = makeItem(pool[i], qi);
+      evalCombo([a]);
+      if (a.kcal > maxComboKcal) continue;
+
+      for (let j = i + 1; j < pool.length; j += 1) {
+        for (const qj of CANDIDATE_QTYS) {
+          const b = makeItem(pool[j], qj);
+          if (a.kcal + b.kcal > maxComboKcal) continue;
+          evalCombo([a, b]);
+
+          for (let k = j + 1; k < pool.length; k += 1) {
+            for (const qk of CANDIDATE_QTYS) {
+              const c = makeItem(pool[k], qk);
+              if (a.kcal + b.kcal + c.kcal > maxComboKcal) continue;
+              evalCombo([a, b, c]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return [...bestByRecipeSet.values()]
+    .sort((a, b) => (b.score - a.score) || (a.items.length - b.items.length))
+    .slice(0, maxOut);
 }
 
 export function pickExerciseCandidates(
@@ -337,18 +678,35 @@ export function pickExerciseCandidates(
   return scored.slice(0, limit).map((x) => x.ex);
 }
 
+function formatDiffSummary(diff: MealCombo['diff']): string {
+  const parts: string[] = [];
+  const fmt = (val: number, unit: string, label: string) => {
+    if (Math.abs(val) < (unit === 'kcal' ? 15 : 2)) return;
+    parts.push(`${val > 0 ? 'còn thiếu' : 'dư'} ~${Math.abs(val)}${unit} ${label}`);
+  };
+  fmt(diff.kcal, 'kcal', 'năng lượng');
+  fmt(diff.protein_g, 'g', 'đạm');
+  fmt(diff.carb_g, 'g', 'carb');
+  fmt(diff.fat_g, 'g', 'béo');
+  return parts.length ? parts.join(', ') : 'rất sát mục tiêu bữa này';
+}
+
 export function formatCandidatesContext(opts: {
   intent: AiIntentKind;
   remaining?: RemainingMacros | null;
+  mealTarget?: RemainingMacros | null;
+  remainingMeals?: number;
   hasApprovedTarget?: boolean;
   mealCandidates?: MealCandidate[];
   mealsByRef?: Record<string, MealCandidate>;
+  bestCombo?: MealCombo | null;
   todayCoachSession?: { title?: string | null; items?: Array<{ name: string }> } | null;
+  todayAdhocSessions?: Array<{ title?: string | null; items?: Array<{ name: string }> }>;
   readiness?: { score?: number | null; level?: string | null } | null;
   recentMuscles?: string[];
   exercisesByRef?: Record<string, ExerciseCandidateRow>;
   injuries?: string | null;
-  safetyBlocked?: { blocked: boolean; reason: string | null };
+  safetyBlocked?: { blocked: boolean; reason: SafetyReason | string | null };
 }): string {
   const lines: string[] = [];
 
@@ -357,14 +715,45 @@ export function formatCandidatesContext(opts: {
       lines.push('[Trạng thái dinh dưỡng]: Khách CHƯA có mục tiêu dinh dưỡng được duyệt. Không gợi ý số phần hay khối <actions>, hãy khuyên khách hỏi Coach Dino chốt mục tiêu.');
     } else {
       const rem = opts.remaining;
+      const mealsLeft = Math.max(1, Math.floor(Number(opts.remainingMeals || 1)));
       lines.push(
-        `[Macro còn lại hôm nay]: ${Math.round(Number(rem.kcal))} kcal | P ${r1(Number(rem.protein_g || 0))}g | C ${r1(Number(rem.carb_g || 0))}g | F ${r1(Number(rem.fat_g || 0))}g`,
+        `[Macro còn lại hôm nay]: ${Math.round(Number(rem.kcal))} kcal | P ${r1(Number(rem.protein_g || 0))}g | C ${r1(Number(rem.carb_g || 0))}g | F ${r1(Number(rem.fat_g || 0))}g (ước tính còn ${mealsLeft} bữa)`,
       );
+
+      const mTarget = opts.mealTarget || computeMealTarget(rem, mealsLeft);
+      if (mTarget && mTarget.kcal != null) {
+        const mealLabel = mealsLeft <= 1 ? 'bữa cuối hôm nay' : `1/${mealsLeft} phần còn lại`;
+        lines.push(
+          `[Mục tiêu bữa này (${mealLabel})]: ${Math.round(Number(mTarget.kcal))} kcal | P ${r1(Number(mTarget.protein_g || 0))}g | C ${r1(Number(mTarget.carb_g || 0))}g | F ${r1(Number(mTarget.fat_g || 0))}g`,
+        );
+      }
+
       const entries = Object.entries(opts.mealsByRef || {});
       if (entries.length) {
-        lines.push('[Ứng viên món ăn từ kho recipes (CHỈ chọn ref M1..M8)]');
+        const refById = new Map<string, string>(entries.map(([ref, c]) => [c.id, ref]));
+        const combo = opts.bestCombo || (mTarget ? pickMealCombos(mTarget, entries.map(([, c]) => c), { limit: 1 })[0] : null);
+        if (combo && combo.items.length) {
+          const itemLabels = combo.items.map((it) => {
+            const ref = refById.get(it.id) || '?';
+            return `${ref}: ${it.name} (${it.qty} phần)`;
+          });
+          const actionStub = JSON.stringify(
+            combo.items.map((it) => ({ t: 'meal', ref: refById.get(it.id) || '', qty: it.qty })),
+          );
+          lines.push('[Gợi ý chính (combo sát mục tiêu bữa này nhất — BẮT BUỘC đề xuất, KHÔNG được từ chối)]:');
+          lines.push(`- Kết hợp: ${itemLabels.join(' + ')}`);
+          lines.push(`- Tổng combo: ${combo.total.kcal} kcal | P ${combo.total.protein_g}g | C ${combo.total.carb_g}g | F ${combo.total.fat_g}g`);
+          lines.push(`- So với mục tiêu bữa này: ${formatDiffSummary(combo.diff)}. Nêu rõ phần còn thiếu/dư sau bữa này nếu có.`);
+          lines.push(`- Khối <actions> gợi ý: <actions>${actionStub}</actions>`);
+        }
+
+        lines.push('[Ứng viên món ăn từ kho recipes (CHỈ chọn ref trong danh sách này cho khối <actions>, KHÔNG viết mã M1..M8 ra lời)]');
         for (const [ref, c] of entries) {
-          lines.push(`- ${ref}: ${c.name} (${c.qty} phần -> ${c.kcal} kcal, P ${c.protein_g}g, C ${c.carb_g}g, F ${c.fat_g}g${c.is_veg ? ', chay' : ''})`);
+          const extraTags = [
+            c.is_veg ? 'chay' : '',
+            c.note ? c.note : '',
+          ].filter(Boolean).join('; ');
+          lines.push(`- ${ref}: ${c.name} (${c.qty} phần -> ${c.kcal} kcal, P ${c.protein_g}g, C ${c.carb_g}g, F ${c.fat_g}g${extraTags ? `; ${extraTags}` : ''})`);
         }
       } else {
         lines.push('[Ứng viên món ăn]: Không có món phù hợp trong ngưỡng kcal còn lại (> +10% mục tiêu còn lại). Không in khối <actions>.');
@@ -374,9 +763,16 @@ export function formatCandidatesContext(opts: {
 
   if (opts.intent === 'workout') {
     if (opts.safetyBlocked?.blocked) {
-      lines.push(
-        `[CẢNH BÁO AN TOÀN (${opts.safetyBlocked.reason})]: KHÔNG gợi ý bài tập hay tạo buổi tập, KHÔNG in khối <actions>. Khuyên khách dừng tập và liên hệ Coach Dino ngay.`,
-      );
+      const reason = opts.safetyBlocked.reason || 'safety';
+      if (reason === 'parq_flag' || reason === 'return_cleared') {
+        lines.push(
+          `[CẢNH BÁO AN TOÀN (${reason})]: Hồ sơ sức khỏe có mục Coach Dino cần xác nhận trước. KHÔNG gợi ý bài tập hay tạo buổi tập, KHÔNG in khối <actions>, KHÔNG dùng giọng cấp cứu hay khuyên dừng đột ngột. Hãy trả lời đúng theo mẫu sau: "${PARQ_SAFE_REPLY}"`,
+        );
+      } else {
+        lines.push(
+          `[CẢNH BÁO AN TOÀN (${reason})]: Khách báo triệu chứng đau/bất thường sức khỏe. KHÔNG gợi ý bài tập hay tạo buổi tập, KHÔNG in khối <actions>. Khuyên khách dừng tập ngay và báo Coach Dino kiểm tra.`,
+        );
+      }
     }
     if (opts.injuries) {
       const cleanInj = String(opts.injuries).trim().slice(0, 150);
@@ -396,9 +792,18 @@ export function formatCandidatesContext(opts: {
         `[Buổi Coach xếp hôm nay]: "${opts.todayCoachSession.title || 'Buổi tập'}"${itemNames ? ` (${itemNames})` : ''}. Ưu tiên khuyên khách tập đúng hoặc giảm nhẹ theo buổi này, KHÔNG tạo buổi mới và KHÔNG in khối <actions>.`,
       );
     } else if (!opts.safetyBlocked?.blocked) {
+      if (opts.todayAdhocSessions?.length) {
+        const adhocSummary = opts.todayAdhocSessions
+          .slice(0, 2)
+          .map((s) => `"${s.title || 'Buổi tự tạo'}"`)
+          .join(', ');
+        lines.push(
+          `[Buổi khách tự tạo hôm nay (adhoc)]: ${adhocSummary}. Nhắc khách đã có buổi tự tạo này, NHƯNG buổi tự tạo KHÔNG chặn gợi ý — vẫn được gợi ý 1 buổi nhẹ (mobility/corrective) và in khối <actions> nếu khách mệt hoặc muốn thêm buổi phù hợp.`,
+        );
+      }
       const exEntries = Object.entries(opts.exercisesByRef || {});
       if (exEntries.length) {
-        lines.push('[Ứng viên bài tập từ kho exercises (CHỈ chọn ref E1..E40, tối đa 1 buổi <= 8 bài)]');
+        lines.push('[Ứng viên bài tập từ kho exercises (CHỈ chọn ref trong danh sách này cho khối <actions>, tối đa 1 buổi <= 8 bài, KHÔNG viết mã E1..E40 ra lời)]');
         for (const [ref, ex] of exEntries) {
           const name = ex.name_en || ex.name_vi || 'Exercise';
           const cat = ex.category || 'general';
@@ -410,6 +815,74 @@ export function formatCandidatesContext(opts: {
   }
 
   return lines.join('\n');
+}
+
+export function sanitizeInternalRefs(
+  text: string,
+  opts: {
+    mealsByRef?: Record<string, MealCandidate>;
+    exercisesByRef?: Record<string, ExerciseCandidateRow>;
+  } = {},
+): string {
+  let out = String(text || '');
+  if (!out) return '';
+
+  // 1. Xóa các dải mã kiểu M1-M8, M1–M8, M1‑M8, M1..M8, từ M1 đến M8, E1-E40...
+  out = out
+    .replace(/\b(?:từ|trong\s+danh\s+sách|danh\s+sách)?\s*[ME]\d{1,2}\s*(?:[-–—‑~]|\.{2,3}|…|đến|tới)\s*[ME]\d{1,2}\b/gi, '')
+    .replace(/\(\s*[ME]\d{1,2}(?:\s*[,;/]\s*[ME]\d{1,2})*\s*\)/g, '')
+    .replace(/\[\s*[ME]\d{1,2}(?:\s*[,;/]\s*[ME]\d{1,2})*\s*\]/g, '');
+
+  // 2. Thay mã đơn lẻ M\d+ / E\d+ bằng tên món/bài tương ứng (tránh lặp tên nếu tên đã đứng ngay trước)
+  out = out.replace(/(?<![A-Za-z0-9_])([ME]\d{1,2})(?![A-Za-z0-9_])/g, (_m, ref: string, offset: number, full: string) => {
+    const key = ref.toUpperCase();
+    let replacement = '';
+    if (key.startsWith('M')) {
+      replacement = opts.mealsByRef?.[key]?.name || '';
+    } else if (key.startsWith('E')) {
+      const ex = opts.exercisesByRef?.[key];
+      replacement = ex ? String(ex.name_en || ex.name_vi || '') : '';
+    }
+    if (!replacement) return '';
+    const before = full.slice(Math.max(0, offset - replacement.length - 8), offset);
+    if (normVi(before).includes(normVi(replacement))) {
+      return '';
+    }
+    return replacement;
+  });
+
+  // 3. Dọn khoảng trắng & dấu câu dư sau khi xóa mã
+  return out
+    .replace(/\(\s*\)/g, '')
+    .replace(/\[\s*\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+([,.;:!?])/g, '$1')
+    .replace(/\s*[-–:]\s*(?=[,.;:!?]|$)/gm, '')
+    .replace(/^[ \t]+|[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function finalizeAiReply(
+  reply: string,
+  opts: {
+    mealsByRef?: Record<string, MealCandidate>;
+    exercisesByRef?: Record<string, ExerciseCandidateRow>;
+    safetyBlocked?: { blocked: boolean; reason: SafetyReason | string | null };
+    hasActions?: boolean;
+  } = {},
+): string {
+  const cleaned = sanitizeInternalRefs(reply, opts);
+
+  if (
+    opts.safetyBlocked?.blocked
+    && (opts.safetyBlocked.reason === 'parq_flag' || opts.safetyBlocked.reason === 'return_cleared')
+    && /dừng\s+tập|ngừng\s+tập|cấp\s+cứu/i.test(cleaned)
+  ) {
+    return PARQ_SAFE_REPLY;
+  }
+
+  return cleaned || (opts.hasActions ? 'Gợi ý phù hợp cho bạn bên dưới:' : String(reply || '').trim());
 }
 
 export function parseActions(rawReply: string): { text: string; rawActions: unknown[] } {

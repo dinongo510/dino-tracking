@@ -3,15 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  computeMealTarget,
+  countRemainingMeals,
   detectIntent,
+  finalizeAiReply,
   formatCandidatesContext,
+  isCarbRichRecipe,
   isWorkoutSafetyBlocked,
   parseActions,
   pickExerciseCandidates,
   pickMealCandidates,
+  pickMealCombos,
+  sanitizeInternalRefs,
+  splitTodaySessions,
   validateActions,
 } from '../../supabase/functions/ai-coach/actions.ts';
-import { SYSTEM_INSTRUCTION } from '../../supabase/functions/ai-coach/context.ts';
+import { buildClientContext, SYSTEM_INSTRUCTION } from '../../supabase/functions/ai-coach/context.ts';
 import {
   findLoggedAction,
   parseRepsSpec,
@@ -80,7 +87,7 @@ test('DINO-032: detectIntent nhận diện tiếng Việt có dấu & không d�
   assert.equal(detectIntent('Ăn đậu hũ bắt đầu buổi sáng').safetyReport, false);
 });
 
-test('DINO-032: pickMealCandidates đúng loại, <= 10% kcal dư, ưu tiên protein, qty bước 0.5, thiếu target -> rỗng', () => {
+test('DINO-032: pickMealCandidates đúng loại, <= 10% kcal dư, chấm đủ 4 macro, qty bước 0.5, thiếu target -> rỗng', () => {
   const recipes = [
     { id: 'r1', name_vi: 'Ức gà áp chảo', category: 'ga', is_veg: false, kcal: 300, protein_g: 42, carb_g: 10, fat_g: 8, published: true },
     { id: 'r2', name_vi: 'Cơm gà chiên mắm', category: 'ga', is_veg: false, kcal: 540, protein_g: 15, carb_g: 70, fat_g: 20, published: true },
@@ -95,13 +102,17 @@ test('DINO-032: pickMealCandidates đúng loại, <= 10% kcal dư, ưu tiên pro
   assert.deepEqual(pickMealCandidates({ kcal: null }, recipes), []);
   assert.deepEqual(pickMealCandidates({ kcal: 0, protein_g: 30 }, recipes), []);
 
-  // Lọc món gà, còn lại 600 kcal, thiếu 45g P
+  // Lọc món gà, còn lại cân đối 4 macro (600/45/60/20) -> r2 khớp tổng thể tốt hơn
   const gaCands = pickMealCandidates({ kcal: 600, protein_g: 45, carb_g: 60, fat_g: 20 }, recipes, { category: 'ga' });
   assert.ok(gaCands.length >= 2);
   assert.ok(gaCands.every((c) => c.category === 'ga' && c.id !== 'r5' && c.id !== 'r6'));
-  assert.equal(gaCands[0].id, 'r1', 'Ưu tiên ức gà giàu đạm hơn món nhiều carb/ít đạm');
+  assert.equal(gaCands[0].id, 'r2');
   assert.ok(gaCands.every((c) => c.kcal <= 600 * 1.1));
   assert.ok(gaCands.every((c) => [0.5, 1, 1.5, 2].includes(c.qty)));
+
+  // Khi phần còn lại thiên về đạm & ít carb -> ức gà (r1) đứng đầu
+  const gaProt = pickMealCandidates({ kcal: 320, protein_g: 42, carb_g: 10, fat_g: 8 }, recipes, { category: 'ga' });
+  assert.equal(gaProt[0].id, 'r1');
 
   // Lọc nui chay
   const nuiChay = pickMealCandidates({ kcal: 500, protein_g: 30 }, recipes, { category: 'nui', veg: true });
@@ -239,4 +250,198 @@ test('DINO-032: client helpers pickDefaultMealSlot, parseRepsSpec, findLoggedAct
     [{ kind: 'meal', ref_id: 'extra1', payload: { message_id: 'msg1', action_index: 0, recipe_id: 'r1', qty: 1.5 } }],
   );
   assert.equal(hit?.ref_id, 'extra1');
+});
+
+test('DINO-032 fix (a): remaining 1456/58/198/48 với 3 bữa còn lại -> đa dạng ứng viên, combo có món carb và tổng kcal +-15%', () => {
+  // Kiểm tra countRemainingMeals trước & sau 20:00 VN
+  // 14:00 VN = 07:00 UTC
+  assert.equal(countRemainingMeals({ totalSlots: 4, checkedSlots: 1, now: new Date('2026-12-05T07:00:00Z') }), 3);
+  // 20:00 VN = 13:00 UTC -> bữa cuối = 1
+  assert.equal(countRemainingMeals({ totalSlots: 4, checkedSlots: 1, now: new Date('2026-12-05T13:00:00Z') }), 1);
+
+  const rem = { kcal: 1456, protein_g: 58, carb_g: 198, fat_g: 48 };
+  const mealTarget = computeMealTarget(rem, 3);
+  assert.deepEqual(mealTarget, { kcal: 485, protein_g: 19.3, carb_g: 66, fat_g: 16 });
+
+  const library = [
+    { id: 'g1', name_vi: 'Ức gà áp chảo tiêu đen', category: 'ga', is_veg: false, kcal: 212, protein_g: 35, carb_g: 3, fat_g: 6, published: true },
+    { id: 'g2', name_vi: 'Ức gà hấp gừng sả', category: 'ga', is_veg: false, kcal: 188, protein_g: 37, carb_g: 3, fat_g: 3, published: true },
+    { id: 'g3', name_vi: 'Gà kho gừng ít dầu', category: 'ga', is_veg: false, kcal: 244, protein_g: 31, carb_g: 6, fat_g: 10, published: true },
+    { id: 'b1', name_vi: 'Bò xào bông cải xanh', category: 'bo', is_veg: false, kcal: 270, protein_g: 36, carb_g: 11, fat_g: 9, published: true },
+    { id: 'b2', name_vi: 'Bò áp chảo tiêu đen', category: 'bo', is_veg: false, kcal: 265, protein_g: 33, carb_g: 3, fat_g: 13, published: true },
+    { id: 'c1', name_vi: 'Cơm gạo lứt ức gà xé phay', category: 'com', is_veg: false, kcal: 400, protein_g: 40, carb_g: 41, fat_g: 8, published: true },
+    { id: 'c2', name_vi: 'Cơm trắng cá basa nướng', category: 'com', is_veg: false, kcal: 370, protein_g: 34, carb_g: 45, fat_g: 6, published: true },
+    { id: 'm1', name_vi: 'Phở bò tái ít bánh', category: 'mi_bun_pho', is_veg: false, kcal: 430, protein_g: 26, carb_g: 58, fat_g: 9, published: true },
+    { id: 'm2', name_vi: 'Bún gạo lứt thịt nạc', category: 'mi_bun_pho', is_veg: false, kcal: 410, protein_g: 22, carb_g: 60, fat_g: 8, published: true },
+    { id: 'bm1', name_vi: 'Bánh mì trứng ốp la rau xanh', category: 'banhmi', is_veg: false, kcal: 360, protein_g: 16, carb_g: 48, fat_g: 11, published: true },
+    { id: 'n1', name_vi: 'Nui xào thịt bằm cà chua', category: 'nui', is_veg: false, kcal: 420, protein_g: 20, carb_g: 56, fat_g: 12, published: true },
+  ];
+
+  const cands = pickMealCandidates(rem, library, { remainingMeals: 3, limit: 8 });
+  assert.equal(cands.length, 8);
+
+  const carbCount = cands.filter(isCarbRichRecipe).length;
+  assert.ok(carbCount >= 2, `Phải có >= 2 món giàu carb, thực tế: ${carbCount}`);
+
+  // Tối đa 2 món cùng category
+  const byCat = new Map();
+  for (const c of cands) byCat.set(c.category, (byCat.get(c.category) || 0) + 1);
+  assert.ok([...byCat.values()].every((n) => n <= 2), 'Không vượt quá 2 món cùng category');
+
+  // Không toàn món đạm
+  assert.ok(cands.some((c) => ['com', 'mi_bun_pho', 'banhmi', 'nui'].includes(c.category)));
+
+  const combos = pickMealCombos(mealTarget, cands);
+  assert.ok(combos.length >= 1);
+  const best = combos[0];
+  assert.ok(best.items.some((it) => isCarbRichRecipe({ category: it.category, per_kcal: it.kcal / it.qty, per_carb_g: it.carb_g / it.qty })));
+  assert.ok(
+    best.total.kcal >= mealTarget.kcal * 0.85 && best.total.kcal <= mealTarget.kcal * 1.15,
+    `Tổng kcal combo (${best.total.kcal}) phải nằm trong +-15% mục tiêu bữa (${mealTarget.kcal})`,
+  );
+
+  // Kiểm tra context chứa cả còn lại cả ngày, mục tiêu bữa này và gợi ý chính
+  const mealsByRef = Object.fromEntries(cands.map((c, idx) => [`M${idx + 1}`, c]));
+  const ctx = formatCandidatesContext({
+    intent: 'meal',
+    remaining: rem,
+    mealTarget,
+    remainingMeals: 3,
+    hasApprovedTarget: true,
+    mealCandidates: cands,
+    mealsByRef,
+    bestCombo: best,
+  });
+  assert.ok(ctx.includes('1456 kcal'));
+  assert.ok(ctx.includes('485 kcal'));
+  assert.ok(ctx.includes('Gợi ý chính'));
+});
+
+test('DINO-032 fix (b): lọc món gà vẫn có combo gà + món carb khi thiếu nhiều carb và ghi rõ ngoài nhóm', () => {
+  const rem = { kcal: 1456, protein_g: 58, carb_g: 198, fat_g: 48 };
+  const mealTarget = computeMealTarget(rem, 3);
+  const recipes = [
+    { id: 'ga1', name_vi: 'Ức gà áp chảo', category: 'ga', is_veg: false, kcal: 212, protein_g: 35, carb_g: 3, fat_g: 6, published: true },
+    { id: 'ga2', name_vi: 'Ức gà hấp gừng sả', category: 'ga', is_veg: false, kcal: 188, protein_g: 37, carb_g: 3, fat_g: 3, published: true },
+    { id: 'com1', name_vi: 'Cơm gạo lứt hấp', category: 'com', is_veg: true, kcal: 220, protein_g: 5, carb_g: 46, fat_g: 2, published: true },
+    { id: 'bun1', name_vi: 'Bún gạo lứt', category: 'mi_bun_pho', is_veg: true, kcal: 240, protein_g: 5, carb_g: 52, fat_g: 1, published: true },
+  ];
+
+  const gaWithCarb = pickMealCandidates(rem, recipes, { category: 'ga', remainingMeals: 3, limit: 8 });
+  assert.ok(gaWithCarb.some((c) => c.category === 'ga'));
+  const companion = gaWithCarb.find((c) => c.crossCategory);
+  assert.ok(companion, 'Cho phép 1 món carb ngoài nhóm gà khi nhóm gà toàn món ít carb');
+  assert.match(String(companion.note || ''), /ngoài nhóm ga/);
+
+  const combos = pickMealCombos(mealTarget, gaWithCarb);
+  const best = combos[0];
+  assert.ok(best.items.some((it) => it.category === 'ga'), 'Combo vẫn có món gà khách yêu cầu');
+  assert.ok(best.items.some((it) => it.crossCategory), 'Combo ghép thêm món carb đi kèm');
+
+  const mealsByRef = Object.fromEntries(gaWithCarb.map((c, idx) => [`M${idx + 1}`, c]));
+  const ctx = formatCandidatesContext({
+    intent: 'meal',
+    remaining: rem,
+    mealTarget,
+    remainingMeals: 3,
+    hasApprovedTarget: true,
+    mealCandidates: gaWithCarb,
+    mealsByRef,
+    bestCombo: best,
+  });
+  assert.ok(ctx.includes('ngoài nhóm ga'));
+});
+
+test('DINO-032 fix (c): sanitizeInternalRefs & finalizeAiReply xóa/thay mọi mã M1-M8, E3 còn sót', () => {
+  const mealsByRef = {
+    M1: { id: 'r1', name: 'Ức gà áp chảo', category: 'ga', is_veg: false, qty: 1, kcal: 212, protein_g: 35, carb_g: 3, fat_g: 6, per_kcal: 212, per_protein_g: 35, per_carb_g: 3, per_fat_g: 6, score: 80 },
+    M2: { id: 'r2', name: 'Cơm gạo lứt', category: 'com', is_veg: true, qty: 1, kcal: 220, protein_g: 5, carb_g: 46, fat_g: 2, per_kcal: 220, per_protein_g: 5, per_carb_g: 46, per_fat_g: 2, score: 85 },
+  };
+  const exercisesByRef = {
+    E3: { id: 'ex3', name_en: 'Cat-Cow', category: 'mobility' },
+  };
+
+  assert.match(SYSTEM_INSTRUCTION, /TUYỆT ĐỐI không viết mã M1\/E1/);
+
+  const cleanedMeal = sanitizeInternalRefs('Các món M1‑M8 đều nhiều đạm, bạn thử M1 và Cơm gạo lứt (M2) nhé.', { mealsByRef });
+  assert.equal(/\bM\d+\b/.test(cleanedMeal), false);
+  assert.ok(cleanedMeal.includes('Ức gà áp chảo'));
+  assert.ok(cleanedMeal.includes('Cơm gạo lứt'));
+  assert.equal(cleanedMeal.includes('Cơm gạo lứt (Cơm gạo lứt)'), false);
+
+  const cleanedEx = finalizeAiReply('Bạn tập E3 3 hiệp nhé, tham khảo danh sách E1–E40.', { exercisesByRef });
+  assert.equal(/\bE\d+\b/.test(cleanedEx), false);
+  assert.ok(cleanedEx.includes('Cat-Cow'));
+});
+
+test('DINO-032 fix (d): parq_flag trả lời an toàn nhẹ nhàng và không chứa "dừng tập ngay"', () => {
+  const safety = isWorkoutSafetyBlocked({ intake: { parq_flag: true }, userMessage: 'Hôm nay mệt, tập gì?' });
+  assert.deepEqual(safety, { blocked: true, reason: 'parq_flag' });
+
+  const ctx = formatCandidatesContext({
+    intent: 'workout',
+    safetyBlocked: safety,
+  });
+  assert.equal(ctx.includes('dừng tập ngay'), false, 'Ngữ cảnh parq_flag không được mớm cụm "dừng tập ngay"');
+  assert.ok(ctx.includes('xác nhận trước'));
+
+  // Kể cả nếu model lỡ sinh câu "dừng tập ngay", finalizeAiReply chặn và thay bằng mẫu chuẩn
+  const reply = finalizeAiReply('Bạn nên dừng tập ngay và liên hệ Coach.', { safetyBlocked: safety });
+  assert.equal(reply.includes('dừng tập ngay'), false);
+  assert.ok(reply.includes('Coach Dino cần xác nhận trước'));
+
+  // Còn user_symptom thật vẫn giữ cảnh báo dừng tập
+  const sympSafety = isWorkoutSafetyBlocked({ intake: {}, userMessage: 'Mình bị chóng mặt khó thở' });
+  assert.equal(sympSafety.reason, 'user_symptom');
+  const sympCtx = formatCandidatesContext({ intent: 'workout', safetyBlocked: sympSafety });
+  assert.ok(sympCtx.includes('dừng tập ngay'));
+});
+
+test('DINO-032 fix (e): "mệt" / DOMS / thiếu ngủ không bị chặn -> intent workout với bài mobility/conditioning nhẹ', () => {
+  for (const msg of ['Hôm nay mệt, tập gì?', 'Đau nhức cơ bắp sau buổi hôm qua, tập gì nhẹ?', 'Thiếu ngủ quá, hôm nay tập gì?']) {
+    const intent = detectIntent(msg);
+    assert.equal(intent.intent, 'workout', `Expected workout for: ${msg}`);
+    assert.equal(intent.tired, true, `Expected tired=true for: ${msg}`);
+    assert.equal(intent.safetyReport, false, `DOMS/mệt/thiếu ngủ không phải triệu chứng chặn: ${msg}`);
+    assert.equal(isWorkoutSafetyBlocked({ intake: { parq_flag: false }, userMessage: msg }).blocked, false);
+  }
+
+  const exPool = [
+    { id: 's1', name_en: 'Barbell Deadlift', category: 'strength', primary_muscles: ['hamstrings'] },
+    { id: 'c1', name_en: 'Zone 2 Bike', category: 'conditioning', primary_muscles: ['quadriceps'] },
+    { id: 'm1', name_en: 'Cat-Cow', category: 'mobility', primary_muscles: ['spine'] },
+  ];
+  const picked = pickExerciseCandidates(exPool, { safetyBlocked: false, tired: true });
+  assert.equal(picked[0].id, 'm1');
+  assert.equal(picked[1].id, 'c1');
+});
+
+test('DINO-032 fix (f): buổi adhoc self hôm nay không chặn gợi ý buổi tập', () => {
+  const todaySessions = [
+    { id: 'adh1', title: 'Tự đi bộ buổi sáng', session_type: 'run', scheduled_on: '2026-12-05', adhoc: true, items: [] },
+  ];
+  const { coachSession, adhocSessions } = splitTodaySessions(todaySessions);
+  assert.equal(coachSession, null, 'adhoc=true không tính là buổi coach xếp');
+  assert.equal(adhocSessions.length, 1);
+
+  const clientCtx = buildClientContext({ today: '2026-12-05', todaySessions });
+  assert.ok(clientCtx.includes('(tự tạo)'));
+
+  const exList = [{ id: 'ex1', name_en: 'Cat-Cow', category: 'mobility', primary_muscles: ['spine'] }];
+  const candCtx = formatCandidatesContext({
+    intent: 'workout',
+    todayCoachSession: coachSession,
+    todayAdhocSessions: adhocSessions.map((s) => ({ title: s.title, items: [] })),
+    exercisesByRef: { E1: exList[0] },
+    safetyBlocked: { blocked: false, reason: null },
+  });
+  assert.ok(candCtx.includes('Buổi khách tự tạo hôm nay'));
+  assert.ok(candCtx.includes('KHÔNG chặn gợi ý'));
+  assert.ok(candCtx.includes('E1: Cat-Cow'));
+
+  const acts = validateActions(
+    [{ t: 'session', title: 'Phục hồi nhẹ', items: [{ ref: 'E1', sets: 2, reps: '30s' }] }],
+    { exercisesByRef: { E1: exList[0] }, allowSession: !coachSession },
+  );
+  assert.equal(acts.length, 1);
 });
