@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  VOICE_KEY, voiceOn, setVoice, canSpeak, pickViVoice, speak,
+  VOICE_KEY, FS_TICK_KEY, FS_MUSIC_KEY, voiceOn, setVoice, fsTickOn, setFsTick, fsMusicOn, setFsMusic, canSpeak, resolveVoiceClip, speak,
 } from '../../coach/js/lib/voice.js';
 import {
-  hasBlockTimer, timerStations, timerPlan,
+  hasBlockTimer, timerStations, timerPlan, cuesAt,
   createTimerState, elapsedSecAt, pauseTimerState, resumeTimerState, timerSnapshot,
 } from '../../coach/js/lib/sessionLog.js';
 import {
@@ -20,52 +20,39 @@ function makeStore(init = {}) {
   };
 }
 
-test('voice.js respects soundOn, dcoach_voice, picks vi-VN voice, and falls back to sfx', () => {
+test('voice.js respects soundOn & dcoach_fs_* toggles and resolves pre-recorded clips without speechSynthesis', () => {
   const store = makeStore();
   assert.equal(voiceOn(store), true);
+  assert.equal(fsTickOn(store), true);
+  assert.equal(fsMusicOn(store), true);
   setVoice(false, store);
+  setFsTick(false, store);
+  setFsMusic(false, store);
   assert.equal(store.getItem(VOICE_KEY), 'off');
+  assert.equal(store.getItem(FS_TICK_KEY), 'off');
+  assert.equal(store.getItem(FS_MUSIC_KEY), 'off');
   assert.equal(voiceOn(store), false);
   assert.equal(canSpeak({ soundEnabled: false, voiceEnabled: true }), false);
   assert.equal(canSpeak({ soundEnabled: true, voiceEnabled: false }), false);
   assert.equal(canSpeak({ soundEnabled: true, voiceEnabled: true }), true);
 
-  const vi = pickViVoice([{ lang: 'en-US', name: 'Sam' }, { lang: 'vi-VN', name: 'An' }]);
-  assert.equal(vi.name, 'An');
-  assert.equal(pickViVoice([{ lang: 'en-US' }]), null);
+  assert.equal(resolveVoiceClip('Bắt đầu'), 'bat-dau');
+  assert.equal(resolveVoiceClip('Đổi trạm: Sled Push'), 'doi-tram');
+  assert.equal(resolveVoiceClip('Vòng 12'), 'vong-12');
+  assert.equal(resolveVoiceClip('vong-cuoi'), 'vong-cuoi');
 
-  let beepCount = 0;
-  const muted = speak('Bắt đầu', { soundEnabled: false, voiceEnabled: true, sfxFallback: () => { beepCount++; } });
+  let played = [];
+  const muted = speak('Bắt đầu', { soundEnabled: false, voiceEnabled: true, playClip: (c) => played.push(c) });
   assert.equal(muted.spoken, false);
-  assert.equal(beepCount, 0);
+  assert.equal(played.length, 0);
 
-  // Fallback to sfx when no vi-VN voice exists
-  const fb = speak('Bắt đầu', {
+  const okClip = speak('Còn mười giây', {
     soundEnabled: true,
     voiceEnabled: true,
-    synth: { getVoices: () => [{ lang: 'en-US' }], speak: () => {}, cancel: () => {} },
-    UtteranceCtor: class { constructor(t) { this.text = t; } },
-    sfxFallback: () => { beepCount++; },
+    playClip: (c) => played.push(c),
   });
-  assert.deepEqual(fb, { spoken: true, mode: 'sfx' });
-  assert.equal(beepCount, 1);
-
-  // Uses speechSynthesis when vi-VN exists
-  let spokenText = '';
-  const okSpeech = speak('Còn mười giây', {
-    soundEnabled: true,
-    voiceEnabled: true,
-    synth: {
-      getVoices: () => [{ lang: 'vi-VN', name: 'Linh' }],
-      speak: (u) => { spokenText = u.text; },
-      cancel: () => {},
-    },
-    UtteranceCtor: class { constructor(t) { this.text = t; } },
-    sfxFallback: () => { beepCount++; },
-  });
-  assert.equal(okSpeech.mode, 'speech');
-  assert.equal(spokenText, 'Còn mười giây');
-  assert.equal(beepCount, 1);
+  assert.deepEqual(okClip, { spoken: true, mode: 'clip', clip: 'con-muoi-giay' });
+  assert.deepEqual(played, ['con-muoi-giay']);
 });
 
 test('sessionLog timestamp timer & HYROX stations work without interval drift', () => {

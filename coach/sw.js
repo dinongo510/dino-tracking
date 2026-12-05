@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v52';
+const VERSION = 'dcoach-v53';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -69,7 +69,17 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.pathname.includes('/functions/')) return; // KHÔNG cache request tới Edge Functions
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/coach')) return;
-  // DINO-022c: âm thanh để trình duyệt tự tải (Safari cần Range request, không qua cache SW). Ảnh *.light.webp tự cache khi dùng lần đầu.
+  // DINO-022c / DINO-030b: nhạc KHÔNG precache trong SHELL; Safari cần Range request (pass-through), non-Range runtime cache vào dcoach-music-v1.
+  if (url.pathname.startsWith('/coach/sfx/music/')) {
+    if (e.request.headers.has('range')) return;
+    e.respondWith(
+      caches.open('dcoach-music-v1').then((cache) => cache.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+        if (res.ok && res.status === 200) cache.put(e.request, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
   if (url.pathname.startsWith('/coach/sfx/')) return;
   // Network-first cho HTML (luôn lấy bản mới khi có mạng), cache-first cho tài nguyên tĩnh
   if (e.request.mode === 'navigate') {

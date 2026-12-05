@@ -991,9 +991,31 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
 }
 .fs-timer__top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.fs-timer__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.fs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+  border: 1px solid var(--a1);
+  color: var(--tint);
+}
+.fs-toggle[aria-pressed="false"] {
+  opacity: .55;
+  border-color: var(--line);
+  color: var(--muted);
 }
 .fs-timer__title {
   font-size: 15px;

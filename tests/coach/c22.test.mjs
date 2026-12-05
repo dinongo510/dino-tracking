@@ -113,14 +113,16 @@ test('Âm thanh: tắt được (kể cả giá trị cũ "0"), có tiếng xúc
   setSound(false); assert.equal(soundOn(), false);
   store.dcoach_sound = '0'; assert.equal(soundOn(), false);
   setSound(true); assert.equal(soundOn(), true);
-  assert.ok(SFX_FILES.includes('xuc-xac'));
+  assert.ok(SFX_FILES.includes('ui-dice'));
   delete globalThis.localStorage;
 });
 
-test('Âm thanh: mọi mốc quy đổi / cấp bậc đều có tiếng và file tồn tại trong danh sách', () => {
+test('Âm thanh: mọi mốc quy đổi / cấp bậc đều có tiếng riêng không trùng và file tồn tại', () => {
   for (const m of [...TONNAGE_MILESTONES, ...DISTANCE_MILESTONES]) assert.ok(SFX_FILES.includes(eqSound(m.key)), m.key);
   for (let lv = 1; lv <= 6; lv++) assert.ok(SFX_FILES.includes(TIER_SOUND[lv]));
-  for (const v of [...Object.values(EQ_SOUND), ...Object.values(GROUP_SOUND)]) assert.ok(SFX_FILES.includes(v));
+  const allMapped = [...Object.values(EQ_SOUND), ...Object.values(GROUP_SOUND), ...Object.values(TIER_SOUND)];
+  for (const v of allMapped) assert.ok(SFX_FILES.includes(v));
+  assert.equal(new Set(allMapped).size, allMapped.length);
   const dir = path.join(ROOT, 'coach/sfx');
   if (fs.existsSync(dir)) for (const f of SFX_FILES) assert.ok(fs.existsSync(path.join(dir, f + '.mp3')), f);
 });

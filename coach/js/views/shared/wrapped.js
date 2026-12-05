@@ -289,7 +289,7 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
   animateCountUps(slideEls[0]);
   syncBars();
   rafId = requestAnimationFrame(tick);
-  playSfx('whoosh', { volume: 0.45 });
+  playSfx('ui-whoosh', { volume: 0.45 });
 }
 
 /**

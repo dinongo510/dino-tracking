@@ -1,25 +1,62 @@
-// DINO-022c — Âm thanh sự kiện (nẹt pô, trâu rống, trống đồng…).
-// File nhỏ trong /coach/sfx/*.mp3 (đã cắt gọn + chỉnh âm lượng). Tôn trọng nút tắt âm (dcoach_sound).
-// Chỉ phát khi có sự kiện do người dùng tạo ra (hoàn thành buổi, mở huy hiệu, đổi bài, mở app).
+// DINO-022c / DINO-030b — Âm thanh sự kiện (tiền tố riêng theo nhóm: eq-*, tier-*, badge-*, ui-*, timer-*).
+// MỖI FILE CHỈ DÙNG CHO 1 SỰ KIỆN giữa EQ_SOUND, TIER_SOUND, GROUP_SOUND. Tôn trọng nút tắt âm (dcoach_sound).
 
 export const SFX_BASE = '/coach/sfx/';
-export const SFX_FILES = ['banh-mi', 'bao-gao', 'ca-phe', 'con-trau', 'den-long', 'fansipan', 'hoan-thanh', 'intro', 'lua',
-  'pr', 'song-bien', 'tau-hoa', 'trong-dong', 'whoosh', 'xe-buyt', 'xe-may', 'xe-tai', 'xuc-xac'];
 
-/** Mốc quy đổi tạ / km → tiếng. */
+export const SFX_FILES = [
+  // eq-* (11 mốc quy đổi tạ & cự ly)
+  'eq-rice-bag', 'eq-wave', 'eq-buffalo', 'eq-cart', 'eq-pickup', 'eq-bus',
+  'eq-long-bien', 'eq-bt-cl', 'eq-west-lake', 'eq-sg-vt', 'eq-vn',
+  // tier-* (6 cấp bậc tăng dần độ hoành tráng)
+  'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5', 'tier-6',
+  // badge-* (9 nhóm huy hiệu)
+  'badge-running-km', 'badge-steps-day', 'badge-steps-total', 'badge-workouts',
+  'badge-prs', 'badge-muscle-gain', 'badge-weight-loss', 'badge-meal-streak', 'badge-checkin-streak',
+  // ui-* (thao tác giao diện)
+  'ui-intro', 'ui-whoosh', 'ui-dice',
+  // timer-* (đồng hồ circuit toàn màn hình)
+  'timer-tick', 'timer-beep', 'timer-beep-hi', 'timer-whistle', 'timer-bell',
+];
+
+/** Mốc quy đổi tạ / km → tiếng riêng. */
 export const EQ_SOUND = {
-  bus: 'xe-buyt', pickup: 'xe-tai', cart: 'xe-tai', buffalo: 'con-trau', wave: 'xe-may', rice_bag: 'bao-gao',
-  vn: 'trong-dong', sg_vt: 'song-bien', west_lake: 'song-bien', bt_cl: 'xe-may', long_bien: 'tau-hoa',
-};
-/** Cấp bậc 1..6 → tiếng. */
-export const TIER_SOUND = { 1: 'ca-phe', 2: 'banh-mi', 3: 'xe-may', 4: 'den-long', 5: 'fansipan', 6: 'trong-dong' };
-/** Nhóm huy hiệu → tiếng (nhóm không có thì dùng 'ting' mặc định). */
-export const GROUP_SOUND = {
-  prs: 'pr', steps_total: 'lua', checkin_streak: 'lua', meal_streak: 'ca-phe', workouts: 'hoan-thanh',
-  running_km: 'tau-hoa', steps_day: 'whoosh', weight_loss: 'bao-gao', muscle_gain: 'xe-may',
+  rice_bag: 'eq-rice-bag',
+  wave: 'eq-wave',
+  buffalo: 'eq-buffalo',
+  cart: 'eq-cart',
+  pickup: 'eq-pickup',
+  bus: 'eq-bus',
+  long_bien: 'eq-long-bien',
+  bt_cl: 'eq-bt-cl',
+  west_lake: 'eq-west-lake',
+  sg_vt: 'eq-sg-vt',
+  vn: 'eq-vn',
 };
 
-/** Bật/tắt toàn bộ âm thanh app (tiếng sự kiện + chuông hết giờ nghỉ). Lưu 'on' / 'off' (bản cũ dùng '1' / '0'). */
+/** Cấp bậc 1..6 → bộ level-up riêng (không dùng lại tiếng vật ở mốc quy đổi). */
+export const TIER_SOUND = {
+  1: 'tier-1',
+  2: 'tier-2',
+  3: 'tier-3',
+  4: 'tier-4',
+  5: 'tier-5',
+  6: 'tier-6',
+};
+
+/** Nhóm huy hiệu → tiếng riêng (tách hẳn bộ chạy / bước chân / tạ / thói quen). */
+export const GROUP_SOUND = {
+  running_km: 'badge-running-km',
+  steps_day: 'badge-steps-day',
+  steps_total: 'badge-steps-total',
+  workouts: 'badge-workouts',
+  prs: 'badge-prs',
+  muscle_gain: 'badge-muscle-gain',
+  weight_loss: 'badge-weight-loss',
+  meal_streak: 'badge-meal-streak',
+  checkin_streak: 'badge-checkin-streak',
+};
+
+/** Bật/tắt toàn bộ âm thanh app (tiếng sự kiện + đồng hồ). Lưu 'on' / 'off' (bản cũ dùng '1' / '0'). */
 export const soundOn = () => {
   try { const v = localStorage.getItem('dcoach_sound'); return v !== 'off' && v !== '0'; } catch { return true; }
 };
@@ -38,7 +75,7 @@ export function playSfx(name, { volume = 0.9, delay = 0, maxMs = 0 } = {}) {
       if (!a) { a = new Audio(SFX_BASE + name + '.mp3'); a.preload = 'auto'; cache.set(name, a); }
       const node = a.paused ? a : a.cloneNode();
       node.volume = Math.max(0, Math.min(1, volume));
-      node.currentTime = 0;
+      try { node.currentTime = 0; } catch { /* */ }
       if (maxMs > 0) fadeOutAfter(node, maxMs, node.volume);
       const p = node.play();
       if (p && p.then) return p.then(() => true).catch(() => false);
@@ -49,7 +86,7 @@ export function playSfx(name, { volume = 0.9, delay = 0, maxMs = 0 } = {}) {
   return new Promise((resolve) => { setTimeout(() => fire().then(resolve), delay); });
 }
 
-/** DINO-029d: cắt ngắn 1 tiếng (VD tiếng vỗ tay) — sau maxMs giảm dần âm lượng trong ~450ms rồi dừng. */
+/** DINO-029d: cắt ngắn 1 tiếng — sau maxMs giảm dần âm lượng trong ~450ms rồi dừng. */
 function fadeOutAfter(node, maxMs, vol) {
   setTimeout(() => {
     if (node.paused) return;
@@ -63,7 +100,7 @@ function fadeOutAfter(node, maxMs, vol) {
   }, maxMs);
 }
 
-/** DINO-029d: tiếng của 1 huy hiệu / mốc quy đổi (để bấm vào hình nghe lại). */
+/** DINO-029d: tiếng của 1 huy hiệu (để bấm vào hình nghe lại). */
 export const badgeSound = (b) => (b && GROUP_SOUND[b.group]) || null;
 
 /** Dừng mọi tiếng đang phát (trước khi phát tiếng thành tựu để không bị át). */
@@ -72,9 +109,11 @@ export function stopAllSfx() {
 }
 
 /** Nạp trước vài tiếng hay dùng (gọi sau lần chạm đầu tiên của người dùng). */
-export function warmSfx(names = ['whoosh', 'hoan-thanh']) {
+export function warmSfx(names = ['ui-whoosh', 'badge-workouts']) {
   if (typeof Audio === 'undefined') return;
-  for (const n of names) if (!cache.has(n)) { const a = new Audio(SFX_BASE + n + '.mp3'); a.preload = 'auto'; cache.set(n, a); }
+  for (const n of names) if (!cache.has(n) && SFX_FILES.includes(n)) {
+    const a = new Audio(SFX_BASE + n + '.mp3'); a.preload = 'auto'; cache.set(n, a);
+  }
 }
 
 /** iOS chỉ cho phát âm sau một lần chạm: mở khóa ở lần chạm đầu. */

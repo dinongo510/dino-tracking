@@ -88,8 +88,9 @@ def login(pg, uid, route_hash):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        bname = os.environ.get('DCOACH_BROWSER', 'chromium').lower()
+        browser = (p.webkit if bname == 'webkit' else p.chromium).launch(headless=True)
+        ctx = browser.new_context(**(p.devices['iPhone 13'] if bname == 'webkit' else {'viewport': {'width': 390, 'height': 844}}))
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg = ctx.new_page()
@@ -110,10 +111,8 @@ try:
         # Kiểm tra nếu modal chúc mừng thành tựu tự động bật lên (hỗ trợ hàng đợi nhiều huy hiệu)
         pg.wait_for_timeout(400)
         for _ in range(10):
-            close_cel = pg.query_selector('#achievementCelebrationModal[open] #btnCloseCelebration')
-            if not close_cel or not close_cel.is_visible():
+            if not pg.evaluate("() => { const b = document.querySelector('#achievementCelebrationModal[open] #btnCloseCelebration'); if (!b) return false; b.click(); return true; }"):
                 break
-            close_cel.click()
             pg.wait_for_timeout(150)
 
         # 3. Thẻ Cấp bậc (#userTierCard) hiển thị thông tin cấp bậc hiện tại
@@ -219,11 +218,11 @@ try:
         btn_txt_1 = pg.inner_text('#btnCloseCelebration').strip()
         ok("14 Modal chúc mừng bùng nổ: có .ach-slam, .ach-rays, .ach-ring, >=24 hạt confetti và nút Tiếp theo",
            'THÀNH TỰU MỚI MỞ KHÓA' in modal_txt and 'Vào guồng' in modal_txt and '1 / 2' in modal_txt and has_fx and btn_txt_1 == 'Tiếp theo')
-        pg.click('#btnCloseCelebration')
+        pg.evaluate("document.getElementById('btnCloseCelebration')?.click()")
         pg.wait_for_timeout(200)
         modal_txt_2 = pg.text_content('#achievementCelebrationModal')
         btn_txt_2 = pg.inner_text('#btnCloseCelebration').strip()
-        pg.click('#btnCloseCelebration')
+        pg.evaluate("document.getElementById('btnCloseCelebration')?.click()")
         pg.wait_for_timeout(200)
         leftover_particles = pg.locator('#achievementCelebrationModal .ach-particle').count()
         ok("15 Hàng đợi huy hiệu chuyển sang huy hiệu 2 và tự dọn sạch hạt confetti sau khi đóng",
