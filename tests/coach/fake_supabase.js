@@ -3,7 +3,7 @@ const users={'coach@x.vn':'c1','a@x.vn':'a1'};
 const DB=JSON.parse(localStorage.getItem('fakedb')||'null')||{
  profiles:[{id:'c1',role:'coach',full_name:'Dino',coach_id:null,status:'active',created_at:'2026-11-01',avatar_path:null},
            {id:'a1',role:'client',full_name:'Khách A',phone:'090',coach_id:'c1',status:'active',created_at:'2026-11-20',avatar_path:null}],
- health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],ai_settings:[],ai_messages:[],ai_usage:[],
+ health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],ai_settings:[],ai_messages:[],ai_usage:[],ai_action_log:[],recipes:[],
  exercises:[{id:'e1',name_vi:'Lăn foam cơ khép',corrective_step:'inhibit',tags:['ohsa:knees_in']},{id:'e2',name_vi:'Đi ngang với band',corrective_step:'activate',tags:['ohsa:knees_in']},{id:'e3',name_vi:'Squat với band quanh gối',corrective_step:'integrate',tags:['ohsa:knees_in']}]};
 const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));
 let n=0; const uid=()=>'id'+(++n)+Date.now();
@@ -73,6 +73,10 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
   }
   if(t==='run_imports'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='daily_steps'&&(op==='insert'||op==='upsert')){for(const r of arr){if(r&&(r.steps<0||r.steps>200000))return{data:null,error:{message:'check constraint violated'}};}}
+  if(t==='ai_action_log'&&op!=='select'){
+    if((op==='insert'||op==='upsert')&&arr.some(r=>!r||(!isCoach&&r.client_id!==me))) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(op==='update'||op==='delete') return {data:null,error:{message:'permission denied for table ai_action_log'}};
+  }
   if(op==='insert'){
     const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);
     const toAdd=[];
@@ -222,11 +226,14 @@ const functionsApi={async invoke(name,opts={}){
   u.count+=1;
   const remaining=Math.max(0,limit-u.count);
   const reply=DB._ai_reply||`Trả lời cho: ${msg}`;
+  const rawActs=Array.isArray(DB._ai_actions)?DB._ai_actions:[];
+  const actions=rawActs.filter(a=>(a?.t==='meal'&&st.allow_meal_actions!==false)||(a?.t==='session'&&st.allow_session_actions!==false));
   const t0=Date.now();
-  DB.ai_messages.push({id:uid(),client_id:me,role:'user',content:msg,created_at:new Date(t0).toISOString()});
-  DB.ai_messages.push({id:uid(),client_id:me,role:'assistant',content:reply,created_at:new Date(t0+1).toISOString()});
+  const astId=uid();
+  DB.ai_messages.push({id:uid(),client_id:me,role:'user',content:msg,actions:null,created_at:new Date(t0).toISOString()});
+  DB.ai_messages.push({id:astId,client_id:me,role:'assistant',content:reply,actions:actions.length?actions:null,created_at:new Date(t0+1).toISOString()});
   persist();
-  return {data:{reply,remaining},error:null};
+  return {data:{reply,remaining,actions,message_id:astId},error:null};
 }};
 export function createClient(){return{auth:{getSession:async()=>({data:{session:sess()}}),
  signInWithPassword:async({email,password})=>users[email]&&password==='password1'?(localStorage.setItem(KEY,JSON.stringify({user:{id:users[email]}})),{error:null}):{error:{message:'Invalid login credentials'}},

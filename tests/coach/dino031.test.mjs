@@ -18,7 +18,8 @@ test('DINO-031: migration 0025, sw dcoach-v55, và ACH_LEVEL_IMAGES mặc địn
   assert.ok(mig.includes('cep_coach_read'));
 
   const sw = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
-  assert.ok(sw.includes("const VERSION = 'dcoach-v55'"));
+  const mVer = sw.match(/const VERSION = 'dcoach-v(\d+)'/);
+  assert.ok(mVer && Number(mVer[1]) >= 55, 'sw.js must be >= dcoach-v55');
   assert.ok(sw.includes('/coach/js/lib/exercisePrefs.js'));
   assert.ok(sw.includes('/coach/js/views/client/library.js'));
 

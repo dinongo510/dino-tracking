@@ -1,9 +1,15 @@
-// DINO-024 — Giao tiếp Edge Function ai-coach & đọc/ghi ai_settings, ai_messages, ai_usage
+// DINO-024 + DINO-032 — Giao tiếp Edge Function ai-coach & đọc/ghi ai_settings, ai_messages, ai_usage, ai_action_log
 import { sb } from '../supabaseClient.js';
 
 /** Ngày YYYY-MM-DD theo múi giờ Việt Nam (UTC+7). */
 export function vnTodayISO(now = new Date()) {
   return new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+function isMissingSchemaError(err) {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  return code === '42703' || code === '42P01' || /does not exist|column|schema cache/i.test(msg);
 }
 
 /** Map mã lỗi hoặc HTTP status từ ai-coach sang thông báo tiếng Việt thân thiện. */
@@ -59,35 +65,71 @@ export async function askCoach(message, { dailyLimit = 10 } = {}) {
     if (data?.error) {
       return { ok: false, code: data.error, remaining: data.remaining, error: mapAiError(data.error, dailyLimit) };
     }
-    return { ok: true, reply: String(data?.reply || ''), remaining: data?.remaining };
+    return {
+      ok: true,
+      reply: String(data?.reply || ''),
+      remaining: data?.remaining,
+      actions: Array.isArray(data?.actions) ? data.actions : [],
+      message_id: data?.message_id || null,
+    };
   } catch {
     return { ok: false, code: 'network', error: mapAiError('network', dailyLimit) };
   }
 }
 
-/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới). */
+/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới; fallback nếu chưa có cột actions). */
 export async function listMessages(clientId, limit = 30) {
   const db = await sb();
-  const { data, error } = await db
+  let res = await db
     .from('ai_messages')
-    .select('id, role, content, created_at')
+    .select('id, role, content, actions, created_at')
     .eq('client_id', clientId)
     .order('created_at', { ascending: false })
     .limit(limit);
-  if (error) throw error;
-  return (data || []).slice().reverse();
+  if (res.error && isMissingSchemaError(res.error)) {
+    res = await db
+      .from('ai_messages')
+      .select('id, role, content, created_at')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+  }
+  if (res.error) throw res.error;
+  return (res.data || []).slice().reverse();
 }
 
-/** Đọc cài đặt AI của khách (mặc định tắt, 10 câu/ngày). */
+/** Đọc cài đặt AI của khách (mặc định tắt, 10 câu/ngày, cho phép action = true). */
 export async function getAiSettings(clientId) {
   const db = await sb();
-  const { data, error } = await db
+  let res = await db
     .from('ai_settings')
-    .select('client_id, enabled, daily_limit, updated_at')
+    .select('client_id, enabled, daily_limit, allow_meal_actions, allow_session_actions, updated_at')
     .eq('client_id', clientId)
     .maybeSingle();
-  if (error) throw error;
-  return data || { client_id: clientId, enabled: false, daily_limit: 10, updated_at: null };
+  if (res.error && isMissingSchemaError(res.error)) {
+    res = await db
+      .from('ai_settings')
+      .select('client_id, enabled, daily_limit, updated_at')
+      .eq('client_id', clientId)
+      .maybeSingle();
+  }
+  if (res.error) throw res.error;
+  const data = res.data;
+  if (!data) {
+    return {
+      client_id: clientId,
+      enabled: false,
+      daily_limit: 10,
+      allow_meal_actions: true,
+      allow_session_actions: true,
+      updated_at: null,
+    };
+  }
+  return {
+    ...data,
+    allow_meal_actions: data.allow_meal_actions !== false,
+    allow_session_actions: data.allow_session_actions !== false,
+  };
 }
 
 /** Đọc số lượt AI đã dùng hôm nay theo giờ VN. */
@@ -103,24 +145,147 @@ export async function getAiUsageToday(clientId, day = vnTodayISO()) {
   return Number(data?.count || 0);
 }
 
-/** Coach bật/tắt AI và chỉnh giới hạn câu/ngày (1–50). */
-export async function setAiSettings(clientId, { enabled, daily_limit }) {
+/** Coach bật/tắt AI, giới hạn câu/ngày (1–50) và quyền gợi ý món/buổi tập. */
+export async function setAiSettings(clientId, { enabled, daily_limit, allow_meal_actions = true, allow_session_actions = true }) {
   const raw = Math.round(Number(daily_limit) || 10);
   const clamped = Math.max(1, Math.min(50, raw));
   const db = await sb();
-  const { data, error } = await db
+  const baseRow = {
+    client_id: clientId,
+    enabled: Boolean(enabled),
+    daily_limit: clamped,
+    updated_at: new Date().toISOString(),
+  };
+  let res = await db
     .from('ai_settings')
     .upsert(
       {
-        client_id: clientId,
-        enabled: Boolean(enabled),
-        daily_limit: clamped,
-        updated_at: new Date().toISOString(),
+        ...baseRow,
+        allow_meal_actions: allow_meal_actions !== false,
+        allow_session_actions: allow_session_actions !== false,
       },
       { onConflict: 'client_id' },
     )
     .select()
     .single();
-  if (error) throw error;
-  return data;
+  if (res.error && isMissingSchemaError(res.error)) {
+    res = await db
+      .from('ai_settings')
+      .upsert(baseRow, { onConflict: 'client_id' })
+      .select()
+      .single();
+  }
+  if (res.error) throw res.error;
+  return {
+    ...res.data,
+    allow_meal_actions: res.data?.allow_meal_actions !== false,
+    allow_session_actions: res.data?.allow_session_actions !== false,
+  };
+}
+
+/** Đọc nhật ký các gợi ý AI khách đã bấm thêm (bỏ qua êm nếu chưa chạy migration 0026). */
+export async function listActionLogs(clientId, limit = 100) {
+  try {
+    const db = await sb();
+    const { data, error } = await db
+      .from('ai_action_log')
+      .select('id, client_id, kind, ref_id, payload, created_at')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) {
+      if (isMissingSchemaError(error)) return [];
+      throw error;
+    }
+    return data || [];
+  } catch (err) {
+    if (isMissingSchemaError(err)) return [];
+    return [];
+  }
+}
+
+/** Ghi nhật ký khi khách thêm món/buổi từ gợi ý AI (bỏ qua êm nếu chưa chạy migration 0026). */
+export async function logAiAction({ client_id, kind, ref_id = null, payload = {} }) {
+  try {
+    const db = await sb();
+    const { data, error } = await db
+      .from('ai_action_log')
+      .insert({ client_id, kind, ref_id, payload })
+      .select()
+      .single();
+    if (error) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+
+/** Chọn bữa ăn gần giờ hiện tại (VN) nhất làm mặc định. */
+export function pickDefaultMealSlot(slots = [], now = new Date()) {
+  if (!Array.isArray(slots) || !slots.length) return '';
+  const vnHour = (now.getUTCHours() + 7) % 24;
+  let wanted = [];
+  if (vnHour < 10) wanted = ['sang', 'morning'];
+  else if (vnHour < 14) wanted = ['trua', 'lunch'];
+  else if (vnHour < 17) wanted = ['chieu', 'phu', 'snack', 'afternoon'];
+  else wanted = ['toi', 'dinner', 'evening'];
+
+  const hit = slots.find((s) => wanted.some((w) => normTxt(s.name).includes(w)));
+  if (hit) return hit.id;
+  if (vnHour < 10) return slots[0].id;
+  if (vnHour < 14) return (slots[1] || slots[0]).id;
+  if (vnHour >= 17) return slots[slots.length - 1].id;
+  return (slots[Math.min(2, slots.length - 1)]).id;
+}
+
+/** Parse chuỗi reps ('8', '8-12', '45s') thành thông số block_items. */
+export function parseRepsSpec(raw) {
+  const s = String(raw || '').trim();
+  const single = /^(\d+)$/.exec(s);
+  if (single) {
+    const n = Number(single[1]);
+    return { reps_min: n, reps_max: n, duration_sec: null };
+  }
+  const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(s);
+  if (range) {
+    return { reps_min: Number(range[1]), reps_max: Number(range[2]), duration_sec: null };
+  }
+  const sec = /^(\d+)\s*s$/i.exec(s);
+  if (sec) {
+    return { reps_min: null, reps_max: null, duration_sec: Number(sec[1]) };
+  }
+  return { reps_min: 10, reps_max: 12, duration_sec: null };
+}
+
+/** Tìm bản ghi ai_action_log khớp với thẻ action (nhớ trạng thái "Đã thêm" khi mở lại lịch sử). */
+export function findLoggedAction(action, actionIndex, msg, logs = []) {
+  if (!action || !Array.isArray(logs) || !logs.length) return null;
+  const kind = action.t === 'meal' ? 'meal' : 'session';
+  const msgId = msg?.id || null;
+
+  for (const l of logs) {
+    if (l.kind !== kind) continue;
+    const p = l.payload || {};
+    if (msgId && p.message_id && p.message_id === msgId) {
+      if (p.action_index == null || Number(p.action_index) === actionIndex) return l;
+    }
+  }
+
+  const msgMs = msg?.created_at ? new Date(msg.created_at).getTime() : null;
+  for (const l of logs) {
+    if (l.kind !== kind) continue;
+    const p = l.payload || {};
+    if (msgId && p.message_id && p.message_id !== msgId) continue;
+    if (msgMs && l.created_at) {
+      const logMs = new Date(l.created_at).getTime();
+      if (logMs < msgMs - 5000 || logMs - msgMs > 24 * 3600_000) continue;
+    }
+    if (kind === 'meal' && action.recipe_id && p.recipe_id === action.recipe_id) return l;
+    if (kind === 'session' && action.title && p.title && (p.title === action.title || p.title === `AI gợi ý · ${action.title}`)) {
+      return l;
+    }
+  }
+  return null;
 }

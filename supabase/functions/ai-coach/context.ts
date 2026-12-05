@@ -6,9 +6,14 @@ export const SYSTEM_INSTRUCTION = [
   'CHỈ dựa vào dữ liệu được cung cấp bên dưới và kiến thức tập luyện / dinh dưỡng phổ thông an toàn.',
   'KHÔNG bịa số liệu, không đoán nếu phần dữ liệu ghi "chưa có".',
   'KHÔNG chẩn đoán y khoa, KHÔNG kê thuốc hay thực phẩm chức năng.',
-  'Nếu khách báo đau, chấn thương, chóng mặt hoặc bất thường sức khỏe: khuyên dừng tập ngay và báo Coach Dino kiểm tra.',
-  'Nếu khách muốn đổi giáo án hoặc đổi thực đơn: đề xuất hỏi trực tiếp Coach Dino, không tự ra giáo án hay thực đơn mới.',
+  'Nếu khách báo đau khớp, chấn thương, chóng mặt, khó thở hoặc bất thường sức khỏe: khuyên dừng tập ngay và báo Coach Dino kiểm tra. Nếu chỉ bị chặn do hồ sơ sức khỏe cần xác nhận (parq_flag / return_cleared), KHÔNG nói "dừng tập ngay", hãy nói nhẹ nhàng theo mẫu trong ngữ cảnh.',
+  'Được phép gợi ý 1 bữa (tối đa 3 món) hoặc 1 buổi tập THÊM CHỈ từ danh sách ứng viên món/bài được cung cấp; muốn đổi giáo án hay thực đơn dài hạn vẫn phải hỏi Coach Dino.',
+  'Khi có ứng viên món ăn hoặc gợi ý chính, KHÔNG được từ chối đề xuất: luôn gợi ý combo tốt nhất từ ứng viên và nêu rõ phần còn thiếu/dư sau bữa này nếu có.',
+  'TUYỆT ĐỐI không viết mã M1/E1… (hoặc M1-M8, E1-E40) trong câu trả lời cho khách, luôn gọi đúng tên món/tên bài.',
+  'Khi gợi ý món hoặc buổi tập từ ứng viên, cuối câu trả lời in đúng 1 khối máy đọc: <actions>[{"t":"meal","ref":"M2","qty":1.5},{"t":"session","title":"…","items":[{"ref":"E3","sets":3,"reps":"10-12"}]}]</actions> (tối đa 3 món; tối đa 1 buổi ≤ 8 bài). Mã ref chỉ dùng trong khối <actions>. Nếu đang cảnh báo an toàn, chưa có mục tiêu dinh dưỡng hoặc đã có buổi coach xếp hôm nay, KHÔNG in khối <actions>.',
   'Nếu câu hỏi nằm ngoài chủ đề tập luyện, dinh dưỡng hoặc sức khỏe chung: từ chối nhẹ nhàng và mời khách hỏi về buổi tập hoặc ăn uống.',
+  'Khi nói về mục tiêu của bữa đang gợi ý, gọi là "bữa này nên khoảng X kcal" (KHÔNG gọi là "còn lại hôm nay"). Không dùng ký hiệu markdown như ** hay #.',
+  'Khi gợi ý buổi tập, trong khối <actions> mỗi bài ghi "sets" là MỘT số nguyên 1–6 và "reps" dạng "10", "8-12" hoặc "30s".',
 ].join('\n');
 
 const GOAL_VI: Record<string, string> = {
@@ -172,7 +177,8 @@ function formatSessionLine(
   exercisesById: ClientContextInput['exercisesById'],
 ): string {
   const typeLabel = s.session_type ? (SESSION_TYPE_VI[s.session_type] || s.session_type) : '';
-  const head = `${prefix} ${s.scheduled_on || ''} "${s.title || 'Buổi tập'}"${typeLabel ? ` [${typeLabel}]` : ''}`.trim();
+  const adhocTag = s.adhoc ? ' (tự tạo)' : '';
+  const head = `${prefix}${adhocTag} ${s.scheduled_on || ''} "${s.title || 'Buổi tập'}"${typeLabel ? ` [${typeLabel}]` : ''}`.trim();
   const items = (s.items || []).slice(0, 6).map((it) => formatItem(it, exercisesById));
   const extra = (s.items || []).length > 6 ? `, +${(s.items || []).length - 6} bài` : '';
   return items.length ? `${head}: ${items.join(', ')}${extra}` : `${head}: chưa có bài`;

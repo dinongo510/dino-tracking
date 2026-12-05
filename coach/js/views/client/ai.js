@@ -1,13 +1,19 @@
-// DINO-024 — Màn hình chat AI Coach của khách (#/client/ai)
+// DINO-024 + DINO-032 — Màn hình chat AI Coach của khách (#/client/ai)
 import { render, $, toast, skeleton } from '../../ui.js';
+import { sb } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
-import { askCoach, getAiSettings, getAiUsageToday, listMessages } from '../../lib/aiCoach.js';
+import { todayISO } from '../../lib/plan.js';
+import { listRecipes } from '../../lib/recipeStore.js';
+import { loadExercises } from '../../lib/exercises.js';
+import { askCoach, getAiSettings, getAiUsageToday, listMessages, listActionLogs } from '../../lib/aiCoach.js';
+import { renderAiActions } from '../shared/aiActions.js';
 
 const SUGGESTIONS = [
-  'Hôm nay mình tập gì?',
-  'Tuần này mình tập thế nào?',
-  'Hôm nay mình còn thiếu bao nhiêu protein?',
+  'Còn macro hôm nay, ăn gì?',
+  'Gợi ý món gà',
+  'Món chay đủ đạm',
+  'Hôm nay mệt, tập gì?',
 ];
 
 function appendMessageEl(container, msg) {
@@ -26,16 +32,22 @@ function appendMessageEl(container, msg) {
   wrap.appendChild(label);
   wrap.appendChild(body);
   container.appendChild(wrap);
+  return wrap;
 }
 
 export async function clientAiView({ profile }) {
   clientTabs();
   render(skeleton('list'));
   const me = profile.id;
-  const [settings, usedToday, history] = await Promise.all([
-    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
+  const today = todayISO();
+  const db = await sb();
+
+  const [settings, usedToday, history, slotsRes, actionLogs] = await Promise.all([
+    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10, allow_meal_actions: true, allow_session_actions: true })),
     getAiUsageToday(me).catch(() => 0),
     listMessages(me, 30).catch(() => []),
+    db.from('meal_slots').select('id, name, order_no').eq('client_id', me).order('order_no').then((r) => r.data || []).catch(() => []),
+    listActionLogs(me, 100).catch(() => []),
   ]);
 
   if (!settings?.enabled) {
@@ -55,6 +67,21 @@ export async function clientAiView({ profile }) {
     `);
     return;
   }
+
+  let recipesMap = null;
+  let exercisesMap = null;
+
+  async function ensureLibsForActions(list) {
+    const acts = list.flatMap((m) => (Array.isArray(m?.actions) ? m.actions : []));
+    const needMeal = !recipesMap && acts.some((a) => a?.t === 'meal');
+    const needEx = !exercisesMap && acts.some((a) => a?.t === 'session');
+    await Promise.all([
+      needMeal ? listRecipes().then((rows) => { recipesMap = new Map(rows.map((r) => [r.id, r])); }).catch(() => { recipesMap = new Map(); }) : null,
+      needEx ? loadExercises().then((rows) => { exercisesMap = new Map(rows.map((e) => [e.id, e])); }).catch(() => { exercisesMap = new Map(); }) : null,
+    ]);
+  }
+
+  await ensureLibsForActions(history);
 
   const dailyLimit = Number(settings.daily_limit) || 10;
   let remaining = Math.max(0, dailyLimit - usedToday);
@@ -95,6 +122,24 @@ export async function clientAiView({ profile }) {
   const sendBtn = $('#aiSend');
   const quotaEl = $('#aiQuota');
 
+  function appendWithActions(msg) {
+    appendMessageEl(box, msg);
+    if (msg.role === 'assistant' && Array.isArray(msg.actions) && msg.actions.length) {
+      renderAiActions(box, {
+        msg,
+        actions: msg.actions,
+        clientId: me,
+        today,
+        settings,
+        slots: slotsRes,
+        recipesMap: recipesMap || new Map(),
+        exercisesMap: exercisesMap || new Map(),
+        logs: actionLogs,
+        readOnly: false,
+      });
+    }
+  }
+
   function paintEmpty() {
     box.innerHTML = `
       <div class="ai-empty" id="aiEmpty" style="text-align:center;padding:18px 8px">
@@ -108,7 +153,7 @@ export async function clientAiView({ profile }) {
   }
 
   if (history.length) {
-    history.forEach((m) => appendMessageEl(box, m));
+    history.forEach((m) => appendWithActions(m));
     box.scrollTop = box.scrollHeight;
   } else {
     paintEmpty();
@@ -142,6 +187,10 @@ export async function clientAiView({ profile }) {
 
     const res = await askCoach(clean, { dailyLimit });
 
+    if (res.ok && res.actions?.length) {
+      await ensureLibsForActions([{ actions: res.actions }]);
+    }
+
     busySending = false;
     sendBtn.disabled = false;
     sendBtn.textContent = 'Gửi';
@@ -163,8 +212,14 @@ export async function clientAiView({ profile }) {
     const emptyEl = document.getElementById('aiEmpty');
     if (emptyEl) emptyEl.remove();
 
-    appendMessageEl(box, { role: 'user', content: clean });
-    appendMessageEl(box, { role: 'assistant', content: res.reply });
+    appendWithActions({ role: 'user', content: clean });
+    appendWithActions({
+      id: res.message_id || null,
+      role: 'assistant',
+      content: res.reply,
+      actions: res.actions || [],
+      created_at: new Date().toISOString(),
+    });
     box.scrollTop = box.scrollHeight;
 
     if (typeof res.remaining === 'number') {

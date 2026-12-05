@@ -85,20 +85,20 @@ try:
         img_src = pg.get_attribute('#aiCoachCard img', 'src') or ''
         ok('5 Khách thấy card AI Coach trên Home với hình ai-coach', 'ai-coach' in img_src)
 
-        # 6. Khách mở #/client/ai thấy quota, disclaimer và 3 chip gợi ý
+        # 6. Khách mở #/client/ai thấy quota, disclaimer và 4 chip gợi ý
         pg.click('#aiCoachCard')
         pg.wait_for_selector('#aiForm')
-        ok('6 Vào #/client/ai thấy "Còn 2 câu hôm nay", lời nhắc Coach Dino & 3 chip',
+        ok('6 Vào #/client/ai thấy "Còn 2 câu hôm nay", lời nhắc Coach Dino & 4 chip',
            'Còn 2 câu hôm nay' in pg.inner_text('#aiQuota') and
            'Coach Dino' in pg.inner_text('#aiDisclaimer') and
-           pg.locator('[data-ai-chip]').count() == 3)
+           pg.locator('[data-ai-chip]').count() == 4)
 
         # 7. Bấm chip gợi ý → nhận reply, giảm quota còn 1
         pg.locator('[data-ai-chip]').first.click()
         pg.wait_for_selector('.ai-msg--bot')
         ok('7 Gửi chip gợi ý nhận được trả lời và giảm còn 1 câu',
            'Còn 1 câu hôm nay' in pg.inner_text('#aiQuota') and
-           'Hôm nay mình tập gì?' in pg.inner_text('#aiMsgs'))
+           'Còn macro hôm nay, ăn gì?' in pg.inner_text('#aiMsgs'))
 
         # 8. Gửi thẻ HTML <img onerror> → hiển thị dạng chữ thuần, không tạo thẻ img XSS
         xss_text = 'Thử <img src=x onerror="window.__xss=1"> câu hỏi'
@@ -148,7 +148,7 @@ try:
         dlg_text = pg.inner_text('#aiLogList')
         dlg_xss = pg.evaluate("() => document.querySelectorAll('#aiLogList .ai-msg img').length > 0 || !!window.__xss")
         ok('11 Coach xem được hội thoại AI read-only (chống XSS)',
-           'Hôm nay mình tập gì?' in dlg_text and '<img src=x onerror=' in dlg_text and not dlg_xss)
+           'Còn macro hôm nay, ăn gì?' in dlg_text and '<img src=x onerror=' in dlg_text and not dlg_xss)
         pg.click('#aiLogClose')
 
         # 12. Coach tắt AI Coach → Khách quay lại Home không còn thấy card
