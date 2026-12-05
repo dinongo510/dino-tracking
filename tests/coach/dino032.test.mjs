@@ -445,3 +445,28 @@ test('DINO-032 fix (f): buổi adhoc self hôm nay không chặn gợi ý buổi
   );
   assert.equal(acts.length, 1);
 });
+
+test('DINO-032 fix2: reps/sets kiểu AI hay viết, dựng buổi dự phòng, làm sạch markdown', async () => {
+  const m = await import('../../supabase/functions/ai-coach/actions.ts');
+  assert.equal(m.parseRepsSpec('8-12 reps').reps, '8-12');
+  assert.equal(m.parseRepsSpec('30-45s').duration_sec, 45);
+  assert.equal(m.parseRepsSpec('45 giây').duration_sec, 45);
+  assert.equal(m.parseRepsSpec('1 phút').duration_sec, 60);
+  assert.equal(m.parseRepsSpec('10 lần').reps, '10');
+  assert.equal(m.parseRepsSpec('500'), null);
+  assert.equal(m.parseSetsSpec('1-2'), 2);
+  assert.equal(m.parseSetsSpec('9'), null);
+  const exs = {
+    E1: { id: 'a', name_en: "World's Greatest Stretch", category: 'mobility' },
+    E2: { id: 'b', name_en: '90/90 Hip Switch', category: 'mobility' },
+    E3: { id: 'c', name_en: 'Band Pull Apart', category: 'corrective' },
+    E4: { id: 'd', name_en: 'Goblet Squat', category: 'strength' },
+  };
+  const fb = m.fallbackSessionAction(exs, "Gợi ý: Band Pull Apart, World's Greatest Stretch và 90/90 Hip Switch", { tired: true });
+  assert.deepEqual(fb.items.map((i) => i.exercise_id), ['c', 'a', 'b']);
+  assert.equal(fb.title, 'Buổi nhẹ phục hồi');
+  const v = m.validateActions([{ t: 'session', title: 'x', items: [{ name: 'Goblet Squat', sets: '2-3', reps: '8-12 reps' }] }], { exercisesByRef: exs });
+  assert.equal(v[0].items[0].exercise_id, 'd');
+  assert.equal(v[0].items[0].sets, 3);
+  assert.equal(m.tidyReplyText('Gợi ý **mobility**, P 14.5 g'), 'Gợi ý mobility, P 14,5 g');
+});

@@ -12,6 +12,8 @@ export const SYSTEM_INSTRUCTION = [
   'TUYỆT ĐỐI không viết mã M1/E1… (hoặc M1-M8, E1-E40) trong câu trả lời cho khách, luôn gọi đúng tên món/tên bài.',
   'Khi gợi ý món hoặc buổi tập từ ứng viên, cuối câu trả lời in đúng 1 khối máy đọc: <actions>[{"t":"meal","ref":"M2","qty":1.5},{"t":"session","title":"…","items":[{"ref":"E3","sets":3,"reps":"10-12"}]}]</actions> (tối đa 3 món; tối đa 1 buổi ≤ 8 bài). Mã ref chỉ dùng trong khối <actions>. Nếu đang cảnh báo an toàn, chưa có mục tiêu dinh dưỡng hoặc đã có buổi coach xếp hôm nay, KHÔNG in khối <actions>.',
   'Nếu câu hỏi nằm ngoài chủ đề tập luyện, dinh dưỡng hoặc sức khỏe chung: từ chối nhẹ nhàng và mời khách hỏi về buổi tập hoặc ăn uống.',
+  'Khi nói về mục tiêu của bữa đang gợi ý, gọi là "bữa này nên khoảng X kcal" (KHÔNG gọi là "còn lại hôm nay"). Không dùng ký hiệu markdown như ** hay #.',
+  'Khi gợi ý buổi tập, trong khối <actions> mỗi bài ghi "sets" là MỘT số nguyên 1–6 và "reps" dạng "10", "8-12" hoặc "30s".',
 ].join('\n');
 
 const GOAL_VI: Record<string, string> = {

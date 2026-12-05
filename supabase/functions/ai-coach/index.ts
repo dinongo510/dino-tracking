@@ -31,6 +31,7 @@ import {
   type ExerciseCandidateRow,
   type MealCandidate,
   type MealCombo,
+  fallbackSessionAction,
 } from './actions.ts';
 
 const CORS_HEADERS: Record<string, string> = {
@@ -547,6 +548,12 @@ Deno.serve(async (req: Request) => {
       allowMeal: allowMealSetting && intentInfo.intent === 'meal',
       allowSession: allowSessionSetting && intentInfo.intent === 'workout' && !safety.blocked && !todayCoachSession,
     });
+    // DINO-032 fix2: hỏi tập gì, được phép gợi ý mà AI không in khối hợp lệ → dựng buổi từ bài AI đã nêu
+    const sessionAllowed = allowSessionSetting && intentInfo.intent === 'workout' && !safety.blocked && !todayCoachSession;
+    if (sessionAllowed && !validatedActions.some((a) => a.t === 'session') && Object.keys(exercisesByRef).length) {
+      const fb = fallbackSessionAction(exercisesByRef, parsedReply.text || aiRes.reply, { tired: intentInfo.tired });
+      if (fb) validatedActions.push(fb);
+    }
     const cleanReply = finalizeAiReply(parsedReply.text || (validatedActions.length ? '' : aiRes.reply), {
       mealsByRef,
       exercisesByRef,

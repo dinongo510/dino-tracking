@@ -882,7 +882,7 @@ export function finalizeAiReply(
     return PARQ_SAFE_REPLY;
   }
 
-  return cleaned || (opts.hasActions ? 'Gợi ý phù hợp cho bạn bên dưới:' : String(reply || '').trim());
+  return tidyReplyText(cleaned || (opts.hasActions ? 'Gợi ý phù hợp cho bạn bên dưới:' : String(reply || '').trim()));
 }
 
 export function parseActions(rawReply: string): { text: string; rawActions: unknown[] } {
@@ -919,32 +919,87 @@ export function parseRepsSpec(raw: unknown): {
   duration_sec: number | null;
 } | null {
   if (raw == null || typeof raw === 'boolean') return null;
-  const s = String(raw).trim();
+  // DINO-032 fix2: chấp nhận cách AI hay viết: "8-12 reps", "10 lần", "30-45s", "45 giây", "1 phút", "8–12"
+  let s = String(raw).trim().toLowerCase().replace(/[‐‑‒–—]/g, '-');
   if (!s) return null;
+  const isMin = /(phut|phút|min)/.test(s);
+  const isSec = isMin || /(\d)\s*(s|sec|giay|giây)\b/.test(s) || /(giay|giây|sec)/.test(s);
+  s = s.replace(/(reps?|lần|lan|lượt|luot|cái|cai|phút|phut|min|giây|giay|sec|s)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
-  const single = /^(\d+)$/.exec(s);
-  if (single) {
-    const n = Number(single[1]);
-    if (n >= 1 && n <= 30) return { reps: String(n), reps_min: n, reps_max: n, duration_sec: null };
+  const nums = (s.match(/\d+/g) || []).map(Number).slice(0, 2);
+  if (!nums.length) return null;
+  const a = nums[0];
+  const b = nums.length > 1 ? nums[1] : nums[0];
+  if (b < a) return null;
+
+  if (isSec) {
+    const sec = Math.round((isMin ? b * 60 : b));
+    if (sec >= 20 && sec <= 180) return { reps: `${sec}s`, reps_min: null, reps_max: null, duration_sec: sec };
     return null;
   }
-
-  const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(s);
-  if (range) {
-    const a = Number(range[1]);
-    const b = Number(range[2]);
-    if (a >= 1 && b >= a && b <= 30) return { reps: `${a}-${b}`, reps_min: a, reps_max: b, duration_sec: null };
-    return null;
+  if (a >= 1 && b <= 30) {
+    return a === b
+      ? { reps: String(a), reps_min: a, reps_max: a, duration_sec: null }
+      : { reps: `${a}-${b}`, reps_min: a, reps_max: b, duration_sec: null };
   }
-
-  const secMatch = /^(\d+)\s*s$/i.exec(s);
-  if (secMatch) {
-    const sec = Number(secMatch[1]);
-    if (sec >= 30 && sec <= 120) return { reps: `${sec}s`, reps_min: null, reps_max: null, duration_sec: sec };
-    return null;
-  }
-
   return null;
+}
+
+/** DINO-032 fix2: số hiệp "3", "2-3", "1–2 set" → lấy số lớn nhất, kẹp 1..6. */
+export function parseSetsSpec(raw: unknown): number | null {
+  if (raw == null || typeof raw === 'boolean' || raw === '') return null;
+  const nums = (String(raw).match(/\d+/g) || []).map(Number);
+  if (!nums.length) return null;
+  const n = Math.max(...nums.slice(0, 2));
+  return Number.isInteger(n) && n >= 1 && n <= 6 ? n : null;
+}
+
+/** DINO-032 fix2: AI không in khối <actions> hợp lệ → dựng buổi từ chính các bài AI đã nêu trong câu trả lời (theo thứ tự),
+ *  hoặc 6 ứng viên đầu nếu AI nêu < 3 bài. Hiệp/rep an toàn mặc định. */
+export function fallbackSessionAction(
+  exercisesByRef: Record<string, ExerciseCandidateRow>,
+  replyText: string,
+  opts: { tired?: boolean } = {},
+): ValidatedSessionAction | null {
+  const all = Object.values(exercisesByRef || {});
+  if (!all.length) return null;
+  const text = String(replyText || '').toLowerCase().replace(/[‐‑‒–—]/g, '-');
+  const named = all
+    .map((ex) => ({ ex, pos: ex.name_en ? text.indexOf(String(ex.name_en).toLowerCase().replace(/[‐‑‒–—]/g, '-')) : -1 }))
+    .filter((x) => x.pos >= 0)
+    .sort((x, y) => x.pos - y.pos)
+    .map((x) => x.ex);
+  const pick = (named.length >= 3 ? named : all.slice(0, 6)).slice(0, 8);
+  const items: ValidatedSessionItem[] = pick.map((ex) => {
+    const cat = String(ex.category || '').toLowerCase();
+    const timed = cat === 'mobility' || cat === 'corrective';
+    return {
+      exercise_id: ex.id,
+      name: String(ex.name_en || ex.name_vi || 'Exercise'),
+      sets: 2,
+      reps: timed ? '30s' : '10-12',
+      reps_min: timed ? null : 10,
+      reps_max: timed ? null : 12,
+      duration_sec: timed ? 30 : null,
+    };
+  });
+  if (!items.length) return null;
+  const recov = pick.filter((ex) => ['mobility', 'corrective'].includes(String(ex.category || '').toLowerCase())).length;
+  return {
+    t: 'session',
+    title: opts.tired ? 'Buổi nhẹ phục hồi' : 'Buổi tập gợi ý',
+    session_type: recov === pick.length ? 'corrective' : 'strength',
+    items,
+  };
+}
+
+/** DINO-032 fix2: làm sạch hiển thị — bỏ ** __ của markdown, số lẻ dùng dấu phẩy. */
+export function tidyReplyText(text: string): string {
+  return String(text || '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/(\d)\.(\d)(?=\s?(g|kg|kcal|km|%|phần|ph)\b)/g, '$1,$2');
 }
 
 function getFromMap<T>(map: Map<string, T> | Record<string, T> | undefined, key: string): T | undefined {
@@ -1018,12 +1073,17 @@ export function validateActions(
         if (!rawIt || typeof rawIt !== 'object') continue;
         const ri = rawIt as Record<string, unknown>;
         const ref = typeof ri.ref === 'string' ? ri.ref.trim() : '';
-        const ex = getFromMap(opts.exercisesByRef, ref);
+        let ex = getFromMap(opts.exercisesByRef, ref);
+        if (!ex && typeof ri.name === 'string' && opts.exercisesByRef) {
+          // AI ghi tên bài thay vì mã → khớp theo tên tiếng Anh trong danh sách ứng viên
+          const want = ri.name.trim().toLowerCase();
+          const vals = opts.exercisesByRef instanceof Map ? [...opts.exercisesByRef.values()] : Object.values(opts.exercisesByRef);
+          ex = vals.find((v) => String(v.name_en || '').toLowerCase() === want);
+        }
         if (!ex) continue;
 
-        if (ri.sets == null || typeof ri.sets === 'boolean' || ri.sets === '') continue;
-        const sets = Number(ri.sets);
-        if (!Number.isInteger(sets) || sets < 1 || sets > 6) continue;
+        const sets = parseSetsSpec(ri.sets);
+        if (sets == null) continue;
 
         const repsParsed = parseRepsSpec(ri.reps);
         if (!repsParsed) continue;
