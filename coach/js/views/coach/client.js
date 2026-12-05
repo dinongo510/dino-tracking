@@ -12,7 +12,9 @@ import { ageFromDob } from '../../lib/formulas.js';
 import { addDays, mondayOf, todayISO, DAY_VI, SESSION_TYPE_VI } from '../../lib/plan.js';
 import { adherenceRange } from '../../lib/nutrition.js';
 import { currentPackage, pkgStatus, lockState } from '../../lib/packages.js';
-import { getAiSettings, setAiSettings, listMessages } from '../../lib/aiCoach.js';
+import { getAiSettings, setAiSettings, listMessages, listActionLogs } from '../../lib/aiCoach.js';
+import { renderAiActions } from '../shared/aiActions.js';
+import { listRecipes } from '../../lib/recipeStore.js';
 import { loadExercises, exName } from '../../lib/exercises.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
@@ -594,6 +596,14 @@ export async function coachClientView({ params, profile }) {
             <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 10}" style="width:72px;padding:6px;text-align:center;font-size:18px">
           </label>
         </div>
+        <div class="stack" style="gap:4px">
+          <label class="row small" style="min-height:36px;cursor:pointer;gap:8px">
+            <input type="checkbox" id="aiAllowMeal" name="allow_meal_actions"${aiCfg?.allow_meal_actions !== false ? ' checked' : ''}> AI được gợi ý thêm bữa ăn
+          </label>
+          <label class="row small" style="min-height:36px;cursor:pointer;gap:8px">
+            <input type="checkbox" id="aiAllowSession" name="allow_session_actions"${aiCfg?.allow_session_actions !== false ? ' checked' : ''}> AI được gợi ý thêm buổi tập
+          </label>
+        </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button type="submit" class="btn btn--primary small" id="aiSave">Lưu cài đặt AI</button>
           <button type="button" class="btn small" id="aiViewLogs">Xem hội thoại AI</button>
@@ -644,6 +654,8 @@ export async function coachClientView({ params, profile }) {
           const saved = await setAiSettings(id, {
             enabled: $('#aiEnabled').checked,
             daily_limit: $('#aiLimit').value,
+            allow_meal_actions: $('#aiAllowMeal').checked,
+            allow_session_actions: $('#aiAllowSession').checked,
           });
           $('#aiLimit').value = saved.daily_limit;
           toast('Đã lưu cài đặt AI Coach.');
@@ -658,8 +670,18 @@ export async function coachClientView({ params, profile }) {
       listEl.innerHTML = skeleton('list');
       dlg.showModal();
       try {
-        const msgs = await listMessages(id, 50);
+        const [msgs, actionLogs] = await Promise.all([
+          listMessages(id, 50),
+          listActionLogs(id, 100).catch(() => []),
+        ]);
         if (!msgs.length) { listEl.innerHTML = '<p class="small muted">Khách chưa có tin nhắn AI nào.</p>'; return; }
+        const allActs = msgs.flatMap((m) => (Array.isArray(m.actions) ? m.actions : []));
+        const [recipesList, exList] = await Promise.all([
+          allActs.some((a) => a?.t === 'meal') ? listRecipes().catch(() => []) : [],
+          allActs.some((a) => a?.t === 'session') ? loadExercises().catch(() => []) : [],
+        ]);
+        const recipesMap = new Map(recipesList.map((r) => [r.id, r]));
+        const exercisesMap = new Map(exList.map((ex) => [ex.id, ex]));
         listEl.innerHTML = '';
         for (const m of msgs) {
           const wrap = document.createElement('div');
@@ -673,6 +695,18 @@ export async function coachClientView({ params, profile }) {
           wrap.appendChild(meta);
           wrap.appendChild(bodyEl);
           listEl.appendChild(wrap);
+          if (m.role === 'assistant' && Array.isArray(m.actions) && m.actions.length) {
+            renderAiActions(listEl, {
+              msg: m,
+              actions: m.actions,
+              clientId: id,
+              today,
+              recipesMap,
+              exercisesMap,
+              logs: actionLogs,
+              readOnly: true,
+            });
+          }
         }
       } catch (err) { listEl.innerHTML = `<p class="small err">${esc(viError(err))}</p>`; }
     };

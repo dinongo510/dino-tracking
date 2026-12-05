@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v55';
+const VERSION = 'dcoach-v56';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -19,7 +19,7 @@ const SHELL = [
   '/coach/js/lib/equivalents.js', '/coach/js/lib/achievements.js', '/coach/js/views/shared/achievements.js',
   '/coach/js/lib/art.js', '/coach/js/lib/sfx.js', '/coach/js/lib/intro.js', // DINO-022c
   '/coach/js/lib/recipes.js', '/coach/js/lib/recipeStore.js', '/coach/js/views/shared/recipes.js', '/coach/js/views/shared/addFood.js', // DINO-023
-  '/coach/js/lib/aiCoach.js', '/coach/js/views/client/ai.js', // DINO-024
+  '/coach/js/lib/aiCoach.js', '/coach/js/views/client/ai.js', '/coach/js/views/shared/aiActions.js', // DINO-024 + DINO-032
   '/coach/js/lib/activeSession.js', // DINO-025a
   '/coach/js/lib/push.js', // DINO-025b
   '/coach/js/lib/progression.js', '/coach/js/lib/voice.js', '/coach/js/views/client/onboarding.js', // DINO-026

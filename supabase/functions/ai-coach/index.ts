@@ -15,6 +15,17 @@ import {
   type SessionInfo,
 } from './context.ts';
 import { buildProviderRequest, callAiProvider, type ProviderEnv } from './providers.ts';
+import {
+  detectIntent,
+  formatCandidatesContext,
+  isWorkoutSafetyBlocked,
+  parseActions,
+  pickExerciseCandidates,
+  pickMealCandidates,
+  validateActions,
+  type ExerciseCandidateRow,
+  type MealCandidate,
+} from './actions.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -79,15 +90,38 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: 'invalid_message' });
   }
 
-  // Kiểm tra cài đặt AI bằng userClient (RLS đọc ai_settings của chính khách)
-  const { data: aiSettings, error: setErr } = await userClient
-    .from('ai_settings')
-    .select('enabled, daily_limit')
-    .eq('client_id', clientId)
-    .maybeSingle();
+  // Kiểm tra cài đặt AI bằng userClient (RLS đọc ai_settings của chính khách); fallback nếu chưa chạy migration 0026
+  let aiSettings: {
+    enabled?: boolean;
+    daily_limit?: number;
+    allow_meal_actions?: boolean | null;
+    allow_session_actions?: boolean | null;
+  } | null = null;
+  let setErr: { code?: string; message?: string } | null = null;
+  {
+    const res1 = await userClient
+      .from('ai_settings')
+      .select('enabled, daily_limit, allow_meal_actions, allow_session_actions')
+      .eq('client_id', clientId)
+      .maybeSingle();
+    if (res1.error && (/42703/.test(String(res1.error.code || '')) || /allow_(meal|session)_actions|column/i.test(res1.error.message || ''))) {
+      const res2 = await userClient
+        .from('ai_settings')
+        .select('enabled, daily_limit')
+        .eq('client_id', clientId)
+        .maybeSingle();
+      aiSettings = res2.data;
+      setErr = res2.error;
+    } else {
+      aiSettings = res1.data;
+      setErr = res1.error;
+    }
+  }
   if (setErr || !aiSettings || !aiSettings.enabled) {
     return json(403, { error: 'disabled' });
   }
+  const allowMealSetting = aiSettings.allow_meal_actions !== false;
+  const allowSessionSetting = aiSettings.allow_session_actions !== false;
 
   const providerEnv: ProviderEnv = {
     AI_PROVIDER: Deno.env.get('AI_PROVIDER'),
@@ -158,13 +192,13 @@ Deno.serve(async (req: Request) => {
       stepsRes,
       histRes,
     ] = await Promise.all([
-      userClient.from('health_intakes').select('goal, sex, dob, active_days_60min, current_activity, lifestyle').eq('client_id', clientId).maybeSingle(),
+      userClient.from('health_intakes').select('goal, sex, dob, active_days_60min, current_activity, lifestyle, parq_flag, return_cleared, injuries').eq('client_id', clientId).maybeSingle(),
       userClient.from('programs').select('id, name, status').eq('client_id', clientId).eq('status', 'published').order('created_at', { ascending: false }).limit(1),
       userClient.from('phases').select('id, program_id, name, start_date, end_date, status').eq('client_id', clientId).neq('status', 'draft').order('start_date', { ascending: false }),
       userClient.from('sessions').select('id, phase_id, title, session_type, scheduled_on, week_no, adhoc').eq('client_id', clientId).gte('scheduled_on', from7).lte('scheduled_on', to7).order('scheduled_on'),
       userClient.from('session_blocks').select('id, session_id, order_no').eq('client_id', clientId).order('order_no'),
       userClient.from('block_items').select('id, block_id, exercise_id, sets, reps_min, reps_max, load_kg, distance_m, duration_sec, order_no').eq('client_id', clientId).order('order_no'),
-      userClient.from('session_feedback').select('session_id, completed, session_rpe, pain').eq('client_id', clientId),
+      userClient.from('session_feedback').select('session_id, completed, session_rpe, pain, readiness, created_at').eq('client_id', clientId).order('created_at', { ascending: false }),
       userClient.from('set_logs').select('block_item_id, exercise_id, reps, load_kg, done, logged_at').eq('client_id', clientId).gte('logged_at', `${shiftDaysISO(today, -60)}T00:00:00Z`),
       userClient.from('weekly_checkins').select('week_start, avg_weight_kg, sleep_score, stress_score, energy_score, sessions_pct, eat_pct, hardest').eq('client_id', clientId).order('week_start', { ascending: false }).limit(1).maybeSingle(),
       userClient.from('measurements').select('measured_on, weight_kg').eq('client_id', clientId).order('measured_on', { ascending: false }).limit(1).maybeSingle(),
@@ -186,9 +220,9 @@ Deno.serve(async (req: Request) => {
     const exIds = new Set<string>();
     for (const it of items) if (it.exercise_id) exIds.add(it.exercise_id);
     for (const l of allLogs) if (l.exercise_id) exIds.add(l.exercise_id);
-    const exercisesById = new Map<string, ExerciseRef>();
+    const exercisesById = new Map<string, ExerciseRef & { category?: string | null; primary_muscles?: string[] | null }>();
     if (exIds.size) {
-      const exRes = await userClient.from('exercises').select('id, name_en, name_vi').in('id', [...exIds]);
+      const exRes = await userClient.from('exercises').select('id, name_en, name_vi, category, primary_muscles').in('id', [...exIds]);
       for (const e of exRes.data || []) exercisesById.set(e.id, e);
     }
 
@@ -324,7 +358,7 @@ Deno.serve(async (req: Request) => {
     const ci = checkinRes.data;
     const meas = measRes.data;
     const tgt = targetRes.data;
-    const contextText = buildClientContext({
+    const contextTextBase = buildClientContext({
       today,
       intake: intakeRes.data,
       programName: activeProgram?.name || null,
@@ -354,6 +388,102 @@ Deno.serve(async (req: Request) => {
       exercisesById,
     });
 
+    // DINO-032: Xác định ý định & dựng danh sách ứng viên từ DB
+    const intentInfo = detectIntent(message);
+    const hasApprovedTarget = tgt != null && tgt.kcal != null;
+    const remMacros = hasApprovedTarget
+      ? {
+          kcal: Math.max(0, Number(tgt.kcal || 0) - eatenKcal),
+          protein_g: Math.max(0, Number(tgt.protein_g || 0) - eatenP),
+          carb_g: Math.max(0, Number(tgt.carb_g || 0) - eatenC),
+          fat_g: Math.max(0, Number(tgt.fat_g || 0) - eatenF),
+        }
+      : null;
+
+    const mealsByRef: Record<string, MealCandidate> = {};
+    const exercisesByRef: Record<string, ExerciseCandidateRow> = {};
+    let mealCandidates: MealCandidate[] = [];
+    const safety = isWorkoutSafetyBlocked({ intake: intakeRes.data, userMessage: message });
+    const todayCoachSessRaw = todaySessions.find((s) => !s.adhoc) || null;
+    const todayCoachSession = todayCoachSessRaw
+      ? {
+          title: todayCoachSessRaw.title,
+          items: (todayCoachSessRaw.items || []).map((it) => ({
+            name: exercisesById.get(it.exercise_id)?.name_en || exercisesById.get(it.exercise_id)?.name_vi || 'Exercise',
+          })),
+        }
+      : null;
+    const latestReadinessFb = feedbacks.find((f) => f.readiness && typeof f.readiness === 'object');
+    const latestReadiness = latestReadinessFb?.readiness
+      ? { score: Number((latestReadinessFb.readiness as Record<string, unknown>).score ?? 0) || null, level: String((latestReadinessFb.readiness as Record<string, unknown>).level || '') || null }
+      : null;
+
+    const recentMuscleSet = new Set<string>();
+    for (const s of sessions) {
+      if (!s.scheduled_on || s.scheduled_on < from7 || s.scheduled_on > today) continue;
+      if (!fbBySess.get(s.id)?.completed) continue;
+      for (const it of itemsBySession.get(s.id) || []) {
+        const ex = exercisesById.get(it.exercise_id);
+        for (const m of ex?.primary_muscles || []) recentMuscleSet.add(m);
+      }
+    }
+    const recentMuscles = [...recentMuscleSet];
+
+    if (intentInfo.intent === 'meal' && allowMealSetting && hasApprovedTarget) {
+      const recRes = await userClient
+        .from('recipes')
+        .select('id, name_vi, category, is_veg, kcal, protein_g, carb_g, fat_g, published')
+        .eq('published', true)
+        .limit(500);
+      const recipesData = recRes.data || [];
+      mealCandidates = pickMealCandidates(remMacros, recipesData, {
+        category: intentInfo.mealFilter.category,
+        veg: intentInfo.mealFilter.veg,
+        limit: 8,
+      });
+      if (!mealCandidates.length && intentInfo.mealFilter.category && intentInfo.mealFilter.veg) {
+        mealCandidates = pickMealCandidates(remMacros, recipesData, { veg: true, limit: 8 });
+      }
+      mealCandidates.forEach((c, idx) => {
+        mealsByRef[`M${idx + 1}`] = c;
+      });
+    }
+
+    if (intentInfo.intent === 'workout' && allowSessionSetting && !safety.blocked && !todayCoachSession) {
+      const allExRes = await userClient
+        .from('exercises')
+        .select('id, name_en, name_vi, category, primary_muscles, equipment, featured')
+        .limit(400);
+      const exCandidates = pickExerciseCandidates(allExRes.data || [], {
+        safetyBlocked: false,
+        tired: intentInfo.tired,
+        readinessScore: latestReadiness?.score ?? null,
+        readinessLevel: latestReadiness?.level ?? null,
+        recentMuscles,
+        limit: 40,
+      });
+      exCandidates.forEach((ex, idx) => {
+        exercisesByRef[`E${idx + 1}`] = ex;
+      });
+    }
+
+    const candidateSection = intentInfo.intent !== 'chat'
+      ? formatCandidatesContext({
+          intent: intentInfo.intent,
+          remaining: remMacros,
+          hasApprovedTarget,
+          mealCandidates,
+          mealsByRef,
+          todayCoachSession,
+          readiness: latestReadiness,
+          recentMuscles,
+          exercisesByRef,
+          injuries: intakeRes.data?.injuries || null,
+          safetyBlocked: safety,
+        })
+      : '';
+    const contextText = candidateSection ? `${contextTextBase}\n\n${candidateSection}` : contextTextBase;
+
     const history: ChatHistoryMsg[] = (histRes.data || [])
       .slice()
       .reverse()
@@ -379,16 +509,38 @@ Deno.serve(async (req: Request) => {
       return await refundAndFail(aiRes.reason);
     }
 
+    const parsedReply = parseActions(aiRes.reply);
+    const validatedActions = validateActions(parsedReply.rawActions, {
+      mealsByRef,
+      exercisesByRef,
+      allowMeal: allowMealSetting && intentInfo.intent === 'meal',
+      allowSession: allowSessionSetting && intentInfo.intent === 'workout' && !safety.blocked && !todayCoachSession,
+    });
+    const cleanReply = parsedReply.text || (validatedActions.length ? 'Gợi ý phù hợp cho bạn bên dưới:' : aiRes.reply);
+
     const t0 = Date.now();
-    const { error: msgErr } = await serviceClient.from('ai_messages').insert([
+    let assistantMessageId: string | null = null;
+    const baseMsgs = [
       { client_id: clientId, role: 'user', content: message.slice(0, 4000), created_at: new Date(t0).toISOString() },
-      { client_id: clientId, role: 'assistant', content: aiRes.reply.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
-    ]);
-    if (msgErr) {
-      console.error('ai_messages insert error code:', msgErr.code || 'unknown');
+      { client_id: clientId, role: 'assistant', content: cleanReply.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
+    ];
+    const withActionsMsgs = [
+      { ...baseMsgs[0], actions: null },
+      { ...baseMsgs[1], actions: validatedActions.length ? validatedActions : null },
+    ];
+    const msgIns1 = await serviceClient.from('ai_messages').insert(withActionsMsgs).select('id, role');
+    if (msgIns1.error) {
+      const msgIns2 = await serviceClient.from('ai_messages').insert(baseMsgs).select('id, role');
+      if (msgIns2.error) {
+        console.error('ai_messages insert error code:', msgIns2.error.code || 'unknown');
+      } else {
+        assistantMessageId = msgIns2.data?.find((r) => r.role === 'assistant')?.id || null;
+      }
+    } else {
+      assistantMessageId = msgIns1.data?.find((r) => r.role === 'assistant')?.id || null;
     }
 
-    return json(200, { reply: aiRes.reply, remaining });
+    return json(200, { reply: cleanReply, remaining, actions: validatedActions, message_id: assistantMessageId });
   } catch (err) {
     const msg = err instanceof Error ? err.name : 'unexpected';
     return await refundAndFail(msg);
