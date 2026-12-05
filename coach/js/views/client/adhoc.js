@@ -4,6 +4,7 @@ import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { coachTabs } from '../coach/home.js';
 import { loadExercises, norm, filterExercises, exerciseNameHtml, exName } from '../../lib/exercises.js';
+import { loadPrefs, sortWithFavorites, isPrefsAvailable } from '../../lib/exercisePrefs.js';
 import { SESSION_TYPE_VI, BLOCK_VI, todayISO, defaultAdhocTitle } from '../../lib/plan.js';
 import { createAdhocSession, loadSession, saveSession, deleteAdhocSession } from '../../lib/planStore.js';
 import { loadFeedback } from '../../lib/logStore.js';
@@ -22,10 +23,12 @@ export async function clientAdhocView({ params, profile }) {
     clientTabs();
   }
 
-  const [exList, existingSessionData] = await Promise.all([
+  const [exList, existingSessionData, prefs] = await Promise.all([
     loadExercises(),
     isEditing ? loadSession(params.id).catch(() => null) : null,
+    loadPrefs(targetClientId).catch(() => new Map()),
   ]);
+  const showFavStar = isPrefsAvailable(targetClientId);
 
   const exById = new Map(exList.map((e) => [e.id, e]));
   let session = existingSessionData?.session || null;
@@ -241,18 +244,23 @@ export async function clientAdhocView({ params, profile }) {
           resultsBox.innerHTML = '';
           return;
         }
-        // DINO-022c: tìm theo tên Việt/Anh/viết tắt, có dấu hay không dấu, từ nào trước cũng được
-        const matches = filterExercises(exList, { q }).slice(0, 20);
+        // DINO-022c / DINO-031: tìm theo tên Việt/Anh/viết tắt, ưu tiên bài yêu thích lên đầu
+        const matches = sortWithFavorites(filterExercises(exList, { q }), prefs).slice(0, 20);
         if (!matches.length) {
           resultsBox.innerHTML = '<div class="small muted" style="padding:6px">Không tìm thấy bài tập nào.</div>';
           return;
         }
-        resultsBox.innerHTML = matches.map((m) => `
+        resultsBox.innerHTML = matches.map((m) => {
+          const isFav = showFavStar && Boolean(prefs.get(m.id)?.favorite);
+          return `
           <div class="row row--between card" style="padding:8px 12px;cursor:pointer;margin:0" data-add-ex="${m.id}">
-            <span style="min-width:0;flex:1">${exerciseNameHtml(m, esc)}</span>
+            <span style="min-width:0;flex:1;display:flex;align-items:center;gap:6px">
+              ${isFav ? `<span style="color:var(--tint);display:inline-flex;flex:none">${icon('starFill', 12)}</span>` : ''}
+              <span>${exerciseNameHtml(m, esc)}</span>
+            </span>
             <button type="button" class="btn btn--primary small" style="pointer-events:none">+ Thêm</button>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       });
 
       resultsBox.addEventListener('click', (e) => {

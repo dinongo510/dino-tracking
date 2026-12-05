@@ -79,6 +79,8 @@ const ICONS = {
   party: '<path d="m4 20 5-16 11 11zM14.5 8.5l4 4M9 14l-5 6M21 3l-1.5 1.5M17 2l-.5 2M22 7l-2 .5"/>',
   alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  starFill: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>',
+  video: '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>',
   scale: '<path d="m16 16 3-8 3 8a3 3 0 0 1-6 0zM2 16l3-8 3 8a3 3 0 0 1-6 0zM7 21h10M12 3v18M3 7h18"/>',
   running: '<path d="m13 4 2 3-3 4 3 4M6 9l4 2-1 5-4 3M17 11l4 2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -167,6 +169,7 @@ export async function accountSheet(profile) {
     <div class="stack" style="gap:8px;margin-bottom:16px">
       ${isCoach && inSelf ? `<button class="btn btn--primary btn--block" id="actBackCoach">← Về giao diện Coach</button>` : ''}
       ${isCoach && !inSelf ? `<button class="btn btn--block" id="actSelfMode">Mở "Tập của tôi" →</button>` : ''}
+      ${(!isCoach || inSelf) ? `<a class="btn btn--block" href="#/client/library" id="actClientLib" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('book', 15)} Kho bài tập</a>` : ''}
       ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Xem lại hướng dẫn</button>` : ''}
     </div>
 
@@ -196,6 +199,7 @@ export async function accountSheet(profile) {
     </div>` : ''}
 
     <div style="margin-top:16px">
+      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh</button>
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
     </div>
@@ -443,7 +447,9 @@ export async function accountSheet(profile) {
   dlg.showModal();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#actCloseSheet').onclick = () => dlg.close();
+  if ($('#actClientLib')) $('#actClientLib').onclick = () => dlg.close();
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
+  if ($('#actAudioCredits')) $('#actAudioCredits').onclick = () => { dlg.close(); openAudioCreditsSheet(); };
   if ($('#actOnboarding')) {
     $('#actOnboarding').onclick = async () => {
       dlg.close();
@@ -549,4 +555,52 @@ export function skeleton(kind = 'cards') {
     <div class="card skel-hero">${bar('skel--line skel--short')}${bar('skel--title')}${bar('skel--chart skel--sm')}</div>
     <div class="card">${bar('skel--line')}${bar('skel--line skel--short')}</div>
   </div>`;
+}
+
+/** DINO-031 — Overlay Ghi công âm thanh (bắt buộc theo CC BY 4.0 VAIS-1000). Safe cho iOS 16.4+ (dùng div). */
+export function openAudioCreditsSheet() {
+  document.getElementById('audioCreditsOverlay')?.remove();
+  const prevOv = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const ov = document.createElement('div');
+  ov.id = 'audioCreditsOverlay';
+  ov.className = 'tools-overlay share-sheet-overlay';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-modal', 'true');
+  ov.setAttribute('aria-label', 'Ghi công âm thanh');
+  ov.innerHTML = `
+    <div class="tools-overlay__panel">
+      <div class="sheet-handle"></div>
+      <div class="row row--between" style="flex:none;margin-bottom:8px">
+        <strong style="font-size:16px">Ghi công âm thanh</strong>
+        <button type="button" class="btn btn--ghost small" id="btnCreditsClose" aria-label="Đóng">${icon('close', 18)}</button>
+      </div>
+      <div class="tools-sheet__body stack" style="gap:10px">
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong>Giọng đọc tiếng Việt đồng hồ</strong>
+          <p class="small muted" style="margin:0">Piper TTS (MIT) — giọng <code>vi_VN vais1000</code> (medium) dựa trên bộ dữ liệu <strong>VAIS-1000</strong> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+          <p class="small muted" style="margin:0">Nguồn dữ liệu: <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">IEEE DataPort VAIS-1000</a> · Mô hình: <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a></p>
+        </div>
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong>Hiệu ứng âm thanh (SFX)</strong>
+          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu đếm ngược tổng hợp chuẩn sine gốc trong ứng dụng.</p>
+        </div>
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong>Nhạc nền đồng hồ toàn màn hình</strong>
+          <p class="small muted" style="margin:0">Pixabay (<a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a> — bộ track luyện tập được cấp phép sử dụng trong DINOMET).</p>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+
+  const close = () => {
+    ov.remove();
+    document.body.style.overflow = prevOv;
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+  ov.querySelector('#btnCreditsClose').onclick = close;
+  ov.onclick = (ev) => { if (ev.target === ov) close(); };
+  document.addEventListener('keydown', onKey);
 }

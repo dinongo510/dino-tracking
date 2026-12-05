@@ -15,10 +15,10 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs')return row.user_id===me;
-  if(t==='calendar_feeds')return row.client_id===me;
+  if(t==='calendar_feeds'||t==='client_exercise_prefs'){const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||(t==='client_exercise_prefs'&&prof?.role==='coach'&&c?.coach_id===me);}
   const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||c?.coach_id===me;}
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
-function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
+function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB.__missingTables.includes(t);if(!isMissing)DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],lim=null,off=0,op='select',payload=null,conf=null,ignoreDup=false;
  const rows=()=>{let r=DB[t].filter(x=>canSee(t,x,me)&&f.every(fn=>fn(x)));r.sort((a,b)=>{for(const o of ords){if(a[o.k]===b[o.k])continue;return (a[o.k]>b[o.k]?1:-1)*(o.asc?1:-1)}return 0});if(off||lim)r=r.slice(off,lim?off+lim:undefined);return r;};
  const COACH_ONLY=['ai_settings','recipes','nutrition_targets','meal_slots','meal_options','alerts','exercises','foods','meal_templates','day_plan_templates','programs','phases','sessions','session_blocks','block_items','program_templates','tracked_lifts','packages','package_uses'];
  const KIDS={meal_slots:['meal_options','slot_id'],programs:['phases','program_id'],phases:['sessions','phase_id'],sessions:['session_blocks','session_id'],session_blocks:['block_items','block_id']};
@@ -51,7 +51,15 @@ function Q(t){reloadDB();DB[t]||=[];const me=sess()?.user.id;let f=[],ords=[],li
    }
    return false;
  };
- const exec=()=>{ if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
+ const exec=()=>{ if(isMissing) return {data:null,error:{code:'42P01',message:`relation "public.${t}" does not exist`}};
+  if(op!=='select'&&typeof window!=='undefined'){ (window.__dbWrites ||= []).push({table:t,op}); }
+  if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='client_exercise_prefs'&&op!=='select'){
+    const arr0=Array.isArray(payload)?payload:[payload];
+    if(arr0.some(r=>!r||r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(arr0.some(r=>r.note!=null&&String(r.note).length>1000)) return {data:null,error:{message:'check constraint violated'}};
+    if(arr0.some(r=>r.video_url!=null&&!/^https:\/\//i.test(r.video_url))) return {data:null,error:{message:'check constraint violated'}};
+  }
   if((t==='ai_usage'||t==='ai_summaries'||t==='ai_summary_usage')&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='message_templates'&&!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};

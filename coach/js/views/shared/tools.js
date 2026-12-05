@@ -25,7 +25,7 @@ export async function toolsView({ profile }) {
   return mountTools($('#toolsHost'), { inSession: false, profile });
 }
 
-export function mountTools(container, { inSession = false, defaultLoad = null } = {}) {
+export function mountTools(container, { inSession = false, defaultLoad = null, profile = null } = {}) {
   if (!container) return;
   const q = (sel) => container.querySelector(sel);
 
@@ -47,8 +47,9 @@ export function mountTools(container, { inSession = false, defaultLoad = null } 
 
     container.innerHTML = `
       <div id="tools">
-        ${inSession ? '' : `<div class="row row--between">
+        ${inSession ? '' : `<div class="row row--between" style="align-items:center;gap:8px">
           <h1 style="margin:0">Công cụ hỗ trợ</h1>
+          ${profile?.role !== 'coach' ? `<a class="btn btn--ghost small" href="#/client/library" id="btnToolsClientLib" style="display:inline-flex;align-items:center;gap:4px">${icon('book', 14)} Kho bài tập →</a>` : ''}
         </div>
         <p class="muted small" style="margin-top:2px">Tính toán pace, dự đoán giải chạy, tính 1RM, lắp đĩa tạ và quay WOD ngẫu nhiên.</p>`}
 

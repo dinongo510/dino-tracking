@@ -2,7 +2,7 @@
 import { addDays, mondayOf } from './plan.js';
 import { e1rm } from './formulas.js';
 import { tonnageEquivalent, distanceEquivalent } from './equivalents.js';
-import { BADGES, GROUPS } from './achievements.js';
+import { BADGES, GROUPS, badgeImage } from './achievements.js';
 import { countSetsByMuscle } from './muscles.js';
 
 export const WRAPPED_SEEN_PREFIX = 'dcoach_wrapped_seen_';
@@ -199,9 +199,10 @@ export function computeWeeklySummary({
       const grp = b ? GROUPS[b.group] : null;
       return {
         code: a.code,
+        group: b?.group || '',
         name: b?.name || a.code,
         desc: b?.desc || '',
-        image: grp?.image || '/coach/img/art/eq/huy-chuong.webp',
+        image: b ? badgeImage(b) : (grp?.image || '/coach/img/art/eq/huy-chuong.webp'),
         earnedAt: a.earned_at,
       };
     });

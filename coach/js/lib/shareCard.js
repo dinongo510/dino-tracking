@@ -2,6 +2,7 @@
 // Nguyên tắc: số to đậm (Barlow Condensed), nhãn nhỏ chữ thường phía trên, căn trái, không khung viền thừa, logo DINOMET nhỏ.
 // Riêng tư: không cân nặng, số đo, ảnh cơ thể hay họ tên đầy đủ. Ảnh người dùng chỉ xử lý trên máy.
 import { toast } from '../ui.js';
+import { badgeImage } from './achievements.js';
 
 export const CARD_W = 1080;
 export const CARD_H = 1920;
@@ -226,7 +227,9 @@ export function buildSharePayload({ summary = null, sessionSummary = null, fullN
   if (w.streak > 0) metrics.push(metric('streak', 'Chuỗi tập', w.streak, 'ngày'));
   const defaultMetricKeys = metrics.slice(0, 3).map((m) => m.key);
 
-  const artPath = w.badgesEarned?.[0]?.image || w.volumeEq?.milestone?.image || w.distEq?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp';
+  const topBadge = w.badgesEarned?.[0];
+  const badgeArt = topBadge ? (topBadge.code ? badgeImage(topBadge) : topBadge.image) : null;
+  const artPath = badgeArt || w.volumeEq?.milestone?.image || w.distEq?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp';
   return {
     mode: 'weekly',
     kind: 'weekly',

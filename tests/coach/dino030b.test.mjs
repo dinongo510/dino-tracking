@@ -30,7 +30,8 @@ test('DINO-030b / fix: bản đồ âm thanh đầy đủ, không còn timer-tic
   assert.ok(fs.existsSync(path.join(sfxDir, 'CREDITS.md')), 'CREDITS.md missing');
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
-  assert.ok(swSrc.includes("const VERSION = 'dcoach-v54'"), 'sw.js must be dcoach-v54');
+  const mVer = swSrc.match(/const VERSION = 'dcoach-v(\d+)'/);
+  assert.ok(mVer && Number(mVer[1]) >= 54, 'sw.js must be >= dcoach-v54');
   assert.ok(!swSrc.includes('/coach/sfx/music/track-'), 'music must not be precached in SHELL');
 });
 
