@@ -8,6 +8,7 @@ import { MUSCLE_VI } from './exercises.js';
 export const RANGE_VI = { phase: 'Giai đoạn này', '3m': '3 tháng', all: 'Toàn bộ' };
 const num = (x) => (x == null || x === '' ? null : Number(x));
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
+const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 /** Giai đoạn đang chạy (đã phát hành) hôm nay, nếu không có thì giai đoạn gần nhất đã bắt đầu */
@@ -96,7 +97,7 @@ export function volumeByMuscle(rows, exById, mondays, top = 4) {
 export function runWeekly(rows, mondays) {
   const runs = rows.filter((r) => r.distance_m > 0);
   const easyOnly = runs.some((r) => r.hr_zone != null && r.hr_zone <= 2);
-  const km = mondays.map((m) => r1(runs.filter((r) => inWeek(r.day, m)).reduce((a, r) => a + r.distance_m, 0) / 1000));
+  const km = mondays.map((m) => r2(runs.filter((r) => inWeek(r.day, m)).reduce((a, r) => a + r.distance_m, 0) / 1000));
   const pace = mondays.map((m) => {
     const rs = runs.filter((r) => inWeek(r.day, m) && r.duration_sec > 0 && (!easyOnly || (r.hr_zone != null && r.hr_zone <= 2)));
     const d = rs.reduce((a, r) => a + r.distance_m, 0), t = rs.reduce((a, r) => a + r.duration_sec, 0);
@@ -246,7 +247,7 @@ export function personalRecords(rows, exById, today = todayISO()) {
     }
 
     if (maxDist) {
-      const km = r1(maxDist.distance_m / 1000);
+      const km = r2(maxDist.distance_m / 1000);
       const isNew = daysBetween(maxDist.day, today) <= 14;
       prs.push({
         exercise_id: 'run_dist',
@@ -255,14 +256,14 @@ export function personalRecords(rows, exById, today = todayISO()) {
         label: 'Cự ly dài nhất',
         value: km,
         unit: 'km',
-        detail: `${km} km`,
+        detail: `${String(km.toFixed(2)).replace('.', ',')} km`,
         day: maxDist.day,
         isNew,
       });
     }
 
     if (bestPace5k) {
-      const km = r1(bestPace5k.r.distance_m / 1000);
+      const km = r2(bestPace5k.r.distance_m / 1000);
       const isNew = daysBetween(bestPace5k.r.day, today) <= 14;
       const m = Math.floor(bestPace5k.pace / 60), s = Math.round(bestPace5k.pace % 60);
       prs.push({
@@ -272,7 +273,7 @@ export function personalRecords(rows, exById, today = todayISO()) {
         label: 'Pace tốt nhất (≥ 5 km)',
         value: Math.round(bestPace5k.pace),
         unit: 'giây/km',
-        detail: `${m}:${String(s).padStart(2, '0')}/km (${km} km)`,
+        detail: `${m}:${String(s).padStart(2, '0')}/km (${String(km.toFixed(2)).replace('.', ',')} km)`,
         day: bestPace5k.r.day,
         isNew,
       });

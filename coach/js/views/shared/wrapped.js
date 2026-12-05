@@ -11,6 +11,7 @@ const prefersReduced = () =>
 
 const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const fmtDec = (n) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',');
+const fmtKm = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ',');
 
 function animateCountUps(container) {
   if (!container) return;
@@ -20,7 +21,7 @@ function animateCountUps(container) {
     const dec = Number(el.dataset.dec || 0);
     const suffix = el.dataset.suffix || '';
     const renderVal = (v) => {
-      el.textContent = (dec > 0 ? fmtDec(v) : fmtInt(v)) + suffix;
+      el.textContent = (dec >= 2 ? fmtKm(v) : dec > 0 ? fmtDec(v) : fmtInt(v)) + suffix;
     };
     if (reduced || raw <= 0) { renderVal(raw); return; }
     const start = performance.now();
@@ -64,9 +65,9 @@ function buildSlides(summary, { firstName, canShare }) {
     title: hasVol && hasKm ? 'Sức mạnh & Sức bền' : hasKm ? 'Quãng đường đã chạy' : 'Tổng khối lượng tạ',
     heroHtml: hasVol
       ? `<div class="wrapped-big num"><span data-count="${Math.round(s.totalVolumeKg)}" data-suffix=" kg">${fmtInt(s.totalVolumeKg)} kg</span></div>
-         ${hasKm ? `<div class="wrapped-sub wrapped-sub--hi">+ <span data-count="${s.totalKm}" data-dec="1" data-suffix=" km">${fmtDec(s.totalKm)} km</span> chạy bộ</div>` : ''}`
+         ${hasKm ? `<div class="wrapped-sub wrapped-sub--hi">+ <span data-count="${s.totalKm}" data-dec="2" data-suffix=" km">${fmtKm(s.totalKm)} km</span> chạy bộ</div>` : ''}`
       : hasKm
-        ? `<div class="wrapped-big num"><span data-count="${s.totalKm}" data-dec="1" data-suffix=" km">${fmtDec(s.totalKm)} km</span></div>`
+        ? `<div class="wrapped-big num"><span data-count="${s.totalKm}" data-dec="2" data-suffix=" km">${fmtKm(s.totalKm)} km</span></div>`
         : '<div class="wrapped-big">Khởi động</div>',
     bodyHtml: `<div class="wrapped-eq-list">
       ${hasVol && s.volumeEq?.sentence ? `<div class="wrapped-pill">${esc(s.volumeEq.sentence)}</div>` : ''}
@@ -125,7 +126,7 @@ function buildSlides(summary, { firstName, canShare }) {
     heroHtml: `<div class="wrapped-recap">
       <div><span class="wrapped-recap-k">Buổi</span><strong class="num">${s.completedCount || 0}${s.plannedCount ? `/${s.plannedCount}` : ''}</strong></div>
       <div><span class="wrapped-recap-k">Tổng tạ</span><strong class="num">${fmtInt(s.totalVolumeKg)} kg</strong></div>
-      <div><span class="wrapped-recap-k">Chạy bộ</span><strong class="num">${fmtDec(s.totalKm)} km</strong></div>
+      <div><span class="wrapped-recap-k">Chạy bộ</span><strong class="num">${fmtKm(s.totalKm)} km</strong></div>
     </div>`,
     bodyHtml: canShare
       ? '<button type="button" class="btn btn--primary btn--lg wrapped-share-btn" id="btnWrappedShare">Chia sẻ tuần này</button>'

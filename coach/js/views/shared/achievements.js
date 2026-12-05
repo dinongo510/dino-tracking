@@ -19,6 +19,9 @@ import {
   fetchDailySteps,
   logDailySteps,
   checkAndUnlockAchievements,
+  loadAchievementInputs,
+  playBadgeSound,
+  playTierSound,
 } from '../../lib/achievements.js';
 import { todayISO } from '../../lib/plan.js';
 
@@ -43,62 +46,15 @@ export async function achievementsView({ params, profile }) {
 
   const db = await sb();
 
-  // Tải dữ liệu song song
-  const [
-    clientProf,
-    achievements,
-    dailySteps,
-    sessions,
-    mealChecks,
-    measurements,
-    checkins,
-    intake,
-    adhocList,
-  ] = await Promise.all([
-    db.from('profiles').select('id, full_name, phone').eq('id', clientId).maybeSingle().then((r) => r.data || {}),
+  // DINO-029d: tải dữ liệu đúng các bảng thật (trước đây đọc cột không tồn tại → buổi tập, km chạy, PR luôn = 0)
+  const [clientProf, achievements, inputs] = await Promise.all([
+    db.from('profiles').select('id, full_name').eq('id', clientId).maybeSingle().then((r) => r.data || {}),
     fetchAchievements(clientId),
-    fetchDailySteps(clientId),
-    db.from('sessions').select('id, scheduled_on, status, is_completed, completed_at, blocks').eq('client_id', clientId).then((r) => r.data || []),
-    db.from('meal_checks').select('check_date, level').eq('client_id', clientId).then((r) => r.data || []),
-    db.from('measurements').select('measured_on, weight_kg, muscle_mass_kg').eq('client_id', clientId).order('measured_on', { ascending: true }).then((r) => r.data || []),
-    db.from('checkins').select('week_start').eq('client_id', clientId).then((r) => r.data || []),
-    db.from('health_intakes').select('weight, goal, initial_weight').eq('client_id', clientId).maybeSingle().then((r) => r.data || {}),
-    db.from('sessions').select('id, scheduled_on, status, is_completed, completed_at, blocks').eq('client_id', clientId).eq('adhoc', true).then((r) => r.data || []),
+    loadAchievementInputs(clientId),
   ]);
-
-  // Gom các buổi tập (cả chính khóa + tự do hoàn thành)
-  const allSessions = [...sessions];
-  for (const s of adhocList) {
-    if (!allSessions.some((x) => x.id === s.id)) allSessions.push(s);
-  }
-
-  // Lấy dữ liệu PR
-  let personalRecords = [];
-  try {
-    const { loadExercises } = await import('../../lib/exercises.js');
-    const { personalRecords: getPRs } = await import('../../lib/dashboard.js');
-    const { data: logs } = await db.from('workout_logs').select('set_num, reps, load_kg, completed, block_item_id, entered_at').eq('client_id', clientId);
-    const { data: items } = await db.from('block_items').select('id, exercise_id, session_block_id').eq('client_id', clientId);
-    const exercises = await loadExercises();
-    if (logs && items && exercises) {
-      personalRecords = getPRs(logs, items, exercises, todayISO());
-    }
-  } catch (err) {
-    console.warn('Lỗi load PRs:', err);
-  }
-
-  const initialWeight = Number(intake.initial_weight || intake.weight) || null;
-
-  // Tính toán metrics
-  const metrics = evaluateMetrics({
-    sessions: allSessions,
-    mealChecks,
-    measurements,
-    checkins,
-    personalRecords,
-    dailySteps,
-    initialWeight,
-  });
+  const dailySteps = await fetchDailySteps(clientId);
+  inputs.dailySteps = dailySteps;
+  const metrics = evaluateMetrics(inputs);
 
   const existingCodes = new Set(achievements.map((a) => a.code));
   const evaluatedBadges = evaluateBadges(metrics, existingCodes);
@@ -131,7 +87,7 @@ export async function achievementsView({ params, profile }) {
 
       <h1 style="margin:0 0 4px">Thành tựu &amp; Kỷ lục</h1>
       <p class="small muted" style="margin-bottom:16px">
-        ${isCoach && !isSelf ? `Huy hiệu và mốc tập luyện của <strong>${esc(clientName)}</strong>` : 'Bộ sưu tập cột mốc kiên định trên hành trình rèn luyện'}
+        ${isCoach && !isSelf ? `Huy hiệu và mốc tập luyện của <strong>${esc(clientName)}</strong>` : 'Bộ sưu tập cột mốc kiên định trên hành trình rèn luyện'} · Bấm vào huy hiệu đã đạt để nghe lại
       </p>
 
       <!-- Card Cấp bậc hiện tại (Tier) -->
@@ -251,6 +207,27 @@ export async function achievementsView({ params, profile }) {
       };
     });
 
+    // DINO-029d: bấm vào huy hiệu đã đạt / thẻ cấp bậc → nghe lại tiếng của nó
+    $$('#badgesGrid .badge-card').forEach((card) => {
+      card.style.cursor = 'pointer';
+      card.onclick = () => {
+        const b = evaluatedBadges.find((x) => x.code === card.getAttribute('data-code'));
+        if (!b) return;
+        if (!b.unlocked) { toast(`${b.name}: ${b.remainingLabel}`); return; }
+        card.classList.remove('badge-card--ping'); void card.offsetWidth; card.classList.add('badge-card--ping');
+        if (!getSoundEnabled()) { toast('Âm báo đang tắt — bật ở nút phía trên'); return; }
+        playBadgeSound(b);
+      };
+    });
+    const tierCard = $('#userTierCard');
+    if (tierCard) {
+      tierCard.style.cursor = 'pointer';
+      tierCard.onclick = () => {
+        if (!getSoundEnabled()) { toast('Âm báo đang tắt — bật ở nút phía trên'); return; }
+        playTierSound(tierInfo.current.level);
+      };
+    }
+
     // Bật / tắt âm báo
     const btnSound = $('#btnToggleSound');
     if (btnSound) {
@@ -279,15 +256,7 @@ export async function achievementsView({ params, profile }) {
 
           // Kiểm tra và tự động mở khóa huy hiệu mới nếu đạt mốc
           const updatedSteps = await fetchDailySteps(clientId);
-          const newBadges = await checkAndUnlockAchievements(clientId, {
-            sessions: allSessions,
-            mealChecks,
-            measurements,
-            checkins,
-            personalRecords,
-            dailySteps: updatedSteps,
-            initialWeight,
-          });
+          await checkAndUnlockAchievements(clientId, { ...inputs, dailySteps: updatedSteps });
 
           // Tải lại dữ liệu trang
           achievementsView({ params, profile });
@@ -314,14 +283,6 @@ export async function achievementsView({ params, profile }) {
 
   // Kiểm tra mở khóa huy hiệu mới ngầm định kỳ khi vào màn hình
   if (isSelf) {
-    checkAndUnlockAchievements(clientId, {
-      sessions: allSessions,
-      mealChecks,
-      measurements,
-      checkins,
-      personalRecords,
-      dailySteps,
-      initialWeight,
-    }).catch(() => {});
+    checkAndUnlockAchievements(clientId, inputs).catch(() => {});
   }
 }

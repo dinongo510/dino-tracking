@@ -6,9 +6,15 @@ import {
   CARD_H,
   STICKER_SIZE,
   SAFE_ZONE,
+  METRIC_MAX,
   buildSharePayload,
   computeShareBoxes,
   displayFirstName,
+  photoBlockInfo,
+  snapPoints,
+  snapBlockPos,
+  toggleMetric,
+  groupSets,
 } from '../../coach/js/lib/shareCard.js';
 import {
   buildIcsCalendar,
@@ -17,66 +23,116 @@ import {
   vnTodayISO,
 } from '../../coach/js/lib/ics.js';
 import { handleCalendarFeedRequest, sha256Hex } from '../../supabase/functions/calendar-feed/handler.ts';
-import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml } from '../../coach/js/lib/runSyncCard.js';
+import { fmtDurHMS, fmtPaceSec, renderRunImportCardHtml, fmtKm, cadenceSpm, paceSecPerKm, normalizeSplits } from '../../coach/js/lib/runSyncCard.js';
 import { mapWatchError, formatRelativeSyncTime } from '../../coach/js/lib/watchLink.js';
 
 const encoder = new TextEncoder();
 
-test('DINO-029 Share Card: 3 styles, safe zone [250..1580, 64..1016], zero PII & hidden name', () => {
+test('DINO-029c Share Card kiểu Strava: vùng an toàn mới [160..1700, 56..1024], không lộ họ tên, đủ mọi bài', () => {
   assert.equal(CARD_W, 1080);
   assert.equal(CARD_H, 1920);
-  assert.equal(STICKER_SIZE, 1080);
+  assert.equal(SAFE_ZONE.minX, 56);
+  assert.equal(SAFE_ZONE.maxX, 1024);
+  assert.equal(SAFE_ZONE.minY, 160);
+  assert.equal(SAFE_ZONE.maxY, 1700);
   assert.equal(displayFirstName('Nguyễn Minh Khoa', false), 'Khoa');
   assert.equal(displayFirstName('Nguyễn Minh Khoa', true), '');
 
   const payloadSession = buildSharePayload({
     fullName: 'Nguyễn Minh Khoa',
-    hideName: false,
     sessionSummary: {
       title: 'Upper Body Push',
       date: '2026-12-03',
-      durationMin: 55,
-      volumeKg: 4250,
-      km: 3.2,
-      topPr: { name: 'Bench Press', e1rm: 92.5 },
-      items: Array.from({ length: 10 }, (_, i) => ({
+      volumeKg: 12450,
+      topPr: { name: 'Exercise 1', e1rm: 92.5 },
+      items: Array.from({ length: 14 }, (_, i) => ({
         name: `Exercise ${i + 1}`,
-        sets: 3,
-        topReps: 8,
-        topKg: 60 + i * 2.5,
+        sets: 4,
+        volumeKg: 900,
+        setsDetail: [{ reps: 8, kg: 60 }, { reps: 8, kg: 60 }, { reps: 8, kg: 60 }, { reps: 6, kg: 62.5 }],
       })),
     },
   });
   const jsonStr = JSON.stringify(payloadSession);
-  assert.ok(!jsonStr.includes('Nguyễn Minh Khoa'), 'Không được lộ họ tên đầy đủ trong payload chia sẻ');
+  assert.ok(!jsonStr.includes('Nguyễn Minh Khoa'));
   assert.equal(payloadSession.firstName, 'Khoa');
-  assert.equal(payloadSession.items.length, 10);
+  assert.equal(payloadSession.kind, 'strength');
+  assert.equal(payloadSession.items[0].metric, '3×8 @ 60 kg, 1×6 @ 62,5 kg');
+  assert.equal(payloadSession.items[0].isPr, true);
+  assert.equal(payloadSession.totals.volume, '12.450');
+  assert.equal(payloadSession.totals.sets, 56);
+  assert.equal(payloadSession.totals.reps, 420);
+  assert.deepEqual(payloadSession.defaultMetricKeys, ['volume', 'sets', 'pr']);
 
+  const inside = (b) => b.left >= SAFE_ZONE.minX && b.right <= SAFE_ZONE.maxX && b.top >= SAFE_ZONE.minY && b.bottom <= SAFE_ZONE.maxY;
   const detailed = computeShareBoxes('detailed', payloadSession);
-  assert.equal(detailed.width, 1080);
-  assert.equal(detailed.height, 1920);
-  for (const b of detailed.boxes) {
-    assert.ok(b.left >= SAFE_ZONE.minX, `Box ${b.kind} tràn trái: ${b.left}`);
-    assert.ok(b.right <= SAFE_ZONE.maxX, `Box ${b.kind} tràn phải: ${b.right}`);
-    assert.ok(b.top >= SAFE_ZONE.minY, `Box ${b.kind} tràn vùng an toàn trên (250): ${b.top}`);
-    assert.ok(b.bottom <= SAFE_ZONE.maxY, `Box ${b.kind} tràn vùng an toàn dưới (1580): ${b.bottom}`);
-  }
-  assert.ok(detailed.boxes.some((b) => b.kind === 'more' && b.text === '+2 bài'));
+  assert.equal(detailed.boxes.filter((b) => b.kind === 'ex').length, 14, 'Không cắt bài — đủ 14 bài');
+  for (const b of detailed.boxes) assert.ok(inside(b), `Box ${b.kind} tràn vùng an toàn: ${JSON.stringify(b)}`);
 
-  for (const photoLayout of ['bottom', 'center', 'minimal']) {
-    const pBoxes = computeShareBoxes('photo', payloadSession, { photoLayout });
-    assert.equal(pBoxes.width, 1080);
-    assert.equal(pBoxes.height, 1920);
-    for (const b of pBoxes.boxes) {
-      assert.ok(b.left >= SAFE_ZONE.minX && b.right <= SAFE_ZONE.maxX);
-      assert.ok(b.top >= SAFE_ZONE.minY && b.bottom <= SAFE_ZONE.maxY);
+  const runPayload = buildSharePayload({
+    sessionSummary: {
+      title: 'Chạy bộ 8,02 km', date: '2026-12-03', km: 8.02,
+      run: {
+        name: 'Chạy bộ 8,02 km', distM: 8020.53, movingS: 3164, elapsedS: 3290, avgHr: 150, maxHr: 177, elevM: 75, calories: 639, cadence: 152, device: 'Amazfit T-Rex 3 Pro',
+        splits: [...Array.from({ length: 8 }, (_, i) => ({ km: i + 1, dist_m: 1000, sec: 390 + i, hr: 140 + i, fastest: i === 0 })), { km: 9, dist_m: 20.53, sec: 8 }],
+      },
+    },
+  });
+  assert.equal(runPayload.kind, 'run');
+  assert.deepEqual(runPayload.defaultMetricKeys, ['dist', 'pace', 'time']);
+  const byKey = Object.fromEntries(runPayload.metrics.map((m) => [m.key, m.value]));
+  assert.equal(byKey.dist, '8,02 km');
+  assert.equal(byKey.pace, '6:34 /km');
+  assert.equal(byKey.time, '52:44');
+  assert.equal(byKey.hr, '150 bpm');
+  assert.equal(byKey.cadence, '152 spm');
+  assert.equal(runPayload.run.grid.length, 8);
+  assert.equal(runPayload.run.splits.length, 9);
+  assert.equal(runPayload.run.splits[8].km, '0,02');
+  const runBoxes = computeShareBoxes('detailed', runPayload);
+  assert.equal(runBoxes.boxes.filter((b) => b.kind === 'split').length, 9);
+  for (const b of runBoxes.boxes) assert.ok(inside(b), `Run box ${b.kind} tràn vùng an toàn`);
+
+  // Ảnh của bạn: mọi vị trí hít + mọi kiểu sắp + kéo ra ngoài → vẫn nằm trong vùng an toàn
+  for (const layout of ['stack', 'row', 'hero']) {
+    for (const keys of [['dist', 'pace', 'time'], ['dist', 'pace', 'time', 'hr'], ['dist']]) {
+      const info = photoBlockInfo(runPayload, { metricKeys: keys, blockLayout: layout });
+      for (const [k, p] of Object.entries(snapPoints(info.w, info.h))) {
+        const pb = computeShareBoxes('photo', runPayload, { metricKeys: keys, blockLayout: layout, blockPos: p }).boxes[0];
+        assert.ok(inside(pb), `Khối ${layout} tại ${k} tràn vùng an toàn: ${JSON.stringify(pb)}`);
+      }
+      for (const [x, y] of [[-500, -500], [5000, 5000], [500, 900]]) {
+        const pb = computeShareBoxes('photo', runPayload, { metricKeys: keys, blockLayout: layout, blockPos: { x, y } }).boxes[0];
+        assert.ok(inside(pb), `Khối ${layout} kéo tới (${x},${y}) tràn vùng an toàn`);
+      }
     }
   }
+  const info = photoBlockInfo(runPayload, {});
+  const def = computeShareBoxes('photo', runPayload).boxes[0];
+  assert.equal(def.left, 56, 'Mặc định dưới-trái');
+  assert.equal(def.bottom, 1700, 'Mặc định sát đáy vùng an toàn');
+  const near = snapBlockPos(1024 - info.w - 40, 1700 - info.h - 50, info.w, info.h);
+  assert.equal(near.snap, 'br');
+  const free = snapBlockPos(400, 700, info.w, info.h);
+  assert.equal(free.snap, null);
 
-  const sticker = computeShareBoxes('sticker', payloadSession);
-  assert.equal(sticker.width, 1080);
-  assert.equal(sticker.height, 1080);
-  assert.ok(sticker.boxes.every((b) => b.left >= 0 && b.right <= 1080 && b.top >= 0 && b.bottom <= 1080));
+  // Sticker: cắt sát nội dung (không còn 1080×1080 cố định)
+  const st = computeShareBoxes('sticker', runPayload, { blockLayout: 'row' });
+  assert.ok(st.width < 1080 && st.height < 400, `Sticker Ngang phải gọn: ${st.width}×${st.height}`);
+  const b0 = st.boxes[0];
+  assert.equal(b0.left, 28);
+  assert.equal(st.width - b0.right, 28);
+});
+
+test('DINO-029c chọn chỉ số: tối đa 4, bỏ chọn được, không bỏ hết', () => {
+  let keys = ['dist', 'pace', 'time'];
+  keys = toggleMetric(keys, 'hr');
+  assert.deepEqual(keys, ['dist', 'pace', 'time', 'hr']);
+  assert.deepEqual(toggleMetric(keys, 'kcal'), keys, 'Đủ 4 thì không thêm');
+  assert.deepEqual(toggleMetric(keys, 'pace'), ['dist', 'time', 'hr']);
+  assert.deepEqual(toggleMetric(['dist'], 'dist'), ['dist'], 'Không bỏ hết chỉ số');
+  assert.equal(METRIC_MAX, 4);
+  assert.equal(groupSets([{ reps: 10, kg: 0 }, { reps: 10, kg: 0 }, { reps: 0, kg: 0, sec: 45 }]), '2×10 rep, 1×0:45');
 });
 
 test('DINO-029 Calendar .ics: RFC 5545 folding <= 75 octets UTF-8, escaping & VTIMEZONE VN', () => {
@@ -160,7 +216,7 @@ test('DINO-029 Edge Function calendar-feed handler: auth 404, 200 text/calendar,
   assert.ok(!ok.body.includes('Khách A'), 'Không chứa họ tên khách hàng trong feed');
 });
 
-test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/độ cao, không splits', () => {
+test('DINO-029b/029c Run Sync Card: nguồn Intervals.icu, km 2 số lẻ, pace/HR/độ cao, không splits', () => {
   assert.equal(fmtDurHMS(1500), '25:00');
   assert.equal(fmtDurHMS(3725), '1:02:05');
   assert.equal(fmtPaceSec(300), '5:00');
@@ -184,8 +240,8 @@ test('DINO-029b Run Sync Card (schema 0022): nguồn Intervals.icu, pace/HR/đ�
 
   assert.ok(html.includes('Đồng bộ từ đồng hồ (Intervals.icu)'));
   assert.ok(html.includes('Morning Easy 5K'));
-  assert.ok(html.includes('5 km'));
-  assert.ok(html.includes('25:00 / 25:45'));
+  assert.ok(html.includes('5,00 km'));
+  assert.ok(html.includes('25:00') && html.includes('25:45'));
   assert.ok(html.includes('5:00/km'));
   assert.ok(html.includes('148 / 162 bpm'));
   assert.ok(html.includes('24 m'));
@@ -203,4 +259,18 @@ test('DINO-029b watchLink: map lỗi Intervals.icu & định dạng thời gian 
   assert.equal(formatRelativeSyncTime(new Date(now - 30_000).toISOString(), now), 'Vừa xong');
   assert.equal(formatRelativeSyncTime(new Date(now - 12 * 60_000).toISOString(), now), '12 phút trước');
   assert.equal(formatRelativeSyncTime(new Date(now - 3 * 3600_000).toISOString(), now), '3 giờ trước');
+});
+
+test('DINO-029c số liệu chạy chính xác + split từng km', () => {
+  assert.equal(fmtKm(8020.53), '8,02');
+  assert.equal(fmtKm(5000), '5,00');
+  assert.equal(fmtKm(19), '0,02');
+  assert.equal(cadenceSpm(75.77845), 152);
+  assert.equal(fmtPaceSec(paceSecPerKm(8020.53, 3164)), '6:34');
+  const sp = normalizeSplits([{ km: 1, dist_m: 1000, sec: 393, hr: 129 }, { km: 2, dist_m: 1000, sec: 371, hr: 150 }, { km: 3, dist_m: 20, sec: 8, hr: 160 }]);
+  assert.equal(sp.length, 3);
+  assert.ok(sp[1].fastest && !sp[0].fastest && !sp[2].fastest, 'km nhanh nhất chỉ xét km trọn');
+  const html = renderRunImportCardHtml({ source: 'intervals', name: 'Afternoon Run', device_name: 'Amazfit T-Rex 3 Pro', started_at: '2026-12-03T10:04:02Z', distance_m: 8020.53, moving_s: 3164, elapsed_s: 3165, avg_hr: 150, max_hr: 177, elev_gain_m: 75.43, calories: 639, avg_cadence: 75.77845, splits: [{ km: 1, dist_m: 1000, sec: 393, hr: 129 }, { km: 2, dist_m: 1000, sec: 371, hr: 150 }] });
+  for (const t of ['8,02 km', '6:34/km', '52:44', '52:45', '150 / 177 bpm', '+75 m', '639 kcal', '152 spm', 'Amazfit T-Rex 3 Pro', 'run-splits-table-wrap', '6:33', '6:11', 'is-fastest']) assert.ok(html.includes(t), t);
+  assert.ok(!renderRunImportCardHtml({ distance_m: 1000, moving_s: 300, splits: [{ km: 1, dist_m: 1000, sec: 300 }] }, { compact: true }).includes('run-splits-table-wrap'), 'compact ẩn split');
 });

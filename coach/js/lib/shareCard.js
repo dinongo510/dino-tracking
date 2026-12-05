@@ -1,29 +1,70 @@
-// DINO-027 + DINO-029 — Vẽ thẻ chia sẻ 3 kiểu (Chi tiết 1080×1920, Sticker 1080×1080 PNG trong suốt, Ảnh của bạn 1080×1920)
+// DINO-027 + DINO-029 + DINO-029c — Thẻ chia sẻ kiểu Strava (Chi tiết 1080×1920 · Sticker PNG trong suốt cắt sát · Ảnh của bạn 1080×1920)
+// Nguyên tắc: số to đậm (Barlow Condensed), nhãn nhỏ chữ thường phía trên, căn trái, không khung viền thừa, logo DINOMET nhỏ.
+// Riêng tư: không cân nặng, số đo, ảnh cơ thể hay họ tên đầy đủ. Ảnh người dùng chỉ xử lý trên máy.
 import { toast } from '../ui.js';
 
 export const CARD_W = 1080;
 export const CARD_H = 1920;
-export const STICKER_SIZE = 1080;
+export const STICKER_SIZE = 1080; // giữ cho tương thích; sticker 029c được cắt sát nội dung
 export const PHOTO_MAX_EDGE = 2160;
+/** Vùng an toàn Story mới (029c): lề ngang 56, tránh trên 160, dưới 220. */
 export const SAFE_ZONE = {
-  top: 250,
-  bottom: 340,
-  side: 64,
-  minX: 64,
-  maxX: 1080 - 64,
-  minY: 250,
-  maxY: 1920 - 340,
+  top: 160,
+  bottom: 220,
+  side: 56,
+  minX: 56,
+  maxX: 1080 - 56,
+  minY: 160,
+  maxY: 1920 - 220,
 };
+export const METRIC_MAX = 4;
+export const BLOCK_LAYOUTS = [
+  ['stack', 'Dọc'],
+  ['row', 'Ngang'],
+  ['hero', 'Lớn'],
+];
 
+const FONT = '"Be Vietnam Pro", system-ui, sans-serif';
+const NUM = '"Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
+const TINT = '#ff4d5e';
+
+// ---------- Định dạng số (chính xác, không làm tròn thô) ----------
 const fmtInt = (n) => (Math.round(Number(n) || 0)).toLocaleString('vi-VN');
 const fmtDec = (n) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',');
-const fmtClock = (s) => {
+const fmtKm = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ',');
+export const fmtClock = (s) => {
   const sec = Math.max(0, Math.round(Number(s) || 0));
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const rem = sec % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}` : `${m}:${String(rem).padStart(2, '0')}`;
 };
+const fmtPace = (secPerKm) => {
+  const sec = Math.round(Number(secPerKm) || 0);
+  if (!(sec > 0) || !Number.isFinite(sec)) return '';
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+};
+const fmtKg = (n) => fmtDec(n); // 62,5
+
+/** Gom các hiệp giống nhau liên tiếp: [{reps:8,kg:60}×4,{reps:6,kg:65}] → "4×8 @ 60 kg, 1×6 @ 65 kg" */
+export function groupSets(sets = []) {
+  const groups = [];
+  for (const s of sets) {
+    const reps = Number(s.reps) || 0;
+    const kg = Number(s.kg) || 0;
+    const sec = Number(s.sec) || 0;
+    const key = `${reps}|${kg}|${reps ? 0 : sec}`;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.n++;
+    else groups.push({ key, n: 1, reps, kg, sec });
+  }
+  return groups.map((g) => {
+    if (g.reps && g.kg) return `${g.n}×${g.reps} @ ${fmtKg(g.kg)} kg`;
+    if (g.reps) return `${g.n}×${g.reps} rep`;
+    if (g.sec) return `${g.n}×${fmtClock(g.sec)}`;
+    return `${g.n} hiệp`;
+  }).join(', ');
+}
 
 /** Tách riêng tên gọi (từ cuối cùng), bỏ họ/tên đệm; ẩn hoàn toàn nếu hideName = true. */
 export function displayFirstName(fullName, hideName = false) {
@@ -32,69 +73,136 @@ export function displayFirstName(fullName, hideName = false) {
   return parts.length ? parts[parts.length - 1] : '';
 }
 
+const metric = (key, label, num, unit = '') => ({ key, label, num: String(num), unit, value: unit ? `${num} ${unit}` : String(num) });
+
+/** Bật/tắt 1 chỉ số trong danh sách đã chọn (tối đa METRIC_MAX, giữ thứ tự bấm). */
+export function toggleMetric(keys = [], key, max = METRIC_MAX) {
+  const cur = [...keys];
+  const i = cur.indexOf(key);
+  if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); return cur; }
+  if (cur.length >= max) return cur;
+  return [...cur, key];
+}
+
+/** Lấy chỉ số theo danh sách key đã chọn (giữ thứ tự chọn). */
+export function pickMetrics(payload, keys) {
+  const all = payload?.metrics || [];
+  const list = (keys && keys.length ? keys : payload?.defaultMetricKeys || [])
+    .map((k) => all.find((m) => m.key === k)).filter(Boolean);
+  return (list.length ? list : all.slice(0, 3)).slice(0, METRIC_MAX);
+}
+
 /**
  * Tạo payload sạch để vẽ thẻ PNG:
  * TUYỆT ĐỐI KHÔNG chứa cân nặng, số đo, ảnh cơ thể hay họ tên đầy đủ.
  */
-export function buildSharePayload({
-  summary = null,
-  sessionSummary = null,
-  fullName = '',
-  hideName = false,
-} = {}) {
+export function buildSharePayload({ summary = null, sessionSummary = null, fullName = '', hideName = false } = {}) {
   const firstName = displayFirstName(fullName, hideName);
+  const footer = 'Coached by Dino · DINOMET';
 
   if (sessionSummary) {
     const s = sessionSummary;
-    const stats = [];
-    if (s.durationMin > 0) stats.push({ label: 'THỜI LƯỢNG', value: `${Math.round(s.durationMin)} phút` });
-    if (s.volumeKg > 0) stats.push({ label: 'TỔNG TẠ', value: `${fmtInt(s.volumeKg)} kg`, sub: s.volumeSub || '' });
-    if (s.km > 0) stats.push({ label: 'CỰ LY', value: `${fmtDec(s.km)} km`, sub: s.distSub || '' });
-    if (s.topPr) stats.push({ label: 'PR NỔI BẬT', value: `${s.topPr.name}`, sub: `${fmtDec(s.topPr.e1rm)} kg e1RM` });
-    if (!stats.length) stats.push({ label: 'BUỔI TẬP', value: 'Hoàn thành!' });
-
+    const run = s.run && Number(s.run.distM) > 0 ? s.run : null;
     const items = Array.isArray(s.items)
       ? s.items.filter((it) => it && it.name).map((it) => {
+          const sets = Array.isArray(it.setsDetail) ? it.setsDetail : [];
           const lineMetric = it.isRun
-            ? `${fmtDec(it.distanceKm || 0)} km${it.durationSec ? ` · ${fmtClock(it.durationSec)}` : ''}`
-            : (it.topKg > 0
-                ? `${it.sets || 1} × ${it.topReps || 0} × ${fmtDec(it.topKg)} kg`
-                : `${it.sets || 1} × ${it.topReps || it.durationSec || 0}${it.topReps ? ' rep' : 's'}`);
+            ? `${fmtKm(it.distanceKm || 0)} km${it.durationSec ? ` · ${fmtClock(it.durationSec)}` : ''}`
+            : (sets.length
+                ? groupSets(sets)
+                : (it.topKg > 0
+                    ? `${it.sets || 1} × ${it.topReps || 0} × ${fmtDec(it.topKg)} kg`
+                    : `${it.sets || 1} × ${it.topReps || it.durationSec || 0}${it.topReps ? ' rep' : 's'}`));
           return {
-            name: String(it.name).slice(0, 38),
+            name: String(it.name).slice(0, 48),
             metric: lineMetric,
             volumeKg: Math.round(Number(it.volumeKg) || 0),
+            sets: Number(it.sets) || sets.length || 0,
+            reps: sets.reduce((a, x) => a + (Number(x.reps) || 0), 0),
+            isRun: Boolean(it.isRun),
+            isPr: Boolean(s.topPr && s.topPr.name === it.name),
           };
         })
       : [];
+    const liftItems = items.filter((it) => !it.isRun);
+    const totalSets = s.totalSets ?? liftItems.reduce((a, it) => a + (it.sets || 0), 0);
+    const totalReps = s.totalReps ?? liftItems.reduce((a, it) => a + (it.reps || 0), 0);
+    const km = run ? run.distM / 1000 : Number(s.km) || 0;
+    const runSec = run ? Number(run.movingS) || 0 : Number(s.runSec) || 0;
+    const durSec = Number(s.durationSec) || (Number(s.durationMin) || 0) * 60;
 
-    const stickerMetrics = [];
-    if (s.volumeKg > 0) stickerMetrics.push({ label: 'TỔNG TẠ', value: `${fmtInt(s.volumeKg)} kg` });
-    if (s.km > 0) stickerMetrics.push({ label: 'CHẠY BỘ', value: `${fmtDec(s.km)} km` });
-    if (s.durationMin > 0) stickerMetrics.push({ label: 'THỜI LƯỢNG', value: `${Math.round(s.durationMin)} phút` });
-    if (s.topPr && stickerMetrics.length < 3) stickerMetrics.push({ label: 'PR', value: `${s.topPr.name} ${fmtDec(s.topPr.e1rm)} kg` });
-    if (items.length && stickerMetrics.length < 3) stickerMetrics.push({ label: 'BÀI TẬP', value: `${items.length} bài` });
-    while (stickerMetrics.length < 3 && stickerMetrics.length < stats.length) {
-      const next = stats[stickerMetrics.length];
-      if (next) stickerMetrics.push({ label: next.label, value: next.value });
-      else break;
+    const metrics = [];
+    if (km > 0) {
+      metrics.push(metric('dist', 'Quãng đường', fmtKm(km), 'km'));
+      if (runSec > 0) metrics.push(metric('pace', 'Pace', fmtPace(runSec / km), '/km'));
+      if (runSec > 0) metrics.push(metric('time', 'Thời gian', fmtClock(runSec)));
+      if (run?.avgHr) metrics.push(metric('hr', 'Nhịp tim TB', Math.round(run.avgHr), 'bpm'));
+      if (run?.elevM != null && Number(run.elevM) > 0) metrics.push(metric('elev', 'Độ cao', Math.round(run.elevM), 'm'));
+      if (run?.calories) metrics.push(metric('kcal', 'Calo', fmtInt(run.calories), 'kcal'));
+      if (run?.cadence) metrics.push(metric('cadence', 'Cadence', Math.round(run.cadence), 'spm'));
     }
-    if (!stickerMetrics.length) stickerMetrics.push({ label: 'DINOMET', value: 'Hoàn thành buổi tập' });
+    if (s.volumeKg > 0) metrics.push(metric('volume', 'Tổng tạ', fmtInt(s.volumeKg), 'kg'));
+    if (totalSets > 0) metrics.push(metric('sets', 'Số hiệp', totalSets));
+    if (totalReps > 0) metrics.push(metric('reps', 'Tổng rep', fmtInt(totalReps)));
+    if (durSec > 0 && !(km > 0 && Math.abs(durSec - runSec) < 60)) metrics.push(metric('duration', 'Thời gian tập', fmtClock(durSec)));
+    if (s.topPr) metrics.push(metric('pr', `PR · ${String(s.topPr.name).slice(0, 26)}`, fmtDec(s.topPr.e1rm), 'kg'));
+    if (s.topSet) metrics.push(metric('top', `Bài chính · ${String(s.topSet.name).slice(0, 24)}`, `${fmtKg(s.topSet.kg)}×${s.topSet.reps}`, 'kg'));
+    if (!metrics.length) metrics.push(metric('done', 'Buổi tập', 'Hoàn thành'));
 
+    const isRun = km > 0 && !(s.volumeKg > 0);
+    const defaultMetricKeys = (isRun
+      ? ['dist', 'pace', 'time']
+      : (km > 0 ? ['volume', 'dist', 'sets'] : ['volume', 'sets', s.topPr ? 'pr' : 'reps'])
+    ).filter((k) => metrics.some((m) => m.key === k));
+
+    // Khối tổng kết cũ (giữ cho thẻ chi tiết + test cũ)
+    const stats = [];
+    if (durSec > 0) stats.push({ label: 'THỜI LƯỢNG', value: fmtClock(durSec) });
+    if (s.volumeKg > 0) stats.push({ label: 'TỔNG TẠ', value: `${fmtInt(s.volumeKg)} kg`, sub: s.volumeSub || '' });
+    if (km > 0) stats.push({ label: 'CỰ LY', value: `${fmtKm(km)} km`, sub: s.distSub || '' });
+    if (s.topPr) stats.push({ label: 'PR NỔI BẬT', value: `${s.topPr.name}`, sub: `${fmtDec(s.topPr.e1rm)} kg e1RM` });
+    if (!stats.length) stats.push({ label: 'BUỔI TẬP', value: 'Hoàn thành!' });
+
+    const splits = run && Array.isArray(run.splits) ? run.splits.filter((x) => Number(x.dist_m) > 0 && Number(x.sec) > 0) : [];
     return {
       mode: 'session',
-      kicker: 'HOÀN THÀNH BUỔI TẬP',
-      title: s.title || 'Buổi tập DINOMET',
+      kind: isRun ? 'run' : 'strength',
+      kicker: isRun ? 'BUỔI CHẠY' : 'HOÀN THÀNH BUỔI TẬP',
+      title: (run?.name || s.title || 'Buổi tập DINOMET'),
       dateLabel: s.dateLabel || s.date || '',
-      durationText: s.durationMin > 0 ? `${Math.round(s.durationMin)} phút` : '',
+      metaLine: [s.dateLabel || s.date || '', run?.timeLabel || '', run?.device || ''].filter(Boolean).join(' · '),
+      durationText: durSec > 0 ? fmtClock(durSec) : '',
       firstName,
       artPath: s.artPath || '/coach/img/art/eq/huy-chuong.webp',
       stats: stats.slice(0, 4),
       items,
+      totals: { volume: s.volumeKg > 0 ? fmtInt(s.volumeKg) : '', sets: totalSets, reps: totalReps },
+      run: run ? {
+        grid: [
+          metric('dist', 'Quãng đường', fmtKm(km), 'km'),
+          metric('pace', 'Pace TB', runSec > 0 ? fmtPace(runSec / km) : '—', '/km'),
+          metric('time', 'Thời gian', fmtClock(runSec)),
+          metric('elapsed', 'Tổng thời gian', run.elapsedS ? fmtClock(run.elapsedS) : '—'),
+          metric('hr', 'Nhịp tim TB', run.avgHr ? Math.round(run.avgHr) : '—', run.avgHr ? 'bpm' : ''),
+          metric('hrmax', 'Nhịp tim max', run.maxHr ? Math.round(run.maxHr) : '—', run.maxHr ? 'bpm' : ''),
+          metric('elev', 'Độ cao', run.elevM != null ? Math.round(run.elevM) : '—', run.elevM != null ? 'm' : ''),
+          run.calories ? metric('kcal', 'Calo', fmtInt(run.calories), 'kcal') : metric('cadence', 'Cadence', run.cadence ? Math.round(run.cadence) : '—', run.cadence ? 'spm' : ''),
+        ],
+        splits: splits.map((x, i) => ({
+          km: x.dist_m >= 1000 ? String(Number(x.km) || i + 1) : fmtKm(x.dist_m / 1000),
+          pace: fmtPace(x.sec / (x.dist_m / 1000)),
+          paceSec: x.sec / (x.dist_m / 1000),
+          hr: Number(x.hr) > 0 ? Math.round(Number(x.hr)) : null,
+          full: x.dist_m >= 1000,
+          fastest: Boolean(x.fastest),
+        })),
+      } : null,
       prText: s.topPr ? `PR: ${s.topPr.name} (${fmtDec(s.topPr.e1rm)} kg e1RM)` : '',
-      stickerMetrics: stickerMetrics.slice(0, 3),
-      footer: 'Coached by Dino · DINOMET',
-      filename: `dinomet-session-${s.date || 'today'}.png`,
+      metrics,
+      defaultMetricKeys,
+      stickerMetrics: pickMetrics({ metrics, defaultMetricKeys }, defaultMetricKeys),
+      footer,
+      filename: `dinomet-${isRun ? 'run' : 'session'}-${s.date || 'today'}.png`,
     };
   }
 
@@ -102,20 +210,8 @@ export function buildSharePayload({
   const stats = [
     { label: 'BUỔI TẬP', value: w.plannedCount ? `${w.completedCount}/${w.plannedCount}` : `${w.completedCount || 0}` },
   ];
-  if (w.totalVolumeKg > 0) {
-    stats.push({
-      label: 'TỔNG TẠ',
-      value: `${fmtInt(w.totalVolumeKg)} kg`,
-      sub: w.volumeEq?.sentence ? w.volumeEq.sentence : '',
-    });
-  }
-  if (w.totalKm > 0) {
-    stats.push({
-      label: 'CHẠY BỘ',
-      value: `${fmtDec(w.totalKm)} km`,
-      sub: w.distEq?.sentence ? w.distEq.sentence : '',
-    });
-  }
+  if (w.totalVolumeKg > 0) stats.push({ label: 'TỔNG TẠ', value: `${fmtInt(w.totalVolumeKg)} kg`, sub: w.volumeEq?.sentence || '' });
+  if (w.totalKm > 0) stats.push({ label: 'CHẠY BỘ', value: `${fmtKm(w.totalKm)} km`, sub: w.distEq?.sentence || '' });
   if (w.newPrs?.length) {
     const p = w.newPrs[0];
     stats.push({ label: 'PR MỚI', value: p.name, sub: `${fmtDec(p.e1rm)} kg e1RM` });
@@ -123,26 +219,21 @@ export function buildSharePayload({
     stats.push({ label: 'CHUỖI TẬP', value: `${w.streak} ngày liên tiếp` });
   }
 
-  const artPath = w.badgesEarned?.[0]?.image
-    || w.volumeEq?.milestone?.image
-    || w.distEq?.milestone?.image
-    || '/coach/img/art/eq/huy-chuong.webp';
+  const metrics = [metric('sessions', 'Buổi tập', w.plannedCount ? `${w.completedCount || 0}/${w.plannedCount}` : `${w.completedCount || 0}`)];
+  if (w.totalVolumeKg > 0) metrics.push(metric('volume', 'Tổng tạ', fmtInt(w.totalVolumeKg), 'kg'));
+  if (w.totalKm > 0) metrics.push(metric('dist', 'Chạy bộ', fmtKm(w.totalKm), 'km'));
+  if (w.newPrs?.length) metrics.push(metric('pr', `PR · ${String(w.newPrs[0].name).slice(0, 26)}`, fmtDec(w.newPrs[0].e1rm), 'kg'));
+  if (w.streak > 0) metrics.push(metric('streak', 'Chuỗi tập', w.streak, 'ngày'));
+  const defaultMetricKeys = metrics.slice(0, 3).map((m) => m.key);
 
-  const stickerMetrics = [
-    { label: 'BUỔI TẬP', value: w.plannedCount ? `${w.completedCount}/${w.plannedCount}` : `${w.completedCount || 0}` },
-    w.totalVolumeKg > 0
-      ? { label: 'TỔNG TẠ', value: `${fmtInt(w.totalVolumeKg)} kg` }
-      : { label: 'CHẠY BỘ', value: `${fmtDec(w.totalKm || 0)} km` },
-    w.totalKm > 0 && w.totalVolumeKg > 0
-      ? { label: 'CHẠY BỘ', value: `${fmtDec(w.totalKm)} km` }
-      : (w.newPrs?.length ? { label: 'PR MỚI', value: `${w.newPrs[0].name}` } : { label: 'CHUỖI', value: `${w.streak || 0} ngày` }),
-  ];
-
+  const artPath = w.badgesEarned?.[0]?.image || w.volumeEq?.milestone?.image || w.distEq?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp';
   return {
     mode: 'weekly',
+    kind: 'weekly',
     kicker: 'TỔNG KẾT TUẦN',
-    title: `Tuần ${w.weekLabel || ''}`,
+    title: `Tuần ${w.weekLabel || ''}`.trim(),
     dateLabel: w.weekLabel || '',
+    metaLine: 'Tổng kết tuần',
     durationText: '',
     firstName,
     artPath,
@@ -151,84 +242,252 @@ export function buildSharePayload({
     topMuscleText: w.topMuscle?.label ? `Nhóm cơ nổi bật: ${w.topMuscle.label} (${w.topMuscle.sets} hiệp)` : '',
     prText: w.newPrs?.length ? `PR: ${w.newPrs.slice(0, 2).map((p) => `${p.name} ${fmtDec(p.e1rm)} kg`).join(' · ')}` : '',
     badgesText: w.badgesEarned?.length ? `Huy hiệu: ${w.badgesEarned.map((b) => b.name).slice(0, 2).join(', ')}` : '',
-    stickerMetrics,
-    footer: 'Coached by Dino · DINOMET',
+    metrics,
+    defaultMetricKeys,
+    stickerMetrics: metrics.slice(0, 3),
+    footer,
     filename: `dinomet-wrapped-${w.weekStart || 'week'}.png`,
   };
 }
 
+// ---------- Khối chỉ số (dùng chung Sticker + Ảnh của bạn) ----------
+
+/** Đo chữ: trên trình duyệt dùng canvas thật, trong Node ước lượng. */
+let measureCtx = null;
+export function measureText(text, font) {
+  if (typeof document !== 'undefined') {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = font;
+    return measureCtx.measureText(String(text)).width;
+  }
+  const size = Number(/(\d+)px/.exec(font)?.[1]) || 30;
+  const ratio = font.includes('Barlow') ? 0.46 : 0.58;
+  return String(text).length * size * ratio;
+}
+
 /**
- * Tính trước mọi hộp chữ/khối trên canvas để vừa dùng để vẽ, vừa dùng cho unit test kiểm tra vùng an toàn.
- * Tất cả phần tử chữ/logo trên thẻ 1080×1920 phải nằm gọn trong [SAFE_ZONE.minX..maxX, SAFE_ZONE.minY..maxY].
+ * Bố cục khối chỉ số kiểu Strava. Trả về {w, h, parts:[{text, font, x, y, kind}]} (tọa độ tương đối, textBaseline 'top').
+ * layout: 'stack' (Dọc) · 'row' (Ngang) · 'hero' (Lớn). scale: hệ số phóng.
  */
-export function computeShareBoxes(style = 'detailed', payload = {}, opts = {}) {
-  const boxes = [];
-  if (style === 'sticker') {
-    const metrics = payload.stickerMetrics || [];
-    boxes.push({ kind: 'logo', left: 100, top: 110, right: 480, bottom: 184 });
-    let y = 260;
-    for (const m of metrics.slice(0, 3)) {
-      boxes.push({ kind: 'metric', left: 100, top: y, right: 980, bottom: y + 180, text: `${m.label}: ${m.value}` });
-      y += 206;
+export function layoutMetricBlock(metrics = [], layout = 'stack', { scale = 1, brand = true, measure = measureText } = {}) {
+  const S = (n) => Math.round(n * scale);
+  const parts = [];
+  const list = metrics.slice(0, METRIC_MAX);
+  const putValue = (m, x, y, size) => {
+    const fNum = `700 ${S(size)}px ${NUM}`;
+    const fUnit = `700 ${S(size * 0.42)}px ${NUM}`;
+    parts.push({ kind: 'value', text: m.num, font: fNum, x, y });
+    let w = measure(m.num, fNum);
+    if (m.unit) {
+      const gap = S(size * 0.08);
+      parts.push({ kind: 'unit', text: m.unit, font: fUnit, x: x + w + gap, y: y + S(size * 0.5) });
+      w += gap + measure(m.unit, fUnit);
     }
-    boxes.push({ kind: 'footer', left: 100, top: 910, right: 980, bottom: 970, text: payload.footer || '' });
-    return { width: STICKER_SIZE, height: STICKER_SIZE, boxes };
-  }
-
-  if (style === 'photo') {
-    const lay = opts.photoLayout || 'bottom';
-    const first = (payload.stickerMetrics || [])[0] || { label: 'DINOMET', value: payload.title || '' };
-    const lineSummary = (payload.stickerMetrics || []).map((m) => `${m.value}`).join(' · ') || payload.title || '';
-    if (lay === 'minimal') {
-      boxes.push({ kind: 'bar', left: 72, top: 1360, right: 1008, bottom: 1550, text: `${lineSummary} · ${payload.footer || ''}` });
-      return { width: CARD_W, height: CARD_H, boxes };
+    return w;
+  };
+  const putLabel = (text, x, y, size) => {
+    const f = `600 ${S(size)}px ${FONT}`;
+    parts.push({ kind: 'label', text, font: f, x, y });
+    return measure(text, f);
+  };
+  let w = 0;
+  let h = 0;
+  if (layout === 'row') {
+    let x = 0;
+    const gap = S(56);
+    list.forEach((m, i) => {
+      const lw = putLabel(m.label, x, 0, 28);
+      const vw = putValue(m, x, S(40), 84);
+      const cw = Math.max(lw, vw);
+      x += cw + (i < list.length - 1 ? gap : 0);
+    });
+    w = x;
+    h = S(40 + 84);
+  } else if (layout === 'hero' && list.length) {
+    const [first, ...rest] = list;
+    w = Math.max(putLabel(first.label, 0, 0, 34), putValue(first, 0, S(44), 190));
+    let y = S(44 + 190 + 20);
+    if (rest.length) {
+      let x = 0;
+      const gap = S(48);
+      rest.forEach((m, i) => {
+        const lw = putLabel(m.label, x, y, 26);
+        const vw = putValue(m, x, y + S(36), 64);
+        x += Math.max(lw, vw) + (i < rest.length - 1 ? gap : 0);
+      });
+      w = Math.max(w, x);
+      y += S(36 + 64);
     }
-    if (lay === 'center') {
-      boxes.push({ kind: 'logo', left: 110, top: 650, right: 970, bottom: 720, text: 'DINOMET' });
-      boxes.push({ kind: 'title', left: 110, top: 740, right: 970, bottom: 860, text: payload.title || '' });
-      boxes.push({ kind: 'metrics', left: 110, top: 880, right: 970, bottom: 1210, text: lineSummary });
-      boxes.push({ kind: 'footer', left: 110, top: 1230, right: 970, bottom: 1280, text: payload.footer || '' });
-      return { width: CARD_W, height: CARD_H, boxes };
-    }
-    // 'bottom' (mặc định): vùng chữ gói gọn [1060..1560] hoàn toàn trên đáy an toàn 340px (<= 1580)
-    boxes.push({ kind: 'logo', left: 76, top: 1070, right: 1004, bottom: 1136, text: 'DINOMET' });
-    boxes.push({ kind: 'title', left: 76, top: 1152, right: 1004, bottom: 1252, text: payload.title || first.value });
-    boxes.push({ kind: 'metrics', left: 76, top: 1272, right: 1004, bottom: 1476, text: lineSummary });
-    boxes.push({ kind: 'footer', left: 76, top: 1500, right: 1004, bottom: 1552, text: payload.footer || '' });
-    return { width: CARD_W, height: CARD_H, boxes };
-  }
-
-  // 'detailed' 1080×1920 — giữ trong SAFE_ZONE [minX=64..maxX=1016, minY=250..maxY=1580]
-  boxes.push({ kind: 'header', left: 76, top: 262, right: 1004, bottom: 334, text: `DINOMET ${payload.firstName || ''}` });
-  boxes.push({ kind: 'title', left: 76, top: 356, right: 1004, bottom: 472, text: `${payload.kicker || ''} ${payload.title || ''}` });
-
-  const hasItems = payload.mode === 'session' && (payload.items || []).length > 0;
-  let y = 500;
-  if (hasItems) {
-    const shown = payload.items.slice(0, 8);
-    const rowH = shown.length > 5 ? 86 : 102;
-    for (const it of shown) {
-      boxes.push({ kind: 'ex', left: 76, top: y, right: 1004, bottom: y + rowH - 8, text: `${it.name} ${it.metric}` });
-      y += rowH;
-    }
-    if (payload.items.length > 8) {
-      boxes.push({ kind: 'more', left: 76, top: y, right: 1004, bottom: y + 36, text: `+${payload.items.length - 8} bài` });
-      y += 42;
-    }
-    boxes.push({ kind: 'summary', left: 76, top: 1310, right: 1004, bottom: 1480, text: (payload.stats || []).map((s) => `${s.label}:${s.value}`).join(' ') });
+    h = y;
   } else {
-    const stats = (payload.stats || []).slice(0, 4);
-    for (const st of stats) {
-      boxes.push({ kind: 'stat', left: 76, top: y, right: 1004, bottom: y + 178, text: `${st.label}: ${st.value}` });
-      y += 196;
+    let y = 0;
+    list.forEach((m, i) => {
+      const lw = putLabel(m.label, 0, y, 30);
+      const vw = putValue(m, 0, y + S(42), 100);
+      w = Math.max(w, lw, vw);
+      y += S(42 + 100) + (i < list.length - 1 ? S(30) : 0);
+    });
+    h = y;
+  }
+  if (brand) {
+    const by = h + S(34);
+    const logo = S(40);
+    const f = `800 ${S(30)}px ${FONT}`;
+    parts.push({ kind: 'logo', x: 0, y: by, size: logo });
+    parts.push({ kind: 'brand', text: 'DINOMET', font: f, x: logo + S(12), y: by + S(4) });
+    w = Math.max(w, logo + S(12) + measure('DINOMET', f));
+    h = by + logo;
+  }
+  return { w: Math.ceil(w), h: Math.ceil(h), parts };
+}
+
+/** 6 vị trí hít cho khối chữ trên ảnh 1080×1920 (trong vùng an toàn). */
+export function snapPoints(w, h) {
+  const { minX, maxX, minY, maxY } = SAFE_ZONE;
+  const midY = Math.round((minY + maxY) / 2 - h / 2);
+  return {
+    tl: { x: minX, y: minY },
+    tr: { x: maxX - w, y: minY },
+    ml: { x: minX, y: midY },
+    bl: { x: minX, y: maxY - h },
+    br: { x: maxX - w, y: maxY - h },
+    bc: { x: Math.round((CARD_W - w) / 2), y: maxY - h },
+  };
+}
+
+/** Giữ khối chữ trong vùng an toàn. */
+export function clampBlockPos(x, y, w, h) {
+  const { minX, maxX, minY, maxY } = SAFE_ZONE;
+  return {
+    x: Math.round(Math.min(Math.max(x, minX), Math.max(minX, maxX - w))),
+    y: Math.round(Math.min(Math.max(y, minY), Math.max(minY, maxY - h))),
+  };
+}
+
+/** Thả khối chữ: hít vào vị trí đẹp gần nhất nếu cách < radius, ngược lại giữ chỗ thả (đã kẹp vùng an toàn). */
+export function snapBlockPos(x, y, w, h, radius = 140) {
+  const c = clampBlockPos(x, y, w, h);
+  let best = null;
+  for (const [key, p] of Object.entries(snapPoints(w, h))) {
+    const d = Math.hypot(p.x - c.x, p.y - c.y);
+    if (!best || d < best.d) best = { key, d, p };
+  }
+  if (best && best.d <= radius) return { ...clampBlockPos(best.p.x, best.p.y, w, h), snap: best.key };
+  return { ...c, snap: null };
+}
+
+/** Khối chữ quá rộng so với ảnh → thu nhỏ để vừa lề ngang. */
+export function fitBlockScale(metrics, layout, maxW = SAFE_ZONE.maxX - SAFE_ZONE.minX) {
+  const base = layoutMetricBlock(metrics, layout, { scale: 1 });
+  return base.w > maxW ? maxW / base.w : 1;
+}
+
+function drawBlock(ctx, lay, ox, oy, { color = '#ffffff', shadow = true, logoImg = null } = {}) {
+  ctx.save();
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  const dark = color !== '#ffffff';
+  if (shadow) {
+    ctx.shadowColor = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 2;
+  }
+  for (const p of lay.parts) {
+    if (p.kind === 'logo') {
+      if (logoImg) ctx.drawImage(logoImg, ox + p.x, oy + p.y, p.size, p.size);
+      continue;
     }
-    if (payload.topMuscleText) {
-      boxes.push({ kind: 'muscle', left: 76, top: Math.min(y + 12, 1390), right: 1004, bottom: Math.min(y + 62, 1440), text: payload.topMuscleText });
+    ctx.font = p.font;
+    ctx.fillStyle = p.kind === 'label' || p.kind === 'unit'
+      ? (dark ? 'rgba(20,20,24,0.78)' : 'rgba(255,255,255,0.86)')
+      : color;
+    ctx.fillText(p.text, ox + p.x, oy + p.y);
+  }
+  ctx.restore();
+}
+
+// ---------- Hộp nội dung thẻ Chi tiết (vừa để vẽ, vừa để test vùng an toàn) ----------
+
+/** Cỡ chữ lớn nhất (<= max) để text vừa maxW. */
+function fitFont(text, weightFamily, max, maxW, min = 16) {
+  let size = max;
+  while (size > min && measureText(text, `${weightFamily.replace('{s}', size)}`) > maxW) size -= 1;
+  return size;
+}
+
+export function computeShareBoxes(style = 'detailed', payload = {}, opts = {}) {
+  const { minX, maxX, minY, maxY } = SAFE_ZONE;
+  if (style === 'sticker') {
+    const metrics = pickMetrics(payload, opts.metricKeys);
+    const lay = layoutMetricBlock(metrics, opts.blockLayout || 'stack');
+    const pad = 28;
+    return { width: lay.w + pad * 2, height: lay.h + pad * 2, boxes: [{ kind: 'block', left: pad, top: pad, right: pad + lay.w, bottom: pad + lay.h }] };
+  }
+  if (style === 'photo') {
+    const metrics = pickMetrics(payload, opts.metricKeys);
+    const layout = opts.blockLayout || 'stack';
+    const scale = fitBlockScale(metrics, layout);
+    const lay = layoutMetricBlock(metrics, layout, { scale });
+    const pos = opts.blockPos ? clampBlockPos(opts.blockPos.x, opts.blockPos.y, lay.w, lay.h) : snapPoints(lay.w, lay.h).bl;
+    return { width: CARD_W, height: CARD_H, boxes: [{ kind: 'block', left: pos.x, top: pos.y, right: pos.x + lay.w, bottom: pos.y + lay.h }] };
+  }
+
+  // 'detailed' 1080×1920
+  const boxes = [];
+  boxes.push({ kind: 'header', left: minX, top: minY, right: maxX, bottom: minY + 48, text: `DINOMET ${payload.firstName || ''}` });
+  boxes.push({ kind: 'title', left: minX, top: 234, right: maxX, bottom: 306, text: payload.title || '' });
+  boxes.push({ kind: 'meta', left: minX, top: 318, right: maxX, bottom: 356, text: payload.metaLine || '' });
+  const footerTop = maxY - 40;
+  if (payload.kind === 'run' && payload.run) {
+    let y = 396;
+    payload.run.grid.forEach((m, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const left = minX + col * 492;
+      boxes.push({ kind: 'grid', left, top: y + row * 138, right: left + 476, bottom: y + row * 138 + 124, text: `${m.label} ${m.value}` });
+    });
+    y += 4 * 138 + 20;
+    const splits = payload.run.splits || [];
+    if (splits.length) {
+      boxes.push({ kind: 'splitHead', left: minX, top: y, right: maxX, bottom: y + 44, text: 'Split' });
+      y += 60;
+      const rowH = Math.max(22, Math.min(64, Math.floor((footerTop - 20 - y) / splits.length)));
+      splits.forEach((sp) => {
+        boxes.push({ kind: 'split', left: minX, top: y, right: maxX, bottom: y + rowH - 4, text: `${sp.km} ${sp.pace} ${sp.hr || ''}` });
+        y += rowH;
+      });
+    }
+  } else if (payload.mode === 'session') {
+    let y = 396;
+    boxes.push({ kind: 'totals', left: minX, top: y, right: maxX, bottom: y + 128 });
+    y += 160;
+    const items = payload.items || [];
+    if (items.length) {
+      const avail = footerTop - 24 - y;
+      const rowH = Math.max(34, Math.min(118, Math.floor(avail / items.length)));
+      for (const it of items) {
+        boxes.push({ kind: 'ex', left: minX, top: y, right: maxX, bottom: y + rowH - 6, text: `${it.name} ${it.metric}`, rowH });
+        y += rowH;
+      }
+    }
+  } else {
+    let y = 400;
+    const stats = (payload.metrics || []).slice(0, 5);
+    for (const m of stats) {
+      boxes.push({ kind: 'stat', left: minX, top: y, right: maxX, bottom: y + 190, text: `${m.label}: ${m.value}` });
+      y += 224;
+    }
+    for (const line of [payload.topMuscleText, payload.prText, payload.badgesText].filter(Boolean)) {
+      if (y + 44 > footerTop - 10) break;
+      boxes.push({ kind: 'extra', left: minX, top: y, right: maxX, bottom: y + 40, text: line });
+      y += 52;
     }
   }
-  boxes.push({ kind: 'footer', left: 76, top: 1510, right: 1004, bottom: 1564, text: payload.footer || '' });
+  boxes.push({ kind: 'footer', left: minX, top: footerTop, right: maxX, bottom: maxY, text: payload.footer || '' });
   return { width: CARD_W, height: CARD_H, boxes };
 }
+
+// ---------- Ảnh ----------
 
 function loadLocalImg(src) {
   return new Promise((resolve) => {
@@ -241,27 +500,14 @@ function loadLocalImg(src) {
   });
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
 /** Nạp ảnh người dùng đúng hướng EXIF & giảm kích thước cạnh dài <= 2160px để an toàn trên iOS Safari. */
 export async function preparePhotoForStory(file) {
   if (!file) throw new Error('Chưa chọn ảnh.');
   let src = null;
   let objUrl = null;
   try {
-    if (typeof createImageBitmap === 'function') {
-      src = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    }
+    if (typeof createImageBitmap === 'function') src = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch { /* fallback to Image below */ }
-
   if (!src) {
     objUrl = URL.createObjectURL(file);
     src = await loadLocalImg(objUrl);
@@ -270,19 +516,16 @@ export async function preparePhotoForStory(file) {
     if (objUrl) URL.revokeObjectURL(objUrl);
     throw new Error('Không đọc được file ảnh này.');
   }
-
   const w0 = src.width || src.naturalWidth || 0;
   const h0 = src.height || src.naturalHeight || 0;
   if (!w0 || !h0) {
     if (objUrl) URL.revokeObjectURL(objUrl);
     throw new Error('Ảnh không hợp lệ.');
   }
-
   const maxSide = Math.max(w0, h0);
   if (maxSide <= PHOTO_MAX_EDGE || typeof document === 'undefined') {
     return { img: src, width: w0, height: h0, revoke: () => { try { src.close?.(); } catch { /* */ } if (objUrl) URL.revokeObjectURL(objUrl); } };
   }
-
   const scale = PHOTO_MAX_EDGE / maxSide;
   const c = document.createElement('canvas');
   c.width = Math.round(w0 * scale);
@@ -293,201 +536,174 @@ export async function preparePhotoForStory(file) {
   return { img: c, width: c.width, height: c.height, revoke: () => {} };
 }
 
-function drawOutlinedText(ctx, text, x, y, { fill = '#ffffff', stroke = 'rgba(0,0,0,0.72)', lineWidth = 10, align = 'left' } = {}) {
-  ctx.save();
-  ctx.textAlign = align;
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 3;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = lineWidth;
-  ctx.strokeStyle = stroke;
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = fill;
-  ctx.fillText(text, x, y);
-  ctx.restore();
+// ---------- Vẽ thẻ Chi tiết ----------
+
+function paintDarkBg(ctx) {
+  const g = ctx.createLinearGradient(0, 0, 0, CARD_H);
+  g.addColorStop(0, '#0b0b10');
+  g.addColorStop(1, '#14090d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const glow = ctx.createRadialGradient(CARD_W, 0, 10, CARD_W, 0, 900);
+  glow.addColorStop(0, 'rgba(255, 77, 94, 0.22)');
+  glow.addColorStop(1, 'rgba(255, 77, 94, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
 }
 
-function renderDetailedCard(ctx, payload, logoImg, artImg) {
-  const bgGrad = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-  bgGrad.addColorStop(0, '#09090d');
-  bgGrad.addColorStop(0.5, '#150b10');
-  bgGrad.addColorStop(1, '#08080b');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-
-  const glow1 = ctx.createRadialGradient(220, 340, 20, 220, 340, 520);
-  glow1.addColorStop(0, 'rgba(244, 52, 74, 0.30)');
-  glow1.addColorStop(1, 'rgba(244, 52, 74, 0)');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-
-  const glow2 = ctx.createRadialGradient(880, 1420, 20, 880, 1420, 480);
-  glow2.addColorStop(0, 'rgba(255, 140, 50, 0.20)');
-  glow2.addColorStop(1, 'rgba(255, 140, 50, 0)');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-
-  // Header bên trong vùng an toàn (top >= 250, side >= 64)
-  if (logoImg) ctx.drawImage(logoImg, 76, 266, 56, 56);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 38px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('DINOMET', logoImg ? 148 : 76, 308);
-
-  if (payload.firstName) {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.font = '700 32px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(payload.firstName, CARD_W - 76, 308);
-    ctx.textAlign = 'left';
-  }
-
-  ctx.fillStyle = '#ff6d7a';
-  ctx.font = '700 26px "Be Vietnam Pro", system-ui, sans-serif';
-  const subMeta = [payload.kicker, payload.dateLabel, payload.durationText].filter(Boolean).join(' · ');
-  ctx.fillText(subMeta.slice(0, 52), 76, 386);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 54px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText(String(payload.title || '').slice(0, 28), 76, 452);
-
-  if (payload.mode === 'session' && (payload.items || []).length > 0) {
-    const shown = payload.items.slice(0, 8);
-    const rowH = shown.length > 5 ? 86 : 100;
-    let y = 496;
-    for (const it of shown) {
-      roundRect(ctx, 76, y, CARD_W - 152, rowH - 10, 22);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 28px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(it.name.slice(0, 28), 104, y + 36);
-
-      ctx.fillStyle = '#ff9d7a';
-      ctx.font = '700 26px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-      const volStr = it.volumeKg > 0 ? ` · ${fmtInt(it.volumeKg)} kg` : '';
-      ctx.fillText(`${it.metric}${volStr}`.slice(0, 44), 104, y + (rowH > 90 ? 72 : 68));
-      y += rowH;
-    }
-    if (payload.items.length > 8) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(`+${payload.items.length - 8} bài`, 76, y + 26);
-    }
-
-    // Tổng kết đáy card
-    roundRect(ctx, 76, 1296, CARD_W - 152, 182, 28);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255, 110, 120, 0.35)';
-    ctx.stroke();
-
-    const cols = (payload.stats || []).slice(0, 3);
-    const colW = (CARD_W - 200) / Math.max(1, cols.length);
-    cols.forEach((st, idx) => {
-      const cx = 104 + idx * colW;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.font = '700 22px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(st.label, cx, 1344);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 44px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(String(st.value || '').slice(0, 16), cx, 1404);
-      if (st.sub && idx === 0) {
-        ctx.fillStyle = '#ff9d7a';
-        ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
-        ctx.fillText(String(st.sub).slice(0, 46), 104, 1452);
-      }
-    });
-  } else {
-    if (artImg) ctx.drawImage(artImg, CARD_W - 224, 326, 148, 148);
-    let y = 500;
-    const stats = (payload.stats || []).slice(0, 4);
-    for (const st of stats) {
-      roundRect(ctx, 76, y, CARD_W - 152, 174, 28);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(st.label, 112, y + 48);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 54px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(String(st.value || '').slice(0, 28), 112, y + 110);
-
-      if (st.sub) {
-        ctx.fillStyle = '#ff9d7a';
-        ctx.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
-        ctx.fillText(String(st.sub).slice(0, 44), 112, y + 150);
-      }
-      y += 192;
-    }
-    const extraLine = payload.topMuscleText || payload.badgesText || payload.prText || '';
-    if (extraLine) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.font = '600 26px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(extraLine.slice(0, 48), 76, Math.min(y + 28, 1440));
-    }
-  }
-
-  // Footer (luôn nằm trên 1580 -> 1554 <= 1580)
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
-  ctx.font = '600 26px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText(payload.footer, CARD_W / 2, 1550);
+function textAt(ctx, text, x, y, font, color, align = 'left') {
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(String(text), x, y);
   ctx.textAlign = 'left';
 }
 
-function renderStickerCard(ctx, payload, logoImg, opts = {}) {
-  ctx.clearRect(0, 0, STICKER_SIZE, STICKER_SIZE);
-  const useDarkBg = Boolean(opts.stickerDarkCard);
-  if (useDarkBg) {
-    roundRect(ctx, 48, 48, STICKER_SIZE - 96, STICKER_SIZE - 96, 64);
-    const g = ctx.createLinearGradient(48, 48, STICKER_SIZE - 48, STICKER_SIZE - 48);
-    g.addColorStop(0, 'rgba(14, 14, 20, 0.94)');
-    g.addColorStop(1, 'rgba(28, 12, 18, 0.94)');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255, 92, 108, 0.55)';
-    ctx.stroke();
-  }
-
-  if (logoImg) ctx.drawImage(logoImg, 100, 110, 68, 68);
-  ctx.font = '800 44px "Be Vietnam Pro", system-ui, sans-serif';
-  drawOutlinedText(ctx, 'DINOMET', logoImg ? 184 : 100, 160, { fill: '#ffffff', lineWidth: 10 });
-
-  if (payload.firstName) {
-    ctx.font = '700 34px "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, payload.firstName, STICKER_SIZE - 100, 158, { fill: '#ff9d7a', lineWidth: 9, align: 'right' });
-  }
-
-  let y = 290;
-  for (const m of (payload.stickerMetrics || []).slice(0, 3)) {
-    ctx.font = '700 30px "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, m.label, 100, y, { fill: '#ff8a95', lineWidth: 9 });
-    ctx.font = '800 84px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, String(m.value || '').slice(0, 22), 100, y + 84, { fill: '#ffffff', lineWidth: 13 });
-    y += 200;
-  }
-
-  ctx.font = '700 30px "Be Vietnam Pro", system-ui, sans-serif';
-  drawOutlinedText(ctx, payload.footer || 'Coached by Dino · DINOMET', 100, 956, { fill: 'rgba(255,255,255,0.92)', lineWidth: 9 });
+/** Số + đơn vị nhỏ (kiểu Strava). Trả về bề rộng. */
+function numUnit(ctx, m, x, y, size, color = '#ffffff') {
+  const f = `700 ${size}px ${NUM}`;
+  textAt(ctx, m.num, x, y, f, color);
+  ctx.font = f;
+  const w = ctx.measureText(m.num).width;
+  if (m.unit) textAt(ctx, m.unit, x + w + 8, y + size * 0.5, `700 ${Math.round(size * 0.42)}px ${NUM}`, 'rgba(255,255,255,0.7)');
+  return w;
 }
 
-function renderPhotoCard(ctx, payload, logoImg, opts = {}) {
+function renderDetailedCard(ctx, payload, logoImg) {
+  const { minX, maxX, maxY } = SAFE_ZONE;
+  const boxes = computeShareBoxes('detailed', payload).boxes;
+  const W = maxX - minX;
+  paintDarkBg(ctx);
+  ctx.textBaseline = 'top';
+
+  // Đầu thẻ: logo nhỏ + tên gọi
+  if (logoImg) ctx.drawImage(logoImg, minX, 160, 44, 44);
+  textAt(ctx, 'DINOMET', minX + (logoImg ? 56 : 0), 166, `800 32px ${FONT}`, '#ffffff');
+  if (payload.firstName) textAt(ctx, payload.firstName, maxX, 168, `700 30px ${FONT}`, 'rgba(255,255,255,0.75)', 'right');
+
+  const titleSize = fitFont(payload.title || '', `800 {s}px ${FONT}`, 64, W, 36);
+  textAt(ctx, payload.title || '', minX, 234, `800 ${titleSize}px ${FONT}`, '#ffffff');
+  textAt(ctx, (payload.metaLine || '').slice(0, 70), minX, 318, `500 28px ${FONT}`, 'rgba(255,255,255,0.62)');
+
+  if (payload.kind === 'run' && payload.run) {
+    for (const b of boxes.filter((x) => x.kind === 'grid')) {
+      const m = payload.run.grid[boxes.filter((x) => x.kind === 'grid').indexOf(b)];
+      textAt(ctx, m.label, b.left, b.top, `500 28px ${FONT}`, 'rgba(255,255,255,0.62)');
+      numUnit(ctx, m, b.left, b.top + 40, 76);
+    }
+    const head = boxes.find((x) => x.kind === 'splitHead');
+    const rows = boxes.filter((x) => x.kind === 'split');
+    if (head && rows.length) {
+      textAt(ctx, 'Split', minX, head.top, `700 32px ${FONT}`, '#ffffff');
+      const colPace = minX + 110;
+      const barX = minX + 250;
+      const barMaxW = W - 250 - 110;
+      textAt(ctx, 'Pace', colPace, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.55)');
+      textAt(ctx, 'HR', maxX, head.top + 8, `600 24px ${FONT}`, 'rgba(255,255,255,0.55)', 'right');
+      const paces = payload.run.splits.filter((s) => s.full).map((s) => s.paceSec);
+      const fast = Math.min(...(paces.length ? paces : [1]));
+      const slow = Math.max(...(paces.length ? paces : [1]));
+      rows.forEach((b, i) => {
+        const sp = payload.run.splits[i];
+        const rowH = b.bottom - b.top + 4;
+        const fs = Math.max(18, Math.min(34, Math.round(rowH * 0.56)));
+        const ty = b.top + (rowH - 4 - fs) / 2;
+        const col = sp.fastest ? TINT : '#ffffff';
+        textAt(ctx, sp.km, minX, ty, `700 ${fs}px ${NUM}`, 'rgba(255,255,255,0.8)');
+        textAt(ctx, sp.pace, colPace, ty, `700 ${fs}px ${NUM}`, col);
+        const ratio = slow > fast ? 0.45 + 0.55 * ((slow - sp.paceSec) / (slow - fast)) : 1;
+        const bw = Math.max(16, Math.round(barMaxW * Math.min(1, Math.max(0.3, sp.full ? ratio : 0.45))));
+        const bh = Math.max(8, Math.round((rowH - 4) * 0.5));
+        ctx.fillStyle = sp.fastest ? TINT : 'rgba(120, 150, 255, 0.55)';
+        ctx.fillRect(barX, b.top + (rowH - 4 - bh) / 2, bw, bh);
+        if (sp.hr) textAt(ctx, String(sp.hr), maxX, ty, `700 ${fs}px ${NUM}`, 'rgba(255,255,255,0.8)', 'right');
+      });
+    }
+  } else if (payload.mode === 'session') {
+    const tb = boxes.find((x) => x.kind === 'totals');
+    const tot = [
+      payload.totals.volume ? { label: 'Tổng tạ', num: payload.totals.volume, unit: 'kg' } : null,
+      payload.totals.sets ? { label: 'Số hiệp', num: String(payload.totals.sets), unit: '' } : null,
+      payload.totals.reps ? { label: 'Tổng rep', num: fmtInt(payload.totals.reps), unit: '' } : null,
+      payload.durationText ? { label: 'Thời gian tập', num: payload.durationText, unit: '' } : null,
+    ].filter(Boolean).slice(0, 4);
+    const colW = W / Math.max(1, tot.length);
+    // Cỡ số chung cho cả hàng: lớn nhất mà số + đơn vị của mọi cột vẫn vừa bề rộng cột
+    let size = 76;
+    while (size > 36 && tot.some((m) => measureText(m.num, `700 ${size}px ${NUM}`) + (m.unit ? 8 + measureText(m.unit, `700 ${Math.round(size * 0.42)}px ${NUM}`) : 0) > colW - 20)) size -= 2;
+    tot.forEach((m, i) => {
+      textAt(ctx, m.label, minX + i * colW, tb.top, `500 28px ${FONT}`, 'rgba(255,255,255,0.62)');
+      numUnit(ctx, m, minX + i * colW, tb.top + 40, size);
+    });
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(minX, tb.bottom + 14, W, 2);
+
+    const rows = boxes.filter((x) => x.kind === 'ex');
+    rows.forEach((b, i) => {
+      const it = payload.items[i];
+      const rowH = b.rowH;
+      const vol = it.volumeKg > 0 ? `${fmtInt(it.volumeKg)} kg` : '';
+      if (rowH >= 76) {
+        const nf = Math.min(38, Math.round(rowH * 0.34));
+        const df = Math.min(30, Math.round(rowH * 0.27));
+        const volW = vol ? measureText(vol, `700 ${df}px ${NUM}`) + 24 : 0;
+        const nameSize = fitFont(it.name, `700 {s}px ${FONT}`, nf, W - 90, 18);
+        textAt(ctx, it.name, minX, b.top, `700 ${nameSize}px ${FONT}`, '#ffffff');
+        if (it.isPr) {
+          ctx.font = `700 ${nameSize}px ${FONT}`;
+          const nw = ctx.measureText(it.name).width;
+          drawPrPill(ctx, minX + nw + 14, b.top + 2, Math.round(nameSize * 0.8));
+        }
+        const dSize = fitFont(it.metric, `600 {s}px ${NUM}`, df, W - volW, 14);
+        textAt(ctx, it.metric, minX, b.top + nf + 10, `600 ${dSize}px ${NUM}`, 'rgba(255,255,255,0.75)');
+        if (vol) textAt(ctx, vol, maxX, b.top + nf + 10, `700 ${df}px ${NUM}`, '#ff9d7a', 'right');
+      } else {
+        const fs = Math.max(14, Math.round(rowH * 0.5));
+        const nameW = W * 0.5;
+        const nameSize = fitFont(it.name, `700 {s}px ${FONT}`, fs, nameW - 10, 12);
+        textAt(ctx, it.name, minX, b.top + (rowH - 6 - fs) / 2, `700 ${nameSize}px ${FONT}`, it.isPr ? TINT : '#ffffff');
+        const d = vol ? `${it.metric} · ${vol}` : it.metric;
+        const dSize = fitFont(d, `600 {s}px ${NUM}`, fs, W - nameW, 12);
+        textAt(ctx, d, maxX, b.top + (rowH - 6 - fs) / 2, `600 ${dSize}px ${NUM}`, 'rgba(255,255,255,0.78)', 'right');
+      }
+    });
+  } else {
+    const rows = boxes.filter((x) => x.kind === 'stat');
+    rows.forEach((b, i) => {
+      const m = payload.metrics[i];
+      textAt(ctx, m.label, b.left, b.top, `500 32px ${FONT}`, 'rgba(255,255,255,0.62)');
+      const size = fitFont(m.num, `700 {s}px ${NUM}`, 136, W - 160, 40);
+      numUnit(ctx, m, b.left, b.top + 46, size);
+    });
+    boxes.filter((x) => x.kind === 'extra').forEach((b) => {
+      const size = fitFont(b.text, `600 {s}px ${FONT}`, 30, W, 18);
+      textAt(ctx, b.text, b.left, b.top, `600 ${size}px ${FONT}`, 'rgba(255,255,255,0.85)');
+    });
+  }
+
+  textAt(ctx, payload.footer || '', minX, maxY - 36, `600 26px ${FONT}`, 'rgba(255,255,255,0.55)');
+}
+
+function drawPrPill(ctx, x, y, h) {
+  const w = Math.round(h * 1.6);
+  ctx.fillStyle = TINT;
+  const r = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fill();
+  textAt(ctx, 'PR', x + w / 2, y + h * 0.16, `800 ${Math.round(h * 0.66)}px ${FONT}`, '#ffffff', 'center');
+}
+
+// ---------- Vẽ Sticker + Ảnh của bạn ----------
+
+function drawPhotoBg(ctx, photo, opts) {
   ctx.fillStyle = '#0a0a0e';
   ctx.fillRect(0, 0, CARD_W, CARD_H);
-
-  const photo = opts.photo;
   if (photo?.img) {
     const iw = photo.width || photo.img.width;
     const ih = photo.height || photo.img.height;
@@ -495,142 +711,131 @@ function renderPhotoCard(ctx, payload, logoImg, opts = {}) {
     const zoom = Math.min(3, Math.max(1, Number(opts.zoom) || 1));
     const dw = iw * baseScale * zoom;
     const dh = ih * baseScale * zoom;
-    const maxPanX = Math.max(0, (dw - CARD_W) / 2) + CARD_W * 0.25;
-    const maxPanY = Math.max(0, (dh - CARD_H) / 2) + CARD_H * 0.25;
+    const maxPanX = Math.max(0, (dw - CARD_W) / 2);
+    const maxPanY = Math.max(0, (dh - CARD_H) / 2);
     const panX = Math.max(-maxPanX, Math.min(maxPanX, Number(opts.offsetX) || 0));
     const panY = Math.max(-maxPanY, Math.min(maxPanY, Number(opts.offsetY) || 0));
-    const dx = (CARD_W - dw) / 2 + panX;
-    const dy = (CARD_H - dh) / 2 + panY;
-    ctx.drawImage(photo.img, dx, dy, dw, dh);
+    ctx.drawImage(photo.img, (CARD_W - dw) / 2 + panX, (CARD_H - dh) / 2 + panY, dw, dh);
   } else {
     const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-    g.addColorStop(0, '#14141b');
-    g.addColorStop(1, '#261018');
+    g.addColorStop(0, '#1b1b24');
+    g.addColorStop(1, '#2a1018');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
   }
-
-  const layout = opts.photoLayout || 'bottom';
-  const metrics = (payload.stickerMetrics || []).slice(0, 3);
-  const inlineSummary = metrics.map((m) => m.value).join(' · ') || payload.title || '';
-
-  if (layout === 'minimal') {
-    roundRect(ctx, 72, 1368, CARD_W - 144, 172, 32);
-    ctx.fillStyle = 'rgba(10, 10, 14, 0.72)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.stroke();
-
-    if (logoImg) ctx.drawImage(logoImg, 104, 1408, 48, 48);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 32px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText('DINOMET', logoImg ? 168 : 104, 1444);
-
-    if (payload.firstName) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#ff9d7a';
-      ctx.font = '700 28px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(payload.firstName, CARD_W - 104, 1444);
-      ctx.textAlign = 'left';
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 38px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(inlineSummary.slice(0, 44), 104, 1506);
-  } else if (layout === 'center') {
-    roundRect(ctx, 84, 620, CARD_W - 168, 690, 40);
-    ctx.fillStyle = 'rgba(10, 10, 14, 0.72)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255, 110, 120, 0.35)';
-    ctx.stroke();
-
-    if (logoImg) ctx.drawImage(logoImg, 128, 666, 52, 52);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 34px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText('DINOMET', logoImg ? 196 : 128, 704);
-    if (payload.firstName) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#ff9d7a';
-      ctx.font = '700 30px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(payload.firstName, CARD_W - 128, 704);
-      ctx.textAlign = 'left';
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 50px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(String(payload.title || '').slice(0, 26), 128, 796);
-
-    let y = 890;
-    for (const m of metrics) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(m.label, 128, y);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 54px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-      ctx.fillText(String(m.value || '').slice(0, 24), 128, y + 54);
-      y += 116;
-    }
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.font = '600 26px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(payload.footer, CARD_W / 2, 1272);
-    ctx.textAlign = 'left';
-  } else {
-    // 'bottom': phủ gradient tối nửa dưới, chữ nằm hoàn toàn trong [1060..1560]
-    const grad = ctx.createLinearGradient(0, 880, 0, CARD_H);
-    grad.addColorStop(0, 'rgba(8, 8, 12, 0)');
-    grad.addColorStop(0.35, 'rgba(8, 8, 12, 0.68)');
-    grad.addColorStop(1, 'rgba(8, 8, 12, 0.92)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 880, CARD_W, CARD_H - 880);
-
-    if (logoImg) ctx.drawImage(logoImg, 76, 1072, 52, 52);
-    ctx.font = '800 34px "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, 'DINOMET', logoImg ? 142 : 76, 1110, { fill: '#ffffff', lineWidth: 8 });
-    if (payload.firstName) {
-      ctx.font = '700 32px "Be Vietnam Pro", system-ui, sans-serif';
-      drawOutlinedText(ctx, payload.firstName, CARD_W - 76, 1110, { fill: '#ff9d7a', lineWidth: 8, align: 'right' });
-    }
-    ctx.font = '800 54px "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, String(payload.title || '').slice(0, 26), 76, 1216, { fill: '#ffffff', lineWidth: 10 });
-
-    const colW = (CARD_W - 152) / Math.max(1, metrics.length);
-    metrics.forEach((m, idx) => {
-      const cx = 76 + idx * colW;
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
-      drawOutlinedText(ctx, m.label, cx, 1324, { fill: '#ff8a95', lineWidth: 7 });
-      ctx.font = '800 56px "Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-      drawOutlinedText(ctx, String(m.value || '').slice(0, 14), cx, 1392, { fill: '#ffffff', lineWidth: 11 });
-    });
-
-    ctx.font = '600 26px "Be Vietnam Pro", system-ui, sans-serif';
-    drawOutlinedText(ctx, payload.footer, CARD_W / 2, 1546, { fill: 'rgba(255,255,255,0.88)', lineWidth: 7, align: 'center' });
-  }
 }
 
+/** Độ sáng trung bình (0..1) của vùng ảnh — để gợi ý chữ trắng/đen. */
+function regionLuma(ctx, x, y, w, h) {
+  try {
+    const d = ctx.getImageData(Math.max(0, x), Math.max(0, y), Math.max(1, Math.min(w, CARD_W - x)), Math.max(1, Math.min(h, CARD_H - y))).data;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 64) { sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
+    return n ? sum / n : 0;
+  } catch { return 0; }
+}
+
+function drawScrim(ctx, pos, lay) {
+  const pad = 120;
+  const top = Math.max(0, pos.y - pad);
+  const bottom = Math.min(CARD_H, pos.y + lay.h + pad);
+  const g = ctx.createLinearGradient(0, top, 0, bottom);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.3, 'rgba(0,0,0,0.5)');
+  g.addColorStop(0.7, 'rgba(0,0,0,0.5)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, top, CARD_W, bottom - top);
+}
+
+/** Thông tin khối chữ của "Ảnh của bạn" (để giao diện kéo/thả). */
+export function photoBlockInfo(payload, opts = {}) {
+  const metrics = pickMetrics(payload, opts.metricKeys);
+  const layout = opts.blockLayout || 'stack';
+  const scale = fitBlockScale(metrics, layout);
+  const lay = layoutMetricBlock(metrics, layout, { scale });
+  const pos = opts.blockPos ? clampBlockPos(opts.blockPos.x, opts.blockPos.y, lay.w, lay.h) : snapPoints(lay.w, lay.h).bl;
+  return { lay, pos, w: lay.w, h: lay.h };
+}
+
+function resolveColor(choice, luma, scrim) {
+  if (choice === 'white') return '#ffffff';
+  if (choice === 'black') return '#111114';
+  if (scrim) return '#ffffff';
+  return luma > 0.62 ? '#111114' : '#ffffff';
+}
+
+async function ensureFonts() {
+  if (typeof document === 'undefined' || !document.fonts?.load) return;
+  try {
+    await Promise.all([
+      document.fonts.load(`700 64px "Barlow Condensed"`),
+      document.fonts.load(`800 40px "Be Vietnam Pro"`),
+      document.fonts.load(`600 30px "Be Vietnam Pro"`),
+      document.fonts.load(`500 28px "Be Vietnam Pro"`),
+    ]);
+  } catch { /* dùng font dự phòng */ }
+}
+
+/**
+ * Vẽ thẻ. opts: { style: 'detailed'|'sticker'|'photo', metricKeys, blockLayout, blockPos, textColor:'auto'|'white'|'black',
+ *   scrim (bool), photo, zoom, offsetX, offsetY, omitBlock (preview kéo thả) }
+ */
 export async function renderShareCardCanvas(payload, opts = {}) {
   if (typeof document === 'undefined') return null;
   const style = opts.style || 'detailed';
-  try { await document.fonts?.ready; } catch { /* */ }
-  const [logoImg, artImg] = await Promise.all([
-    loadLocalImg('/coach/icons/logo-mark.png'),
-    style === 'detailed' ? loadLocalImg(payload.artPath) : Promise.resolve(null),
-  ]);
-
+  await ensureFonts();
+  const logoImg = await loadLocalImg('/coach/icons/logo-mark.png');
   const canvas = document.createElement('canvas');
-  canvas.width = style === 'sticker' ? STICKER_SIZE : CARD_W;
-  canvas.height = style === 'sticker' ? STICKER_SIZE : CARD_H;
   const ctx = canvas.getContext('2d');
+  let block = null;
+  let textColor = '#ffffff';
 
-  if (style === 'sticker') renderStickerCard(ctx, payload, logoImg, opts);
-  else if (style === 'photo') renderPhotoCard(ctx, payload, logoImg, opts);
-  else renderDetailedCard(ctx, payload, logoImg, artImg);
+  if (style === 'sticker') {
+    const metrics = pickMetrics(payload, opts.metricKeys);
+    const lay = layoutMetricBlock(metrics, opts.blockLayout || 'stack');
+    const pad = 28;
+    canvas.width = lay.w + pad * 2;
+    canvas.height = lay.h + pad * 2;
+    textColor = opts.textColor === 'black' ? '#111114' : '#ffffff';
+    drawBlock(ctx, lay, pad, pad, { color: textColor, logoImg });
+    block = { x: pad, y: pad, w: lay.w, h: lay.h };
+  } else if (style === 'photo') {
+    canvas.width = CARD_W;
+    canvas.height = CARD_H;
+    drawPhotoBg(ctx, opts.photo, opts);
+    const { lay, pos } = photoBlockInfo(payload, opts);
+    const luma = regionLuma(ctx, pos.x, pos.y, lay.w, lay.h);
+    const scrim = opts.scrim !== false && !(opts.textColor === 'black');
+    if (scrim) drawScrim(ctx, pos, lay);
+    textColor = resolveColor(opts.textColor || 'auto', luma, scrim);
+    if (!opts.omitBlock) drawBlock(ctx, lay, pos.x, pos.y, { color: textColor, logoImg });
+    block = { x: pos.x, y: pos.y, w: lay.w, h: lay.h, luma };
+  } else {
+    canvas.width = CARD_W;
+    canvas.height = CARD_H;
+    renderDetailedCard(ctx, payload, logoImg);
+  }
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   const baseName = String(payload.filename || 'dinomet-share.png').replace(/\.png$/i, '');
   const fname = style === 'detailed' ? `${baseName}.png` : `${baseName}-${style}.png`;
   const file = blob && typeof File !== 'undefined' ? new File([blob], fname, { type: 'image/png' }) : null;
-  return { canvas, blob, file, filename: fname, style, dataUrl: canvas.toDataURL('image/png') };
+  return { canvas, blob, file, filename: fname, style, dataUrl: canvas.toDataURL('image/png'), block, textColor, logoImg };
+}
+
+/** Ảnh riêng của khối chữ (để kéo trên bản xem trước). */
+export async function renderBlockImage(payload, opts = {}) {
+  if (typeof document === 'undefined') return null;
+  await ensureFonts();
+  const logoImg = await loadLocalImg('/coach/icons/logo-mark.png');
+  const { lay } = photoBlockInfo(payload, opts);
+  const c = document.createElement('canvas');
+  c.width = lay.w;
+  c.height = lay.h;
+  drawBlock(c.getContext('2d'), lay, 0, 0, { color: opts.color || '#ffffff', logoImg });
+  return { dataUrl: c.toDataURL('image/png'), w: lay.w, h: lay.h };
 }
 
 export function canCopySticker() {

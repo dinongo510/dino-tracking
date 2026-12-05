@@ -121,8 +121,8 @@ def run_target(p, name, fake, save_shots=False):
         login(pg, 'a1', '#/client')
         pg.wait_for_selector('#wrappedCard')
         card_txt = pg.inner_text('#wrappedCard')
-        ok('1 Home hiện card Tổng kết tuần 30/11–06/12 (2/3 buổi · 1.200 kg · 6,5 km)',
-           'TỔNG KẾT TUẦN' in card_txt.upper() and '30/11' in card_txt and '2/3' in card_txt and '1.200 kg' in card_txt and '6,5 km' in card_txt)
+        ok('1 Home hiện card Tổng kết tuần 30/11–06/12 (2/3 buổi · 1.200 kg · 6,50 km)',
+           'TỔNG KẾT TUẦN' in card_txt.upper() and '30/11' in card_txt and '2/3' in card_txt and '1.200 kg' in card_txt and '6,50 km' in card_txt)
 
         if save_shots:
             os.makedirs(SHOT_DIR, exist_ok=True)
@@ -142,7 +142,7 @@ def run_target(p, name, fake, save_shots=False):
         pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
         pg.wait_for_timeout(420)
         s2_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
-        ok('2b Slide 2 hiện khớp 1.200 kg và 6,5 km', '1.200 kg' in s2_txt and '6,5 km' in s2_txt)
+        ok('2b Slide 2 hiện khớp 1.200 kg và 6,50 km', '1.200 kg' in s2_txt and '6,50 km' in s2_txt)
         if save_shots:
             pg.screenshot(path=os.path.join(SHOT_DIR, '02_story_2_dark.png'))
 
@@ -160,15 +160,15 @@ def run_target(p, name, fake, save_shots=False):
         pg.wait_for_timeout(320)
 
         s5_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
-        ok('3 Slide cuối khớp 2/3 · 1.200 kg · 6,5 km + có nút Chia sẻ',
-           'Chia sẻ tuần này' in s5_txt and '2/3' in s5_txt and '1.200 kg' in s5_txt and '6,5 km' in s5_txt and pg.locator('#btnWrappedShare').is_visible())
+        ok('3 Slide cuối khớp 2/3 · 1.200 kg · 6,50 km + có nút Chia sẻ',
+           'Chia sẻ tuần này' in s5_txt and '2/3' in s5_txt and '1.200 kg' in s5_txt and '6,50 km' in s5_txt and pg.locator('#btnWrappedShare').is_visible())
 
         # 3. Mở preview thẻ chia sẻ & đối chiếu payload canvas + Ẩn tên + tải PNG 1080x1920
         pg.click('#btnWrappedShare')
         pg.wait_for_selector('#sharePreviewImg')
         payload = pg.evaluate("window.__lastSharePayload")
         p_vals = [st['value'] for st in (payload or {}).get('stats', [])]
-        ok('3b Payload thẻ chia sẻ khớp 2/3 · 1.200 kg · 6,5 km', '2/3' in p_vals and '1.200 kg' in p_vals and '6,5 km' in p_vals)
+        ok('3b Payload thẻ chia sẻ khớp 2/3 · 1.200 kg · 6,50 km', '2/3' in p_vals and '1.200 kg' in p_vals and '6,50 km' in p_vals)
         src_with_name = pg.get_attribute('#sharePreviewImg', 'src')
         if save_shots:
             pg.screenshot(path=os.path.join(SHOT_DIR, '03_share_preview_dark.png'))

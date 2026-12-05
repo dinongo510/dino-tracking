@@ -1,7 +1,9 @@
 // DINO-022 — Hệ thống Thành tựu & Huy hiệu DINOMET
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
-import { playSfx, groupSound, tierSound, soundOn, setSound } from './sfx.js';
+import { playSfx, groupSound, tierSound, soundOn, setSound, stopAllSfx } from './sfx.js';
+import { logRows, personalRecords as prList } from './dashboard.js';
+import { todayISO } from './plan.js';
 
 // Cấp bậc người dùng (Tiers) theo phong cách đời sống & văn hóa Việt Nam
 export const TIERS = [
@@ -346,7 +348,7 @@ export function evaluateMetrics({
     weight_loss: weightLoss,
     muscle_gain: muscleGain,
     prs: totalPRs,
-    running_km: Math.round(totalRunningKm * 10) / 10,
+    running_km: Math.round(totalRunningKm * 100) / 100,
     checkin_streak: maxCheckinStreak,
     steps_day: maxStepsDay,
     steps_total: totalSteps,
@@ -363,10 +365,11 @@ export function evaluateBadges(metrics, existingCodes = []) {
 
   return BADGES.map((b) => {
     const val = metrics[b.group] ?? 0;
-    const unlocked = val >= b.threshold;
+    // DINO-029d: huy hiệu đã lưu trong DB luôn tính là đã đạt (kể cả khi số liệu sau đó giảm)
+    const unlocked = val >= b.threshold || codeSet.has(b.code);
     const isNew = unlocked && !codeSet.has(b.code);
-    const progress = Math.min(100, Math.max(0, Math.round((val / b.threshold) * 100)));
-    const remaining = Math.max(0, b.threshold - val);
+    const progress = unlocked ? 100 : Math.min(100, Math.max(0, Math.round((val / b.threshold) * 100)));
+    const remaining = unlocked ? 0 : Math.max(0, b.threshold - val);
 
     let remainingLabel = '';
     if (!unlocked) {
@@ -447,17 +450,112 @@ export async function logDailySteps(clientId, day, steps) {
 }
 
 /**
+ * DINO-029d — Dựng dữ liệu đầu vào cho evaluateMetrics từ đúng các bảng thật của DB
+ * (session_feedback, set_logs, block_items, weekly_checkins, measurements, inbody_scans…).
+ * Hàm thuần, không gọi mạng → test được.
+ */
+export function achievementInputsFromRows({
+  feedback = [], logs = [], items = [], exercises = [], mealChecks = [], measurements = [], scans = [],
+  checkins = [], dailySteps = [], today = todayISO(),
+} = {}) {
+  const exById = new Map(exercises.map((e) => [e.id, e]));
+  const rows = logRows(logs, items);
+  // Km chạy: mọi hiệp đã xong của bài thuộc nhóm "run" (kể cả buổi chạy nhập từ đồng hồ)
+  const runningKm = rows.reduce((sum, r) => {
+    const cat = exById.get(r.exercise_id)?.category;
+    if (!(r.distance_m > 0) || (cat && cat !== 'run')) return sum;
+    return sum + r.distance_m / 1000;
+  }, 0);
+  const done = new Set(feedback.filter((f) => f.completed).map((f) => f.session_id));
+  const sessions = [...done].map((id) => ({ id, is_completed: true }));
+  // Cân nặng + khối cơ: gộp số đo tay và InBody, xếp theo ngày
+  const body = [
+    ...measurements.map((m) => ({ day: m.measured_on, weight_kg: num(m.weight_kg), muscle_kg: null })),
+    ...scans.map((x) => ({ day: x.scanned_on, weight_kg: num(x.weight_kg), muscle_kg: num(x.smm_kg) })),
+  ].filter((x) => x.day).sort((a, b) => a.day.localeCompare(b.day));
+  return {
+    sessions,
+    mealChecks,
+    measurements: body,
+    checkins,
+    personalRecords: prList(rows, exById, today),
+    dailySteps,
+    runningKm,
+  };
+}
+const num = (v) => (v == null || v === '' ? null : Number(v));
+
+/** Tải dữ liệu thật của 1 khách để tính huy hiệu. */
+export async function loadAchievementInputs(clientId) {
+  const d = await sb();
+  const q = (t, cols) => d.from(t).select(cols).eq('client_id', clientId).then((r) => (r.error ? [] : r.data || []));
+  const { loadExercises } = await import('./exercises.js');
+  const [feedback, logs, items, mealChecks, measurements, scans, checkins, dailySteps, exercises] = await Promise.all([
+    q('session_feedback', 'session_id, completed'),
+    q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at'),
+    q('block_items', 'id, exercise_id, hr_zone'),
+    q('meal_checks', 'check_date, level'),
+    q('measurements', 'measured_on, weight_kg'),
+    q('inbody_scans', 'scanned_on, weight_kg, smm_kg'),
+    q('weekly_checkins', 'week_start'),
+    q('daily_steps', 'day, steps'),
+    loadExercises().catch(() => []),
+  ]);
+  return achievementInputsFromRows({ feedback, logs, items, exercises, mealChecks, measurements, scans, checkins, dailySteps });
+}
+
+/**
+ * Kiểm tra huy hiệu mới ở chế độ nền (mở app, xong buổi, có buổi chạy từ đồng hồ).
+ * Giới hạn 1 lần / minGapMs để không tải lại liên tục.
+ */
+export async function refreshAchievements(clientId, { minGapMs = 0, canShow = null } = {}) {
+  if (!clientId) return [];
+  const key = 'dcoach_ach_checked_at';
+  try {
+    const last = Number(sessionStorage.getItem(key)) || 0;
+    if (minGapMs > 0 && Date.now() - last < minGapMs) return [];
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch { /* */ }
+  try {
+    const inputs = await loadAchievementInputs(clientId);
+    if (canShow && !canShow()) { sessionStorage.removeItem(key); return []; }
+    return await checkAndUnlockAchievements(clientId, inputs, { canShow });
+  } catch (err) {
+    console.warn('refreshAchievements:', err);
+    return [];
+  }
+}
+
+/** DINO-029d: bấm vào hình huy hiệu / cấp bậc để nghe lại tiếng của nó. */
+export function playBadgeSound(badge) {
+  stopAllSfx();
+  const snd = badge ? groupSound(badge.group) : null;
+  if (snd) return playSfx(snd).then((ok) => { if (!ok) playChime(); return ok; });
+  playChime();
+  return Promise.resolve(true);
+}
+export function playTierSound(level) {
+  stopAllSfx();
+  const snd = tierSound(level);
+  if (snd) return playSfx(snd).then((ok) => { if (!ok) playChime(); return ok; });
+  playChime();
+  return Promise.resolve(true);
+}
+
+/**
  * Kiểm tra và tự động mở khóa huy hiệu mới, lưu vào DB và kích hoạt modal chúc mừng
  * @param {string} clientId
  * @param {object} data - Dữ liệu đánh giá
  */
-export async function checkAndUnlockAchievements(clientId, data) {
+export async function checkAndUnlockAchievements(clientId, data, { canShow = null } = {}) {
   if (!clientId) return [];
   const existing = await fetchAchievements(clientId);
   const existingCodes = new Set(existing.map((a) => a.code));
   const metrics = evaluateMetrics(data);
   const evaluated = evaluateBadges(metrics, existingCodes);
   const newBadges = evaluated.filter((b) => b.isNew);
+  // DINO-029d: kiểm tra nền mà người dùng đã rời màn / đang mở cửa sổ khác → chưa lưu, để lần sau chúc mừng
+  if (newBadges.length && canShow && !canShow()) return [];
 
   if (newBadges.length > 0) {
     try {
@@ -468,7 +566,8 @@ export async function checkAndUnlockAchievements(clientId, data) {
         value: b.threshold,
         earned_at: new Date().toISOString(),
       }));
-      await client.from('achievements').insert(rows, { onConflict: 'client_id,code', ignoreDuplicates: true });
+      const { error } = await client.from('achievements').upsert(rows, { onConflict: 'client_id,code', ignoreDuplicates: true });
+      if (error) console.warn('Lỗi ghi achievements:', error);
     } catch (err) {
       console.warn('Lỗi ghi achievements:', err);
     }
@@ -529,6 +628,7 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
     }
 
     const playCelebrationAudio = () => {
+      stopAllSfx();
       const snd = curTier ? tierSound(curTier.level) : groupSound(b.group);
       if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); });
       else playChime();
@@ -594,6 +694,12 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
       e.stopPropagation();
       advanceOrClose();
     };
+    const heroImg = dlg.querySelector('.ach-hero img');
+    if (heroImg) {
+      heroImg.style.cursor = 'pointer';
+      heroImg.title = 'Bấm để nghe lại';
+      heroImg.onclick = (e) => { e.stopPropagation(); clearTimeout(autoTimer); playCelebrationAudio(); };
+    }
     dlg.querySelector('#achStage').onclick = (e) => {
       if (e.target.closest('button')) return;
       advanceOrClose();
