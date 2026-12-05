@@ -3,6 +3,7 @@ import { render, $, esc, toast, busy, icon, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
+import { loadPrefs, sortWithFavorites, effectiveVideo, videoEmbedUrl } from '../../lib/exercisePrefs.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, cuesAt, elapsedSecAt, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
@@ -142,12 +143,13 @@ export async function clientSessionView({ params, profile }) {
   await flushPending();
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
-  const [logs, fb, aOhsa, historyByEx, runImport] = await Promise.all([
+  const [logs, fb, aOhsa, historyByEx, runImport, prefs] = await Promise.all([
     loadLogs(items.map((i) => i.id)),
     loadFeedback(s.id),
     latestOhsa(s.client_id).catch(() => null),
     loadExerciseHistory(s.client_id, s.id, items.map((i) => i.exercise_id)).catch(() => new Map()),
     loadRunImportForSession(s.id).catch(() => null),
+    loadPrefs(s.client_id).catch(() => new Map()),
   ]);
   const ohsa = aOhsa?.ohsa || {};
   let readiness = fb?.readiness || null;
@@ -577,14 +579,25 @@ export async function clientSessionView({ params, profile }) {
       : kind === 'timed'
         ? `<tr class="small muted"><th style="width:44px">${setHdr}</th><th>Giây</th><th style="width:52px"></th></tr>`
         : `<tr class="small muted set-hdr"><th>${setHdr}</th><th>${total ? 'Tổng rep' : 'Rep'}</th><th>Kg</th><th>RPE</th><th></th></tr>`;
+    const curPref = ex ? prefs.get(ex.id) : null;
+    const vInfo = ex ? effectiveVideo(ex, curPref) : { url: null };
+    const vidAction = vInfo.url
+      ? (videoEmbedUrl(vInfo.url)
+        ? `<button type="button" class="btn btn--ghost small" data-ex-video="${esc(ex.id)}" data-vid-url="${esc(vInfo.url)}" data-vid-title="${esc(exName(ex))}" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('video', 11)} Clip</button>`
+        : `<a class="btn btn--ghost small" data-ex-video="${esc(ex.id)}" href="${esc(vInfo.url)}" target="_blank" rel="noopener" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('video', 11)} Clip</a>`)
+      : '';
     return `<div data-item="${it.id}" style="margin-top:12px">
-      <div class="row row--between" style="align-items:center">
-        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px">
+      <div class="row row--between" style="align-items:center;gap:6px">
+        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
           <span>${esc(exName(ex) || 'Bài tập')}</span>
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
         </a>
-        ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
+        <div class="row" style="gap:4px;flex:none">
+          ${vidAction}
+          ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
+        </div>
       </div>
+      ${curPref?.note ? `<button type="button" class="pref-note-preview" data-pref-note aria-expanded="false">${esc(curPref.note)}</button>` : ''}
       ${sw ? `<div style="margin:2px 0 4px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi từ ${esc(exName(origEx))} (${esc(swapReasonLabel(sw.swap_reason))})</span></div>` : ''}
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       ${progHtml}
@@ -885,11 +898,11 @@ export async function clientSessionView({ params, profile }) {
     else if (selectedReason === 'Khác') selectedReason = 'other';
 
     let searchQuery = '';
-    const suggestions = suggestExerciseSwaps(origEx, exList);
+    const suggestions = sortWithFavorites(suggestExerciseSwaps(origEx, exList), prefs);
 
     function renderList() {
       const q = searchQuery.trim();
-      const list = q ? filterExercises(exList, { q }).slice(0, 25) : suggestions.slice(0, 10);
+      const list = q ? sortWithFavorites(filterExercises(exList, { q }), prefs).slice(0, 25) : suggestions.slice(0, 10);
       const listEl = dlg.querySelector('#swapExList');
       if (!listEl) return;
       if (!list.length) {
@@ -898,14 +911,18 @@ export async function clientSessionView({ params, profile }) {
       }
       listEl.innerHTML = list.map((e) => {
         const isCurrent = e.id === currentEx.id;
+        const isFav = Boolean(prefs.get(e.id)?.favorite);
         const muscles = (e.primary_muscles || []).map((m) => MUSCLE_VI[m] || m).join(', ');
         const equip = (e.equipment || []).map((eq) => EQUIP_VI[eq] || eq).join(', ');
         return `
           <div class="card" style="padding:10px;margin-bottom:8px;cursor:pointer;border:${isCurrent ? '1.5px solid var(--tint)' : '1px solid var(--line)'}" data-pick-ex="${e.id}">
             <div class="row row--between" style="align-items:center">
-              <div style="min-width:0">
-                ${exerciseNameHtml(e, esc)}
-                <div class="small muted" style="margin-top:2px">${esc(muscles)}${equip ? ' · ' + esc(equip) : ''}</div>
+              <div style="min-width:0;display:flex;align-items:center;gap:6px">
+                ${isFav ? `<span style="color:var(--tint);display:inline-flex;flex:none">${icon('starFill', 12)}</span>` : ''}
+                <div style="min-width:0">
+                  ${exerciseNameHtml(e, esc)}
+                  <div class="small muted" style="margin-top:2px">${esc(muscles)}${equip ? ' · ' + esc(equip) : ''}</div>
+                </div>
               </div>
               <button type="button" class="btn small ${isCurrent ? 'btn--primary' : 'btn--ghost'}" style="pointer-events:none">
                 ${isCurrent ? 'Đang chọn' : 'Chọn'}
@@ -1135,6 +1152,40 @@ export async function clientSessionView({ params, profile }) {
   $('#fin').addEventListener('change', () => saveDraft());
 
   $('#log').addEventListener('click', async (e) => {
+    const noteBtn = e.target.closest('[data-pref-note]');
+    if (noteBtn) {
+      const open = noteBtn.classList.toggle('is-open');
+      noteBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    const vidBtn = e.target.closest('button[data-ex-video]');
+    if (vidBtn) {
+      const emb = videoEmbedUrl(vidBtn.dataset.vidUrl);
+      if (emb) {
+        document.getElementById('exVideoOverlay')?.remove();
+        const ov = document.createElement('div');
+        ov.id = 'exVideoOverlay';
+        ov.className = 'tools-overlay share-sheet-overlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.innerHTML = `
+          <div class="tools-overlay__panel">
+            <div class="sheet-handle"></div>
+            <div class="row row--between" style="flex:none;margin-bottom:8px">
+              <strong style="font-size:15px">${esc(vidBtn.dataset.vidTitle || 'Video hướng dẫn')}</strong>
+              <button type="button" class="btn btn--ghost small" id="btnExVidClose" aria-label="Đóng">${icon('close', 18)}</button>
+            </div>
+            <div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000">
+              <iframe src="${esc(emb)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+          </div>`;
+        document.body.appendChild(ov);
+        const closeV = () => ov.remove();
+        ov.querySelector('#btnExVidClose').onclick = closeV;
+        ov.onclick = (ev) => { if (ev.target === ov) closeV(); };
+      }
+      return;
+    }
     const swapBtn = e.target.closest('[data-swap]');
     if (swapBtn) {
       openSwapSheet(swapBtn.dataset.swap);

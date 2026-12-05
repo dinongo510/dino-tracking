@@ -8,6 +8,7 @@ import { linkType, linkError, onAuthChange, getSession, getProfile, homeFor } fr
 import { loginView, forgotView, setPasswordView } from './views/auth.js';
 import { coachHomeView } from './views/coach/home.js';
 import { clientHomeView } from './views/client/home.js';
+import { clientLibraryView } from './views/client/library.js';
 import { intakeView } from './views/client/intake.js';
 import { clientBodyView, clientProfileView } from './views/client/body.js';
 import { coachClientView } from './views/coach/client.js';
@@ -93,6 +94,7 @@ route('/client/intake', intakeView, 'client');
 route('/client/intake/:step', intakeView, 'client');
 route('/client/body', clientBodyView, 'client');
 route('/client/profile', clientProfileView, 'client');
+route('/client/library', clientLibraryView, 'client');
 route('/coach/client/:id', coachClientView, 'coach');
 route('/coach/library', coachLibraryView, 'coach');
 route('/exercise/:id', exerciseView, 'auth');

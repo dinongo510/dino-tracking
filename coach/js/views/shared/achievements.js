@@ -9,6 +9,7 @@ import {
   TIERS,
   GROUPS,
   BADGES,
+  badgeImage,
   getUserTier,
   svgBadgeIcon,
   getSoundEnabled,
@@ -173,7 +174,7 @@ export async function achievementsView({ params, profile }) {
               </div>
 
               <div class="art-frame" style="width:68px;height:68px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden;flex-shrink:0;${isUnlocked ? 'background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:1.5px solid var(--tint);box-shadow:0 0 14px var(--glow)' : 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)'}">
-                <img src="${groupMeta.image || '/coach/img/art/ach/buoi-tap.webp'}" width="64" height="64" alt="${esc(groupMeta.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;${isUnlocked ? '' : 'filter:grayscale(1);opacity:0.45'}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                <img src="${badgeImage(b)}" width="64" height="64" alt="${esc(groupMeta.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;${isUnlocked ? '' : 'filter:grayscale(1) opacity(.35)'}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                 <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:${isUnlocked ? 'var(--tint)' : 'var(--muted)'}">
                   ${isUnlocked ? svgBadgeIcon(groupMeta.icon || 'trophy', 32) : svgBadgeIcon('lock', 26)}
                 </div>

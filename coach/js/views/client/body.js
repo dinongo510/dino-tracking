@@ -1,5 +1,5 @@
 import { themePickerHtml, bindThemePicker } from '../../lib/theme.js';
-import { render, $, esc, icon } from '../../ui.js';
+import { render, $, esc, icon, openAudioCreditsSheet } from '../../ui.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
@@ -55,12 +55,18 @@ export async function clientProfileView({ profile }) {
         </div>
       </div>
     </div>
-    <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="margin:10px 0 16px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
+    <div class="stack" style="gap:8px;margin:10px 0 16px">
+      <a class="btn btn--block btn--ghost" href="#/client/library" id="btnClientLib" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('book', 16)} Kho bài tập cá nhân →</a>
+      <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
+      <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh</button>
+    </div>
     ${themePickerHtml()}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
+  const crBtn = $('#btnAudioCredits');
+  if (crBtn) crBtn.onclick = () => openAudioCreditsSheet();
 
   const fileInput = $('#avatarFileInput');
   const btnChange = $('#btnChangeAvatar');

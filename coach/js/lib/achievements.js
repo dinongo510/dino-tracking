@@ -118,6 +118,33 @@ export const BADGES = [
 ];
 
 /**
+ * DINO-031 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
+ * Thêm hình mới chỉ cần chép file `<group>-<n>.webp` và thêm tên file vào mảng này (không gọi mạng để dò).
+ */
+export const ACH_LEVEL_IMAGES = [];
+
+/**
+ * Trả về đường dẫn ảnh cho một huy hiệu: ưu tiên `<group>-<n>.webp` nếu có trong ACH_LEVEL_IMAGES,
+ * chưa có thì dùng ảnh đại diện nhóm trong GROUPS.
+ */
+export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES) {
+  const group = badge?.group;
+  if (group) {
+    const groupBadges = BADGES.filter((x) => x.group === group).sort((a, b) => a.threshold - b.threshold);
+    let idx = groupBadges.findIndex((x) => (badge.code && x.code === badge.code) || (badge.threshold != null && x.threshold === badge.threshold));
+    if (idx < 0 && typeof badge.tier === 'number' && badge.tier >= 1) idx = badge.tier - 1;
+    if (idx >= 0) {
+      const filename = `${group}-${idx + 1}.webp`;
+      if (Array.isArray(levelImages) && levelImages.includes(filename)) {
+        return `/coach/img/art/ach/${filename}`;
+      }
+    }
+    if (GROUPS[group]?.image) return GROUPS[group].image;
+  }
+  return '/coach/img/art/ach/pr.webp';
+}
+
+/**
  * Trả về chuỗi SVG cho icon nét neon đỏ-cam
  * @param {string} name
  * @param {number} size
@@ -645,7 +672,7 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
           ${highImpact ? '<div class="ach-ring ach-ring--2" aria-hidden="true"></div>' : ''}
           <div class="ach-particles" id="achParticles" aria-hidden="true"></div>
           <div class="art-frame center ach-slam" style="margin: 0 auto; display:flex; justify-content:center;">
-            <img src="${curTier ? curTier.image : (groupInfo.image || '/coach/img/art/ach/pr.webp')}" alt="${esc(curTier ? curTier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:60%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+            <img src="${curTier ? curTier.image : badgeImage(b)}" alt="${esc(curTier ? curTier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:60%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
           </div>
         </div>
         <div class="modal-label" style="margin-top:20px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
