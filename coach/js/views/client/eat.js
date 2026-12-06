@@ -10,6 +10,8 @@ import { listExtras, deleteExtra } from '../../lib/recipeStore.js';
 import { dayTotals, pctOf } from '../../lib/recipes.js';
 import { openAddFood } from '../shared/addFood.js';
 import { confirmModal } from '../../ui.js';
+import { maybeRenderScreenHint } from '../../lib/tour.js';
+import '../../lib/tourSteps.js';
 
 const LEVEL_ICON_MAP = { on: 'check', near: '', off: 'close' };
 const fmtQty = (q) => String(q).replace('.', ',');
@@ -31,10 +33,10 @@ export async function clientEatView({ profile }) {
       <button class="btn btn--ghost small" data-del-extra="${e.id}" aria-label="Xóa ${esc(e.name)}">${icon('close', 14)}</button></li>`;
   const extrasOf = (slotId) => extras.filter((e) => (e.slot_id || null) === slotId);
   const addBtn = (slotId, label = '+ Thêm món') => `<button class="btn btn--ghost small" data-add-extra="${slotId || ''}">${label}</button>`;
-  const freeCard = `<div class="card" data-free>
+  const freeCard = `<div class="card" data-free data-tour="eat-free-card">
       <div class="row row--between" style="align-items:center"><strong>Ăn thêm ngoài bữa</strong>${addBtn(null)}</div>
       ${extrasOf(null).length ? `<ul class="list">${extrasOf(null).map(extraRow).join('')}</ul>` : '<p class="small muted" style="margin:6px 0 0">Ăn vặt, uống trà sữa, món ngoài thực đơn… thêm vào đây để Coach biết.</p>'}</div>`;
-  const recipesBtn = `<a class="btn btn--block" href="#/recipes" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px"><img src="/coach/img/art/food/com.webp" width="28" height="28" alt="" style="object-fit:contain"> Công thức nấu ăn healthy — 350 món</a>`;
+  const recipesBtn = `<a class="btn btn--block" href="#/recipes" data-tour="eat-recipes-btn" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px"><img src="/coach/img/art/food/com.webp" width="28" height="28" alt="" style="object-fit:contain"> Công thức nấu ăn healthy — 350 món</a>`;
   const wireExtras = (root) => {
     root.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-add-extra]');
@@ -49,6 +51,7 @@ export async function clientEatView({ profile }) {
     render(`<div id="ev"><h1>Ăn</h1>${recipesBtn}<div class="card"><p><strong>Chưa có thực đơn.</strong></p><p class="small muted">Coach đang tính mục tiêu và lên thực đơn cho bạn. Trong lúc chờ, bạn vẫn có thể ghi món đã ăn bên dưới.</p></div>
       ${freeCard}${extras.length ? `<p class="small muted">Tổng món tự thêm: <strong>${dayTotals({ extras }).kcal} kcal</strong></p>` : ''}</div>`);
     wireExtras($('#ev'));
+    maybeRenderScreenHint($('#ev'), { screen: 'eat', tourId: 'client_eat' });
     return;
   }
   const foodById = new Map(N.foods.map((f) => [f.id, f]));
@@ -61,17 +64,17 @@ export async function clientEatView({ profile }) {
   const eaten = dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) });
   const bar = (label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; return `<div class="eat-bar"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${fmtQty(v)}</strong> / ${goal} ${unit}</span></div>
     <div class="eat-bar__track"><div class="eat-bar__fill${p > 110 ? ' eat-bar__fill--over' : ''}" style="width:${Math.min(p, 100)}%"></div></div></div>`; };
-  const eatenHtml = `<div class="stack" style="gap:8px;margin-top:12px"><div class="small muted">Đã ăn ${day === today ? 'hôm nay' : 'ngày này'} (ước tính)</div>
+  const eatenHtml = `<div class="stack" data-tour="eat-bars" style="gap:8px;margin-top:12px"><div class="small muted">Đã ăn ${day === today ? 'hôm nay' : 'ngày này'} (ước tính)</div>
     ${bar('Calo', eaten.kcal, t.kcal, 'kcal')}${bar('Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('Béo', eaten.fat_g, t.fat_g, 'g')}</div>`;
 
   render(`<div id="ev">
     <h1>Ăn</h1>
-    <div class="row row--between" style="margin-bottom:8px">
+    <div class="row row--between" data-tour="eat-date-nav" style="margin-bottom:8px">
       <a class="btn btn--ghost small" href="#/client/eat?d=${addDays(day, -1)}">← Hôm trước</a>
       <strong>${day === today ? 'Hôm nay' : dowVi(day)} ${day.slice(8, 10)}/${day.slice(5, 7)}</strong>
       ${day < today ? `<a class="btn btn--ghost small" href="#/client/eat?d=${addDays(day, 1)}">Hôm sau →</a>` : '<span style="width:90px"></span>'}
     </div>
-    <div class="card"><div class="row" style="gap:16px;flex-wrap:wrap;justify-content:space-between">
+    <div class="card" data-tour="eat-targets"><div class="row" style="gap:16px;flex-wrap:wrap;justify-content:space-between">
       <div><div class="small muted">Mục tiêu ngày</div><strong style="font-size:22px">${t.kcal} kcal</strong></div>
       <div class="small">Đạm <strong>${t.protein_g} g</strong> · Tinh bột <strong>${t.carb_g} g</strong> · Béo <strong>${t.fat_g} g</strong></div></div>
       ${eatenHtml}
@@ -86,7 +89,7 @@ export async function clientEatView({ profile }) {
         <input type="radio" name="opt-${s.id}" value="${o.id}"${o.id === chosen ? ' checked' : ''} style="margin-top:4px">
         <span><strong>${esc(o.label || 'Phương án')}</strong><div class="small">${o.items.map((it) => `${esc(foodById.get(it.food_id)?.name_vi || '')} ×${fmtQty(it.qty)}${foodById.get(it.food_id)?.serving ? ` <span class="muted">(${esc(foodById.get(it.food_id).serving)})</span>` : ''}`).join(' · ')}</div>
           <div class="small muted">${tot.kcal} kcal · P ${tot.proteinG} · C ${tot.carbG} · F ${tot.fatG}</div></span></label>`; }).join('') || '<p class="small muted">Coach chưa thêm phương án cho bữa này.</p>'}</div>
-      <div class="row" style="gap:6px;margin-top:8px">${['on', 'near', 'off'].map((l) => `<button class="btn small${c?.level === l ? ' lvl--' + l : ''}" data-level="${l}" aria-pressed="${c?.level === l}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px">${LEVEL_ICON_MAP[l] ? icon(LEVEL_ICON_MAP[l], 14) : '≈'} ${LEVEL_VI[l]}</button>`).join('')}</div>
+      <div class="row" ${i === 0 ? 'data-tour="eat-slot-levels" ' : ''}style="gap:6px;margin-top:8px">${['on', 'near', 'off'].map((l) => `<button class="btn small${c?.level === l ? ' lvl--' + l : ''}" data-level="${l}" aria-pressed="${c?.level === l}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px">${LEVEL_ICON_MAP[l] ? icon(LEVEL_ICON_MAP[l], 14) : '≈'} ${LEVEL_VI[l]}</button>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:6px;align-items:center">
         <label class="btn btn--ghost small" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">${icon('camera', 14)} Ảnh<input type="file" accept="image/*" capture="environment" data-photo hidden></label>
         ${c?.photo_path && urls[c.photo_path] ? `<img src="${urls[c.photo_path]}" alt="Ảnh bữa ${esc(s.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">` : ''}
@@ -97,6 +100,7 @@ export async function clientEatView({ profile }) {
     </div>`; }).join('')}
     ${freeCard}</div>`);
   wireExtras($('#ev'));
+  maybeRenderScreenHint($('#ev'), { screen: 'eat', tourId: 'client_eat' });
 
   const ctx = (el) => { const card = el.closest('[data-slot]'); const s = N.slots.find((x) => x.id === card.dataset.slot);
     return { card, s, c: checks.find((x) => x.slot_id === s.id), opt: card.querySelector('input[type=radio]:checked')?.value || null }; };

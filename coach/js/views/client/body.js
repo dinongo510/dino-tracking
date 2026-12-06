@@ -5,6 +5,8 @@ import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
 import { loadIntake } from './intake.js';
 import { STEPS, getVal } from '../../lib/intake.js';
+import { renderHelpCenterHtml, bindHelpCenter } from '../../lib/tour.js';
+import '../../lib/tourSteps.js';
 
 export async function clientBodyView({ profile }) {
   clientTabs();
@@ -15,11 +17,15 @@ export async function clientBodyView({ profile }) {
       <a class="btn" href="#/client/achievements" id="btnClientAchievements" style="flex:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
     </div>
     <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
-    <div id="body"></div>
+    <div id="body" data-tour="body-entry"></div>
     <div id="photos"></div>
   `);
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
+  import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+    await import('../../lib/tourSteps.js');
+    maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress' });
+  }).catch(() => {});
 }
 
 export async function clientProfileView({ profile }) {
@@ -57,14 +63,16 @@ export async function clientProfileView({ profile }) {
     </div>
     <div class="stack" style="gap:8px;margin:10px 0 16px">
       <a class="btn btn--block btn--ghost" href="#/client/library" id="btnClientLib" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('book', 16)} Kho bài tập cá nhân →</a>
-      <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
-      <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh</button>
+      <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" data-tour="profile-tools" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
+      <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" data-tour="profile-credits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh</button>
     </div>
     ${themePickerHtml()}
+    ${renderHelpCenterHtml({ role: 'client' })}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
+  bindHelpCenter(document.querySelector('main'), { role: 'client' });
   const crBtn = $('#btnAudioCredits');
   if (crBtn) crBtn.onclick = () => openAudioCreditsSheet();
 

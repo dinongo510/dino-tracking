@@ -357,7 +357,7 @@ export function contrastRatio(hex1, hex2) {
 export function themePickerHtml() {
   const { hue: h, mono } = getAccent();
   const mode = getThemeMode();
-  return `<div class="card" id="themePick">
+  return `<div class="card" id="themePick" data-tour="profile-theme">
     <div class="row row--between"><strong>Giao diện</strong><span class="small muted">Chỉ lưu trên máy này</span></div>
     
     <div class="small muted" style="margin-top:10px;margin-bottom:6px">Chế độ hiển thị:</div>
@@ -370,7 +370,7 @@ export function themePickerHtml() {
     </div>
 
     <div class="row row--between"><strong>Màu sắc điểm nhấn</strong></div>
-    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+    <div class="row" data-tour="theme-accents" style="gap:10px;margin-top:10px;flex-wrap:wrap">
       ${PRESETS.map(([n, v]) => `<button type="button" class="swatch" data-hue="${v}" aria-label="Màu ${n}" aria-pressed="${!mono && v === h}" style="background:linear-gradient(135deg,hsl(${v} 92% 62%),hsl(${v + 38} 92% 62%))"></button>`).join('')}
       ${MONO_PRESETS.map(([n, k]) => `<button type="button" class="swatch" data-mono="${k}" aria-label="Màu ${n}" aria-pressed="${mono === k}"></button>`).join('')}
     </div>

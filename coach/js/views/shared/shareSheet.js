@@ -65,13 +65,13 @@ export async function openShareSheet({ summary = null, sessionSummary = null, fu
         <button type="button" class="btn btn--ghost small" id="btnShareClose" aria-label="Đóng">${icon('close', 18)}</button>
       </div>
 
-      <div class="seg share-tabs" role="tablist" aria-label="Kiểu thẻ chia sẻ" style="flex:none">
+      <div class="seg share-tabs" data-tour="share-tabs" role="tablist" aria-label="Kiểu thẻ chia sẻ" style="flex:none">
         ${STYLES.map(([k, lbl]) => `<button type="button" class="seg-btn${k === style ? ' active' : ''}" role="tab" data-share-style="${k}" aria-selected="${k === style}">${lbl}</button>`).join('')}
       </div>
 
       <div class="share-sheet__body">
         <div class="share-preview-frame" id="sharePreviewFrame">
-          <div class="share-stage" id="shareStage">
+          <div class="share-stage" id="shareStage" data-tour="share-stage">
             <img id="sharePreviewImg" class="share-preview-img" alt="Xem trước thẻ DINOMET" draggable="false">
             <img id="shareBlockImg" class="share-block-img" alt="" hidden draggable="false">
             <div class="share-safe-guide" id="shareSafeGuide" hidden aria-hidden="true">
@@ -84,7 +84,7 @@ export async function openShareSheet({ summary = null, sessionSummary = null, fu
 
         <div id="shareBlockOpts" class="share-subopts" hidden>
           <div class="small muted" style="margin-bottom:4px">Chỉ số hiển thị (tối đa ${METRIC_MAX})</div>
-          <div class="chips share-metric-chips" id="shareMetricChips" style="margin:0 0 8px"></div>
+          <div class="chips share-metric-chips" id="shareMetricChips" data-tour="share-metrics" style="margin:0 0 8px"></div>
           <div class="seg share-layout-seg" role="group" aria-label="Kiểu sắp xếp">
             ${BLOCK_LAYOUTS.map(([k, lbl]) => `<button type="button" class="seg-btn${k === blockLayout ? ' active' : ''}" data-block-layout="${k}" aria-pressed="${k === blockLayout}">${lbl}</button>`).join('')}
           </div>
@@ -125,7 +125,7 @@ export async function openShareSheet({ summary = null, sessionSummary = null, fu
         </label>
       </div>
 
-      <div class="share-sheet__actions">
+      <div class="share-sheet__actions" data-tour="share-actions">
         <button type="button" class="btn btn--primary small" id="btnDoShare" disabled>Chia sẻ</button>
         <button type="button" class="btn btn--ghost small" id="btnDoSave" disabled>Lưu ảnh</button>
         <button type="button" class="btn btn--ghost small" id="btnDoCopy" hidden>Sao chép</button>
@@ -402,4 +402,8 @@ export async function openShareSheet({ summary = null, sessionSummary = null, fu
 
   renderMetricChips();
   await drawPreview();
+  import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+    await import('../../lib/tourSteps.js');
+    maybeRenderScreenHint(modal.querySelector('.share-sheet__body'), { screen: 'share', tourId: 'client_share' });
+  }).catch(() => {});
 }

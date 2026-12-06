@@ -38,8 +38,14 @@ export async function loginView() {
     e.preventDefault();
     const fd = new FormData(e.target);
     await busy(e.submitter, async () => {
-      try { await signIn(fd.get('email'), fd.get('password')); go(homeFor(await getProfile(true))); }
-      catch (err) { toast(viError(err), 'error'); }
+      try {
+        await signIn(fd.get('email'), fd.get('password'));
+        const prof = await getProfile(true);
+        window.addEventListener('dino:route-done', () => {
+          window.dispatchEvent(new CustomEvent('dino:trigger-auto-tour'));
+        }, { once: true });
+        go(homeFor(prof));
+      } catch (err) { toast(viError(err), 'error'); }
     });
   });
 }
@@ -83,8 +89,15 @@ export async function setPasswordView() {
     if (fd.get('p1').length < 8) return toast('Mật khẩu cần ít nhất 8 ký tự.', 'error');
     if (fd.get('p1') !== fd.get('p2')) return toast('Hai mật khẩu chưa khớp.', 'error');
     await busy(e.submitter, async () => {
-      try { await setPassword(fd.get('p1')); toast('Đã lưu mật khẩu.'); go(homeFor(await getProfile(true))); }
-      catch (err) { toast(viError(err), 'error'); }
+      try {
+        await setPassword(fd.get('p1'));
+        toast('Đã lưu mật khẩu.');
+        const prof = await getProfile(true);
+        window.addEventListener('dino:route-done', () => {
+          window.dispatchEvent(new CustomEvent('dino:trigger-auto-tour'));
+        }, { once: true });
+        go(homeFor(prof));
+      } catch (err) { toast(viError(err), 'error'); }
     });
   });
 }

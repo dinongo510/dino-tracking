@@ -204,7 +204,7 @@ export async function clientSessionView({ params, profile }) {
       curPlan = warmupPlan({ ohsa, sessionType: s.session_type, pain: readiness.pain || [], exercises: exList });
       const totalMin = Math.max(5, Math.min(8, Math.round(curPlan.reduce((n, p) => n + p.sec, 0) / 60)));
       return `
-        <div class="card ${readiness.level === 'red' ? 'card--flag' : readiness.level === 'yellow' ? 'lvl--near' : 'lvl--on'}" id="rdSummaryCard">
+        <div class="card ${readiness.level === 'red' ? 'card--flag' : readiness.level === 'yellow' ? 'lvl--near' : 'lvl--on'}" id="rdSummaryCard" data-tour="log-readiness">
           <div class="row row--between">
             <strong style="font-size:15px;display:flex;align-items:center;gap:6px">Readiness: ${readiness.score}/100 · <span class="rd-dot rd-dot--${readiness.level}"></span> ${esc(LEVEL_LABEL_VI[readiness.level] || '')}</strong>
           </div>
@@ -238,7 +238,7 @@ export async function clientSessionView({ params, profile }) {
     }
     if (!skipped && !fb?.completed) {
       return `
-        <div class="card" id="rdCard" style="border:1.5px solid var(--tint)">
+        <div class="card" id="rdCard" data-tour="log-readiness" style="border:1.5px solid var(--tint)">
           <div class="row row--between"><strong style="font-size:15px;color:var(--tint)">Sẵn sàng chưa?</strong><button type="button" class="btn btn--ghost small" id="rdSkip">Bỏ qua</button></div>
           <p class="small muted" style="margin:4px 0 10px">Trả lời nhanh 4 câu để app gợi ý điều chỉnh cường độ & bài khởi động phù hợp thể trạng hôm nay.</p>
           <div class="stack" style="gap:10px" id="rdQuestions">
@@ -295,7 +295,7 @@ export async function clientSessionView({ params, profile }) {
     render(`<div id="log">
     <div class="row row--between" style="align-items:center;gap:8px;margin-bottom:4px">
       <p class="small" style="margin:0">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
-      <button type="button" class="btn btn--ghost small" id="btnLogTools" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
+      <button type="button" class="btn btn--ghost small" id="btnLogTools" data-tour="log-tools-btn" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
     </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
@@ -359,11 +359,11 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
+    <p class="small muted" data-tour="log-hint">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
-    <form id="fin" class="card stack">
+    <form id="fin" class="card stack" data-tour="log-finish-form">
       <label class="field"><span>Cả buổi nặng cỡ nào? (RPE 1–10)</span>
         <select name="rpe">${['', ...Array.from({ length: 19 }, (_, i) => String(1 + i * 0.5))].map((v) => `<option value="${v}"${finRpe != null && Number(v) === Number(finRpe) && v !== '' ? ' selected' : ''}>${v || '— chọn —'}</option>`).join('')}</select></label>
       <div class="field"><span>Có đau / khó chịu chỗ nào không?</span>
@@ -371,9 +371,15 @@ export async function clientSessionView({ params, profile }) {
           <select data-lvl="${esc(a)}" ${p ? '' : 'hidden'}>${[1, 2, 3, 4, 5].map((n) => `<option${p?.level === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`; }).join('')}</div>
         <span class="small muted">Mức đau 1 (nhẹ) – 5 (rất đau). Có đau thì Coach sẽ liên hệ.</span></div>
       <label class="field"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(finNote)}</textarea></label>
-      <button class="btn btn--primary">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
+      <button class="btn btn--primary" data-tour="log-finish-btn">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
     </form>
     <div id="chat"></div></div>`);
+    if (!coachPT && !isCoach) {
+      import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+        await import('../../lib/tourSteps.js');
+        maybeRenderScreenHint(document.getElementById('log'), { screen: 'session', tourId: 'client_session' });
+      }).catch(() => {});
+    }
 
     if (fb?.completed && completedStats) {
       const elT = document.getElementById('animTonnage');
@@ -538,7 +544,7 @@ export async function clientSessionView({ params, profile }) {
     const tp = timerPlan(b), timed = hasBlockTimer(b);
     return `<div class="card" data-blk="${bi}">
       <div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
-        ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
+        ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" data-tour="log-fs-timer" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
       ${b.note ? `<p class="small muted">${esc(b.note)}</p>` : ''}
       ${timed ? `<div data-tpanel="${bi}" hidden class="card" style="text-align:center;background:var(--bg)">
         <div class="small muted" data-tlabel></div><div data-tclock style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">${tp.countUp ? '0:00' : toClock(tp.segments[0]?.sec || 0)}</div>
@@ -563,7 +569,7 @@ export async function clientSessionView({ params, profile }) {
     }
     const last = prog.historySummary ? `<div class="prog-last small muted">${esc(prog.historySummary)}</div>` : '';
     if (!chip && !last) return { prog, html: '' };
-    return { prog, html: `<div class="prog-box">${chip}${last}</div>` };
+    return { prog, html: `<div class="prog-box" data-tour="log-prog">${chip}${last}</div>` };
   }
   function itemHtml(b, it) {
     const origEx = exById.get(it.exercise_id);
@@ -588,14 +594,14 @@ export async function clientSessionView({ params, profile }) {
       : '';
     return `<div data-item="${it.id}" style="margin-top:12px">
       <div class="row row--between" style="align-items:center;gap:6px">
-        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
+        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
           <span>${esc(exName(ex) || 'Bài tập')}</span>
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
         </a>
         <div class="row" style="gap:4px;flex:none">
           ${kind === 'timed' && Number(it.duration_sec) > 0 && !fb?.completed ? `<button type="button" class="btn btn--ghost small" data-timed-go="${it.id}" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('timer', 12)} ${Number(it.duration_sec)}s</button>` : ''}
           ${vidAction}
-          ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
+          ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" data-tour="log-swap" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
         </div>
       </div>
       ${curPref?.note ? `<button type="button" class="pref-note-preview" data-pref-note aria-expanded="false">${esc(curPref.note)}</button>` : ''}
@@ -614,7 +620,7 @@ export async function clientSessionView({ params, profile }) {
       return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
         <td><button type="button" class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
     }
-    const rpeSel = `<select data-k="rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
+    const rpeSel = `<select data-k="rpe" data-tour="log-set-rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
     const subRow = r.set_no > 1
       ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
       : '';
@@ -622,13 +628,13 @@ export async function clientSessionView({ params, profile }) {
       <div class="set-tr__main">
         <span class="small set-tr__no">${r.set_no}</span>
         <input class="input num set-in-reps" data-k="reps" type="number" inputmode="numeric" step="1" min="0" value="${r.reps ?? ''}" aria-label="Rep hiệp ${r.set_no}">
-        <div class="kg-stepper">
+        <div class="kg-stepper" data-tour="log-kg-step">
           <button type="button" class="kg-step-btn" data-step-kg="-${eqStep}" aria-label="Giảm ${fmtKgVi(eqStep)} kg">-</button>
           <input class="input num kg-step-in" data-k="load_kg" type="number" inputmode="decimal" step="any" min="0" value="${r.load_kg ?? ''}" aria-label="Kg hiệp ${r.set_no}">
           <button type="button" class="kg-step-btn" data-step-kg="${eqStep}" aria-label="Tăng ${fmtKgVi(eqStep)} kg">+</button>
         </div>
         ${rpeSel}
-        <button type="button" class="btn small set-done-btn ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}">${icon('check', 14)}</button>
+        <button type="button" class="btn small set-done-btn ${r.done ? 'btn--primary' : ''}" data-done data-tour="log-set-done" aria-label="Xong hiệp ${r.set_no}">${icon('check', 14)}</button>
       </div>
       ${subRow}
     </td></tr>`;

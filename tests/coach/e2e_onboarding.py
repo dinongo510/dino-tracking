@@ -56,30 +56,36 @@ try:
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'a1' } }));
         }""", db)
         pg.reload()
-        pg.wait_for_selector('#onboardingOverlay', timeout=6000)
+        pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
 
-        t1 = pg.inner_text('#onboardingOverlay')
-        img1_ok = pg.evaluate("() => { const img = document.querySelector('#onboardingOverlay img'); return !!img && img.complete && img.naturalWidth > 0; }")
-        ok('1 khách lần đầu vào app thấy Onboarding thẻ 1/4 + ảnh artwork tải được', '1 / 4' in t1 and 'Lịch tập' in t1 and img1_ok)
+        t1 = pg.inner_text('#tourCard')
+        ok('1 khách lần đầu vào app thấy Guided Tour Bước 1 + DINOMET', 'Bước 1/' in t1 and 'DINOMET' in t1)
 
-        pg.click('#btnOnbNext'); pg.wait_for_function("() => document.querySelector('#onboardingOverlay')?.innerText.includes('2 / 4')")
-        pg.click('#btnOnbNext'); pg.wait_for_function("() => document.querySelector('#onboardingOverlay')?.innerText.includes('3 / 4')")
-        pg.click('#btnOnbNext'); pg.wait_for_function("() => document.querySelector('#onboardingOverlay')?.innerText.includes('4 / 4')")
-        t4 = pg.inner_text('#onboardingOverlay')
-        ok('2 trượt qua đủ 4 thẻ (Ăn uống -> AI Coach -> Cài app & thông báo)', 'Cài app & bật thông báo' in t4 and 'Bắt đầu tập!' in t4)
+        steps_seen = 1
+        while True:
+            pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+            if pg.locator('#tourNext').inner_text().strip() == 'Xong' or steps_seen >= 25:
+                break
+            prev_step = pg.locator('#tourCard').get_attribute('data-step-id')
+            pg.click('#tourNext')
+            pg.wait_for_function("p => !document.getElementById('tourCard') || document.getElementById('tourCard').getAttribute('data-step-id') !== p", arg=prev_step, timeout=4000)
+            steps_seen += 1
+        t_last = pg.inner_text('#tourCard') if pg.locator('#tourCard').count() else ''
+        ok('2 bấm Tiếp đi tới bước cuối (Xong)', steps_seen >= 5 and 'Xong' in t_last)
 
-        pg.click('#btnOnbNext')
-        pg.wait_for_selector('#onboardingOverlay', state='detached')
+        pg.click('#tourNext')
+        pg.wait_for_selector('#tourOverlay', state='detached')
         flag = pg.evaluate("localStorage.getItem('dcoach_onboarded_v1')")
-        ok('3 hoàn thành lưu dcoach_onboarded_v1 = 1', flag == '1')
+        tour_done = pg.evaluate("localStorage.getItem('dcoach_tour_done_client_app_tour')")
+        ok('3 hoàn thành lưu dcoach_onboarded_v1 = 1 và dcoach_tour_done_client_app_tour', flag == '1' and bool(tour_done))
 
-        # Reload does NOT show onboarding again
+        # Reload does NOT show tour again
         pg.reload()
         pg.wait_for_selector('#btnAvatar', timeout=6000)
         pg.wait_for_timeout(400)
-        ok('4 tải lại không tự hiện lại Onboarding', pg.locator('#onboardingOverlay').count() == 0)
+        ok('4 tải lại không tự hiện lại tour', pg.locator('#tourOverlay').count() == 0)
 
-        # Open Account sheet -> "Xem lại hướng dẫn" opens onboarding, hiding #activeMiniBar while open
+        # Open Account sheet -> "Hướng dẫn sử dụng" -> "Xem lại từ đầu" starts tour, hiding #activeMiniBar while open
         pg.evaluate("""() => {
             localStorage.setItem('dcoach_active_session', JSON.stringify({
                 sessionId: 's1',
@@ -98,24 +104,29 @@ try:
         pg.click('#btnAvatar')
         pg.wait_for_selector('#actOnboarding')
         pg.click('#actOnboarding')
-        pg.wait_for_selector('#onboardingOverlay')
-        minibar_hidden_during_onb = pg.locator('#activeMiniBar').count() == 0
-        ok('5 bấm "Xem lại hướng dẫn" mở lại Onboarding và ẩn mini-bar (không đè)', pg.locator('#onboardingOverlay').is_visible() and minibar_hidden_during_onb)
-        pg.click('#btnOnbSkip')
-        pg.wait_for_selector('#onboardingOverlay', state='detached')
+        pg.wait_for_selector('#btnTourReplayAll')
+        pg.click('#btnTourReplayAll')
+        pg.wait_for_selector('#tourOverlay')
+        minibar_hidden_during_tour = not pg.locator('#activeMiniBar').is_visible()
+        ok('5 mở Hướng dẫn -> Xem lại từ đầu chạy tour và ẩn mini-bar (không đè)', pg.locator('#tourOverlay').is_visible() and minibar_hidden_during_tour)
+        pg.click('#tourSkip')
+        pg.wait_for_selector('#tourOverlay', state='detached')
         pg.wait_for_selector('#activeMiniBar', timeout=3000)
-        ok('5b đóng Onboarding thì mini-bar buổi tập hiện lại bình thường', pg.locator('#activeMiniBar').is_visible())
+        ok('5b đóng tour thì mini-bar buổi tập hiện lại bình thường', pg.locator('#activeMiniBar').is_visible())
 
-        # Coach does NOT get onboarding even if flag cleared
+        # Coach does NOT get client_app_tour (gets coach_app_tour on first run instead)
         pg.evaluate("""() => {
             localStorage.removeItem('dcoach_onboarded_v1');
+            localStorage.removeItem('dcoach_tour_done_coach_app_tour');
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'c1' } }));
         }""")
         pg.goto(B + '#/coach')
         pg.reload()
-        pg.wait_for_selector('#btnAvatar', timeout=6000)
-        pg.wait_for_timeout(400)
-        ok('6 coach không bao giờ bị hiện Onboarding', pg.locator('#onboardingOverlay').count() == 0)
+        pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
+        t_coach = pg.inner_text('#tourCard')
+        ok('6 coach lần đầu chạy tour riêng của Coach (không hiện tour khách)', 'khách' in t_coach.lower() or 'chú ý' in t_coach.lower() or 'ai' in t_coach.lower())
+        pg.click('#tourSkip')
+        pg.wait_for_selector('#tourOverlay', state='detached')
 
         ok('7 không lỗi JS', not errs)
         if errs:

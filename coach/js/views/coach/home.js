@@ -17,9 +17,9 @@ import { openChatSheet } from '../shared/chat.js';
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
 export const coachTabs = (badgeCount = 0) => tabbar([
-  { href: '#/coach', label: 'Khách', icon: 'users', also: ['#/dash', '#/client/session'] },
-  { href: '#/coach/library', label: 'Thư viện', icon: 'book', also: ['#/coach/foods', '#/exercise', '#/tools'] },
-  { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: badgeCount > 0 ? badgeCount : null, dot: badgeCount > 0 },
+  { href: '#/coach', label: 'Khách', icon: 'users', also: ['#/dash', '#/client/session'], tour: 'coach-tab-clients' },
+  { href: '#/coach/library', label: 'Thư viện', icon: 'book', also: ['#/coach/foods', '#/exercise', '#/tools'], tour: 'coach-tab-lib' },
+  { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: badgeCount > 0 ? badgeCount : null, dot: badgeCount > 0, tour: 'coach-tab-inbox' },
 ]);
 
 export async function coachHomeView({ profile }) {
@@ -103,12 +103,12 @@ export async function coachHomeView({ profile }) {
       </button>
       <div style="display:none"><button id="out">Đăng xuất</button></div>
     </div>
-    ${active ? '<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnBatchAiSummary">Tóm tắt tất cả khách tuần này</button></div>' : ''}
+    ${active ? '<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai">Tóm tắt tất cả khách tuần này</button></div>' : ''}
     <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
 
-    <div id="coachAttentionCard" style="margin-bottom:14px"></div>
+    <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
 
-    <div class="card" style="padding:4px 12px">${rows.length ? `
+    <div class="card" data-tour="coach-client-list" style="padding:4px 12px">${rows.length ? `
       <ul class="list" id="group">${rows.map((r) => {
         const cleanReasons = (r.reasons || []).filter((rs) => !rs.includes('%'));
         return `

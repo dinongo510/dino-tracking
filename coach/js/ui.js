@@ -100,7 +100,7 @@ export function tabbar(items) {
   const hit = (h) => cur === h || cur.startsWith(h + '/');
   const active = items.find((i) => (i.also || []).some(hit)) || items.filter((i) => hit(i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   nav.innerHTML = items.map((i) => `
-    <a href="${i.href}"${i === active ? ' aria-current="page"' : ''}${i.disabled ? ' aria-disabled="true"' : ''}${i.dot ? ' class="tab-dot"' : ''}>
+    <a href="${i.href}"${i === active ? ' aria-current="page"' : ''}${i.disabled ? ' aria-disabled="true"' : ''}${i.dot ? ' class="tab-dot"' : ''}${i.tour ? ` data-tour="${esc(i.tour)}"` : ''}>
       ${icon(i.icon)}
       <span class="tab-label">${esc(i.label)}</span>
       ${i.badge ? `<span class="tab-badge">${i.badge}</span>` : ''}
@@ -126,7 +126,7 @@ export function topbar(profile) {
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>
-    <button id="btnAvatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
+    <button id="btnAvatar" data-tour="topbar-avatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
   `;
   bar.hidden = false;
   $('#btnAvatar').onclick = () => accountSheet(profile);
@@ -169,13 +169,14 @@ export async function accountSheet(profile) {
     <div class="stack" style="gap:8px;margin-bottom:16px">
       ${isCoach && inSelf ? `<button class="btn btn--primary btn--block" id="actBackCoach">← Về giao diện Coach</button>` : ''}
       ${isCoach && !inSelf ? `<button class="btn btn--block" id="actSelfMode">Mở "Tập của tôi" →</button>` : ''}
+      ${isCoach ? `<button type="button" class="btn btn--block" id="actCoachHelp">Hướng dẫn sử dụng</button>` : ''}
       ${(!isCoach || inSelf) ? `<a class="btn btn--block" href="#/client/library" id="actClientLib" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('book', 15)} Kho bài tập</a>` : ''}
-      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Xem lại hướng dẫn</button>` : ''}
+      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Hướng dẫn sử dụng</button>` : ''}
     </div>
 
     ${themePickerHtml()}
 
-    <label class="row row--between card" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
+    <label class="row row--between card" data-tour="account-sound" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
       <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông nghỉ</div></span></span>
       <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
     </label>
@@ -190,7 +191,7 @@ export async function accountSheet(profile) {
     </div>
 
     ${!isCoach ? `
-    <div class="card stack" id="watchBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+    <div class="card stack" id="watchBox" data-tour="account-watch" style="margin-top:12px;padding:12px 14px;gap:8px">
       <div class="row row--between" style="align-items:center;gap:8px">
         <span style="display:inline-flex;align-items:center;gap:8px">${icon('timer', 16)} <strong>Đồng hồ thể thao</strong></span>
         <span id="watchStatusText" class="small muted">Đang kiểm tra…</span>
@@ -407,7 +408,7 @@ export async function accountSheet(profile) {
       const st = await watch.getWatchStatus();
       if (!st?.linked) {
         stEl.textContent = 'Chưa kết nối';
-        actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect">Kết nối đồng hồ</button>`;
+        actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect" data-tour="account-watch-btn">Kết nối đồng hồ</button>`;
         $('#btnWatchConnect', dlg).onclick = openConnectWatchSheet;
         return;
       }
@@ -453,8 +454,17 @@ export async function accountSheet(profile) {
   if ($('#actOnboarding')) {
     $('#actOnboarding').onclick = async () => {
       dlg.close();
-      const { showOnboarding } = await import('./views/client/onboarding.js');
-      showOnboarding({ force: true });
+      await import('./lib/tourSteps.js');
+      const { openHelpCenter } = await import('./lib/tour.js');
+      openHelpCenter({ role: 'client' });
+    };
+  }
+  if ($('#actCoachHelp')) {
+    $('#actCoachHelp').onclick = async () => {
+      dlg.close();
+      await import('./lib/tourSteps.js');
+      const { openHelpCenter } = await import('./lib/tour.js');
+      openHelpCenter({ role: 'coach' });
     };
   }
 

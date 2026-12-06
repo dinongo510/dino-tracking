@@ -92,7 +92,7 @@ export async function achievementsView({ params, profile }) {
       </p>
 
       <!-- Card Cấp bậc hiện tại (Tier) -->
-      <div class="card card--hi" id="userTierCard" style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
+      <div class="card card--hi" id="userTierCard" data-tour="ach-tier" style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
         <div class="art-frame tier-hero-art" style="width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden">
           <img src="${tierInfo.current.image}" width="72" height="72" alt="${esc(tierInfo.current.name)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
           <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--tint)">
@@ -121,7 +121,7 @@ export async function achievementsView({ params, profile }) {
 
       <!-- Thẻ nhập số bước chân ngày (chỉ hiện cho học viên) -->
       ${isSelf ? `
-        <div class="card" id="stepEntryCard" style="margin-bottom:20px;padding:16px">
+        <div class="card" id="stepEntryCard" data-tour="ach-steps" style="margin-bottom:20px;padding:16px">
           <div class="row row--between" style="align-items:center;margin-bottom:8px">
             <strong style="font-size:15px;color:var(--text);display:flex;align-items:center;gap:6px">
               ${svgBadgeIcon('footsteps', 18)} Bước chân hôm nay
