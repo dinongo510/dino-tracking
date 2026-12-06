@@ -1,6 +1,7 @@
 // DINO-026 / DINO-030b / DINO-030b fix — Âm thanh & câu nhắc giọng thu sẵn cho đồng hồ circuit toàn màn hình.
 // Bỏ tíc tắc từng giây; 1 Audio nhạc sống suốt phiên đồng hồ (không qua stopAllSfx, không load() khi bấm nút khác).
-import { soundOn, SFX_BASE, SFX_FILES } from './sfx.js';
+import { soundOn, playSfx, SFX_BASE, SFX_FILES } from './sfx.js';
+import { getSkin } from './skin.js';
 
 export const VOICE_BASE = '/coach/sfx/voice/';
 export const VOICE_FILES = [
@@ -251,7 +252,13 @@ export function stopFsMusic() {
 }
 
 export function playFsEffect(name, { volume = 0.85, duck = false } = {}) {
-  if (typeof Audio === 'undefined' || !soundOn() || !SFX_FILES.includes(name)) return false;
+  if (!soundOn()) return false;
+  if (getSkin() === 'pixel') {
+    playSfx(name, { volume });
+    if (duck) duckMusic(700);
+    return true;
+  }
+  if (typeof Audio === 'undefined' || !SFX_FILES.includes(name)) return false;
   const list = getPool(name, name === 'timer-beep' ? 2 : 1);
   if (!list.length) return false;
   const idx = (poolCursor.get(name) || 0) % list.length;

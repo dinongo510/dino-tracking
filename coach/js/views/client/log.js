@@ -24,6 +24,7 @@ import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../.
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
 import { playSfx, eqSound, soundOn, setSound, stopAllSfx } from '../../lib/sfx.js';
+import { getSkin, pixelLabel } from '../../lib/skin.js';
 import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
 import {
@@ -116,6 +117,10 @@ export function stopRest(keepEndsAt = false) {
 function beep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
   if (!soundOn()) return;
+  if (getSkin() === 'pixel') {
+    playSfx('timer-rest-end', { volume: 0.85 });
+    return;
+  }
   try {
     const a = new (window.AudioContext || window.webkitAudioContext)();
     if (a.state === 'suspended') a.resume();
@@ -322,6 +327,7 @@ export async function clientSessionView({ params, profile }) {
       return `
         <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:24px 16px;position:relative;overflow:hidden">
           ${confettiHtml}
+          <div class="px-only px-label px-stage-clear">${pixelLabel('stageClear')}</div>
           <div class="celebrate-label small muted" style="letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;font-weight:700;color:var(--tint)">
             Buổi tập đã hoàn thành!
           </div>
@@ -392,8 +398,10 @@ export async function clientSessionView({ params, profile }) {
       if (justDone) {
         document.getElementById('workoutCelebration')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
-        // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
-        if (eqSound(key)) {
+        if (getSkin() === 'pixel') {
+          playSfx('ui-session-done', { volume: 0.85 });
+        } else if (eqSound(key)) {
+          // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
           playSfx('hoan-thanh', { volume: 0.4, maxMs: 900 });
           playSfx(eqSound(key), { delay: 1000, volume: 1 });
         } else {
@@ -406,7 +414,7 @@ export async function clientSessionView({ params, profile }) {
       document.getElementById('eqReplayImg')?.addEventListener('click', () => {
         if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
         stopAllSfx();
-        playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+        playSfx(getSkin() === 'pixel' ? 'ui-session-done' : (eqSound(replayKey) || 'hoan-thanh'), { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)
@@ -1273,6 +1281,10 @@ export async function clientSessionView({ params, profile }) {
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
       catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
       if (done) {
+        const itemBox = btn.closest('[data-item]');
+        const allDoneBtns = itemBox ? [...itemBox.querySelectorAll('[data-done]')] : [];
+        const exDone = allDoneBtns.length > 0 && allDoneBtns.every((b) => b.classList.contains('btn--primary'));
+        playSfx(exDone ? 'ui-ex-done' : 'ui-set-done', { volume: 0.75 });
         const nextTr = tr.nextElementSibling;
         const nextLoad = nextTr?.querySelector('[data-k="load_kg"]');
         if (nextLoad && nextLoad.value.trim() === '') {

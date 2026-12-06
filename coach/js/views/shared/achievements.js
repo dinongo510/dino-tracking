@@ -25,6 +25,7 @@ import {
   playTierSound,
 } from '../../lib/achievements.js';
 import { todayISO } from '../../lib/plan.js';
+import { pixelLabel } from '../../lib/skin.js';
 
 let CURRENT_FILTER = 'all';
 
@@ -100,6 +101,7 @@ export async function achievementsView({ params, profile }) {
           </div>
         </div>
         <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--tint);margin-bottom:4px">
+          <span class="px-only px-label px-lv-badge">${pixelLabel('levelPrefix')} ${tierInfo.current.level}</span>
           CẤP BẬC · CẤP ${tierInfo.current.level}
         </div>
         <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin:0 0 6px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -110,11 +112,11 @@ export async function achievementsView({ params, profile }) {
         </div>
         <div style="max-width:380px;margin:0 auto;text-align:left">
           <div class="row row--between small" style="margin-bottom:6px">
-            <span style="font-weight:600">${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
+            <span style="font-weight:600"><span class="px-only px-label px-xp-tag">${pixelLabel('xp')}</span> ${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
             <span class="muted">${tierInfo.next ? `Cấp sau: ${esc(tierInfo.next.name)} (${tierInfo.next.minBadges} huy hiệu)` : 'Đã đạt cấp tối đa'}</span>
           </div>
-          <div style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">
-            <div style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:var(--grad);transition:width 0.4s ease"></div>
+          <div class="px-seg-track" style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">
+            <div class="px-seg-fill" style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:var(--grad);transition:width 0.4s ease"></div>
           </div>
         </div>
       </div>
@@ -190,8 +192,8 @@ export async function achievementsView({ params, profile }) {
                   <span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%">${esc(groupMeta.name)}</span>
                   <span class="num" style="font-weight:600">${fmtNum(b.current)}/${fmtNum(b.threshold)} ${b.unit}</span>
                 </div>
-                <div style="width:100%;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden">
-                  <div style="width:${b.progress}%;height:100%;border-radius:999px;background:${isUnlocked ? 'var(--tint)' : 'linear-gradient(90deg, var(--line), var(--tint))'};transition:width 0.3s ease"></div>
+                <div class="px-seg-track" style="width:100%;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden">
+                  <div class="px-seg-fill" style="width:${b.progress}%;height:100%;border-radius:999px;background:${isUnlocked ? 'var(--tint)' : 'linear-gradient(90deg, var(--line), var(--tint))'};transition:width 0.3s ease"></div>
                 </div>
               </div>
             </div>

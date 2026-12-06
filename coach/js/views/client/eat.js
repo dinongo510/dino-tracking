@@ -79,7 +79,7 @@ export async function clientEatView({ profile }) {
       <div class="small">Đạm <strong>${t.protein_g} g</strong> · Tinh bột <strong>${t.carb_g} g</strong> · Béo <strong>${t.fat_g} g</strong></div></div>
       ${eatenHtml}
       ${adh != null ? `<div style="margin-top:10px"><div class="small row row--between"><span>Tuân thủ 7 ngày</span><strong>${adh}%</strong></div>
-        <div style="height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.min(adh, 100)}%;background:var(--grad);box-shadow:0 0 12px var(--glow)"></div></div></div>` : ''}
+        <div class="px-seg-track" style="height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden"><div class="px-seg-fill" style="height:100%;width:${Math.min(adh, 100)}%;background:var(--grad);box-shadow:0 0 12px var(--glow)"></div></div></div>` : ''}
     </div>
     ${recipesBtn}
     <p class="small muted">Mỗi bữa: chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong> / <strong>Gần đúng</strong> / <strong>Lệch</strong>. Ảnh và ghi chú không bắt buộc.</p>

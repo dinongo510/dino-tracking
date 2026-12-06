@@ -2,6 +2,7 @@
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
 import { playSfx, groupSound, tierSound, soundOn, setSound, stopAllSfx } from './sfx.js';
+import { getSkin, skinAsset, pixelLabel } from './skin.js';
 import { logRows, personalRecords as prList } from './dashboard.js';
 import { todayISO } from './plan.js';
 
@@ -137,7 +138,7 @@ export const ACH_LEVEL_IMAGES = [
  * Trả về đường dẫn ảnh cho một huy hiệu: ưu tiên `<group>-<n>.webp` nếu có trong ACH_LEVEL_IMAGES,
  * chưa có thì dùng ảnh đại diện nhóm trong GROUPS.
  */
-export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES) {
+export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES, skin = getSkin()) {
   const group = badge?.group;
   if (group) {
     const groupBadges = BADGES.filter((x) => x.group === group).sort((a, b) => a.threshold - b.threshold);
@@ -146,12 +147,12 @@ export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES) {
     if (idx >= 0) {
       const filename = `${group}-${idx + 1}.webp`;
       if (Array.isArray(levelImages) && levelImages.includes(filename)) {
-        return `/coach/img/art/ach/${filename}`;
+        return skinAsset(`/coach/img/art/ach/${filename}`, skin);
       }
     }
-    if (GROUPS[group]?.image) return GROUPS[group].image;
+    if (GROUPS[group]?.image) return skinAsset(GROUPS[group].image, skin);
   }
-  return '/coach/img/art/ach/pr.webp';
+  return skinAsset('/coach/img/art/ach/pr.webp', skin);
 }
 
 /**
@@ -685,6 +686,7 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
             <img src="${curTier ? curTier.image : badgeImage(b)}" alt="${esc(curTier ? curTier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:60%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
           </div>
         </div>
+        <div class="px-only px-label px-item-get">${pixelLabel('itemGet')}</div>
         <div class="modal-label" style="margin-top:20px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
           ${curTier ? `LÊN CẤP ${curTier.level}!` : 'THÀNH TỰU MỚI MỞ KHÓA!'}
         </div>

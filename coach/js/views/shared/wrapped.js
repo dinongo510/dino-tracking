@@ -50,7 +50,7 @@ function buildSlides(summary, { firstName, canShare }) {
     heroHtml: `<div class="wrapped-big num"><span data-count="${s.completedCount || 0}" data-suffix="">${s.completedCount || 0}</span>${s.plannedCount ? `<span class="wrapped-denom">/${s.plannedCount}</span>` : ''}</div>
       <div class="wrapped-sub">buổi tập hoàn thành</div>`,
     bodyHtml: s.streak > 0
-      ? `<div class="wrapped-pill">${icon('lightning', 16)} Chuỗi ${s.streak} ngày tập liên tiếp</div>`
+      ? `<div class="wrapped-pill"><span class="px-only px-hearts" aria-hidden="true"><svg width="16" height="14" viewBox="0 0 9 8" fill="currentColor"><rect x="1" y="0" width="2" height="1"/><rect x="6" y="0" width="2" height="1"/><rect x="0" y="1" width="4" height="2"/><rect x="5" y="1" width="4" height="2"/><rect x="0" y="3" width="9" height="1"/><rect x="1" y="4" width="7" height="1"/><rect x="2" y="5" width="5" height="1"/><rect x="3" y="6" width="3" height="1"/><rect x="4" y="7" width="1" height="1"/></svg></span>${icon('lightning', 16)} Chuỗi ${s.streak} ngày tập liên tiếp</div>`
       : '<p class="wrapped-note">Mỗi buổi hoàn thành đều cộng dồn vào phong độ dài hạn.</p>',
   });
 

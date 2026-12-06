@@ -14,6 +14,7 @@ import {
   skinAsset,
   skinPickerHtml,
 } from '../../coach/js/lib/skin.js';
+import { resolvePixelPreset, PIXEL_PRESET_NAMES } from '../../coach/js/lib/pixelAudio.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -208,4 +209,31 @@ test('Quét tĩnh các file view/lib: mọi phần tử .px-num / .px-label ch�
     }
   }
   assert.deepEqual(violations, [], `Phần tử .px-num/.px-label chứa ký tự ngoài ASCII:\n${violations.join('\n')}`);
+});
+
+test('pixelAudio: ánh xạ đủ các sự kiện coin, xong bài, fanfare, item get, level up, blip, hết giờ nghỉ', () => {
+  assert.ok(PIXEL_PRESET_NAMES.length >= 8);
+  assert.equal(resolvePixelPreset('ui-set-done'), 'coin');
+  assert.equal(resolvePixelPreset('ui-ex-done'), 'ex_done');
+  assert.equal(resolvePixelPreset('ui-session-done'), 'fanfare');
+  assert.equal(resolvePixelPreset('eq-bus'), 'fanfare');
+  assert.equal(resolvePixelPreset('badge-workouts'), 'item_get');
+  assert.equal(resolvePixelPreset('tier-3'), 'level_up');
+  assert.equal(resolvePixelPreset('timer-beep'), 'blip');
+  assert.equal(resolvePixelPreset('timer-rest-end'), 'rest_end');
+});
+
+test('coach/fonts: đủ file woff2 và OFL.txt cho VT323 & Press Start 2P', () => {
+  const req = [
+    'coach/fonts/vt323-vietnamese.woff2',
+    'coach/fonts/vt323-latin.woff2',
+    'coach/fonts/press-start-2p-latin.woff2',
+    'coach/fonts/VT323-OFL.txt',
+    'coach/fonts/PressStart2P-OFL.txt',
+  ];
+  for (const rel of req) {
+    const p = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(p), `Thiếu file font ${rel}`);
+    assert.ok(fs.statSync(p).size > 100, `File font rỗng ${rel}`);
+  }
 });

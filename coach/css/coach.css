@@ -2675,3 +2675,4 @@ body.has-tour-active #activeMiniBar {
   font-size: 11.5px;
   line-height: 1.25;
 }
+.px-only { display: none; }

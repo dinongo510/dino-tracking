@@ -30,7 +30,10 @@ const SHELL = [
   '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', // DINO-029 + 029b
   '/coach/js/lib/exercisePrefs.js', '/coach/js/views/client/library.js', // DINO-031
   '/coach/js/lib/tour.js', '/coach/js/lib/tourSteps.js', // DINO-035
-  '/coach/js/lib/skin.js', // DINO-037
+  '/coach/js/lib/skin.js', '/coach/js/lib/pixelAudio.js', // DINO-037
+  '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
+  '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',
+  '/coach/fonts/VT323-OFL.txt', '/coach/fonts/PressStart2P-OFL.txt',
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',

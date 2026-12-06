@@ -519,7 +519,7 @@ export const CLIENT_TOURS = [
         title: 'Công cụ tập và hướng dẫn',
         points: [
           { target: '[data-tour="profile-tools"]', label: 'Pace, Riegel, 1RM, Đĩa, WOD', text: 'Bộ tính pace chạy, dự đoán giải 5K–FM và quay WOD.' },
-          { target: '[data-tour="profile-credits"]', label: 'Ghi công âm thanh', text: 'Xem danh sách bản quyền âm thanh trong app.' },
+          { target: '[data-tour="profile-credits"]', label: 'Ghi công âm thanh, font', text: 'Xem bản quyền âm thanh và phông chữ trong app.' },
           { target: '[data-tour="profile-help"]', label: 'Hướng dẫn sử dụng', text: 'Mở lại mọi chủ đề hoặc bật gợi ý theo màn.' },
         ],
       },

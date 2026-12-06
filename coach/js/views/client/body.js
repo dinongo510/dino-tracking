@@ -66,7 +66,7 @@ export async function clientProfileView({ profile }) {
     <div class="stack" style="gap:8px;margin:10px 0 16px">
       <a class="btn btn--block btn--ghost" href="#/client/library" id="btnClientLib" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('book', 16)} Kho bài tập cá nhân →</a>
       <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" data-tour="profile-tools" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
-      <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" data-tour="profile-credits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh</button>
+      <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" data-tour="profile-credits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh &amp; font</button>
       <button type="button" class="btn btn--block btn--ghost tour-profile-btn" id="btnProfileHelp" data-tour="profile-help">
         <span style="display:inline-flex;align-items:center;gap:6px">${icon('book', 16)} Hướng dẫn sử dụng</span>
         <span class="small muted" id="profileHelpCount">đã xem ${helpStats.done}/${helpStats.total}</span>

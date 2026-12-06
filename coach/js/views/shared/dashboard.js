@@ -20,6 +20,7 @@ import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.j
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
 import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
+import { pixelLabel } from '../../lib/skin.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
@@ -315,7 +316,10 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
       <div class="card" id="prCard" data-tour="dash-pr" style="margin-top:14px">
         <div class="row row--between">
-          <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
+          <div>
+            <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
+            <span class="px-only px-label px-sub-tag">${pixelLabel('highScores')}</span>
+          </div>
           <span class="small muted">Top 10 thành tích</span>
         </div>
         ${prs.length ? `

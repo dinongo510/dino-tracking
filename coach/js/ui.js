@@ -202,7 +202,7 @@ export async function accountSheet(profile) {
     </div>` : ''}
 
     <div style="margin-top:16px">
-      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh</button>
+      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh &amp; font</button>
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
     </div>
@@ -570,7 +570,7 @@ export function skeleton(kind = 'cards') {
   </div>`;
 }
 
-/** DINO-031 — Overlay Ghi công âm thanh (bắt buộc theo CC BY 4.0 VAIS-1000). Safe cho iOS 16.4+ (dùng div). */
+/** DINO-031 / DINO-037 — Overlay Ghi công âm thanh & font. Safe cho iOS 16.4+ (dùng div). */
 export function openAudioCreditsSheet() {
   document.getElementById('audioCreditsOverlay')?.remove();
   const prevOv = document.body.style.overflow;
@@ -581,12 +581,12 @@ export function openAudioCreditsSheet() {
   ov.className = 'tools-overlay share-sheet-overlay';
   ov.setAttribute('role', 'dialog');
   ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', 'Ghi công âm thanh');
+  ov.setAttribute('aria-label', 'Ghi công âm thanh & font');
   ov.innerHTML = `
     <div class="tools-overlay__panel">
       <div class="sheet-handle"></div>
       <div class="row row--between" style="flex:none;margin-bottom:8px">
-        <strong style="font-size:16px">Ghi công âm thanh</strong>
+        <strong style="font-size:16px">Ghi công âm thanh &amp; font</strong>
         <button type="button" class="btn btn--ghost small" id="btnCreditsClose" aria-label="Đóng">${icon('close', 18)}</button>
       </div>
       <div class="tools-sheet__body stack" style="gap:10px">
@@ -598,10 +598,15 @@ export function openAudioCreditsSheet() {
         <div class="card stack" style="margin:0;gap:6px">
           <strong>Hiệu ứng âm thanh (SFX)</strong>
           <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu đếm ngược tổng hợp chuẩn sine gốc trong ứng dụng.</p>
+          <p class="small muted" style="margin:0"><strong>Skin Pixel Arcade:</strong> âm 8-bit tự tạo bằng code WebAudio (oscillator square/triangle/noise) — Project-owned / CC0.</p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
           <strong>Nhạc nền đồng hồ toàn màn hình</strong>
           <p class="small muted" style="margin:0">Pixabay (<a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a> — bộ track luyện tập được cấp phép sử dụng trong DINOMET).</p>
+        </div>
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong>Phông chữ Pixel Arcade</strong>
+          <p class="small muted" style="margin:0"><strong>VT323</strong> (Peter Hull) và <strong>Press Start 2P</strong> (CodeMan38) — phát hành theo <a href="https://scripts.sil.org/OFL" target="_blank" rel="noopener">SIL Open Font License 1.1 (OFL)</a>, lưu cục bộ tại <code>/coach/fonts/</code>.</p>
         </div>
       </div>
     </div>`;

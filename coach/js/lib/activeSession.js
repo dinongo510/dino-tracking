@@ -1,6 +1,7 @@
 // DINO-025a — Mini-bar buổi tập đang ghi: lưu trạng thái, hết hạn 6h, đếm ngược nghỉ toàn app
 import { esc, icon } from '../ui.js';
-import { soundOn } from './sfx.js';
+import { soundOn, playSfx } from './sfx.js';
+import { getSkin } from './skin.js';
 import { artSrc, currentTheme } from './art.js';
 
 export const ACTIVE_SESSION_KEY = 'dcoach_active_session';
@@ -97,6 +98,10 @@ export function shouldShowMiniBar(hash, data, { hiddenInSession = false } = {}) 
 function playRestEndAlert() {
   try { navigator.vibrate?.(200); } catch { /* */ }
   if (!soundOn()) return;
+  if (getSkin() === 'pixel') {
+    playSfx('timer-rest-end', { volume: 0.85 });
+    return;
+  }
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;

@@ -14,6 +14,7 @@ import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, pkgStatus, pkgLine, autoName, lockState, selfMode, setSelfMode } from '../../lib/packages.js';
 import { getAiSettings } from '../../lib/aiCoach.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
+import { pixelLabel } from '../../lib/skin.js';
 import { loadExercises } from '../../lib/exercises.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
 import { isWrappedCardWindow, targetWrappedWeek, isWrappedSeen, computeWeeklySummary } from '../../lib/weekly.js';
@@ -214,7 +215,7 @@ export async function clientHomeView({ profile }) {
           ${nx.main.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : ''}
         </div>
       </div>
-      <a class="btn btn--primary btn--block" href="#/client/session/${nx.main.id}" style="min-height:48px;font-size:15px">${nx.kind === 'upcoming' ? 'Xem trước buổi tập' : 'Bắt đầu tập'} →</a>
+      <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${nx.main.id}" style="min-height:48px;font-size:15px"><span>${nx.kind === 'upcoming' ? 'Xem trước buổi tập' : 'Bắt đầu tập'} →</span>${nx.kind !== 'upcoming' ? `<span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span>` : ''}</a>
       ${nx.kind === 'today' && otherMissed.length ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Lỡ buổi ${dm(otherMissed[0].scheduled_on)}? <a href="#/client/session/${otherMissed[0].id}">Tập bù "${esc(otherMissed[0].title || 'buổi đó')}"</a></p>` : ''}
       ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>' : ''}
     </div>` : `<div class="card center" data-tour="home-session" style="margin-top:14px;padding:24px 16px;text-align:center">
@@ -244,7 +245,7 @@ export async function clientHomeView({ profile }) {
     ${slots.length ? `<a class="card" href="#/client/eat" data-tour="home-eat" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}</strong> kcal` : ''}</span></div>
-      <div style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${Math.round((eatenToday / slots.length) * 100)}%,var(--surface-2) ${Math.round((eatenToday / slots.length) * 100)}%)"></div>
+      <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${Math.round((eatenToday / slots.length) * 100)}%,var(--surface-2) ${Math.round((eatenToday / slots.length) * 100)}%)"><span class="px-only px-seg-bar__fill" style="width:${Math.min(100, Math.round((eatenToday / slots.length) * 100))}%"></span></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}</strong> bữa · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'bấm để check bữa tiếp theo'}</div></a>` : ''}
 
     ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
