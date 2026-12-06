@@ -154,9 +154,10 @@ try:
             close_cel_2.click()
             pg.wait_for_timeout(150)
 
-        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu
-        badge_cards = pg.query_selector_all('.badge-card')
-        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 48 thẻ thành tựu", len(badge_cards) == 48)
+        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu với 48 hình cấp riêng biệt
+        badge_srcs = pg.evaluate("() => [...document.querySelectorAll('#badgesGrid .badge-card .badge-art img')].map(i => i.getAttribute('src'))")
+        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 48 thẻ thành tựu với 48 hình riêng biệt",
+           len(badge_srcs) == 48 and len(set(badge_srcs)) == 48)
 
         # 9. Huy hiệu đã mở khóa hiển thị nhãn ✓ Đã đạt
         unlocked_card = pg.query_selector('.badge-card--unlocked')

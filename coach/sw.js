@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v59';
+const VERSION = 'dcoach-v60';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -36,9 +36,23 @@ const SHELL = [
   '/coach/img/art/ach/buoc-chan.webp', '/coach/img/art/ach/buoi-tap.webp', '/coach/img/art/ach/chay-bo.webp',
   '/coach/img/art/ach/check-bua.webp', '/coach/img/art/ach/check-in.webp', '/coach/img/art/ach/chuoi-lua.webp',
   '/coach/img/art/ach/giam-can.webp', '/coach/img/art/ach/pr.webp', '/coach/img/art/ach/tang-co.webp',
-  // DINO-034 Hình thành tựu theo cấp: nhóm Chạy bộ
+  // DINO-034 Hình thành tựu theo cấp: đủ 48 huy hiệu (9 nhóm)
+  '/coach/img/art/ach/workouts-1.webp', '/coach/img/art/ach/workouts-2.webp', '/coach/img/art/ach/workouts-3.webp',
+  '/coach/img/art/ach/workouts-4.webp', '/coach/img/art/ach/workouts-5.webp', '/coach/img/art/ach/workouts-6.webp',
+  '/coach/img/art/ach/meal_streak-1.webp', '/coach/img/art/ach/meal_streak-2.webp', '/coach/img/art/ach/meal_streak-3.webp',
+  '/coach/img/art/ach/meal_streak-4.webp', '/coach/img/art/ach/meal_streak-5.webp', '/coach/img/art/ach/meal_streak-6.webp',
+  '/coach/img/art/ach/weight_loss-1.webp', '/coach/img/art/ach/weight_loss-2.webp', '/coach/img/art/ach/weight_loss-3.webp',
+  '/coach/img/art/ach/weight_loss-4.webp', '/coach/img/art/ach/weight_loss-5.webp', '/coach/img/art/ach/weight_loss-6.webp',
+  '/coach/img/art/ach/muscle_gain-1.webp', '/coach/img/art/ach/muscle_gain-2.webp', '/coach/img/art/ach/muscle_gain-3.webp',
+  '/coach/img/art/ach/muscle_gain-4.webp', '/coach/img/art/ach/muscle_gain-5.webp', '/coach/img/art/ach/muscle_gain-6.webp',
+  '/coach/img/art/ach/prs-1.webp', '/coach/img/art/ach/prs-2.webp', '/coach/img/art/ach/prs-3.webp',
+  '/coach/img/art/ach/prs-4.webp', '/coach/img/art/ach/prs-5.webp', '/coach/img/art/ach/prs-6.webp',
   '/coach/img/art/ach/running_km-1.webp', '/coach/img/art/ach/running_km-2.webp', '/coach/img/art/ach/running_km-3.webp',
   '/coach/img/art/ach/running_km-4.webp', '/coach/img/art/ach/running_km-5.webp', '/coach/img/art/ach/running_km-6.webp',
+  '/coach/img/art/ach/checkin_streak-1.webp', '/coach/img/art/ach/checkin_streak-2.webp', '/coach/img/art/ach/checkin_streak-3.webp',
+  '/coach/img/art/ach/checkin_streak-4.webp', '/coach/img/art/ach/checkin_streak-5.webp', '/coach/img/art/ach/checkin_streak-6.webp',
+  '/coach/img/art/ach/steps_day-1.webp', '/coach/img/art/ach/steps_day-2.webp', '/coach/img/art/ach/steps_day-3.webp', '/coach/img/art/ach/steps_day-4.webp',
+  '/coach/img/art/ach/steps_total-1.webp', '/coach/img/art/ach/steps_total-2.webp',
   '/coach/img/art/eq/bao-gao.webp', '/coach/img/art/eq/cau-long-bien.webp', '/coach/img/art/eq/cho-ben-thanh.webp',
   '/coach/img/art/eq/chu-s.webp', '/coach/img/art/eq/con-trau.webp', '/coach/img/art/eq/hai-dang-vung-tau.webp',
   '/coach/img/art/eq/ho-tay.webp', '/coach/img/art/eq/huy-chuong.webp', '/coach/img/art/eq/xe-ba-gac.webp',
