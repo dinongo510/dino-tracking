@@ -7,7 +7,7 @@ import { extraFromRecipe, recipeMacros } from '../../lib/recipes.js';
 import { getRecipe, addExtra } from '../../lib/recipeStore.js';
 import { createAdhocSession } from '../../lib/planStore.js';
 import { playSfx } from '../../lib/sfx.js';
-import { findLoggedAction, logAiAction, parseRepsSpec, pickDefaultMealSlot } from '../../lib/aiCoach.js';
+import { aiRestSec, findLoggedAction, logAiAction, parseRepsSpec, pickDefaultMealSlot } from '../../lib/aiCoach.js';
 
 const fmtQty = (n) => String(Math.round(Number(n || 0) * 10) / 10).replace('.', ',');
 const r1 = (n) => Math.round(Number(n || 0) * 10) / 10;
@@ -199,7 +199,10 @@ export function renderAiActions(parentEl, {
       const itemsHtml = items.map((it) => {
         const ex = exercisesMap.get(it.exercise_id);
         const name = ex ? exName(ex) : (it.name || 'Exercise');
-        return `<li><span>${esc(name)}</span><span class="small muted num">${esc(it.sets)}×${esc(it.reps)}</span></li>`;
+        const parsed = parseRepsSpec(it.reps);
+        const dur = it.duration_sec ?? parsed.duration_sec;
+        const doseLabel = dur ? `${it.sets} × ${dur >= 120 ? `${Math.round(dur / 60)} phút` : `${dur} giây`}` : `${it.sets}×${it.reps}`;
+        return `<li><span>${esc(name)}</span><span class="small muted num">${esc(doseLabel)}</span></li>`;
       }).join('');
 
       if (readOnly) {
@@ -245,13 +248,21 @@ export function renderAiActions(parentEl, {
             const fullTitle = titleText.startsWith('AI gợi ý') ? titleText : `AI gợi ý · ${titleText}`;
             const blockItems = items.map((it) => {
               const parsed = parseRepsSpec(it.reps);
+              const ex = exercisesMap.get(it.exercise_id) || null;
+              const repsMin = it.reps_min ?? parsed.reps_min;
+              const repsMax = it.reps_max ?? parsed.reps_max;
+              const durationSec = it.duration_sec ?? parsed.duration_sec;
               return {
                 exercise_id: it.exercise_id,
                 sets: Number(it.sets) || 3,
-                reps_min: it.reps_min ?? parsed.reps_min,
-                reps_max: it.reps_max ?? parsed.reps_max,
-                duration_sec: it.duration_sec ?? parsed.duration_sec,
-                rest_sec: 90,
+                reps_min: repsMin,
+                reps_max: repsMax,
+                duration_sec: durationSec,
+                rest_sec: aiRestSec({
+                  exercise: ex,
+                  item: { reps_min: repsMin, reps_max: repsMax, duration_sec: durationSec },
+                  sessionType: act.session_type || '',
+                }),
               };
             });
             const created = await createAdhocSession(clientId, {

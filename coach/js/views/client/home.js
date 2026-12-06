@@ -154,7 +154,7 @@ export async function clientHomeView({ profile }) {
     ${lk.graceLeft ? `<div class="card card--flag small" style="margin-top:12px">Gói tập đã hết hạn — app sẽ tạm khóa sau <strong>${lk.graceLeft} ngày</strong>. Liên hệ Coach để gia hạn.</div>` : ''}
 
     ${adhocToday.length ? adhocToday.map((s) => `
-      <div class="card" style="margin-top:14px;padding:16px;border:1px solid rgba(255,255,255,.14)">
+      <div class="card" style="margin-top:14px;padding:16px;border:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
           <div style="flex:1;min-width:0">
             <div class="row row--between" style="margin-bottom:2px">
@@ -228,7 +228,7 @@ export async function clientHomeView({ profile }) {
     ${slots.length ? `<a class="card" href="#/client/eat" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}</strong> kcal` : ''}</span></div>
-      <div style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${Math.round((eatenToday / slots.length) * 100)}%,rgba(255,255,255,.08) ${Math.round((eatenToday / slots.length) * 100)}%)"></div>
+      <div style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${Math.round((eatenToday / slots.length) * 100)}%,var(--surface-2) ${Math.round((eatenToday / slots.length) * 100)}%)"></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}</strong> bữa · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'bấm để check bữa tiếp theo'}</div></a>` : ''}
 
     ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
@@ -251,7 +251,7 @@ export async function clientHomeView({ profile }) {
     ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" style="gap:12px;align-items:center">
       ${coach?.avatar_url
         ? `<img src="${esc(coach.avatar_url)}" alt="Coach" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none">`
-        : `<span style="width:36px;height:36px;border-radius:50%;background:#1e1e23;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
+        : `<span style="width:36px;height:36px;border-radius:50%;background:var(--surface-2);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 

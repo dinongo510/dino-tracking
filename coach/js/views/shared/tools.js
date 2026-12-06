@@ -79,7 +79,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
             </div>
           </div>
 
-          <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:12px;text-align:left">
+          <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px;text-align:left">
             <div class="small"><strong>Dự đoán giải chạy (Riegel formula):</strong></div>
             <div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
               <span class="small muted">Căn cứ:</span>
@@ -136,7 +136,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
               <div class="small muted">1RM Epley (chuẩn)</div>
               <strong style="font-size:22px;color:var(--tint)" id="rm_res_epley">${fmtNum(rm.epley, 1)} <small style="font-size:13px">kg</small></strong>
             </div>
-            <div style="width:1px;background:rgba(255,255,255,.1)"></div>
+            <div style="width:1px;background:var(--line)"></div>
             <div style="flex:1;text-align:center">
               <div class="small muted">1RM Brzycki</div>
               <strong style="font-size:22px" id="rm_res_brz">${fmtNum(rm.brzycki, 1)} <small style="font-size:13px">kg</small></strong>
@@ -148,7 +148,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
             <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px" id="rmTable">
               <thead><tr class="muted"><th style="text-align:left;padding:4px">Tỷ lệ</th><th style="padding:4px">Mức tạ</th><th style="text-align:right;padding:4px">Rep ước tính</th></tr></thead>
               <tbody>
-                ${pcts.map((p) => `<tr style="border-top:1px solid rgba(255,255,255,.05)"><td style="padding:4px"><strong>${p.pct}%</strong></td><td style="padding:4px;text-align:center"><strong style="color:var(--tint)">${fmtNum(p.load, 1)} kg</strong></td><td style="padding:4px;text-align:right;color:var(--text-muted)">~${p.repsEst || '—'} rep</td></tr>`).join('')}
+                ${pcts.map((p) => `<tr style="border-top:1px solid var(--line)"><td style="padding:4px"><strong>${p.pct}%</strong></td><td style="padding:4px;text-align:center"><strong style="color:var(--tint)">${fmtNum(p.load, 1)} kg</strong></td><td style="padding:4px;text-align:right;color:var(--muted)">~${p.repsEst || '—'} rep</td></tr>`).join('')}
               </tbody>
             </table>
           </details>
@@ -309,7 +309,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
       const tbl = q('#rmTable tbody');
       if (tbl) {
         const ps = oneRmPercentages(r.epley);
-        tbl.innerHTML = ps.map((p) => `<tr style="border-top:1px solid rgba(255,255,255,.05)"><td style="padding:4px"><strong>${p.pct}%</strong></td><td style="padding:4px;text-align:center"><strong style="color:var(--tint)">${fmtNum(p.load, 1)} kg</strong></td><td style="padding:4px;text-align:right;color:var(--text-muted)">~${p.repsEst || '—'} rep</td></tr>`).join('');
+        tbl.innerHTML = ps.map((p) => `<tr style="border-top:1px solid var(--line)"><td style="padding:4px"><strong>${p.pct}%</strong></td><td style="padding:4px;text-align:center"><strong style="color:var(--tint)">${fmtNum(p.load, 1)} kg</strong></td><td style="padding:4px;text-align:right;color:var(--muted)">~${p.repsEst || '—'} rep</td></tr>`).join('');
       }
     };
     rmK.oninput = onRmInput;

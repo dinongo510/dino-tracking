@@ -82,7 +82,7 @@ export async function coachPlanView({ params, profile }) {
               <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div></a>
               <span class="small muted">${dm(s.scheduled_on)}</span></li>`).join('') || '<li class="small muted">Chưa có buổi trong giáo án.</li>'}</ul>
           ${adhocWeek.length ? `
-            <div style="margin-top:8px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.12)">
+            <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
               <div class="small muted" style="margin-bottom:4px">Buổi ngoài lịch (${adhocWeek.length}):</div>
               <ul class="list">${adhocWeek.map((s) => `
                 <li><a href="#/coach/review/${s.id}" style="flex:1;color:var(--text);text-decoration:none">

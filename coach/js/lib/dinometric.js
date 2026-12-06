@@ -62,9 +62,10 @@ export function initDinometric(canvas) {
     const cols = Math.ceil(width / tileW) + 6;
     const rows = Math.ceil(height / tileH) + 6;
 
+    const isLight = document.documentElement?.getAttribute('data-theme') === 'light';
     // 1. Vẽ các đường đo isometric góc 30 độ
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255, 59, 48, 0.07)';
+    ctx.strokeStyle = isLight ? 'rgba(180, 24, 34, 0.10)' : 'rgba(255, 59, 48, 0.07)';
 
     ctx.beginPath();
     for (let i = -cols; i <= cols; i++) {
@@ -140,9 +141,15 @@ export function initDinometric(canvas) {
 
     // 4. Lớp gradient mờ nhẹ ở 4 góc để hòa vào nền ứng dụng
     const bgGrad = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(width, height) * 0.65);
-    bgGrad.addColorStop(0, 'rgba(8, 8, 11, 0)');
-    bgGrad.addColorStop(0.7, 'rgba(8, 8, 11, 0.45)');
-    bgGrad.addColorStop(1, 'rgba(8, 8, 11, 0.95)');
+    if (isLight) {
+      bgGrad.addColorStop(0, 'rgba(245, 243, 241, 0)');
+      bgGrad.addColorStop(0.7, 'rgba(245, 243, 241, 0.45)');
+      bgGrad.addColorStop(1, 'rgba(245, 243, 241, 0.94)');
+    } else {
+      bgGrad.addColorStop(0, 'rgba(8, 8, 11, 0)');
+      bgGrad.addColorStop(0.7, 'rgba(8, 8, 11, 0.45)');
+      bgGrad.addColorStop(1, 'rgba(8, 8, 11, 0.95)');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 

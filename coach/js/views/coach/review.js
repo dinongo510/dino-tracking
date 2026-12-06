@@ -13,7 +13,7 @@ import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
 import { loadRunImportForSession, renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
-const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'rgba(255,255,255,.03)' };
+const COLOR = { hit: 'var(--ok-bg)', over: 'hsl(calc(var(--h) + 38) 85% 60% / .12)', under: 'var(--surface-2)' };
 const GRADE_VI = { hit: 'Đạt', over: '↑ Vượt', under: 'Hụt' };
 const REASON_VI = { busy: 'Kẹt máy', equipment: 'Không có dụng cụ', pain: 'Đau/khó chịu', other: 'Khác' };
 const swapReasonLabel = (code) => REASON_VI[code] || code || 'Khác';

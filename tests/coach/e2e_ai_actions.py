@@ -161,14 +161,23 @@ def run_suite(p, engine_name):
     db_after_sess = pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
     sess_list = db_after_sess.get('sessions', [])
     item_list = db_after_sess.get('block_items', [])
-    ok(f'[{engine_name}] 6 Thêm buổi tập -> tạo adhoc đúng tiền tố, coach_note, 2 bài, mở được buổi',
+    ok(f'[{engine_name}] 6 Thêm buổi tập -> tạo adhoc đúng tiền tố, coach_note, 2 bài, rest_sec hợp lý (60s/20s), mở được buổi',
        len(sess_list) == 1 and sess_list[0]['adhoc'] is True and sess_list[0]['mode'] == 'self'
        and sess_list[0]['title'].startswith('AI gợi ý') and sess_list[0]['coach_note'] == 'Buổi do AI Coach gợi ý'
-       and len(item_list) == 2 and pg.is_disabled('[data-ai-add-session]'))
+       and len(item_list) == 2 and item_list[0].get('rest_sec') == 60 and item_list[1].get('rest_sec') == 20
+       and pg.is_disabled('[data-ai-add-session]'))
 
     pg.click('[data-ai-open-session]')
     pg.wait_for_selector('h1')
-    ok(f'[{engine_name}] 7 Bấm Mở buổi tập điều hướng tới đúng buổi vừa tạo', '#/client/session/' in pg.url)
+    sess_txt = pg.inner_text('#log')
+    ok(f'[{engine_name}] 7 Bấm Mở buổi tập điều hướng tới buổi vừa tạo, bài mobility hiện 45 giây & nghỉ 0:20',
+       '#/client/session/' in pg.url and '45 giây' in sess_txt and 'nghỉ 0:20' in sess_txt)
+    # Bấm nút đếm giờ 45s cho bài timed -> restbar hiện 0:45
+    pg.click('[data-timed-go]')
+    pg.wait_for_selector('#restbar')
+    clock_45 = pg.inner_text('#rleft')
+    pg.click('#rskip')
+    ok(f'[{engine_name}] 7b Đồng hồ bài tính giây 45s chạy đúng ({clock_45})', clock_45 in ('0:45', '0:44'))
 
     # 8. Coach xem hội thoại AI (thấy thẻ ở chế độ chỉ xem) & tắt "AI được gợi ý thêm buổi tập"
     set_user(pg, C, f'#/coach/client/{A}?tab=profile')

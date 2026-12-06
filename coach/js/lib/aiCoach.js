@@ -259,6 +259,31 @@ export function parseRepsSpec(raw) {
   return { reps_min: 10, reps_max: 12, duration_sec: null };
 }
 
+/**
+ * Chọn thời gian nghỉ hợp lý (giây) cho bài tập do AI Coach gợi ý:
+ * - mobility / corrective hoặc bài tính giây (duration_sec > 0) -> 20s
+ * - conditioning / hyrox / core -> 45s
+ * - strength nhẹ (<= 12 rep) -> 60s
+ * - còn lại giữ mặc định 90s
+ */
+export function aiRestSec({ exercise = null, item = null, sessionType = '' } = {}) {
+  const cat = String(exercise?.category || '').toLowerCase();
+  const dur = Number(item?.duration_sec || 0);
+  const sType = String(sessionType || '').toLowerCase();
+
+  if (cat === 'mobility' || cat === 'corrective' || dur > 0 || (!cat && sType === 'corrective')) {
+    return 20;
+  }
+  if (cat === 'conditioning' || cat === 'hyrox' || cat === 'core') {
+    return 45;
+  }
+  const repsMax = Number(item?.reps_max ?? item?.reps_min ?? 0);
+  if ((cat === 'strength' || !cat) && repsMax > 0 && repsMax <= 12) {
+    return 60;
+  }
+  return 90;
+}
+
 /** Tìm bản ghi ai_action_log khớp với thẻ action (nhớ trạng thái "Đã thêm" khi mở lại lịch sử). */
 export function findLoggedAction(action, actionIndex, msg, logs = []) {
   if (!action || !Array.isArray(logs) || !logs.length) return null;
