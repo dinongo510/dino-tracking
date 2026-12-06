@@ -118,10 +118,17 @@ export const BADGES = [
 ];
 
 /**
- * DINO-031 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
+ * DINO-031 / DINO-034 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
  * Thêm hình mới chỉ cần chép file `<group>-<n>.webp` và thêm tên file vào mảng này (không gọi mạng để dò).
  */
-export const ACH_LEVEL_IMAGES = [];
+export const ACH_LEVEL_IMAGES = [
+  'running_km-1.webp',
+  'running_km-2.webp',
+  'running_km-3.webp',
+  'running_km-4.webp',
+  'running_km-5.webp',
+  'running_km-6.webp',
+];
 
 /**
  * Trả về đường dẫn ảnh cho một huy hiệu: ưu tiên `<group>-<n>.webp` nếu có trong ACH_LEVEL_IMAGES,

@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v58';
+const VERSION = 'dcoach-v59';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
@@ -36,6 +36,9 @@ const SHELL = [
   '/coach/img/art/ach/buoc-chan.webp', '/coach/img/art/ach/buoi-tap.webp', '/coach/img/art/ach/chay-bo.webp',
   '/coach/img/art/ach/check-bua.webp', '/coach/img/art/ach/check-in.webp', '/coach/img/art/ach/chuoi-lua.webp',
   '/coach/img/art/ach/giam-can.webp', '/coach/img/art/ach/pr.webp', '/coach/img/art/ach/tang-co.webp',
+  // DINO-034 Hình thành tựu theo cấp: nhóm Chạy bộ
+  '/coach/img/art/ach/running_km-1.webp', '/coach/img/art/ach/running_km-2.webp', '/coach/img/art/ach/running_km-3.webp',
+  '/coach/img/art/ach/running_km-4.webp', '/coach/img/art/ach/running_km-5.webp', '/coach/img/art/ach/running_km-6.webp',
   '/coach/img/art/eq/bao-gao.webp', '/coach/img/art/eq/cau-long-bien.webp', '/coach/img/art/eq/cho-ben-thanh.webp',
   '/coach/img/art/eq/chu-s.webp', '/coach/img/art/eq/con-trau.webp', '/coach/img/art/eq/hai-dang-vung-tau.webp',
   '/coach/img/art/eq/ho-tay.webp', '/coach/img/art/eq/huy-chuong.webp', '/coach/img/art/eq/xe-ba-gac.webp',
