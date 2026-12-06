@@ -149,6 +149,7 @@ export async function accountSheet(profile) {
   const dlg = $('#accountSheet');
   if (!dlg) return;
   const { themePickerHtml, bindThemePicker } = await import('./lib/theme.js');
+  const { skinPickerHtml, bindSkinPicker } = await import('./lib/skin.js');
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
   const initials = getInitials(profile.full_name);
@@ -175,6 +176,7 @@ export async function accountSheet(profile) {
     </div>
 
     ${themePickerHtml()}
+    ${skinPickerHtml()}
 
     <label class="row row--between card" data-tour="account-sound" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
       <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông nghỉ</div></span></span>
@@ -206,6 +208,7 @@ export async function accountSheet(profile) {
     </div>
   `;
   bindThemePicker(dlg);
+  bindSkinPicker(dlg);
   // DINO-022d: bật/tắt âm thanh hiệu ứng (dùng chung cho cả app)
   const sfx = await import('./lib/sfx.js');
   const snd = $('#actSound'); snd.checked = sfx.soundOn();

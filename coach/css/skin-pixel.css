@@ -1,0 +1,36 @@
+/* =====================================================================
+   DINOMET — Skin "Pixel Arcade" (DINO-037)
+   LUẬT CỨNG: MỌI selector phải bắt đầu bằng [data-skin="pixel"]
+   để skin mặc định [data-skin="neon"] không bị đổi một pixel nào.
+   ===================================================================== */
+
+[data-skin="pixel"] {
+  --r: 0px;
+  --r-sm: 0px;
+  --px-border: 3px;
+  --px-shadow: 4px 4px 0;
+  --px-shadow-sm: 2px 2px 0;
+  --px-edge: rgba(244, 244, 245, .86);
+  --px-edge-soft: rgba(244, 244, 245, .36);
+  --px-shadow-col: rgba(0, 0, 0, .82);
+}
+
+[data-skin="pixel"][data-theme="light"] {
+  --px-edge: #16161a;
+  --px-edge-soft: rgba(22, 22, 26, .42);
+  --px-shadow-col: rgba(22, 22, 26, .88);
+}
+
+[data-skin="pixel"] * {
+  border-radius: 0 !important;
+}
+
+[data-skin="pixel"] img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+[data-skin="pixel"] svg {
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}

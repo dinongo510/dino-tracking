@@ -1,4 +1,5 @@
 import { themePickerHtml, bindThemePicker } from '../../lib/theme.js';
+import { skinPickerHtml, bindSkinPicker } from '../../lib/skin.js';
 import { render, $, esc, icon, openAudioCreditsSheet } from '../../ui.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
@@ -72,10 +73,12 @@ export async function clientProfileView({ profile }) {
       </button>
     </div>
     ${themePickerHtml()}
+    ${skinPickerHtml()}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
+  bindSkinPicker();
   const refreshHelpCount = () => {
     const cntEl = $('#profileHelpCount');
     if (!cntEl) return;

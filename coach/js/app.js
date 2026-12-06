@@ -22,7 +22,9 @@ import { coachReviewView } from './views/coach/review.js';
 import { coachInboxView } from './views/coach/inbox.js';
 import { flushPending } from './lib/logStore.js';
 import { applyHue, getHue, initTheme } from './lib/theme.js';
+import { initSkin } from './lib/skin.js';
 initTheme(); // khởi tạo màu & chế độ sáng/tối (DINO-021)
+initSkin(); // khởi tạo skin Neon / Pixel Arcade (DINO-037)
 
 (function initDebugOverlay() {
   try {
