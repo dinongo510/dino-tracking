@@ -29,8 +29,8 @@ export const currentTheme = () =>
 function fixImg(img, theme) {
   if (img.hasAttribute('data-art-fixed')) return; // ảnh cố ý giữ bản tối (vd màn đăng nhập)
   const cur = img.getAttribute('src');
-  // DINO-033: hình neon nằm trong .art-frame (ô tối #141418) hoặc .wrapped-art luôn dùng bản neon gốc để nổi trên nền tối
-  const useDarkNeon = theme === 'light' && Boolean(img.closest?.('.art-frame, .wrapped-overlay'));
+  // DINO-033 fix: .wrapped-overlay giữ nền tối nên dùng bản neon gốc; các hình trên nền Sáng dùng .light.webp
+  const useDarkNeon = theme === 'light' && Boolean(img.closest?.('.wrapped-overlay'));
   const next = artSrc(cur, useDarkNeon ? 'dark' : theme);
   if (next && next !== cur) img.setAttribute('src', next);
 }

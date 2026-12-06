@@ -14,7 +14,7 @@ FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
 SHOTS_BASE = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '033_shots')
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--capture', choices=['before', 'after'], default=None)
+parser.add_argument('--capture', choices=['before', 'after', 'fix'], default=None)
 parser.add_argument('--browser', choices=['chromium', 'webkit', 'all'], default='all')
 args, _ = parser.parse_known_args()
 
@@ -255,6 +255,41 @@ CONTRAST_JS = """
 }
 """
 
+ART_LIGHT_JS = r"""
+() => {
+  const parseRgba = (s) => {
+    const m = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(s || '');
+    if (!m) return null;
+    return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] == null ? 1 : Number(m[4])];
+  };
+  const lum = ([r, g, b]) => {
+    const lin = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const bad = [];
+  for (const img of document.querySelectorAll('img[src*="/coach/img/art/"]')) {
+    if (img.closest('#wrappedOverlay, [hidden]')) continue;
+    const cs = getComputedStyle(img);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = img.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    if (cs.mixBlendMode === 'screen') bad.push({ src: img.getAttribute('src'), err: 'mix-blend-mode:screen' });
+    if (!(img.getAttribute('src') || '').includes('.light.webp')) bad.push({ src: img.getAttribute('src'), err: 'not-light-webp' });
+    let cur = img.parentElement;
+    while (cur && cur !== document.documentElement) {
+      const pcs = getComputedStyle(cur);
+      const bg = parseRgba(pcs.backgroundColor);
+      if (bg && bg[3] >= 0.4 && lum(bg) < 0.45) {
+        bad.push({ src: img.getAttribute('src'), err: `dark-bg:${pcs.backgroundColor}`, cls: cur.className });
+        break;
+      }
+      cur = cur.parentElement;
+    }
+  }
+  return bad;
+}
+"""
+
 def wait_settled(pg, sel=None):
     if sel:
         pg.wait_for_selector(sel, timeout=10000)
@@ -277,7 +312,7 @@ def login(pg, base_url, uid, hash_route):
     )
     pg.goto(base_url + hash_route)
 
-def collect_screens(pg, base_url, shot_dir=None, check_contrast=False):
+def collect_screens(pg, base_url, shot_dir=None, check_contrast=False, art_issues=None):
     issues = {}
     def snap(name, sel=None):
         if sel:
@@ -302,6 +337,10 @@ def collect_screens(pg, base_url, shot_dir=None, check_contrast=False):
             bad = pg.evaluate(CONTRAST_JS)
             if bad:
                 issues[name] = bad[:5]
+            if art_issues is not None:
+                abad = pg.evaluate(ART_LIGHT_JS)
+                if abad:
+                    art_issues[name] = abad[:5]
 
     # 1. Đăng nhập (trước khi đăng nhập)
     pg.goto(base_url + '#/login')
@@ -422,6 +461,49 @@ def main():
 
     try:
         with sync_playwright() as p:
+            if args.capture == 'fix':
+                fix_after = os.path.join(SHOTS_BASE, 'fix', 'after')
+                fix_compare = os.path.join(SHOTS_BASE, 'fix', 'compare')
+                os.makedirs(fix_after, exist_ok=True)
+                b = p.webkit.launch()
+                ctx = b.new_context(**p.devices['iPhone 13'])
+                pg = setup_page(ctx, fake_js, 'light')
+                pg.goto(base_url + '#/login')
+                pg.evaluate("d => { localStorage.setItem('fakedb', JSON.stringify(d)); }", make_db())
+                def snap_fix(fname, sel):
+                    wait_settled(pg, sel)
+                    pg.evaluate("""async () => {
+                      document.getElementById('achievementCelebrationModal')?.close?.();
+                      document.getElementById('achievementCelebrationModal')?.remove();
+                      for (const img of document.images) {
+                        if (img.loading === 'lazy') img.loading = 'eager';
+                        if (!img.complete) {
+                          await new Promise((res) => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); setTimeout(res, 1500); });
+                        }
+                        if (img.decode) await img.decode().catch(() => {});
+                      }
+                    }""")
+                    pg.wait_for_timeout(750)
+                    pg.screenshot(path=os.path.join(fix_after, fname))
+
+                login(pg, base_url, 'a1', '#/client')
+                snap_fix('01_client_home.png', 'main .card--hi')
+                pg.evaluate("document.getElementById('achievementCelebrationModal')?.close?.(); document.getElementById('achievementCelebrationModal')?.remove()")
+                pg.click('#btnOpenWrapped')
+                snap_fix('10_wrapped_story.png', '#wrappedOverlay')
+                pg.click('#btnWrappedClose')
+                pg.wait_for_timeout(150)
+                pg.goto(base_url + '#/client/session/s_done')
+                snap_fix('04_session_done.png', '#workoutCelebration')
+                pg.goto(base_url + '#/client/achievements')
+                snap_fix('09_achievements.png', '#userTierCard')
+                pg.goto(base_url + '#/client/ai')
+                snap_fix('12_ai_coach.png', '[data-ai-action="session"]')
+                b.close()
+                make_compare(os.path.join(SHOTS_BASE, 'before'), fix_after, fix_compare)
+                print(f'Captured 5 fix screenshots to {fix_after} and generated {fix_compare}')
+                return
+
             if args.capture in ('before', 'after'):
                 out_dir = os.path.join(SHOTS_BASE, args.capture)
                 os.makedirs(out_dir, exist_ok=True)
@@ -490,9 +572,12 @@ def main():
                 pg.goto(base_url + '#/login')
                 pg.evaluate("d => { localStorage.setItem('fakedb', JSON.stringify(d)); }", make_db())
 
-                issues = collect_screens(pg, base_url, shot_dir=None, check_contrast=True)
+                art_issues = {}
+                issues = collect_screens(pg, base_url, shot_dir=None, check_contrast=True, art_issues=art_issues)
                 ok_contrast = len(issues) == 0
+                ok_art = len(art_issues) == 0
                 results.append((f'PASS [{eng}] light-mode contrast >= 4.5:1 across all 19 screens' if ok_contrast else f'FAIL [{eng}] contrast issues: {issues}'))
+                results.append((f'PASS [{eng}] light-mode art has no dark box & no mix-blend-mode: screen' if ok_art else f'FAIL [{eng}] art issues: {art_issues}'))
                 results.append((f'PASS [{eng}] no JS errors on light-mode tour' if not errs else f'FAIL [{eng}] JS errors: {errs[:3]}'))
 
                 # Kiểm tra biến màu chế độ Tối giữ nguyên chuẩn gốc (#08080b / #f4f4f5 / #a1a1aa)
