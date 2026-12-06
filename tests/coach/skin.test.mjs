@@ -9,11 +9,13 @@ import {
   SKINS,
   PIXEL_LABELS,
   pixelLabel,
+  PIXEL_ACH_IMAGES,
   getSkin,
   setSkin,
   skinAsset,
   skinPickerHtml,
 } from '../../coach/js/lib/skin.js';
+import { BADGES, ACH_LEVEL_IMAGES, badgeImage } from '../../coach/js/lib/achievements.js';
 import { resolvePixelPreset, PIXEL_PRESET_NAMES } from '../../coach/js/lib/pixelAudio.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -235,5 +237,22 @@ test('coach/fonts: đủ file woff2 và OFL.txt cho VT323 & Press Start 2P', () 
     const p = path.join(ROOT, rel);
     assert.ok(fs.existsSync(p), `Thiếu file font ${rel}`);
     assert.ok(fs.statSync(p).size > 100, `File font rỗng ${rel}`);
+  }
+});
+
+test('Part C: đủ 48 hình thành tựu pixel <= 60KB và badgeImage chuyển đúng theo skin', () => {
+  assert.equal(PIXEL_ACH_IMAGES.length, 48);
+  assert.equal(ACH_LEVEL_IMAGES.length, 48);
+  for (const fname of PIXEL_ACH_IMAGES) {
+    const p = path.join(ROOT, 'coach/img/ach/pixel', fname);
+    assert.ok(fs.existsSync(p), `Thiếu hình pixel ${fname}`);
+    const sz = fs.statSync(p).size;
+    assert.ok(sz > 0 && sz <= 60 * 1024, `Hình pixel ${fname} vượt 60KB (${sz})`);
+  }
+  for (const b of BADGES) {
+    const neon = badgeImage(b, ACH_LEVEL_IMAGES, 'neon');
+    const px = badgeImage(b, ACH_LEVEL_IMAGES, 'pixel');
+    assert.match(neon, /^\/coach\/img\/art\/ach\/.+\.webp$/);
+    assert.match(px, /^\/coach\/img\/ach\/pixel\/.+\.webp$/);
   }
 });

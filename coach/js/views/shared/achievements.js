@@ -111,8 +111,8 @@ export async function achievementsView({ params, profile }) {
           ${esc(tierInfo.current.desc)}
         </div>
         <div style="max-width:380px;margin:0 auto;text-align:left">
-          <div class="row row--between small" style="margin-bottom:6px">
-            <span style="font-weight:600"><span class="px-only px-label px-xp-tag">${pixelLabel('xp')}</span> ${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
+          <div class="row row--between small" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
+            <span style="font-weight:600;white-space:nowrap"><span class="px-only px-label px-xp-tag">${pixelLabel('xp')}</span> ${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
             <span class="muted">${tierInfo.next ? `Cấp sau: ${esc(tierInfo.next.name)} (${tierInfo.next.minBadges} huy hiệu)` : 'Đã đạt cấp tối đa'}</span>
           </div>
           <div class="px-seg-track" style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">

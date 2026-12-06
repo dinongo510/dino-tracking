@@ -428,6 +428,7 @@
 
 /* Ô nhập & select >= 44px */
 [data-skin="pixel"] .input,
+[data-skin="pixel"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 [data-skin="pixel"] select,
 [data-skin="pixel"] textarea {
   min-height: 44px;
@@ -836,6 +837,10 @@
 
 [data-skin="pixel"] .chart .ln {
   filter: none;
+}
+
+[data-skin="pixel"][data-theme="light"] .ring-box svg circle:first-child {
+  stroke: rgba(22, 22, 26, .16) !important;
 }
 
 /* Wrapped & Share sheet (không vỡ bố cục) */
