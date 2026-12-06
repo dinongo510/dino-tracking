@@ -294,7 +294,7 @@ export async function clientSessionView({ params, profile }) {
 
     render(`<div id="log">
     <div class="row row--between" style="align-items:center;gap:8px;margin-bottom:4px">
-      <p class="small" style="margin:0">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
+      <p class="small" style="margin:0" data-tour="log-back-plan">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
       <button type="button" class="btn btn--ghost small" id="btnLogTools" data-tour="log-tools-btn" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
     </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
@@ -349,7 +349,7 @@ export async function clientSessionView({ params, profile }) {
             <div class="celebrate-label" style="margin-top:24px;font-size:24px;font-weight:800;color:var(--tint)">Xuất sắc!</div>
             <div class="celebrate-desc" style="margin-top:12px;font-size:15px;color:var(--text);line-height:1.4">Bạn đã hoàn thành trọn vẹn buổi tập hôm nay.</div>
           ` : ''}
-          ${!coachPT && !isCoach ? `<div style="margin-top:16px"><button type="button" class="btn btn--primary small" id="btnShareSession">Chia sẻ buổi này</button></div>` : ''}
+          ${!coachPT && !isCoach ? `<div style="margin-top:16px"><button type="button" class="btn btn--primary small" id="btnShareSession" data-tour="log-share-btn">Chia sẻ buổi này</button></div>` : ''}
         </div>
       `;
     })() : ''}
@@ -622,7 +622,7 @@ export async function clientSessionView({ params, profile }) {
     }
     const rpeSel = `<select data-k="rpe" data-tour="log-set-rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
     const subRow = r.set_no > 1
-      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
+      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev data-tour="log-copy-prev" aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
       : '';
     return `<tr data-set="${r.set_no}" class="set-tr ${r.done ? 'row-done' : ''}"><td colspan="100%" class="set-tr__td">
       <div class="set-tr__main">

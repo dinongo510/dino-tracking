@@ -59,7 +59,7 @@ try:
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
 
         t1 = pg.inner_text('#tourCard')
-        ok('1 khách lần đầu vào app thấy Guided Tour Bước 1 + DINOMET', 'Bước 1/' in t1 and 'DINOMET' in t1)
+        ok('1 khách lần đầu vào app thấy Guided Tour Bước 1 + DINOMET', '1/' in t1 and 'DINOMET' in t1)
 
         steps_seen = 1
         while True:
@@ -71,7 +71,7 @@ try:
             pg.wait_for_function("p => !document.getElementById('tourCard') || document.getElementById('tourCard').getAttribute('data-step-id') !== p", arg=prev_step, timeout=4000)
             steps_seen += 1
         t_last = pg.inner_text('#tourCard') if pg.locator('#tourCard').count() else ''
-        ok('2 bấm Tiếp đi tới bước cuối (Xong)', steps_seen >= 5 and 'Xong' in t_last)
+        ok('2 bấm Tiếp đi tới bước cuối (Xong)', steps_seen >= 4 and steps_seen <= 6 and 'Xong' in t_last)
 
         pg.click('#tourNext')
         pg.wait_for_selector('#tourOverlay', state='detached')

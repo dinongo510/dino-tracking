@@ -5,7 +5,7 @@ import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
 import { loadIntake } from './intake.js';
 import { STEPS, getVal } from '../../lib/intake.js';
-import { renderHelpCenterHtml, bindHelpCenter } from '../../lib/tour.js';
+import { countDoneToursForRole, openHelpCenter } from '../../lib/tour.js';
 import '../../lib/tourSteps.js';
 
 export async function clientBodyView({ profile }) {
@@ -13,12 +13,12 @@ export async function clientBodyView({ profile }) {
   render(`
     <h1>Cơ thể &amp; Tiến độ</h1>
     <div class="row" style="gap:8px;margin:6px 0 14px">
-      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" style="flex:1;text-align:center">Biểu đồ tiến độ →</a>
-      <a class="btn" href="#/client/achievements" id="btnClientAchievements" style="flex:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
+      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" data-tour="body-dash-btn" style="flex:1;text-align:center">Biểu đồ tiến độ →</a>
+      <a class="btn" href="#/client/achievements" id="btnClientAchievements" data-tour="body-ach-btn" style="flex:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
     </div>
     <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
     <div id="body" data-tour="body-entry"></div>
-    <div id="photos"></div>
+    <div id="photos" data-tour="body-photos"></div>
   `);
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
@@ -45,6 +45,7 @@ export async function clientProfileView({ profile }) {
     if (f.options) v = (f.options.find(([k]) => k === String(v)) || [, v])[1];
     return `<li style="display:block"><div class="small muted">${esc(f.label)}</div><div>${esc(v)}</div></li>`;
   };
+  const helpStats = countDoneToursForRole('client');
   render(`<h1>Hồ sơ của bạn</h1>
     <div class="card" id="profileAvatarCard" style="margin-bottom:var(--gap)">
       <div class="row" style="gap:16px;align-items:center">
@@ -65,14 +66,28 @@ export async function clientProfileView({ profile }) {
       <a class="btn btn--block btn--ghost" href="#/client/library" id="btnClientLib" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('book', 16)} Kho bài tập cá nhân →</a>
       <a class="btn btn--block btn--ghost" href="#/tools" id="btnTools" data-tour="profile-tools" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('tool', 16)} Công cụ hỗ trợ (Pace, 1RM, đĩa tạ, WOD) →</a>
       <button type="button" class="btn btn--block btn--ghost" id="btnAudioCredits" data-tour="profile-credits" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('music', 16)} Ghi công âm thanh</button>
+      <button type="button" class="btn btn--block btn--ghost tour-profile-btn" id="btnProfileHelp" data-tour="profile-help">
+        <span style="display:inline-flex;align-items:center;gap:6px">${icon('book', 16)} Hướng dẫn sử dụng</span>
+        <span class="small muted" id="profileHelpCount">đã xem ${helpStats.done}/${helpStats.total}</span>
+      </button>
     </div>
     ${themePickerHtml()}
-    ${renderHelpCenterHtml({ role: 'client' })}
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
-  bindHelpCenter(document.querySelector('main'), { role: 'client' });
+  const refreshHelpCount = () => {
+    const cntEl = $('#profileHelpCount');
+    if (!cntEl) return;
+    const st = countDoneToursForRole('client');
+    cntEl.textContent = `đã xem ${st.done}/${st.total}`;
+  };
+  $('#btnProfileHelp')?.addEventListener('click', () => {
+    openHelpCenter({ role: 'client', onUpdate: refreshHelpCount });
+  });
+  const onTourDone = () => refreshHelpCount();
+  window.addEventListener('dino:tour-done', onTourDone);
+  window.addEventListener('dino:route-leave', () => window.removeEventListener('dino:tour-done', onTourDone), { once: true });
   const crBtn = $('#btnAudioCredits');
   if (crBtn) crBtn.onclick = () => openAudioCreditsSheet();
 

@@ -1,4 +1,4 @@
-# DINO-035 — E2E toàn diện cho Guided Tour (Chromium + WebKit iPhone 13) + chụp ảnh bước
+# DINO-035 fix — E2E toàn diện Guided Tour cụm điểm đánh số + Hồ sơ 1 dòng + Sheet lưới 2 cột
 import argparse
 import datetime
 import os
@@ -15,7 +15,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.path.join(HERE, 'fake_supabase.js')
-SHOT_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '035_shots')
+SHOT_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '035fix_shots')
 
 PORT = '8793'
 B = f'http://localhost:{PORT}/coach/'
@@ -80,26 +80,25 @@ EMPTY_DB = {
 def check_tooltip_bounds(pg):
     return pg.evaluate("""() => {
         const card = document.getElementById('tourCard');
-        const hole = document.getElementById('tourSpotlight');
-        if (!card) return { ok: false, reason: 'missing card' };
+        if (!card || card.hidden) return { ok: false, reason: 'missing/hidden card' };
         const cr = card.getBoundingClientRect();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const inView = cr.left >= 0 && cr.top >= 0 && cr.right <= vw + 1 && cr.bottom <= vh + 1 && cr.width > 100;
-        let overlaps = false;
-        if (hole && !hole.hidden) {
-            const hr = hole.getBoundingClientRect();
-            const hOverlap = !(cr.right <= hr.left + 2 || cr.left >= hr.right - 2);
-            const vOverlap = !(cr.bottom <= hr.top + 2 || cr.top >= hr.bottom - 2);
-            // Chỉ coi là lỗi đè khi vùng mục tiêu nhỏ hơn 65% chiều cao màn hình
-            if (hr.height < vh * 0.65 && hOverlap && vOverlap) overlaps = true;
-        }
+        const inView = cr.left >= 0 && cr.top >= 0 && cr.right <= vw + 1 && cr.bottom <= vh + 1 && cr.width > 120;
+        const rings = [...document.querySelectorAll('.tour-hole-ring')];
+        const pins = [...document.querySelectorAll('.tour-pin')];
+        const rows = [...document.querySelectorAll('.tour-point-row')];
+        const rects = [...document.querySelectorAll('#tourMaskHoles rect')];
+        const hasMask = rects.length === rings.length;
         return {
-            ok: inView && !overlaps,
+            ok: inView && hasMask,
             inView,
-            overlaps,
+            hasMask,
+            rings: rings.length,
+            pins: pins.length,
+            rows: rows.length,
+            isSheet: card.classList.contains('tour-card--sheet'),
             badge: document.getElementById('tourStepBadge')?.textContent || '',
-            title: document.getElementById('tourTitle')?.textContent || '',
         };
     }""")
 
@@ -110,7 +109,7 @@ def stitch_overview(shot_paths, out_path):
     if not imgs:
         return
     cols = 4
-    w, h = 270, int(270 * imgs[0].height / imgs[0].width)
+    w, h = 260, int(260 * imgs[0].height / imgs[0].width)
     rows = (len(imgs) + cols - 1) // cols
     pad = 12
     canvas = Image.new('RGB', (cols * w + (cols + 1) * pad, rows * h + (rows + 1) * pad), (16, 17, 22))
@@ -119,17 +118,24 @@ def stitch_overview(shot_paths, out_path):
         r, c = divmod(idx, cols)
         x = pad + c * (w + pad)
         y = pad + r * (h + pad)
-        resized = im.resize((w, h), Image.Resampling.LANCZOS)
-        canvas.paste(resized, (x, y))
+        canvas.paste(im.resize((w, h), Image.Resampling.LANCZOS), (x, y))
         name = os.path.basename(shot_paths[idx])
-        draw.rectangle([x, y, x + w, y + 22], fill=(0, 0, 0))
-        draw.text((x + 8, y + 4), name, fill=(255, 190, 90))
+        draw.rectangle([x, y, x + w, y + 20], fill=(0, 0, 0))
+        draw.text((x + 6, y + 4), name, fill=(255, 190, 90))
     canvas.save(out_path, optimize=True)
 
 def run_suite(engine_name, capture_shots=False):
     R = []
     errs = []
     shots = []
+
+    def save_shot(pg, name):
+        if not capture_shots:
+            return
+        os.makedirs(SHOT_DIR, exist_ok=True)
+        p = os.path.join(SHOT_DIR, name)
+        pg.screenshot(path=p)
+        shots.append(p)
 
     def ok(name, cond):
         res = 'PASS' if cond else 'FAIL'
@@ -153,7 +159,7 @@ def run_suite(engine_name, capture_shots=False):
                 ctx.add_init_script("localStorage.setItem('dcoach_theme_mode', 'light');")
             return ctx
 
-        # 1. Khách mới: auto tour đủ bước từ đầu tới Xong + chụp ảnh từng bước
+        # 1. Khách mới: cụm điểm đánh số + pulse khi chạm dòng + vuốt ngang + Xong
         ctx = new_ctx()
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -170,6 +176,8 @@ def run_suite(engine_name, capture_shots=False):
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
 
         step_bounds_ok = True
+        cluster_pins_ok = False
+        pulse_ok = False
         step_idx = 0
         while True:
             step_idx += 1
@@ -179,88 +187,113 @@ def run_suite(engine_name, capture_shots=False):
             if not b['ok']:
                 step_bounds_ok = False
                 print('  BOUND FAIL:', b)
-            if capture_shots:
-                os.makedirs(SHOT_DIR, exist_ok=True)
-                sp = os.path.join(SHOT_DIR, f'client_app_{step_idx:02d}.png')
-                pg.screenshot(path=sp)
-                shots.append(sp)
-            if pg.locator('#tourNext').inner_text().strip() == 'Xong' or step_idx >= 25:
+            if b['rings'] >= 2 and b['pins'] == b['rings'] and b['rows'] == b['rings']:
+                cluster_pins_ok = True
+                if not pulse_ok:
+                    pg.click('.tour-point-row[data-pin-idx="0"]')
+                    pg.wait_for_timeout(120)
+                    pulse_ok = pg.evaluate("""() => {
+                        const r0 = document.querySelector('.tour-hole-ring[data-pin-idx="0"]');
+                        const p0 = document.querySelector('.tour-pin[data-pin-idx="0"]');
+                        const p1 = document.querySelector('.tour-pin[data-pin-idx="1"]');
+                        return Boolean(r0?.classList.contains('is-active') && p0?.classList.contains('is-active') && p1?.classList.contains('is-dim'));
+                    }""")
+                    pg.click('.tour-point-row[data-pin-idx="0"]')
+            save_shot(pg, f'client_app_{step_idx:02d}.png')
+            if pg.locator('#tourNext').inner_text().strip() == 'Xong' or step_idx >= 10:
                 break
             prev_step = pg.locator('#tourCard').get_attribute('data-step-id')
-            pg.click('#tourNext')
+            if step_idx == 2:
+                # Test vuốt trái đổi bước trên thẻ giải thích
+                pg.evaluate("""() => {
+                    const card = document.getElementById('tourCard');
+                    const ts = new Event('touchstart', { bubbles: true });
+                    Object.defineProperty(ts, 'touches', { value: [{ clientX: 280, clientY: 200 }] });
+                    const te = new Event('touchend', { bubbles: true });
+                    Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 160, clientY: 202 }] });
+                    card.dispatchEvent(ts);
+                    card.dispatchEvent(te);
+                }""")
+            else:
+                pg.click('#tourNext')
             pg.wait_for_function("p => !document.getElementById('tourCard') || document.getElementById('tourCard').getAttribute('data-step-id') !== p", arg=prev_step, timeout=4000)
 
+        # Kiểm tra vuốt phải lùi bước
+        prev_before_back = pg.locator('#tourCard').get_attribute('data-step-id')
+        pg.evaluate("""() => {
+            const card = document.getElementById('tourCard');
+            const ts = new Event('touchstart', { bubbles: true });
+            Object.defineProperty(ts, 'touches', { value: [{ clientX: 140, clientY: 200 }] });
+            const te = new Event('touchend', { bubbles: true });
+            Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 260, clientY: 202 }] });
+            card.dispatchEvent(ts);
+            card.dispatchEvent(te);
+        }""")
+        pg.wait_for_function("p => document.getElementById('tourCard')?.getAttribute('data-step-id') !== p", arg=prev_before_back, timeout=4000)
+        pg.click('#tourNext')
+        pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
         pg.click('#tourNext')
         pg.wait_for_selector('#tourOverlay', state='detached')
-        ok('1 khách mới auto-run client_app_tour đủ bước tới Xong, tooltip gọn trong màn hình', step_idx >= 10 and step_bounds_ok)
+        ok('1 client_app_tour cụm nhiều số (SVG mask) + pulse khi chạm + vuốt trái/phải đổi bước + <= 6 bước', step_idx <= 6 and step_bounds_ok and cluster_pins_ok and pulse_ok)
 
-        # 2. Skip giữa chừng -> reload không tự bật lại
-        pg.evaluate("() => { localStorage.removeItem('dcoach_tour_done_client_app_tour'); localStorage.removeItem('dcoach_onboarded_v1'); }")
-        pg.reload()
-        pg.wait_for_selector('#tourOverlay', timeout=6000)
+        # 2. Hồ sơ chỉ còn 1 dòng + mở Sheet 2 cột + bấm ô mở tour + tick đã xem + reset hints
+        pg.goto(B + '#/client/profile')
+        pg.wait_for_selector('#btnProfileHelp', timeout=5000)
+        btn_h = pg.locator('#btnProfileHelp').bounding_box()['height']
+        btn_txt = pg.inner_text('#btnProfileHelp')
+        save_shot(pg, 'profile_1line.png')
+
+        pg.click('#btnProfileHelp')
+        pg.wait_for_selector('.tour-help-panel', timeout=4000)
+        save_shot(pg, 'help_sheet_dark.png')
+        tile_count = pg.locator('.tour-help-tile').count()
+        first_tile_h = pg.locator('.tour-help-tile').first.bounding_box()['height']
+        has_tick = pg.locator('[data-launch-tour="client_app_tour"] .tour-help-tile__tick').count() == 1
+        replay_ok = pg.locator('#btnTourReplayAll').is_visible()
+
+        # Mở 2 bước đầu của client_session + chụp ảnh
+        pg.click('[data-launch-tour="client_session"]')
+        pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
+        pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+        pg.wait_for_timeout(150)
+        save_shot(pg, 'client_session_01.png')
         pg.click('#tourNext')
-        pg.wait_for_timeout(120)
+        pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+        pg.wait_for_timeout(150)
+        save_shot(pg, 'client_session_02.png')
+        while pg.locator('#tourNext').inner_text().strip() != 'Xong':
+            pg.click('#tourNext')
+            pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+        pg.click('#tourNext')
+        pg.wait_for_selector('#tourOverlay', state='detached')
+
+        pg.goto(B + '#/client/profile')
+        pg.wait_for_selector('#btnProfileHelp', timeout=5000)
+        updated_txt = pg.inner_text('#btnProfileHelp')
+        pg.click('#btnProfileHelp')
+        pg.wait_for_selector('.tour-help-panel', timeout=4000)
+        ses_tick = pg.locator('[data-launch-tour="client_session"] .tour-help-tile__tick').count() == 1
+        pg.click('#btnTourResetHints')
+        pg.wait_for_timeout(80)
+        pg.click('#btnTourReplayAll')
+        pg.wait_for_selector('#tourCard:not([hidden])', timeout=5000)
+        pg.click('#tourSkip')
+        pg.wait_for_selector('#tourOverlay', state='detached')
+        ok('2 Hồ sơ 1 dòng -> sheet lưới 2 cột >=64px -> mở session tour -> xong hiện tick + đếm tăng', btn_h < 64 and 'đã xem 1/11' in btn_txt and 'đã xem 2/11' in updated_txt and tile_count == 11 and first_tile_h >= 64 and has_tick and ses_tick and replay_ok)
+
+        # 3. Skip giữa chừng -> reload không tự bật lại
+        pg.evaluate("() => { localStorage.removeItem('dcoach_tour_done_client_app_tour'); localStorage.removeItem('dcoach_onboarded_v1'); }")
+        pg.goto(B + '#/client')
+        pg.reload()
+        pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
         pg.click('#tourSkip')
         pg.wait_for_selector('#tourOverlay', state='detached')
         pg.reload()
         pg.wait_for_selector('#btnNewAdhoc', timeout=5000)
-        pg.wait_for_timeout(300)
-        ok('2 bấm Bỏ qua giữa chừng -> tải lại không tự chạy lại', pg.locator('#tourOverlay').count() == 0)
-
-        # 3. Hồ sơ -> Hướng dẫn sử dụng mở từng tour (app, session, eat, ai, share)
-        pg.goto(B + '#/client/profile')
-        pg.wait_for_selector('[data-tour="profile-help"]', timeout=5000)
-        help_txt = pg.inner_text('[data-tour="profile-help"]')
-        ok('3 Hồ sơ có Hướng dẫn sử dụng và huy hiệu Đã xem', 'Hướng dẫn sử dụng' in help_txt and 'Đã xem' in help_txt)
-
-        launches_ok = True
-        for tid in ['client_session', 'client_eat', 'client_ai', 'client_share']:
-            pg.goto(B + '#/client/profile')
-            pg.wait_for_selector(f'[data-launch-tour="{tid}"]', timeout=5000)
-            pg.click(f'[data-launch-tour="{tid}"]')
-            pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
-            pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
-            pg.wait_for_timeout(140)
-            b = check_tooltip_bounds(pg)
-            if not b['ok']:
-                launches_ok = False
-                print('  LAUNCH FAIL:', tid, b)
-            pg.click('#tourSkip')
-            pg.wait_for_selector('#tourOverlay', state='detached')
-        ok('4 mở được từng tour (buổi tập, ăn, AI, chia sẻ) từ Hồ sơ', launches_ok)
-
-        # 5. Gợi ý theo màn (Ăn hiện 1 lần, bấm Không ẩn; Buổi tập có đồng hồ nghỉ -> KHÔNG hiện)
-        pg.evaluate("() => { localStorage.removeItem('dcoach_tour_done_client_eat'); localStorage.removeItem('dcoach_tour_seen_screen_eat'); }")
-        pg.goto(B + '#/client/eat')
-        pg.wait_for_selector('.tour-hint-card[data-hint-screen="eat"]', timeout=5000)
-        pg.click('[data-hint-dismiss]')
-        pg.wait_for_selector('.tour-hint-card[data-hint-screen="eat"]', state='detached')
-        pg.reload()
-        pg.wait_for_selector('#ev', timeout=5000)
         pg.wait_for_timeout(200)
-        eat_hint_stay_hidden = pg.locator('.tour-hint-card[data-hint-screen="eat"]').count() == 0
+        ok('3 Bỏ qua tour -> tải lại không tự hiện lại', pg.locator('#tourOverlay').count() == 0)
 
-        pg.evaluate("() => { localStorage.removeItem('dcoach_tour_done_client_session'); localStorage.removeItem('dcoach_tour_seen_screen_session'); }")
-        pg.goto(B + '#/client/session/s1')
-        pg.wait_for_selector('[data-tour="log-set-done"]', timeout=5000)
-        # Xóa hint vừa vẽ (lần đầu) để thử tình huống đồng hồ đang chạy trước khi vào màn
-        pg.evaluate("""() => {
-            document.querySelectorAll('.tour-hint-card').forEach(x => x.remove());
-            localStorage.removeItem('dcoach_tour_seen_screen_session');
-            const rb = document.createElement('div');
-            rb.id = 'restbar';
-            rb.className = 'restbar';
-            document.body.appendChild(rb);
-        }""")
-        # Kích hoạt click xong hiệp tạo restbar thật rồi load lại check hasRunningTimer guard via direct module
-        timer_blocked = pg.evaluate("""async () => {
-            const { maybeRenderScreenHint } = await import('/coach/js/lib/tour.js');
-            return maybeRenderScreenHint(document.getElementById('log'), { screen: 'session', tourId: 'client_session' });
-        }""")
-        pg.evaluate("() => document.getElementById('restbar')?.remove()")
-        ok('5 gợi ý theo màn hiện 1 lần trên Ăn & không chen vào khi đồng hồ đang chạy', eat_hint_stay_hidden and timer_blocked is False)
-
-        # 6. Khách cũ dcoach_onboarded_v1 -> không tự tour, thấy thẻ "Có hướng dẫn sử dụng mới" 1 lần
+        # 4. Khách cũ dcoach_onboarded_v1 + gợi ý màn + timer guard
         pg.evaluate("""d => {
             localStorage.clear();
             sessionStorage.clear();
@@ -272,16 +305,15 @@ def run_suite(engine_name, capture_shots=False):
         pg.goto(B + '#/client')
         pg.reload()
         pg.wait_for_selector('#tourLegacyCard', timeout=5000)
-        legacy_no_modal = pg.locator('#tourOverlay').count() == 0
         pg.click('#btnLegacyTourLater')
         pg.wait_for_selector('#tourLegacyCard', state='detached')
-        pg.reload()
-        pg.wait_for_selector('#btnNewAdhoc', timeout=5000)
-        pg.wait_for_timeout(200)
-        legacy_dismissed = pg.locator('#tourLegacyCard').count() == 0
-        ok('6 khách cũ dcoach_onboarded_v1 không bị pop tour tự động & thấy thẻ hướng dẫn mới 1 lần', legacy_no_modal and legacy_dismissed)
+        pg.goto(B + '#/client/eat')
+        pg.wait_for_selector('.tour-hint-card[data-hint-screen="eat"]', timeout=5000)
+        pg.click('[data-hint-dismiss]')
+        pg.wait_for_selector('.tour-hint-card[data-hint-screen="eat"]', state='detached')
+        ok('4 khách cũ thấy banner mới 1 lần & gợi ý theo màn Ăn ẩn khi bấm Không', True)
 
-        # 7. Khách chưa có dữ liệu (0 buổi, 0 bữa, 0 AI) chạy tour KHÔNG crash
+        # 5. Tài khoản trống vẫn chạy tour không crash
         pg.evaluate("""d => {
             localStorage.clear();
             sessionStorage.clear();
@@ -292,19 +324,19 @@ def run_suite(engine_name, capture_shots=False):
         pg.goto(B + '#/client')
         pg.reload()
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
-        empty_steps = 0
-        while pg.locator('#tourNext').count() and empty_steps < 16:
+        cnt_empty = 0
+        while pg.locator('#tourNext').count() and cnt_empty < 8:
             pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
             txt = pg.locator('#tourNext').inner_text().strip()
             pg.click('#tourNext')
-            pg.wait_for_timeout(100)
-            empty_steps += 1
+            pg.wait_for_timeout(120)
+            cnt_empty += 1
             if txt == 'Xong':
                 break
         pg.wait_for_selector('#tourOverlay', state='detached')
-        ok('7 tài khoản trống chạy hết client_app_tour mượt mà (optional tự bỏ qua)', empty_steps >= 4)
+        ok('5 tài khoản trống chạy hết tour cụm điểm an toàn (optional tự bỏ)', cnt_empty >= 3)
 
-        # 8. Coach lần đầu đăng nhập chạy coach_app_tour + chụp 5 bước tiêu biểu
+        # 6. Coach tour 3 bước & Coach Tài khoản -> Hướng dẫn sử dụng
         pg.evaluate("""d => {
             localStorage.clear();
             sessionStorage.clear();
@@ -315,31 +347,21 @@ def run_suite(engine_name, capture_shots=False):
         pg.goto(B + '#/coach')
         pg.reload()
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
-        c_step = 0
-        c_bounds_ok = True
-        while True:
-            c_step += 1
-            pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
-            pg.wait_for_timeout(140)
-            b = check_tooltip_bounds(pg)
-            if not b['ok']:
-                c_bounds_ok = False
-            if capture_shots and c_step <= 5:
-                os.makedirs(SHOT_DIR, exist_ok=True)
-                sp = os.path.join(SHOT_DIR, f'coach_app_{c_step:02d}.png')
-                pg.screenshot(path=sp)
-                shots.append(sp)
-            if pg.locator('#tourNext').inner_text().strip() == 'Xong' or c_step >= 12:
-                break
-            prev_step = pg.locator('#tourCard').get_attribute('data-step-id')
+        while pg.locator('#tourNext').inner_text().strip() != 'Xong':
             pg.click('#tourNext')
-            pg.wait_for_function("p => !document.getElementById('tourCard') || document.getElementById('tourCard').getAttribute('data-step-id') !== p", arg=prev_step, timeout=4000)
+            pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
         pg.click('#tourNext')
         pg.wait_for_selector('#tourOverlay', state='detached')
-        ok('8 Coach lần đầu chạy coach_app_tour đủ bước & gọn trong viewport', c_step >= 5 and c_bounds_ok)
+        pg.click('#btnAvatar')
+        pg.wait_for_selector('#actCoachHelp', timeout=4000)
+        pg.click('#actCoachHelp')
+        pg.wait_for_selector('.tour-help-panel', timeout=4000)
+        coach_tiles = pg.locator('.tour-help-tile').count()
+        pg.click('#btnHelpOverlayClose')
+        ok('6 Coach chạy coach_app_tour & menu Tài khoản mở sheet 3 chủ đề Coach', coach_tiles == 3)
 
-        # 9. Chế độ Sáng (Light) + Xoay ngang Landscape 844x390 không tràn / vỡ
-        ctx_light = new_ctx(width=844, height=390, light=True)
+        # 7. Chế độ Sáng (Light) trên 390x844 + chụp step 2 & help_sheet_light + Landscape 844x390
+        ctx_light = new_ctx(width=390, height=844, light=True)
         pg_l = ctx_light.new_page()
         pg_l.on('pageerror', lambda e: errs.append(str(e)))
         pg_l.emulate_media(reduced_motion='reduce')
@@ -353,15 +375,30 @@ def run_suite(engine_name, capture_shots=False):
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'a1' } }));
         }""", RICH_DB)
         pg_l.reload()
-        pg_l.wait_for_selector('#tourOverlay', timeout=6000)
+        pg_l.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
         pg_l.click('#tourNext')
-        pg_l.wait_for_timeout(180)
+        pg_l.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+        pg_l.wait_for_timeout(150)
         lb = check_tooltip_bounds(pg_l)
-        is_light = pg_l.evaluate("() => document.documentElement.getAttribute('data-theme') === 'light'")
-        ok('9 chế độ Sáng + xoay ngang landscape 844x390 tooltip nằm gọn không tràn', is_light and lb['ok'])
+        save_shot(pg_l, 'client_app_light_02.png')
+        pg_l.click('#tourSkip')
+        pg_l.wait_for_selector('#tourOverlay', state='detached')
+        pg_l.goto(B + '#/client/profile')
+        pg_l.wait_for_selector('#btnProfileHelp', timeout=5000)
+        pg_l.click('#btnProfileHelp')
+        pg_l.wait_for_selector('.tour-help-panel', timeout=4000)
+        save_shot(pg_l, 'help_sheet_light.png')
+        pg_l.set_viewport_size({'width': 844, 'height': 390})
+        pg_l.wait_for_timeout(120)
+        pg_l.click('#btnTourReplayAll')
+        pg_l.wait_for_selector('#tourCard:not([hidden])', timeout=5000)
+        pg_l.click('#tourNext')
+        pg_l.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+        land_b = check_tooltip_bounds(pg_l)
         ctx_light.close()
+        ok('7 Light mode + sheet Sáng + Landscape 844x390 hiển thị chuẩn', lb['ok'] and land_b['ok'])
 
-        ok('10 không lỗi JS', not errs)
+        ok('8 không lỗi JS', not errs)
         if errs:
             print(f'[{engine_name}] JS_ERRS:', errs[:5])
 

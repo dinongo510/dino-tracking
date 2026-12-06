@@ -181,7 +181,7 @@ export async function accountSheet(profile) {
       <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
     </label>
 
-    <div class="card stack" id="pushBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+    <div class="card stack" id="pushBox" data-tour="account-push" style="margin-top:12px;padding:12px 14px;gap:8px">
       <div class="row row--between" style="align-items:center;gap:8px">
         <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <strong>Thông báo</strong></span>
         <span id="pushStatusText" class="small muted">Đang kiểm tra…</span>

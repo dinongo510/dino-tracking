@@ -150,7 +150,7 @@ export async function coachHomeView({ profile }) {
       }).join('')}</ul>`
       : '<p class="muted" style="padding:16px 0;text-align:center">Chưa có khách. Bấm nút + ở góc trên để xem hướng dẫn mời khách.</p>'}</div>
 
-    <a class="card row" href="javascript:void(0)" id="self" style="gap:14px;align-items:center;margin-top:14px;text-decoration:none">
+    <a class="card row" href="javascript:void(0)" id="self" data-tour="coach-self-btn" style="gap:14px;align-items:center;margin-top:14px;text-decoration:none">
       <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none">
         ${icon('plan', 20)}
       </div>

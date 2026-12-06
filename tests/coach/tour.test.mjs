@@ -1,4 +1,4 @@
-// DINO-035 — Unit tests cho Guided Tour Engine, bố cục tooltip, persistence & quét tĩnh data-tour
+// DINO-035 fix — Unit tests cho Guided Tour nhóm điểm đánh số, tách bước tràn, renumber, & giới hạn độ dài
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 import {
   computeTooltipPlacement,
+  computeMultiHolePlacement,
+  filterVisiblePoints,
+  partitionOverflowPoints,
   wordCount,
   sentenceCount,
   isTourDone,
@@ -56,42 +59,55 @@ test('computeTooltipPlacement: đặt dưới khi còn nhiều chỗ bên dướ
   });
   assert.equal(pos.mode, 'target');
   assert.equal(pos.placement, 'bottom');
-  assert.ok(pos.top >= pos.hole.top + pos.hole.height, 'tooltip phải nằm dưới hole');
-  assert.ok(pos.left >= 12 && pos.left + 320 <= 390 - 12);
+  assert.ok(pos.top >= pos.hole.top + pos.hole.height);
 });
 
-test('computeTooltipPlacement: lật lên trên khi mục tiêu nằm sát đáy (tabbar / FAB)', () => {
-  const pos = computeTooltipPlacement({
-    targetRect: { left: 10, top: 760, right: 380, bottom: 820, width: 370, height: 60 },
-    tooltipSize: { width: 320, height: 180 },
+test('computeMultiHolePlacement: chuyển thành bottom-sheet nếu cụm lỗ che gần hết màn', () => {
+  const pos = computeMultiHolePlacement({
+    holes: [
+      { left: 16, top: 80, width: 358, height: 220 },
+      { left: 16, top: 480, width: 358, height: 220 },
+    ],
+    tooltipSize: { width: 350, height: 220 },
     viewport: { width: 390, height: 844 },
-    safeArea: { top: 47, right: 0, bottom: 34, left: 0 },
+    safeArea: { top: 20, right: 0, bottom: 20, left: 0 },
   });
-  assert.equal(pos.mode, 'target');
-  assert.equal(pos.placement, 'top');
-  assert.ok(pos.top + 180 <= pos.hole.top, 'tooltip phải nằm trên hole, không đè mục tiêu');
+  assert.equal(pos.mode, 'bottom-sheet');
+  assert.equal(pos.placement, 'bottom-sheet');
 });
 
-test('computeTooltipPlacement: neo giữa màn hình khi không có target hoặc rect rỗng', () => {
-  const a = computeTooltipPlacement({ targetRect: null, viewport: { width: 390, height: 844 } });
-  const b = computeTooltipPlacement({ targetRect: { left: 0, top: 0, width: 0, height: 0 }, viewport: { width: 390, height: 844 } });
-  assert.equal(a.mode, 'center');
-  assert.equal(a.hole, null);
-  assert.equal(b.mode, 'center');
+test('filterVisiblePoints: bỏ point optional thiếu và đánh số lại 1..N liên tục', () => {
+  const pts = [
+    { target: 'a', label: 'Mot', text: 'Mot.' },
+    { target: 'b', label: 'Hai', text: 'Hai.', optional: true },
+    { target: 'c', label: 'Ba', text: 'Ba.' },
+  ];
+  const kept = filterVisiblePoints(pts, (pt) => pt.target !== 'b');
+  assert.equal(kept.length, 2);
+  assert.equal(kept[0].target, 'a');
+  assert.equal(kept[0].pinNo, 1);
+  assert.equal(kept[1].target, 'c');
+  assert.equal(kept[1].pinNo, 2);
 });
 
-test('computeTooltipPlacement: clamp trong khung nhìn ngang cảnh landscape nhỏ', () => {
-  const pos = computeTooltipPlacement({
-    targetRect: { left: 720, top: 200, right: 800, bottom: 260, width: 80, height: 60 },
-    tooltipSize: { width: 340, height: 160 },
-    viewport: { width: 844, height: 390 },
-    safeArea: { top: 0, right: 47, bottom: 21, left: 47 },
-  });
-  assert.ok(pos.left + 340 <= 844 - 47 - 12);
-  assert.ok(pos.top >= 12 && pos.top + 160 <= 390 - 21 - 12);
+test('partitionOverflowPoints: tách các point nằm ngoài viewport sang bước kế tiếp', () => {
+  const pts = [
+    { target: 'p1', label: 'D1', text: 'D1.' },
+    { target: 'p2', label: 'D2', text: 'D2.' },
+    { target: 'p3', label: 'D3', text: 'D3.' },
+  ];
+  const rects = [
+    { top: 120, bottom: 260, height: 140 },
+    { top: 280, bottom: 440, height: 160 },
+    { top: 760, bottom: 920, height: 160 }, // tràn dưới viewport 844
+  ];
+  const { currentPoints, overflowPoints } = partitionOverflowPoints(pts, rects, 844);
+  assert.equal(currentPoints.length, 2);
+  assert.equal(overflowPoints.length, 1);
+  assert.equal(overflowPoints[0].target, 'p3');
 });
 
-test('persistence & reset helpers hoạt động chuẩn trên storage', () => {
+test('persistence, gating & reset helpers hoạt động chuẩn trên storage', () => {
   const store = makeStorage();
   assert.equal(isTourDone('client_app_tour', store), false);
   markTourDone('client_app_tour', store, '2026-12-06');
@@ -112,13 +128,6 @@ test('persistence & reset helpers hoạt động chuẩn trên storage', () => {
 
   resetAllTours(store);
   assert.equal(isTourDone('client_eat', store), false);
-});
-
-test('gating khách mới / coach mới / khách cũ dcoach_onboarded_v1', () => {
-  const fresh = makeStorage();
-  assert.equal(shouldShowAutoTour({ role: 'client', store: fresh }), true);
-  assert.equal(shouldShowAutoTour({ role: 'coach', store: fresh }), true);
-  assert.equal(shouldShowLegacyBanner({ role: 'client', store: fresh }), false);
 
   const legacy = makeStorage({ dcoach_onboarded_v1: '1' });
   assert.equal(shouldShowAutoTour({ role: 'client', store: legacy }), false);
@@ -127,29 +136,59 @@ test('gating khách mới / coach mới / khách cũ dcoach_onboarded_v1', () =>
   assert.equal(shouldShowLegacyBanner({ role: 'client', store: legacy }), false);
 });
 
-test('đủ 11 tour khách + 3 tour coach và mọi bước đúng ràng buộc tiêu đề <= 6 chữ, nội dung <= 2 câu', () => {
+test('đủ 14 tour, shortTitle <= 18 ký tự, số bước đúng giới hạn bảng và mọi bước/point đạt chuẩn độ dài', () => {
   assert.equal(CLIENT_TOURS.length, 11);
   assert.equal(COACH_TOURS.length, 3);
   assert.equal(ALL_TOURS.length, 14);
 
-  const seenTourIds = new Set();
+  const MAX_STEPS = {
+    client_app_tour: 5,
+    client_session: 5,
+    client_progress: 3,
+    client_eat: 3,
+    client_plan: 3,
+    client_ai: 3,
+    client_settings: 3,
+    coach_app_tour: 3,
+    coach_client_manage: 3,
+    client_checkin: 2,
+    client_watch: 2,
+    client_share: 2,
+    client_library: 2,
+    coach_library_food: 2,
+  };
+
   for (const t of ALL_TOURS) {
-    assert.ok(!seenTourIds.has(t.id), `Trùng tour id ${t.id}`);
-    seenTourIds.add(t.id);
-    assert.ok(Array.isArray(t.steps) && t.steps.length >= 3, `${t.id} quá ít bước`);
+    assert.ok(t.shortTitle && t.shortTitle.length <= 18, `${t.id} shortTitle "${t.shortTitle}" > 18 ký tự`);
+    assert.ok(t.duration, `${t.id} thiếu duration`);
+    assert.ok(t.steps.length >= 1 && t.steps.length <= MAX_STEPS[t.id], `${t.id} có ${t.steps.length} bước (tối đa ${MAX_STEPS[t.id]})`);
+
     const stepIds = new Set();
     for (const s of t.steps) {
-      assert.ok(s.id && !stepIds.has(s.id), `${t.id}: trùng/thiếu step id ${s.id}`);
+      assert.ok(s.id && !stepIds.has(s.id), `${t.id}: trùng step id ${s.id}`);
       stepIds.add(s.id);
       const wc = wordCount(s.title);
-      const sc = sentenceCount(s.text);
       assert.ok(wc >= 2 && wc <= 6, `${t.id}/${s.id} tiêu đề "${s.title}" có ${wc} chữ (> 6)`);
-      assert.ok(sc >= 1 && sc <= 2, `${t.id}/${s.id} nội dung "${s.text}" có ${sc} câu (> 2)`);
+
+      if (s.points) {
+        assert.ok(s.points.length >= 1 && s.points.length <= 4, `${t.id}/${s.id} có ${s.points.length} point (tối đa 4)`);
+        for (const p of s.points) {
+          const lwc = wordCount(p.label);
+          const psc = sentenceCount(p.text);
+          const pwc = wordCount(p.text);
+          assert.ok(lwc >= 1 && lwc <= 5, `${t.id}/${s.id} label "${p.label}" có ${lwc} chữ (> 5)`);
+          assert.ok(psc === 1, `${t.id}/${s.id} point text "${p.text}" phải tối đa 1 câu (${psc})`);
+          assert.ok(pwc >= 2 && pwc <= 14, `${t.id}/${s.id} point text "${p.text}" có ${pwc} chữ (> 14)`);
+        }
+      } else {
+        const sc = sentenceCount(s.text);
+        assert.ok(sc >= 1 && sc <= 2, `${t.id}/${s.id} text "${s.text}" có ${sc} câu (> 2)`);
+      }
     }
   }
 });
 
-test('mọi selector [data-tour="..."] trong ALL_TOURS đều tồn tại thật trong mã view /coach/', () => {
+test('mọi selector [data-tour="..."] trong bước đơn & bước nhóm đều tồn tại thật trong view', () => {
   const coachDir = path.join(ROOT, 'coach', 'js');
   const htmlPath = path.join(ROOT, 'coach', 'index.html');
   const contents = [
@@ -160,16 +199,19 @@ test('mọi selector [data-tour="..."] trong ALL_TOURS đều tồn tại thật
   const refs = [];
   for (const t of ALL_TOURS) {
     for (const s of t.steps) {
-      if (!s.target) continue;
-      const m = s.target.match(/^\[data-tour="([^"]+)"\]$/);
-      assert.ok(m, `${t.id}/${s.id} target "${s.target}" phải dùng dạng [data-tour="..."]`);
-      refs.push({ tour: t.id, step: s.id, key: m[1] });
+      if (s.target) refs.push({ tour: t.id, step: s.id, target: s.target });
+      for (const p of (s.points || [])) {
+        if (p.target) refs.push({ tour: t.id, step: s.id, target: p.target });
+      }
     }
   }
   assert.ok(refs.length >= 40);
 
   for (const r of refs) {
-    const hasAttr = contents.includes(`data-tour="${r.key}"`) || contents.includes(`tour: '${r.key}'`);
-    assert.ok(hasAttr, `Thiếu element thật mang data-tour="${r.key}" cho ${r.tour}/${r.step}`);
+    const m = r.target.match(/^\[data-tour="([^"]+)"\]$/);
+    assert.ok(m, `${r.tour}/${r.step} target "${r.target}" phải là [data-tour="..."]`);
+    const key = m[1];
+    const hasAttr = contents.includes(`data-tour="${key}"`) || contents.includes(`tour: '${key}'`);
+    assert.ok(hasAttr, `Thiếu element thật mang data-tour="${key}" cho ${r.tour}/${r.step}`);
   }
 });
