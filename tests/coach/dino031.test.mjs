@@ -11,7 +11,7 @@ import {
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-test('DINO-031: migration 0025, sw dcoach-v55, và ACH_LEVEL_IMAGES mặc định rỗng', () => {
+test('DINO-031 / DINO-034: migration 0025, sw >= dcoach-v60, và đủ 48 ACH_LEVEL_IMAGES', () => {
   const mig = fs.readFileSync(path.join(ROOT, 'supabase/migrations/0025_client_exercise_prefs.sql'), 'utf8');
   assert.ok(mig.includes('create table if not exists public.client_exercise_prefs'));
   assert.ok(mig.includes('cep_own_rw'));
@@ -19,11 +19,19 @@ test('DINO-031: migration 0025, sw dcoach-v55, và ACH_LEVEL_IMAGES mặc địn
 
   const sw = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
   const mVer = sw.match(/const VERSION = 'dcoach-v(\d+)'/);
-  assert.ok(mVer && Number(mVer[1]) >= 55, 'sw.js must be >= dcoach-v55');
+  assert.ok(mVer && Number(mVer[1]) >= 60, 'sw.js must be >= dcoach-v60');
   assert.ok(sw.includes('/coach/js/lib/exercisePrefs.js'));
   assert.ok(sw.includes('/coach/js/views/client/library.js'));
 
-  assert.deepEqual(ACH_LEVEL_IMAGES, []);
+  assert.equal(ACH_LEVEL_IMAGES.length, 48);
+  assert.equal(new Set(ACH_LEVEL_IMAGES).size, 48);
+  for (const f of ACH_LEVEL_IMAGES) {
+    assert.ok(sw.includes(`/coach/img/art/ach/${f}`), `sw.js caches ${f}`);
+    const pDark = path.join(ROOT, 'coach/img/art/ach', f);
+    const pLight = path.join(ROOT, 'coach/img/art/ach', f.replace('.webp', '.light.webp'));
+    assert.ok(fs.existsSync(pDark) && fs.statSync(pDark).size <= 120 * 1024, `${f} exists & <= 120KB`);
+    assert.ok(fs.existsSync(pLight) && fs.statSync(pLight).size <= 120 * 1024, `${f} light exists & <= 120KB`);
+  }
 });
 
 test('DINO-031: sortWithFavorites đưa bài yêu thích lên đầu và giữ nguyên thứ tự còn lại', () => {
@@ -89,14 +97,17 @@ test('DINO-031: validateVideoUrl chỉ nhận https từ YouTube, TikTok, Instag
   );
 });
 
-test('DINO-031: badgeImage ưu tiên hình cấp khi có trong danh sách, mặc định trả hình nhóm', () => {
+test('DINO-031 / DINO-034: badgeImage trả đủ 48 hình riêng biệt cho cả 48 BADGES và giữ fallback theo nhóm', () => {
   const run1 = BADGES.find((b) => b.code === 'run_5');
   const run6 = BADGES.find((b) => b.code === 'run_1700');
+  const w1 = BADGES.find((b) => b.code === 'workout_1');
 
-  assert.equal(badgeImage(run1), GROUPS.running_km.image);
-  assert.equal(badgeImage(run6), GROUPS.running_km.image);
+  assert.equal(badgeImage(run1), '/coach/img/art/ach/running_km-1.webp');
+  assert.equal(badgeImage(run6), '/coach/img/art/ach/running_km-6.webp');
+  assert.equal(badgeImage(w1), '/coach/img/art/ach/workouts-1.webp');
+  assert.equal(badgeImage(w1, []), GROUPS.workouts.image);
+  assert.equal(badgeImage(run1, []), GROUPS.running_km.image);
 
-  const mockFiles = ['running_km-1.webp', 'running_km-6.webp'];
-  assert.equal(badgeImage(run1, mockFiles), '/coach/img/art/ach/running_km-1.webp');
-  assert.equal(badgeImage(run6, mockFiles), '/coach/img/art/ach/running_km-6.webp');
+  const allPaths = BADGES.map((b) => badgeImage(b));
+  assert.equal(new Set(allPaths).size, 48, 'all 48 badges map to unique level images');
 });

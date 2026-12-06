@@ -118,10 +118,20 @@ export const BADGES = [
 ];
 
 /**
- * DINO-031 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
+ * DINO-031 / DINO-034 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
  * Thêm hình mới chỉ cần chép file `<group>-<n>.webp` và thêm tên file vào mảng này (không gọi mạng để dò).
  */
-export const ACH_LEVEL_IMAGES = [];
+export const ACH_LEVEL_IMAGES = [
+  'workouts-1.webp', 'workouts-2.webp', 'workouts-3.webp', 'workouts-4.webp', 'workouts-5.webp', 'workouts-6.webp',
+  'meal_streak-1.webp', 'meal_streak-2.webp', 'meal_streak-3.webp', 'meal_streak-4.webp', 'meal_streak-5.webp', 'meal_streak-6.webp',
+  'weight_loss-1.webp', 'weight_loss-2.webp', 'weight_loss-3.webp', 'weight_loss-4.webp', 'weight_loss-5.webp', 'weight_loss-6.webp',
+  'muscle_gain-1.webp', 'muscle_gain-2.webp', 'muscle_gain-3.webp', 'muscle_gain-4.webp', 'muscle_gain-5.webp', 'muscle_gain-6.webp',
+  'prs-1.webp', 'prs-2.webp', 'prs-3.webp', 'prs-4.webp', 'prs-5.webp', 'prs-6.webp',
+  'running_km-1.webp', 'running_km-2.webp', 'running_km-3.webp', 'running_km-4.webp', 'running_km-5.webp', 'running_km-6.webp',
+  'checkin_streak-1.webp', 'checkin_streak-2.webp', 'checkin_streak-3.webp', 'checkin_streak-4.webp', 'checkin_streak-5.webp', 'checkin_streak-6.webp',
+  'steps_day-1.webp', 'steps_day-2.webp', 'steps_day-3.webp', 'steps_day-4.webp',
+  'steps_total-1.webp', 'steps_total-2.webp',
+];
 
 /**
  * Trả về đường dẫn ảnh cho một huy hiệu: ưu tiên `<group>-<n>.webp` nếu có trong ACH_LEVEL_IMAGES,

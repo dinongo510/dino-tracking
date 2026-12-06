@@ -154,9 +154,10 @@ try:
             close_cel_2.click()
             pg.wait_for_timeout(150)
 
-        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu
-        badge_cards = pg.query_selector_all('.badge-card')
-        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 48 thẻ thành tựu", len(badge_cards) == 48)
+        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu với 48 hình cấp riêng biệt
+        badge_srcs = pg.evaluate("() => [...document.querySelectorAll('#badgesGrid .badge-card .badge-art img')].map(i => i.getAttribute('src'))")
+        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 48 thẻ thành tựu với 48 hình riêng biệt",
+           len(badge_srcs) == 48 and len(set(badge_srcs)) == 48)
 
         # 9. Huy hiệu đã mở khóa hiển thị nhãn ✓ Đã đạt
         unlocked_card = pg.query_selector('.badge-card--unlocked')
@@ -190,6 +191,36 @@ try:
             pg.wait_for_timeout(200)
         played = pg.evaluate("window.__played")
         ok("12b Bấm huy hiệu đã đạt phát lại tiếng thành tựu", bool(un) and any('/coach/sfx/' in (x or '') for x in played))
+
+        # 12c. DINO-034: Nhóm Chạy bộ hiển thị 6 hình khác nhau (running_km-1..6) và các cấp chưa đạt vẫn mờ xám
+        pg.click('button[data-group="running_km"]')
+        pg.wait_for_timeout(350)
+        run_info = pg.evaluate("""() => [...document.querySelectorAll('#badgesGrid .badge-card')].map((c) => {
+            const img = c.querySelector('.badge-art img');
+            return {
+                code: c.dataset.code,
+                src: img?.getAttribute('src') || '',
+                locked: c.classList.contains('badge-card--locked'),
+                filter: img ? getComputedStyle(img).filter : '',
+            };
+        })""")
+        run_srcs = [x['src'] for x in run_info]
+        expected_run = [f'/coach/img/art/ach/running_km-{i}.webp' for i in range(1, 7)]
+        locked_grey = all(('grayscale' in x['filter'] or float(x.get('op', 1)) < 1) for x in run_info if x['locked'])
+        ok("12c Nhóm Chạy bộ hiển thị đủ 6 hình running_km-1..6 và cấp chưa đạt vẫn mờ xám",
+           len(run_info) == 6 and run_srcs == expected_run and all(x['locked'] for x in run_info[1:]) and locked_grey)
+
+        # 12d. DINO-034: Modal chúc mừng huy hiệu chạy 5 km dùng running_km-1.webp
+        pg.evaluate("""() => {
+            import('/coach/js/lib/achievements.js').then(({ showAchievementModal }) => {
+                showAchievementModal([{ code: 'run_5', group: 'running_km', threshold: 5, name: 'Chạy dạo phố 5 km', desc: 'Hoàn thành 5 km chạy đầu tiên' }]);
+            });
+        }""")
+        pg.wait_for_selector('#achievementCelebrationModal[open]', timeout=5000)
+        run_modal_src = pg.get_attribute('#achievementCelebrationModal .art-eq-celebrate', 'src') or ''
+        ok("12d Modal chúc mừng run_5 dùng running_km-1.webp", 'running_km-1.webp' in run_modal_src)
+        pg.evaluate("document.getElementById('btnCloseCelebration')?.click()")
+        pg.wait_for_timeout(200)
 
         # 13. Coach xem thành tựu của khách (#/coach/client/a1/achievements)
         login(pg, 'c1', '#/coach/client/a1/achievements')
