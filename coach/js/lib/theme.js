@@ -65,16 +65,94 @@ function syncTintGradient(hue, mono) {
   if (stops.length < 2) return;
   const isLight = document.documentElement?.getAttribute('data-theme') === 'light';
   if (mono === 'white') {
-    stops[0].setAttribute('stop-color', isLight ? '#18181b' : '#ffffff');
-    stops[1].setAttribute('stop-color', isLight ? '#52525b' : '#d4d4d8');
+    stops[0].setAttribute('stop-color', isLight ? '#16161a' : '#ffffff');
+    stops[1].setAttribute('stop-color', isLight ? '#55555e' : '#d4d4d8');
   } else if (mono === 'black') {
-    stops[0].setAttribute('stop-color', isLight ? '#18181b' : '#f4f4f5');
+    stops[0].setAttribute('stop-color', isLight ? '#16161a' : '#f4f4f5');
     stops[1].setAttribute('stop-color', isLight ? '#3f3f46' : '#a1a1aa');
+  } else if (isLight) {
+    const t = computeLightAccentTokens(hue, mono);
+    stops[0].setAttribute('stop-color', t.tint);
+    stops[1].setAttribute('stop-color', hslToHex((clampHue(hue) + 28) % 360, 92, t.inkL));
   } else {
     const h = clampHue(hue);
     stops[0].setAttribute('stop-color', `hsl(${h} 92% 62%)`);
     stops[1].setAttribute('stop-color', `hsl(${(h + 38) % 360} 92% 62%)`);
   }
+}
+
+export function hslToHex(h, sPct = 92, lPct = 50) {
+  const hue = clampHue(h) / 360;
+  const s = Math.max(0, Math.min(100, Number(sPct))) / 100;
+  const l = Math.max(0, Math.min(100, Number(lPct))) / 100;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue2rgb = (t) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${toHex(hue2rgb(hue + 1 / 3))}${toHex(hue2rgb(hue))}${toHex(hue2rgb(hue - 1 / 3))}`;
+}
+
+function blendOverHex(fgHex, alpha, bgHex) {
+  const [r1, g1, b1] = parseHexColor(fgHex);
+  const [r2, g2, b2] = parseHexColor(bgHex);
+  const mix = (a, b) => Math.round(a * alpha + b * (1 - alpha)).toString(16).padStart(2, '0');
+  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+}
+
+/** Tính bảng màu nhấn chế độ Sáng bảo đảm tương phản >= 4.5:1 cho chữ, viền & nút nhấn mọi sắc độ. */
+export function computeLightAccentTokens(hue, mono = '') {
+  if (mono === 'white') {
+    return { l: '92%', inkL: 20, tint: '#16161a', brand: '#55555e', btn1: '#ffffff', btn2: '#f5f3f1', btnFg: '#16161a' };
+  }
+  if (mono === 'black') {
+    return { l: '16%', inkL: 16, tint: '#16161a', brand: '#18181b', btn1: '#18181b', btn2: '#27272a', btnFg: '#ffffff' };
+  }
+  const h = clampHue(hue);
+  const okBgSample = blendOverHex(hslToHex(h, 92, 46), 0.14, '#f0eeec');
+  let inkL = 46;
+  while (
+    inkL > 18 &&
+    (contrastRatio(hslToHex(h, 92, inkL), '#f0eeec') < 4.6 || contrastRatio(hslToHex(h, 92, inkL), okBgSample) < 4.6)
+  ) {
+    inkL -= 2;
+  }
+  const tint = hslToHex(h, 92, inkL);
+
+  let btnL = 46;
+  let btnFg = '#ffffff';
+  let foundWhite = false;
+  for (let lTry = 46; lTry >= 36; lTry -= 2) {
+    const c1 = hslToHex(h, 92, lTry);
+    const c2 = hslToHex((h + 24) % 360, 92, Math.max(32, lTry - 2));
+    if (contrastRatio('#ffffff', c1) >= 4.5 && contrastRatio('#ffffff', c2) >= 4.5) {
+      btnL = lTry;
+      foundWhite = true;
+      break;
+    }
+  }
+  if (!foundWhite) {
+    btnFg = '#16161a';
+    btnL = 56;
+    for (let lTry = 54; lTry <= 64; lTry += 2) {
+      const c1 = hslToHex(h, 92, lTry);
+      const c2 = hslToHex((h + 24) % 360, 92, lTry);
+      if (contrastRatio('#16161a', c1) >= 5.0 && contrastRatio('#16161a', c2) >= 5.0) {
+        btnL = lTry;
+        break;
+      }
+    }
+  }
+  const btn1 = hslToHex(h, 92, btnL);
+  const btn2 = hslToHex((h + 24) % 360, 92, foundWhite ? Math.max(32, btnL - 2) : btnL);
+  return { l: '46%', inkL, tint, brand: tint, btn1, btn2, btnFg };
 }
 
 export function applyAccent(input) {
@@ -92,6 +170,7 @@ export function applyAccent(input) {
 
   if (typeof document !== 'undefined' && document.documentElement) {
     const root = document.documentElement;
+    const isLight = root.getAttribute('data-theme') === 'light';
     root.style.setProperty('--h', String(cleanHue));
     if (mono === 'white') {
       root.setAttribute('data-accent', 'white');
@@ -104,7 +183,22 @@ export function applyAccent(input) {
     } else {
       root.removeAttribute('data-accent');
       root.style.setProperty('--s', '92%');
-      root.style.setProperty('--l', '62%');
+      root.style.setProperty('--l', isLight ? '46%' : '62%');
+    }
+
+    if (isLight && !mono) {
+      const t = computeLightAccentTokens(cleanHue, mono);
+      root.style.setProperty('--tint', t.tint);
+      root.style.setProperty('--brand', t.brand);
+      root.style.setProperty('--brand-ink', t.tint);
+      root.style.setProperty('--btn-grad', `linear-gradient(135deg, ${t.btn1}, ${t.btn2})`);
+      root.style.setProperty('--btn-fg', t.btnFg);
+    } else {
+      root.style.removeProperty('--tint');
+      root.style.removeProperty('--brand');
+      root.style.removeProperty('--brand-ink');
+      root.style.removeProperty('--btn-grad');
+      root.style.removeProperty('--btn-fg');
     }
     syncTintGradient(cleanHue, mono);
   }
@@ -137,12 +231,12 @@ export function getButtonContrastPalette(mono, resolvedTheme = 'dark') {
   const light = resolvedTheme === 'light';
   if (mono === 'white') {
     return light
-      ? { bg: '#FFFFFF', fg: '#111114', border: '#6B5A5C', hostBg: '#F6F1EC' }
+      ? { bg: '#FFFFFF', fg: '#16161a', border: '#55555e', hostBg: '#f5f3f1' }
       : { bg: '#F4F4F5', fg: '#111114', border: '#FFFFFF', hostBg: '#08080B' };
   }
   if (mono === 'black') {
     return light
-      ? { bg: '#18181B', fg: '#FFFFFF', border: '#18181B', hostBg: '#F6F1EC' }
+      ? { bg: '#18181B', fg: '#FFFFFF', border: '#18181B', hostBg: '#f5f3f1' }
       : { bg: '#18181B', fg: '#FFFFFF', border: '#8A8A93', hostBg: '#08080B' };
   }
   return null;
@@ -186,9 +280,9 @@ export function applyTheme(mode = getThemeMode(), now = new Date()) {
     document.documentElement.setAttribute('data-theme', resolved);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', resolved === 'light' ? '#F6F1EC' : '#08080b');
+      meta.setAttribute('content', resolved === 'light' ? '#f5f3f1' : '#08080b');
     }
-    syncTintGradient(getHue(), getMono());
+    applyAccent(getAccent());
   }
   return { mode, resolved };
 }

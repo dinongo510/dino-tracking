@@ -93,8 +93,8 @@ export async function achievementsView({ params, profile }) {
 
       <!-- Card Cấp bậc hiện tại (Tier) -->
       <div class="card card--hi" id="userTierCard" style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
-        <div class="art-frame" style="width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle, rgba(220, 38, 38, 0.3), transparent 70%);border:2px solid var(--tint);box-shadow:0 0 20px var(--glow);margin:0 auto 16px;overflow:hidden">
-          <img src="${tierInfo.current.image}" width="72" height="72" alt="${esc(tierInfo.current.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="art-frame tier-hero-art" style="width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden">
+          <img src="${tierInfo.current.image}" width="72" height="72" alt="${esc(tierInfo.current.name)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
           <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--tint)">
             ${svgBadgeIcon(tierInfo.current.icon, 44)}
           </div>
@@ -113,8 +113,8 @@ export async function achievementsView({ params, profile }) {
             <span style="font-weight:600">${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
             <span class="muted">${tierInfo.next ? `Cấp sau: ${esc(tierInfo.next.name)} (${tierInfo.next.minBadges} huy hiệu)` : 'Đã đạt cấp tối đa'}</span>
           </div>
-          <div style="width:100%;height:8px;border-radius:999px;background:var(--surface-2, rgba(255,255,255,0.08));overflow:hidden">
-            <div style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:linear-gradient(90deg, var(--tint), var(--accent, #ff7a00));transition:width 0.4s ease"></div>
+          <div style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">
+            <div style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:var(--grad);transition:width 0.4s ease"></div>
           </div>
         </div>
       </div>
@@ -166,15 +166,15 @@ export async function achievementsView({ params, profile }) {
           const isUnlocked = b.unlocked;
 
           return `
-            <div class="card badge-card ${isUnlocked ? 'badge-card--unlocked' : 'badge-card--locked'}" data-code="${esc(b.code)}" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 10px;border-radius:16px;${isUnlocked ? 'border:1.5px solid rgba(220, 38, 38, 0.45);background:linear-gradient(145deg, rgba(220, 38, 38, 0.12), rgba(255,255,255,0.02));box-shadow:0 4px 16px rgba(220, 38, 38, 0.15)' : 'opacity:0.55;border:1px dashed var(--line);background:var(--surface-2, rgba(255,255,255,0.02))'}">
+            <div class="card badge-card ${isUnlocked ? 'badge-card--unlocked' : 'badge-card--locked'}" data-code="${esc(b.code)}" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 10px;border-radius:16px">
               <div style="width:100%;display:flex;justify-content:flex-end;min-height:20px;margin-bottom:4px">
                 ${isUnlocked
                   ? `<span class="badge badge--ok" style="font-size:10px;padding:2px 6px;display:inline-flex;align-items:center;gap:3px">${icon('check', 11)} Đã đạt</span>`
                   : `<span class="small muted" style="font-size:11px;font-weight:600">${esc(b.remainingLabel)}</span>`}
               </div>
 
-              <div class="art-frame" style="width:68px;height:68px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden;flex-shrink:0;${isUnlocked ? 'background:radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 70%);border:1.5px solid var(--tint);box-shadow:0 0 14px var(--glow)' : 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)'}">
-                <img src="${badgeImage(b)}" width="64" height="64" alt="${esc(groupMeta.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;${isUnlocked ? '' : 'filter:grayscale(1) opacity(.35)'}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div class="art-frame badge-art" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden;flex-shrink:0">
+                <img src="${badgeImage(b)}" width="64" height="64" alt="${esc(groupMeta.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;${isUnlocked ? '' : 'filter:grayscale(1) opacity(.38)'}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                 <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:${isUnlocked ? 'var(--tint)' : 'var(--muted)'}">
                   ${isUnlocked ? svgBadgeIcon(groupMeta.icon || 'trophy', 32) : svgBadgeIcon('lock', 26)}
                 </div>
@@ -190,8 +190,8 @@ export async function achievementsView({ params, profile }) {
                   <span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%">${esc(groupMeta.name)}</span>
                   <span class="num" style="font-weight:600">${fmtNum(b.current)}/${fmtNum(b.threshold)} ${b.unit}</span>
                 </div>
-                <div style="width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden">
-                  <div style="width:${b.progress}%;height:100%;border-radius:999px;background:${isUnlocked ? 'var(--tint)' : 'linear-gradient(90deg, rgba(255,255,255,0.2), var(--tint))'};transition:width 0.3s ease"></div>
+                <div style="width:100%;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden">
+                  <div style="width:${b.progress}%;height:100%;border-radius:999px;background:${isUnlocked ? 'var(--tint)' : 'linear-gradient(90deg, var(--line), var(--tint))'};transition:width 0.3s ease"></div>
                 </div>
               </div>
             </div>

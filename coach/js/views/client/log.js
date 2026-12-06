@@ -247,28 +247,28 @@ export async function clientSessionView({ params, profile }) {
               <div class="row" style="gap:4px;margin-top:4px" data-score-row="sleep">
                 ${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="btn small ${v === 3 ? 'btn--primary' : 'btn--ghost'}" style="flex:1" data-val="${v}">${v}</button>`).join('')}
               </div>
-              <div class="row row--between" style="font-size:10.5px;color:var(--text-muted);margin-top:2px"><span>Rất tệ (1)</span><span>Sâu giấc (5)</span></div>
+              <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Rất tệ (1)</span><span>Sâu giấc (5)</span></div>
             </div>
             <div>
               <div class="row row--between small"><span>Mức mỏi cơ / ê ẩm</span><strong id="v_soreness">3</strong></div>
               <div class="row" style="gap:4px;margin-top:4px" data-score-row="soreness">
                 ${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="btn small ${v === 3 ? 'btn--primary' : 'btn--ghost'}" style="flex:1" data-val="${v}">${v}</button>`).join('')}
               </div>
-              <div class="row row--between" style="font-size:10.5px;color:var(--text-muted);margin-top:2px"><span>Không mỏi (1)</span><span>Rất mỏi (5)</span></div>
+              <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Không mỏi (1)</span><span>Rất mỏi (5)</span></div>
             </div>
             <div>
               <div class="row row--between small"><span>Căng thẳng thần kinh</span><strong id="v_stress">3</strong></div>
               <div class="row" style="gap:4px;margin-top:4px" data-score-row="stress">
                 ${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="btn small ${v === 3 ? 'btn--primary' : 'btn--ghost'}" style="flex:1" data-val="${v}">${v}</button>`).join('')}
               </div>
-              <div class="row row--between" style="font-size:10.5px;color:var(--text-muted);margin-top:2px"><span>Thoải mái (1)</span><span>Rất căng thẳng (5)</span></div>
+              <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Thoải mái (1)</span><span>Rất căng thẳng (5)</span></div>
             </div>
             <div>
               <div class="row row--between small"><span>Mức năng lượng</span><strong id="v_energy">3</strong></div>
               <div class="row" style="gap:4px;margin-top:4px" data-score-row="energy">
                 ${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="btn small ${v === 3 ? 'btn--primary' : 'btn--ghost'}" style="flex:1" data-val="${v}">${v}</button>`).join('')}
               </div>
-              <div class="row row--between" style="font-size:10.5px;color:var(--text-muted);margin-top:2px"><span>Kiệt sức (1)</span><span>Sung sức (5)</span></div>
+              <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Kiệt sức (1)</span><span>Sung sức (5)</span></div>
             </div>
             <div style="margin-top:4px">
               <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên dưới):</div>
@@ -326,7 +326,7 @@ export async function clientSessionView({ params, profile }) {
             Buổi tập đã hoàn thành!
           </div>
           <div class="art-frame center" style="margin: 0 auto; display:flex; justify-content:center;">
-            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate eq-replay" id="eqReplayImg" width="200" height="200" loading="lazy" style="width:58%;max-width:220px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
+            <img src="${eqImg}" alt="Hoàn thành buổi tập" class="art-eq-celebrate eq-replay" id="eqReplayImg" width="200" height="200" style="width:58%;max-width:220px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
           </div>
           ${eqSound(eqTonnage?.milestone?.key || eqDist?.milestone?.key) ? '<div class="eq-replay-hint">Bấm vào hình để nghe lại</div>' : ''}
           ${completedStats.volume > 0 ? `
@@ -593,6 +593,7 @@ export async function clientSessionView({ params, profile }) {
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
         </a>
         <div class="row" style="gap:4px;flex:none">
+          ${kind === 'timed' && Number(it.duration_sec) > 0 && !fb?.completed ? `<button type="button" class="btn btn--ghost small" data-timed-go="${it.id}" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('timer', 12)} ${Number(it.duration_sec)}s</button>` : ''}
           ${vidAction}
           ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
         </div>
@@ -1279,6 +1280,15 @@ export async function clientSessionView({ params, profile }) {
     if (fsBtn) {
       unlockFsAudio({ includeMusic: true });
       openFsTimer(+fsBtn.dataset.fsTimer);
+      return;
+    }
+    const timedBtn = e.target.closest('[data-timed-go]');
+    if (timedBtn) {
+      const it = items.find((x) => x.id === timedBtn.dataset.timedGo);
+      const ex = it ? exById.get((swaps[it.id]?.exercise_id) || it.exercise_id) : null;
+      const trDur = timedBtn.closest('[data-item]')?.querySelector('tr[data-set] [data-k="duration_sec"]')?.value;
+      const sec = Number(trDur || it?.duration_sec || 0);
+      if (sec > 0) startRest(sec, exName(ex) || 'Thực hiện');
       return;
     }
     const tb = e.target.closest('[data-timer]');

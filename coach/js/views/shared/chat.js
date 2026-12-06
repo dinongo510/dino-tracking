@@ -294,7 +294,7 @@ export async function renderChat(
     const initials = authorName ? (authorName.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase()).join('')) : '';
 
     box.querySelector('.empty')?.remove();
-    box.insertAdjacentHTML('beforeend', `<div data-msg="${esc(m.id)}" style="align-self:${mine ? 'flex-end' : 'flex-start'};max-width:85%;padding:8px 12px;border-radius:${mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px'};${mine ? 'border:1.5px solid transparent;background:linear-gradient(135deg,hsl(var(--h) 92% 62% / .22),hsl(calc(var(--h) + 38) 92% 62% / .07)) padding-box,linear-gradient(var(--solid),var(--solid)) padding-box,var(--grad) border-box;color:var(--text)' : 'background:rgba(255,255,255,.07);color:var(--text)'}">
+    box.insertAdjacentHTML('beforeend', `<div data-msg="${esc(m.id)}" class="chat-msg ${mine ? 'chat-msg--mine' : 'chat-msg--theirs'}" style="align-self:${mine ? 'flex-end' : 'flex-start'};max-width:85%;padding:8px 12px;border-radius:${mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px'};color:var(--text)">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
         <div class="avatar-btn" style="width:18px;height:18px;font-size:9px;padding:0;overflow:hidden;flex:none">
           ${authorAvatarUrl ? `<img src="${esc(authorAvatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(initials)}
