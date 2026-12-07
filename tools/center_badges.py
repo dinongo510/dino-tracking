@@ -39,6 +39,27 @@ def measure_rgba(rgba: np.ndarray, thresh: int = 18):
     }
 
 
+def translate_neon_dark(im: Image.Image) -> tuple[Image.Image, bool]:
+    """Chỉ tịnh tiến mảng RGBA gốc trên canvas cùng kích thước, không scale/crop/nhân alpha."""
+    im = im.convert('RGBA')
+    rgba = np.array(im)
+    h, w = rgba.shape[:2]
+    m = measure_rgba(rgba, ALPHA_THRESH_NEON)
+    if not m:
+        return im, False
+    x0, y0, x1, y1 = m['bbox']
+    dx = int(round(w / 2.0 - (x0 + x1 + 1) / 2.0))
+    dy = int(round(h / 2.0 - (y0 + y1 + 1) / 2.0))
+    if dx == 0 and dy == 0:
+        return im, False
+    out = np.zeros_like(rgba)
+    sx0, sx1 = max(0, -dx), min(w, w - dx)
+    sy0, sy1 = max(0, -dy), min(h, h - dy)
+    dx0, dy0 = max(0, dx), max(0, dy)
+    out[dy0:dy0 + (sy1 - sy0), dx0:dx0 + (sx1 - sx0)] = rgba[sy0:sy1, sx0:sx1]
+    return Image.fromarray(out, mode='RGBA'), True
+
+
 def center_neon(im: Image.Image, target_margin_ratio: float = 0.08) -> Image.Image:
     im = im.convert('RGBA')
     w, h = im.size
@@ -117,20 +138,85 @@ def save_pixel_webp(im: Image.Image, path: str):
         im.save(path, 'WEBP', quality=90, method=6)
 
 
-def collect_targets(root: str):
+def collect_targets(root: str, scope: str = 'all'):
     neon_all = sorted(glob.glob(os.path.join(root, 'coach', 'img', 'art', 'ach', '*.webp')))
     pixel_all = sorted(glob.glob(os.path.join(root, 'coach', 'img', 'ach', 'pixel', '*.webp')))
+    neon_dark = [f for f in neon_all if not f.endswith('.light.webp')]
+    neon_light = [f for f in neon_all if f.endswith('.light.webp')]
+    if scope == 'neon_dark':
+        return neon_dark, []
+    if scope == 'neon_light':
+        return neon_light, []
+    if scope == 'pixel':
+        return [], pixel_all
     return neon_all, pixel_all
+
+
+def build_neon_dark_after_sheet(root: str, out_path: str, git_ref: str = '777e4dc'):
+    import io
+    import subprocess
+    level_files = sorted(glob.glob(os.path.join(root, 'coach', 'img', 'art', 'ach', '*-[0-9].webp')))
+    pair_names = ['checkin_streak-5.webp', 'weight_loss-4.webp', 'prs-6.webp', 'prs-5.webp', 'running_km-1.webp', 'workouts-3.webp']
+
+    cols, cell, pad = 8, 92, 8
+    rows = (len(level_files) + cols - 1) // cols
+    grid_w = cols * (cell + pad) + pad
+    grid_h = 26 + rows * (cell + 16 + pad) + pad
+
+    pair_cell = 112
+    pair_cols = 3
+    pair_rows = (len(pair_names) + pair_cols - 1) // pair_cols
+    pair_blk_w = pair_cell * 2 + 10
+    pair_w_tot = pair_cols * (pair_blk_w + pad * 2) + pad
+    pair_h_tot = 28 + pair_rows * (pair_cell + 22 + pad) + pad
+
+    tot_w = max(grid_w, pair_w_tot)
+    tot_h = grid_h + pair_h_tot + 12
+    sheet = Image.new('RGB', (tot_w, tot_h), (12, 16, 36))
+    draw = ImageDraw.Draw(sheet)
+    draw.text((pad, 6), 'NEON DARK (48 AFTER TRANSLATE-ONLY CENTERING)', fill=(255, 236, 39))
+
+    for i, fpath in enumerate(level_files):
+        r, c = divmod(i, cols)
+        x = pad + c * (cell + pad)
+        y = 26 + r * (cell + 16 + pad)
+        draw.rectangle([x, y, x + cell, y + cell], fill=(15, 21, 48), outline=(52, 68, 120), width=1)
+        im = Image.open(fpath).convert('RGBA').resize((cell - 4, cell - 4), Image.Resampling.LANCZOS)
+        sheet.paste(im, (x + 2, y + 2), im)
+        lbl = os.path.basename(fpath).replace('.webp', '')
+        draw.text((x + 2, y + cell + 2), lbl[:14], fill=(205, 215, 240))
+
+    y_p0 = grid_h + 6
+    draw.text((pad, y_p0), f'BEFORE ({git_ref}) vs AFTER (TRANSLATE-ONLY, GLOW PRESERVED)', fill=(0, 228, 54))
+    for i, name in enumerate(pair_names):
+        r, c = divmod(i, pair_cols)
+        x0 = pad + c * (pair_blk_w + pad * 2)
+        y0 = y_p0 + 24 + r * (pair_cell + 22 + pad)
+        rel = f'coach/img/art/ach/{name}'
+        raw = subprocess.check_output(['git', 'show', f'{git_ref}:{rel}'], cwd=root)
+        im_orig = Image.open(io.BytesIO(raw)).convert('RGBA')
+        im_new = Image.open(os.path.join(root, rel)).convert('RGBA')
+        for slot, src_im, col in ((x0, im_orig, (255, 92, 138)), (x0 + pair_cell + 10, im_new, (0, 228, 54))):
+            draw.rectangle([slot, y0, slot + pair_cell, y0 + pair_cell], fill=(15, 21, 48), outline=col, width=1)
+            th = src_im.resize((pair_cell - 4, pair_cell - 4), Image.Resampling.LANCZOS)
+            sheet.paste(th, (slot + 2, y0 + 2), th)
+        draw.text((x0, y0 + pair_cell + 3), f'{name[:-5]}: orig vs after', fill=(235, 240, 255))
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    sheet.save(out_path)
+    print(f'Saved Neon dark verification sheet: {out_path}')
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--scope', choices=['all', 'neon_dark', 'neon_light', 'pixel'], default='all')
+    parser.add_argument('--compare-git', default='')
     parser.add_argument('--sheet', default='')
     args = parser.parse_args()
 
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    neon_all, pixel_all = collect_targets(root)
+    neon_all, pixel_all = collect_targets(root, args.scope)
     pixel_set = set(pixel_all)
     all_files = neon_all + pixel_all
 
@@ -139,20 +225,30 @@ def main():
 
     for fpath in all_files:
         is_px = fpath in pixel_set
+        is_neon_dark = (not is_px) and (not fpath.endswith('.light.webp'))
         im = Image.open(fpath).convert('RGBA')
         thresh = ALPHA_THRESH_PIXEL if is_px else ALPHA_THRESH_NEON
         before_m = measure_rgba(np.array(im), thresh)
         before_off = before_m['off_pct'] if before_m else 0.0
         before_asym = before_m['asym_pct'] if before_m else 0.0
 
-        centered = center_pixel(im) if is_px else center_neon(im)
+        changed = True
+        if is_px:
+            centered = center_pixel(im)
+        elif is_neon_dark:
+            centered, changed = translate_neon_dark(im)
+        else:
+            centered = center_neon(im)
+
         after_m = measure_rgba(np.array(centered), thresh)
         after_off = after_m['off_pct'] if after_m else 0.0
         after_asym = after_m['asym_pct'] if after_m else 0.0
 
-        if not args.dry_run:
+        if not args.dry_run and changed:
             if is_px:
                 save_pixel_webp(centered, fpath)
+            elif is_neon_dark:
+                centered.save(fpath, 'WEBP', quality=98, alpha_quality=100, exact=True, method=4)
             else:
                 centered.save(fpath, 'WEBP', quality=92, method=6)
 
@@ -176,7 +272,9 @@ def main():
     print(f'Max center offset: before={max_before_off:.2f}% -> after={max_after_off:.2f}%')
     print(f'Max margin asym:   before={max_before_asym:.2f}% -> after={max_after_asym:.2f}%')
 
-    if args.sheet:
+    if args.sheet and args.compare_git:
+        build_neon_dark_after_sheet(root, args.sheet, args.compare_git)
+    elif args.sheet:
         # Chup top 12 hinh lech nhieu nhat (4 neon dark + 4 neon light + 4 pixel)
         by_kind = {'neon_dark': [], 'neon_light': [], 'pixel': []}
         for rec, tup in zip(records, worst_before_thumbs):

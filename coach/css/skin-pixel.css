@@ -237,8 +237,16 @@
 
 [data-skin="pixel"] .px-num {
   font-family: var(--font-px);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
+}
+
+[data-skin="pixel"] .eat-bar .num {
+  font-family: var(--font-num);
+  font-size: 19px;
+  line-height: 1.1;
+  font-weight: 700;
 }
 
 [data-skin="pixel"] .px-label {
