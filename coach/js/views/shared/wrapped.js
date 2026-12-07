@@ -143,6 +143,9 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
   if (!summary) return;
   if (typeof window !== 'undefined') window.__lastWrappedSummary = summary;
   markWrappedSeen(summary.weekStart);
+  if (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-skin') === 'pixel') {
+    playSfx('ui-wrapped-open', { volume: 0.75 });
+  }
 
   document.getElementById('wrappedOverlay')?.remove();
   const prevOverflow = document.body.style.overflow;
@@ -164,12 +167,12 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
         ${slides.map((_, i) => `<div class="wrapped-bar"><span class="wrapped-bar-fill" data-bar="${i}"></span></div>`).join('')}
       </div>
       <div class="wrapped-head">
-        <span class="wrapped-brand">DINOMET · ${esc(summary.weekLabel || '')}</span>
+        <span class="wrapped-brand"><img class="px-only wrapped-px-logo" src="/coach/img/logo-pixel.svg" alt="DINOMET" style="height:18px;width:auto;vertical-align:middle;margin-right:6px">DINOMET · ${esc(summary.weekLabel || '')}</span>
         <button type="button" class="wrapped-close" id="btnWrappedClose" aria-label="Đóng tổng kết">${icon('close', 20)}</button>
       </div>
       <div class="wrapped-slides" id="wrappedSlides">
         ${slides.map((sl, i) => `
-          <section class="wrapped-slide${i === 0 ? ' is-active' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
+          <section class="wrapped-slide${i === 0 ? ' is-active' : ''}" data-slide="${i}" data-zone="${sl.key === 'volume' ? 'eat' : sl.key === 'prs' ? 'prog' : sl.key === 'habits' ? 'chat' : 'train'}" aria-hidden="${i === 0 ? 'false' : 'true'}">
             <div class="wrapped-kicker">${esc(sl.kicker)}</div>
             <div class="wrapped-art-wrap"><img class="wrapped-art" src="${esc(sl.art)}" alt="" loading="eager"></div>
             <h2 class="wrapped-title">${esc(sl.title)}</h2>

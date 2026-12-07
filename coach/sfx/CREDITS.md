@@ -68,10 +68,10 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 |---|---|---|---|
 | `voice/bat-dau.mp3`, `tiep-tuc.mp3`, `nghi.mp3`, `hiep-tiep-theo.mp3`, `doi-tram.mp3`, `con-muoi-giay.mp3`, `nua-chang-roi.mp3`, `vong-cuoi.mp3`, `co-len.mp3`, `hoan-thanh.mp3`, `tuyet-voi.mp3`, `vong-1.mp3`…`vong-20.mp3` (31 files) | Piper TTS `vi_VN-vais1000-medium` (synthesized offline) | https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium | Piper: MIT · VAIS-1000 Dataset: CC BY 4.0 |
 
-## 7. Âm thanh 8-bit Skin Pixel Arcade (`coach/js/lib/pixelAudio.js`)
+## 7. Âm thanh 8-bit & nhạc chiptune Skin Pixel Arcade (`coach/js/lib/pixelAudio.js`)
 | Thành phần | Nguồn | Giấy phép |
 |---|---|---|
-| Bộ âm 8-bit (coin, xong bài, fanfare, item get, level up, blip 3-2-1, hết giờ nghỉ, UI) | Âm tự tạo bằng code WebAudio (oscillator square/triangle/noise) | Project-owned (CC0 / Original) |
+| Âm 8-bit (toàn bộ SFX, 9 giai điệu nhóm huy hiệu × 6 cấp, 6 tier, 11 eq, thao tác UI) & 3 vòng nhạc chiptune đồng hồ (128–146 BPM) | Âm 8-bit & nhạc chiptune tạo bằng code trong app (WebAudio square/triangle/sawtooth/noise) | Project-owned (CC0 / Original) |
 
 ## 8. Phông chữ Pixel Arcade (`coach/fonts/`)
 | Font | Tác giả | File | Giấy phép |

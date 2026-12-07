@@ -8,6 +8,8 @@ import { listCheckins, saveCheckin, clientSnapshot } from '../../lib/checkinStor
 import { renderChat } from '../shared/chat.js';
 import { setLeaveGuard } from '../../router.js';
 import { notifyEvent } from '../../lib/push.js';
+import { getSkin } from '../../lib/skin.js';
+import { playSfx } from '../../lib/sfx.js';
 
 const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const num = (x) => (x == null ? '' : String(Math.round(x * 10) / 10));
@@ -87,6 +89,7 @@ export async function clientCheckinView({ profile }) {
         if (profile.coach_id && me !== profile.coach_id && savedCi?.id) notifyEvent('checkin_sent', savedCi.id);
         isDirty = false;
         setLeaveGuard(null);
+        if (getSkin() === 'pixel') playSfx('ui-checkin', { volume: 0.75 });
         toast('Đã gửi check-in. Coach sẽ trả lời sớm.');
         const h = `#/client/checkin?w=${week}`;
         if (location.hash === h) clientCheckinView({ profile }); else location.hash = h;

@@ -6,6 +6,8 @@
 // - Âm thanh bật (kể cả chưa đăng nhập) → tap_gate ("Chạm để vào" + nút "Bỏ qua") → chạm để phát tiếng + chạy animation
 
 import { playSfx, soundOn } from './sfx.js';
+import { getSkin } from './skin.js';
+import { dinoMarkUri } from './pixelArt.js';
 
 export const INTRO_KEY = 'dcoach_intro_shown';
 const LEGACY_DAY_KEY = 'dcoach_intro_day';
@@ -42,6 +44,7 @@ function buildIntroStageHtml() {
   const wordHtml = [...WORD]
     .map((ch, i) => `<span class="intro-ch" style="--i:${i}">${ch}</span>`)
     .join('');
+  const markSrc = getSkin() === 'pixel' ? dinoMarkUri() : '/coach/icons/logo-mark.png';
   return `
     <div class="intro-grid"></div>
     <div class="intro-scan"></div>
@@ -51,9 +54,9 @@ function buildIntroStageHtml() {
         <div class="intro-ring intro-ring--1"></div>
         <div class="intro-ring intro-ring--2"></div>
         <div class="intro-logo">
-          <img class="intro-slice intro-slice--r" src="/coach/icons/logo-mark.png" alt="" data-art-fixed width="96" height="88">
-          <img class="intro-slice intro-slice--g" src="/coach/icons/logo-mark.png" alt="" data-art-fixed width="96" height="88">
-          <img class="intro-slice intro-slice--b" src="/coach/icons/logo-mark.png" alt="DINOMET" data-art-fixed width="96" height="88">
+          <img class="intro-slice intro-slice--r" src="${markSrc}" alt="" data-art-fixed width="96" height="88">
+          <img class="intro-slice intro-slice--g" src="${markSrc}" alt="" data-art-fixed width="96" height="88">
+          <img class="intro-slice intro-slice--b" src="${markSrc}" alt="DINOMET" data-art-fixed width="96" height="88">
         </div>
       </div>
       <div class="intro-word" aria-label="${WORD}">${wordHtml}</div>
@@ -150,7 +153,7 @@ export function showIntro({ hasSession = false } = {}) {
         <button type="button" class="btn btn--ghost small intro-skip" id="introSkip">Bỏ qua</button>
         <div class="intro-gate-core">
           <div class="intro-logo intro-logo--breathe">
-            <img src="/coach/icons/logo-mark.png" alt="DINOMET" data-art-fixed width="96" height="88">
+            <img src="${getSkin() === 'pixel' ? dinoMarkUri() : '/coach/icons/logo-mark.png'}" alt="DINOMET" data-art-fixed width="96" height="88">
           </div>
           <div class="intro-tap-hint">Chạm để vào</div>
         </div>`;

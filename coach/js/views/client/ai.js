@@ -7,6 +7,8 @@ import { todayISO } from '../../lib/plan.js';
 import { listRecipes } from '../../lib/recipeStore.js';
 import { loadExercises } from '../../lib/exercises.js';
 import { askCoach, getAiSettings, getAiUsageToday, listMessages, listActionLogs } from '../../lib/aiCoach.js';
+import { getSkin } from '../../lib/skin.js';
+import { playSfx } from '../../lib/sfx.js';
 import { renderAiActions } from '../shared/aiActions.js';
 
 const SUGGESTIONS = [
@@ -184,6 +186,7 @@ export async function clientAiView({ profile }) {
 
     busySending = true;
     sendBtn.disabled = true;
+    if (getSkin() === 'pixel') playSfx('ui-chat-send', { volume: 0.65 });
     sendBtn.textContent = 'Đang gửi…';
     statusEl.className = 'small muted';
     statusEl.textContent = 'AI đang trả lời…';

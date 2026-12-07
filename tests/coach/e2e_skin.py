@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
-SHOTS_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '037_shots')
+SHOTS_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '037b_shots')
 
 VI_LOWER = (
     'áàảãạ'
@@ -265,6 +265,25 @@ def main():
                 ok(f'[{eng}] Đổi sang Pixel Arcade ở Hồ sơ & reload vẫn giữ',
                    after_click == ['pixel', 'pixel'] and after_reload == ['pixel', 'pixel'])
 
+                # Verify Pixel ignores user tint + has pixel logo on topbar
+                tint_logo = pg.evaluate("""() => {
+                  const cs = getComputedStyle(document.documentElement);
+                  const note = document.querySelector('#themePick .px-theme-note');
+                  const logo = document.querySelector('.topbar img');
+                  return {
+                    tint: cs.getPropertyValue('--tint').trim().toUpperCase(),
+                    noteVis: Boolean(note && getComputedStyle(note).display !== 'none'),
+                    logoSrc: logo ? logo.getAttribute('src') : '',
+                    zone: document.documentElement.getAttribute('data-zone'),
+                  };
+                }""")
+                pg.evaluate("() => localStorage.setItem('dcoach_hue', '217')")
+                pg.reload()
+                settle(pg, '#skinPick')
+                tint_after_hue = pg.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--tint').trim().toUpperCase()")
+                ok(f'[{eng}] Pixel bỏ qua màu tint người dùng (tint={tint_after_hue}, note={tint_logo["noteVis"]}) & logo pixel ({tint_logo["logoSrc"][:24]})',
+                   tint_after_hue == tint_logo['tint'] and tint_logo['noteVis'] and tint_logo['logoSrc'].startswith('data:image/svg+xml'))
+
                 # Check VT323 covers all 134 accented Vietnamese chars
                 font_check = pg.evaluate("""async (chars) => {
                   await document.fonts.ready;
@@ -451,6 +470,15 @@ def main():
                     sp.evaluate("() => { localStorage.setItem('dcoach_theme_mode','light'); }")
                     sp.reload()
                     snap('10_achievements_light.png', '#badgesGrid')
+                    goto_clean(sp, base, '#/client/eat')
+                    snap('17_eat_light.png', '#ev')
+                    goto_clean(sp, base, '#/client/dash')
+                    snap('18_dash_light.png', '#charts')
+                    goto_clean(sp, base, '#/client/ai')
+                    snap('19_ai_light.png', '#aiView')
+                    goto_clean(sp, base, '#/client/profile')
+                    sp.locator('#skinPick').scroll_into_view_if_needed()
+                    snap('20_profile_light.png', '#skinPick')
                     sp.evaluate("() => { localStorage.setItem('dcoach_theme_mode','dark'); }")
                     sp.reload()
                     goto_clean(sp, base, '#/client/ai')
@@ -471,7 +499,19 @@ def main():
                     snap('15_coach_home_dark.png', '#group')
                     sp.goto(base + '#/coach/client/a1')
                     snap('16_coach_client_dark.png', '.client-tabs')
+                    # Login pixel screen + logo preview
+                    sp.evaluate("() => { sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); }")
+                    sp.goto(base + '#/login')
+                    snap('00_login_pixel_dark.png', 'form#f')
                     ctx2.close()
+                    # Copy/compose logo preview into 037b_shots/
+                    try:
+                        im_lg = Image.open(os.path.join(ROOT, 'coach', 'img', 'logo-pixel-512.png')).convert('RGBA')
+                        im_bg = Image.new('RGB', (560, 560), (29, 43, 83))
+                        im_bg.paste(im_lg, (24, 24), im_lg)
+                        im_bg.save(os.path.join(SHOTS_DIR, 'logo_pixel_preview.png'))
+                    except Exception:
+                        pass
                     build_overview(SHOTS_DIR, entries)
                     print(f'Saved {len(entries)} screenshots + overview.png to {SHOTS_DIR}')
 

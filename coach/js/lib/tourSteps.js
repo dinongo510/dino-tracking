@@ -156,7 +156,7 @@ export const CLIENT_TOURS = [
         id: 'app-welcome',
         route: '#/client',
         title: 'Chào mừng đến DINOMET',
-        text: 'App giúp bạn ghi buổi tập, ăn uống và tiến độ cùng Coach Dino. Bấm Tiếp để đi nhanh một vòng toàn app.',
+        text: 'App giúp bạn ghi buổi tập, ăn uống và tiến độ cùng Coach\u00A0Dino. Bấm Tiếp để đi nhanh một vòng toàn\u00A0app.',
       },
       {
         id: 'home-top',

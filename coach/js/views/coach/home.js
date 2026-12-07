@@ -156,7 +156,7 @@ export async function coachHomeView({ profile }) {
       </div>
       <div style="flex:1;min-width:0">
         <strong style="font-size:15px;color:var(--text)">Tập của tôi</strong>
-        <div class="small muted">Ghi buổi tập của bạn bằng chế độ khách</div>
+        <div class="small muted">Ghi buổi tập bằng chế độ\u00A0khách</div>
       </div>
       <span style="color:var(--muted)">→</span>
     </a>

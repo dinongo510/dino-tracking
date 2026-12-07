@@ -1,6 +1,7 @@
 // Hash router đơn giản + chặn theo vai trò
 import { getSession, getProfile, homeFor } from './auth.js';
 import { render, esc, topbar, confirmModal } from './ui.js';
+import { applyZoneForPath } from './lib/skin.js';
 
 const routes = []; // {pattern: RegExp, keys, view, access: 'public'|'auth'|'coach'|'client'}
 let clientGuard = null; // DINO-014: khóa app khách khi hết gói — trả true nếu đã chặn (tự vẽ màn hình khóa)
@@ -72,6 +73,7 @@ export async function resolve() {
   currentHash = location.hash || '#/';
   leaveGuard = null; // Đổi sang view mới thì reset guard của view cũ
   const path = (currentHash.replace(/^#/, '') || '/').split('?')[0];
+  applyZoneForPath(path);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('dino:route-leave', { detail: { path } }));
   }

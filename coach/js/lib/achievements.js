@@ -2,6 +2,7 @@
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
 import { playSfx, groupSound, tierSound, soundOn, setSound, stopAllSfx } from './sfx.js';
+import { playPixelBadgeSound, playPixelSfx } from './pixelAudio.js';
 import { getSkin, skinAsset, pixelLabel } from './skin.js';
 import { logRows, personalRecords as prList } from './dashboard.js';
 import { todayISO } from './plan.js';
@@ -52,70 +53,70 @@ export const GROUPS = {
 // Danh sách định nghĩa 48 huy hiệu theo brief DINO-022
 export const BADGES = [
   // 1. Buổi tập (1 / 10 / 25 / 50 / 100 / 200)
-  { code: 'workout_1', group: 'workouts', threshold: 1, unit: 'buổi', name: 'Khởi đầu mới', desc: 'Hoàn thành buổi tập đầu tiên cùng DINO' },
-  { code: 'workout_10', group: 'workouts', threshold: 10, unit: 'buổi', name: 'Vào guồng', desc: 'Chạm mốc 10 buổi tập đều đặn' },
-  { code: 'workout_25', group: 'workouts', threshold: 25, unit: 'buổi', name: 'Thói quen thép', desc: '25 buổi rèn luyện không ngừng nghỉ' },
-  { code: 'workout_50', group: 'workouts', threshold: 50, unit: 'buổi', name: 'Nửa trăm kiên định', desc: '50 buổi tập đẫm mồ hôi' },
-  { code: 'workout_100', group: 'workouts', threshold: 100, unit: 'buổi', name: 'Chiến binh 100', desc: '100 buổi nâng tầm thể lực' },
-  { code: 'workout_200', group: 'workouts', threshold: 200, unit: 'buổi', name: 'Kỷ nguyên 200', desc: '200 buổi khẳng định bản lĩnh vô song' },
+  { code: 'workout_1', group: 'workouts', threshold: 1, unit: 'buổi', name: 'Khởi đầu mới', desc: 'Hoàn thành buổi tập đầu\u00A0tiên' },
+  { code: 'workout_10', group: 'workouts', threshold: 10, unit: 'buổi', name: 'Vào guồng', desc: 'Chạm mốc 10\u00A0buổi tập đều\u00A0đặn' },
+  { code: 'workout_25', group: 'workouts', threshold: 25, unit: 'buổi', name: 'Thói quen thép', desc: '25\u00A0buổi rèn luyện kiên\u00A0trì' },
+  { code: 'workout_50', group: 'workouts', threshold: 50, unit: 'buổi', name: 'Nửa trăm kiên định', desc: '50\u00A0buổi tập đẫm mồ\u00A0hôi' },
+  { code: 'workout_100', group: 'workouts', threshold: 100, unit: 'buổi', name: 'Chiến binh 100', desc: '100\u00A0buổi nâng tầm thể\u00A0lực' },
+  { code: 'workout_200', group: 'workouts', threshold: 200, unit: 'buổi', name: 'Kỷ nguyên 200', desc: '200\u00A0buổi khẳng định bản\u00A0lĩnh' },
 
   // 2. Chuỗi check bữa ("Nồi cơm nhà": 3 / 7 / 14 / 30 / 60 / 100 ngày)
-  { code: 'meal_streak_3', group: 'meal_streak', threshold: 3, unit: 'ngày', name: 'Nồi cơm mới', desc: '3 ngày liên tiếp ghi nhận bữa ăn' },
-  { code: 'meal_streak_7', group: 'meal_streak', threshold: 7, unit: 'ngày', name: 'Cơm dẻo canh ngọt', desc: 'Trọn vẹn 1 tuần kỷ luật bàn ăn' },
-  { code: 'meal_streak_14', group: 'meal_streak', threshold: 14, unit: 'ngày', name: 'Bếp ấm lửa đều', desc: '2 tuần ăn uống đúng kế hoạch' },
-  { code: 'meal_streak_30', group: 'meal_streak', threshold: 30, unit: 'ngày', name: 'Kỷ luật bàn ăn', desc: '1 tháng gắn liền với nồi cơm nhà lành mạnh' },
-  { code: 'meal_streak_60', group: 'meal_streak', threshold: 60, unit: 'ngày', name: 'Bền bỉ bếp nhà', desc: '60 ngày duy trì lối sống dinh dưỡng sạch' },
-  { code: 'meal_streak_100', group: 'meal_streak', threshold: 100, unit: 'ngày', name: 'Trùm bếp nhà', desc: '100 ngày kỷ luật vàng tuyệt đối' },
+  { code: 'meal_streak_3', group: 'meal_streak', threshold: 3, unit: 'ngày', name: 'Nồi cơm mới', desc: '3\u00A0ngày liên tiếp ghi bữa\u00A0ăn' },
+  { code: 'meal_streak_7', group: 'meal_streak', threshold: 7, unit: 'ngày', name: 'Cơm dẻo canh ngọt', desc: 'Trọn 1\u00A0tuần kỷ luật bàn\u00A0ăn' },
+  { code: 'meal_streak_14', group: 'meal_streak', threshold: 14, unit: 'ngày', name: 'Bếp ấm lửa đều', desc: '2\u00A0tuần ăn uống đúng kế\u00A0hoạch' },
+  { code: 'meal_streak_30', group: 'meal_streak', threshold: 30, unit: 'ngày', name: 'Kỷ luật bàn ăn', desc: '1\u00A0tháng gắn với cơm nhà lành\u00A0mạnh' },
+  { code: 'meal_streak_60', group: 'meal_streak', threshold: 60, unit: 'ngày', name: 'Bền bỉ bếp nhà', desc: '60\u00A0ngày duy trì dinh dưỡng\u00A0sạch' },
+  { code: 'meal_streak_100', group: 'meal_streak', threshold: 100, unit: 'ngày', name: 'Trùm bếp nhà', desc: '100\u00A0ngày kỷ luật tuyệt\u00A0đối' },
 
   // 3. Giảm cân (1 / 3 / 5 / 10 / 15 / 20 kg)
-  { code: 'weight_loss_1', group: 'weight_loss', threshold: 1, unit: 'kg', name: 'Nhẹ bước đầu tiên', desc: 'Giảm thành công 1 kg mỡ thừa' },
-  { code: 'weight_loss_3', group: 'weight_loss', threshold: 3, unit: 'kg', name: 'Gọn gàng 3 kg', desc: 'Cơ thể nhẹ nhàng hơn 3 kg' },
-  { code: 'weight_loss_5', group: 'weight_loss', threshold: 5, unit: 'kg', name: 'Bứt phá 5 kg', desc: 'Giảm 5 kg — vóc dáng đổi thay rõ rệt' },
-  { code: 'weight_loss_10', group: 'weight_loss', threshold: 10, unit: 'kg', name: 'Biến chuyển 10 kg', desc: 'Mốc 10 kg thần kỳ — một con người mới' },
-  { code: 'weight_loss_15', group: 'weight_loss', threshold: 15, unit: 'kg', name: 'Lột xác 15 kg', desc: 'Giảm 15 kg — kỳ tích của sự bền bỉ' },
-  { code: 'weight_loss_20', group: 'weight_loss', threshold: 20, unit: 'kg', name: 'Kỳ tích 20 kg', desc: 'Giảm ngoạn mục 20 kg — đỉnh cao kỷ luật' },
+  { code: 'weight_loss_1', group: 'weight_loss', threshold: 1, unit: 'kg', name: 'Nhẹ bước đầu tiên', desc: 'Giảm thành công 1\u00A0kg mỡ\u00A0thừa' },
+  { code: 'weight_loss_3', group: 'weight_loss', threshold: 3, unit: 'kg', name: 'Gọn gàng 3 kg', desc: 'Cơ thể nhẹ nhàng hơn 3\u00A0kg' },
+  { code: 'weight_loss_5', group: 'weight_loss', threshold: 5, unit: 'kg', name: 'Bứt phá 5 kg', desc: 'Giảm 5\u00A0kg — vóc dáng đổi\u00A0thay' },
+  { code: 'weight_loss_10', group: 'weight_loss', threshold: 10, unit: 'kg', name: 'Biến chuyển 10 kg', desc: 'Mốc 10\u00A0kg thần kỳ, diện mạo\u00A0mới' },
+  { code: 'weight_loss_15', group: 'weight_loss', threshold: 15, unit: 'kg', name: 'Lột xác 15 kg', desc: 'Giảm 15\u00A0kg — kỳ tích bền\u00A0bỉ' },
+  { code: 'weight_loss_20', group: 'weight_loss', threshold: 20, unit: 'kg', name: 'Kỳ tích 20 kg', desc: 'Giảm 20\u00A0kg — đỉnh cao kỷ\u00A0luật' },
 
   // 4. Tăng cơ (0.5 / 1 / 2 / 3 / 5 / 8 kg)
-  { code: 'muscle_gain_0_5', group: 'muscle_gain', threshold: 0.5, unit: 'kg', name: 'Chớm nét cơ bắp', desc: 'Xây dựng 0,5 kg khối cơ nạc đầu tiên' },
-  { code: 'muscle_gain_1', group: 'muscle_gain', threshold: 1, unit: 'kg', name: 'Săn chắc 1 kg cơ', desc: 'Tăng 1 kg cơ bắp săn chắc' },
-  { code: 'muscle_gain_2', group: 'muscle_gain', threshold: 2, unit: 'kg', name: 'Vạm vỡ 2 kg cơ', desc: 'Khung xương vững vàng thêm 2 kg cơ nạc' },
-  { code: 'muscle_gain_3', group: 'muscle_gain', threshold: 3, unit: 'kg', name: 'Cơ bắp thép 3 kg', desc: 'Đậm nét khối cơ với 3 kg cơ tăng thêm' },
-  { code: 'muscle_gain_5', group: 'muscle_gain', threshold: 5, unit: 'kg', name: 'Lực sĩ 5 kg cơ', desc: 'Tăng 5 kg cơ — thể hình lực lưỡng' },
-  { code: 'muscle_gain_8', group: 'muscle_gain', threshold: 8, unit: 'kg', name: 'Khổng lồ 8 kg cơ', desc: '8 kg cơ nạc — vóc dáng vạm vỡ phi thường' },
+  { code: 'muscle_gain_0_5', group: 'muscle_gain', threshold: 0.5, unit: 'kg', name: 'Chớm nét cơ bắp', desc: 'Xây dựng 0,5\u00A0kg cơ nạc đầu\u00A0tiên' },
+  { code: 'muscle_gain_1', group: 'muscle_gain', threshold: 1, unit: 'kg', name: 'Săn chắc 1 kg cơ', desc: 'Tăng 1\u00A0kg cơ bắp săn\u00A0chắc' },
+  { code: 'muscle_gain_2', group: 'muscle_gain', threshold: 2, unit: 'kg', name: 'Vạm vỡ 2 kg cơ', desc: 'Khung xương vững thêm 2\u00A0kg cơ' },
+  { code: 'muscle_gain_3', group: 'muscle_gain', threshold: 3, unit: 'kg', name: 'Cơ bắp thép 3 kg', desc: 'Đậm nét khối cơ thêm 3\u00A0kg' },
+  { code: 'muscle_gain_5', group: 'muscle_gain', threshold: 5, unit: 'kg', name: 'Lực sĩ 5 kg cơ', desc: 'Tăng 5\u00A0kg cơ — hình thể lực\u00A0lưỡng' },
+  { code: 'muscle_gain_8', group: 'muscle_gain', threshold: 8, unit: 'kg', name: 'Khổng lồ 8 kg cơ', desc: '8\u00A0kg cơ nạc — vóc dáng phi\u00A0thường' },
 
   // 5. PR kỷ lục cá nhân (1 / 5 / 10 / 25 / 50 / 100)
-  { code: 'pr_1', group: 'prs', threshold: 1, unit: 'kỷ lục', name: 'PR đầu đời', desc: 'Xác lập kỷ lục cá nhân 1RM đầu tiên' },
-  { code: 'pr_5', group: 'prs', threshold: 5, unit: 'kỷ lục', name: 'Nâng tầm 5 PR', desc: '5 lần vượt qua mức tạ cao nhất cũ' },
-  { code: 'pr_10', group: 'prs', threshold: 10, unit: 'kỷ lục', name: 'Vượt giới hạn 10 PR', desc: '10 lần phá vỡ giới hạn sức mạnh' },
-  { code: 'pr_25', group: 'prs', threshold: 25, unit: 'kỷ lục', name: 'Chiến binh PR', desc: 'Bộ sưu tập 25 lần phá kỷ lục' },
-  { code: 'pr_50', group: 'prs', threshold: 50, unit: 'kỷ lục', name: 'Thách thức mọi mức tạ', desc: '50 lần chinh phục nấc tạ mới' },
-  { code: 'pr_100', group: 'prs', threshold: 100, unit: 'kỷ lục', name: 'Bất bại 100 PR', desc: '100 kỷ lục cá nhân — tượng đài sức mạnh' },
+  { code: 'pr_1', group: 'prs', threshold: 1, unit: 'kỷ lục', name: 'PR đầu đời', desc: 'Xác lập kỷ lục 1RM đầu\u00A0tiên' },
+  { code: 'pr_5', group: 'prs', threshold: 5, unit: 'kỷ lục', name: 'Nâng tầm 5 PR', desc: '5\u00A0lần vượt qua mức tạ cũ' },
+  { code: 'pr_10', group: 'prs', threshold: 10, unit: 'kỷ lục', name: 'Vượt giới hạn 10 PR', desc: '10\u00A0lần phá giới hạn sức\u00A0mạnh' },
+  { code: 'pr_25', group: 'prs', threshold: 25, unit: 'kỷ lục', name: 'Chiến binh PR', desc: 'Bộ sưu tập 25\u00A0lần phá kỷ\u00A0lục' },
+  { code: 'pr_50', group: 'prs', threshold: 50, unit: 'kỷ lục', name: 'Thách thức mọi mức tạ', desc: '50\u00A0lần chinh phục nấc tạ\u00A0mới' },
+  { code: 'pr_100', group: 'prs', threshold: 100, unit: 'kỷ lục', name: 'Bất bại 100 PR', desc: '100\u00A0kỷ lục — tượng đài sức\u00A0mạnh' },
 
   // 6. Km chạy tích lũy ("Dọc chữ S": 5 / 21 / 42 / 100 / 500 / 1700 km)
-  { code: 'run_5', group: 'running_km', threshold: 5, unit: 'km', name: 'Chạy dạo phố 5 km', desc: 'Hoàn thành 5 km chạy đầu tiên' },
-  { code: 'run_21', group: 'running_km', threshold: 21, unit: 'km', name: 'Bán marathon (21 km)', desc: 'Tích lũy 21 km chạy bộ' },
-  { code: 'run_42', group: 'running_km', threshold: 42, unit: 'km', name: 'Full Marathon (42 km)', desc: 'Chạm mốc 42 km kiêu hãnh' },
-  { code: 'run_100', group: 'running_km', threshold: 100, unit: 'km', name: 'Chân chạy cự phách 100 km', desc: 'Vượt qua 100 km đường chạy' },
-  { code: 'run_500', group: 'running_km', threshold: 500, unit: 'km', name: 'Vạn dặm 500 km', desc: '500 km bền bỉ lướt gió' },
-  { code: 'run_1700', group: 'running_km', threshold: 1700, unit: 'km', name: 'Dọc chữ S (1.700 km)', desc: 'Chạy dọc chiều dài đất nước Việt Nam' },
+  { code: 'run_5', group: 'running_km', threshold: 5, unit: 'km', name: 'Chạy dạo phố 5 km', desc: 'Hoàn thành 5\u00A0km chạy đầu\u00A0tiên' },
+  { code: 'run_21', group: 'running_km', threshold: 21, unit: 'km', name: 'Bán marathon (21 km)', desc: 'Tích lũy 21\u00A0km chạy\u00A0bộ' },
+  { code: 'run_42', group: 'running_km', threshold: 42, unit: 'km', name: 'Full Marathon (42 km)', desc: 'Chạm mốc 42\u00A0km kiêu\u00A0hãnh' },
+  { code: 'run_100', group: 'running_km', threshold: 100, unit: 'km', name: 'Chân chạy cự phách 100 km', desc: 'Vượt qua 100\u00A0km đường\u00A0chạy' },
+  { code: 'run_500', group: 'running_km', threshold: 500, unit: 'km', name: 'Vạn dặm 500 km', desc: '500\u00A0km bền bỉ lướt\u00A0gió' },
+  { code: 'run_1700', group: 'running_km', threshold: 1700, unit: 'km', name: 'Dọc chữ S (1.700 km)', desc: 'Chạy dọc chiều dài Việt\u00A0Nam' },
 
   // 7. Chuỗi check-in tuần (2 / 4 / 8 / 12 / 26 / 52)
-  { code: 'checkin_streak_2', group: 'checkin_streak', threshold: 2, unit: 'tuần', name: 'Kết nối (2 tuần)', desc: '2 tuần liên tiếp cập nhật check-in' },
-  { code: 'checkin_streak_4', group: 'checkin_streak', threshold: 4, unit: 'tuần', name: 'Đều đặn 1 tháng', desc: 'Tròn 1 tháng check-in đúng hẹn' },
-  { code: 'checkin_streak_8', group: 'checkin_streak', threshold: 8, unit: 'tuần', name: 'Thấu hiểu cơ thể', desc: '2 tháng liên tục theo dõi sát sao cùng Coach' },
-  { code: 'checkin_streak_12', group: 'checkin_streak', threshold: 12, unit: 'tuần', name: 'Đồng hành 1 quý', desc: '12 tuần kỷ luật báo cáo thể trạng' },
-  { code: 'checkin_streak_26', group: 'checkin_streak', threshold: 26, unit: 'tuần', name: 'Nửa năm kiên định', desc: '26 tuần gắn bó không bỏ sót lần nào' },
-  { code: 'checkin_streak_52', group: 'checkin_streak', threshold: 52, unit: 'tuần', name: 'Tròn 1 năm gắn bó', desc: 'Trọn vẹn 52 tuần đồng hành bền chặt' },
+  { code: 'checkin_streak_2', group: 'checkin_streak', threshold: 2, unit: 'tuần', name: 'Kết nối (2 tuần)', desc: '2\u00A0tuần liên tiếp cập nhật\u00A0check-in' },
+  { code: 'checkin_streak_4', group: 'checkin_streak', threshold: 4, unit: 'tuần', name: 'Đều đặn 1 tháng', desc: 'Tròn 1\u00A0tháng check-in đúng\u00A0hẹn' },
+  { code: 'checkin_streak_8', group: 'checkin_streak', threshold: 8, unit: 'tuần', name: 'Thấu hiểu cơ thể', desc: '2\u00A0tháng theo sát cùng\u00A0Coach' },
+  { code: 'checkin_streak_12', group: 'checkin_streak', threshold: 12, unit: 'tuần', name: 'Đồng hành 1 quý', desc: '12\u00A0tuần kỷ luật báo cáo thể\u00A0trạng' },
+  { code: 'checkin_streak_26', group: 'checkin_streak', threshold: 26, unit: 'tuần', name: 'Nửa năm kiên định', desc: '26\u00A0tuần gắn bó không bỏ\u00A0sót' },
+  { code: 'checkin_streak_52', group: 'checkin_streak', threshold: 52, unit: 'tuần', name: 'Tròn 1 năm gắn bó', desc: 'Trọn 52\u00A0tuần đồng hành bền\u00A0chặt' },
 
   // 8. Bước chân trong ngày (5k / 8k / 10k / 15k)
-  { code: 'steps_5k', group: 'steps_day', threshold: 5000, unit: 'bước', name: 'Tản bộ 5.000 bước', desc: 'Đạt 5.000 bước chân trong một ngày' },
-  { code: 'steps_8k', group: 'steps_day', threshold: 8000, unit: 'bước', name: 'Năng động 8.000 bước', desc: '8.000 bước vận động mỗi ngày' },
-  { code: 'steps_10k', group: 'steps_day', threshold: 10000, unit: 'bước', name: 'Mục tiêu vàng 10.000 bước', desc: 'Chuẩn năng lượng 10.000 bước chân' },
-  { code: 'steps_15k', group: 'steps_day', threshold: 15000, unit: 'bước', name: 'Bền bỉ 15.000 bước', desc: 'Khám phá thành phố với 15.000 bước' },
+  { code: 'steps_5k', group: 'steps_day', threshold: 5000, unit: 'bước', name: 'Tản bộ 5.000 bước', desc: 'Đạt 5.000\u00A0bước trong một\u00A0ngày' },
+  { code: 'steps_8k', group: 'steps_day', threshold: 8000, unit: 'bước', name: 'Năng động 8.000 bước', desc: '8.000\u00A0bước vận động mỗi\u00A0ngày' },
+  { code: 'steps_10k', group: 'steps_day', threshold: 10000, unit: 'bước', name: 'Mục tiêu vàng 10.000 bước', desc: 'Chuẩn năng lượng 10.000\u00A0bước' },
+  { code: 'steps_15k', group: 'steps_day', threshold: 15000, unit: 'bước', name: 'Bền bỉ 15.000 bước', desc: 'Khám phá với 15.000\u00A0bước' },
 
   // 9. Tổng bước chân tích lũy (100k / 1M)
-  { code: 'steps_total_100k', group: 'steps_total', threshold: 100000, unit: 'bước', name: '100.000 bước chân', desc: 'Tích lũy 100.000 bước chân đầu tiên' },
-  { code: 'steps_total_1m', group: 'steps_total', threshold: 1000000, unit: 'bước', name: '1 Triệu bước chân', desc: 'Chạm mốc 1.000.000 bước chân vĩ đại' },
+  { code: 'steps_total_100k', group: 'steps_total', threshold: 100000, unit: 'bước', name: '100.000 bước chân', desc: 'Tích lũy 100.000\u00A0bước đầu\u00A0tiên' },
+  { code: 'steps_total_1m', group: 'steps_total', threshold: 1000000, unit: 'bước', name: '1 Triệu bước chân', desc: 'Chạm mốc 1.000.000\u00A0bước vĩ\u00A0đại' },
 ];
 
 /**
@@ -212,6 +213,10 @@ export function setSoundEnabled(val) { setSound(val); }
 export function playChime() {
   if (typeof window === 'undefined') return;
   if (!getSoundEnabled()) return;
+  if (getSkin() === 'pixel') {
+    playPixelSfx('item_get', { volume: 0.85 });
+    return;
+  }
 
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -564,9 +569,20 @@ export async function refreshAchievements(clientId, { minGapMs = 0, canShow = nu
   }
 }
 
+function badgeTierIndex(badge) {
+  if (!badge?.group) return 1;
+  const grp = BADGES.filter((x) => x.group === badge.group).sort((a, b) => a.threshold - b.threshold);
+  const idx = grp.findIndex((x) => (badge.code && x.code === badge.code) || (badge.threshold != null && x.threshold === badge.threshold));
+  return idx >= 0 ? idx + 1 : 1;
+}
+
 /** DINO-029d: bấm vào hình huy hiệu / cấp bậc để nghe lại tiếng của nó. */
 export function playBadgeSound(badge) {
   stopAllSfx();
+  if (getSkin() === 'pixel') {
+    if (!soundOn()) return Promise.resolve(false);
+    return Promise.resolve(playPixelBadgeSound(badge?.group || 'workouts', badgeTierIndex(badge)));
+  }
   const snd = badge ? groupSound(badge.group) : null;
   if (snd) return playSfx(snd).then((ok) => { if (!ok) playChime(); return ok; });
   playChime();
@@ -639,7 +655,9 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
   let autoTimer = null;
   let sfxTimer = null;
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const colors = ['#E31837', '#FF6B00', '#FFB800', '#FF3B5C', '#FFFFFF'];
+  const colors = getSkin() === 'pixel'
+    ? ['#FFEC27', '#00E436', '#29ADFF', '#FF77A8', '#FFA300', '#A86CFF']
+    : ['#E31837', '#FF6B00', '#FFB800', '#FF3B5C', '#FFFFFF'];
 
   const clearTimersAndParticles = () => {
     clearTimeout(autoTimer);
@@ -667,6 +685,12 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
 
     const playCelebrationAudio = () => {
       stopAllSfx();
+      if (getSkin() === 'pixel') {
+        if (!soundOn()) return;
+        if (curTier) playSfx(tierSound(curTier.level), { volume: 0.9 });
+        else playPixelBadgeSound(b.group, badgeTierIndex(b));
+        return;
+      }
       const snd = curTier ? tierSound(curTier.level) : groupSound(b.group);
       if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); });
       else playChime();

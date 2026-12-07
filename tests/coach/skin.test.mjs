@@ -10,13 +10,25 @@ import {
   PIXEL_LABELS,
   pixelLabel,
   PIXEL_ACH_IMAGES,
+  PIXEL_BASE_PALETTE,
+  PIXEL_ZONES,
+  zoneForPath,
   getSkin,
   setSkin,
   skinAsset,
   skinPickerHtml,
 } from '../../coach/js/lib/skin.js';
 import { BADGES, ACH_LEVEL_IMAGES, badgeImage } from '../../coach/js/lib/achievements.js';
-import { resolvePixelPreset, PIXEL_PRESET_NAMES } from '../../coach/js/lib/pixelAudio.js';
+import {
+  resolvePixelPreset,
+  PIXEL_PRESET_NAMES,
+  buildPixelBadgeNotes,
+  CHIPTUNE_TRACKS,
+} from '../../coach/js/lib/pixelAudio.js';
+import { SFX_FILES } from '../../coach/js/lib/sfx.js';
+import { contrastRatio } from '../../coach/js/lib/theme.js';
+import { nbUnit as nbUnitFormulas } from '../../coach/js/lib/formulas.js';
+import { resolvePixelArtSrc, PIXEL_SPRITE_KEYS } from '../../coach/js/lib/pixelArt.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -213,16 +225,74 @@ test('Quét tĩnh các file view/lib: mọi phần tử .px-num / .px-label ch�
   assert.deepEqual(violations, [], `Phần tử .px-num/.px-label chứa ký tự ngoài ASCII:\n${violations.join('\n')}`);
 });
 
-test('pixelAudio: ánh xạ đủ các sự kiện coin, xong bài, fanfare, item get, level up, blip, hết giờ nghỉ', () => {
-  assert.ok(PIXEL_PRESET_NAMES.length >= 8);
+test('pixelAudio: ánh xạ đủ toàn bộ SFX_FILES + thao tác UI mới + 9 nhóm huy hiệu × 6 cấp + 3 nhạc chiptune', () => {
+  assert.ok(PIXEL_PRESET_NAMES.length >= 25);
   assert.equal(resolvePixelPreset('ui-set-done'), 'coin');
   assert.equal(resolvePixelPreset('ui-ex-done'), 'ex_done');
   assert.equal(resolvePixelPreset('ui-session-done'), 'fanfare');
-  assert.equal(resolvePixelPreset('eq-bus'), 'fanfare');
-  assert.equal(resolvePixelPreset('badge-workouts'), 'item_get');
-  assert.equal(resolvePixelPreset('tier-3'), 'level_up');
+  assert.equal(resolvePixelPreset('eq-bus'), 'eq-bus');
+  assert.equal(resolvePixelPreset('badge-workouts'), 'badge-workouts');
+  assert.equal(resolvePixelPreset('tier-3'), 'tier-3');
   assert.equal(resolvePixelPreset('timer-beep'), 'blip');
   assert.equal(resolvePixelPreset('timer-rest-end'), 'rest_end');
+  for (const name of SFX_FILES) {
+    const k = resolvePixelPreset(name);
+    assert.ok(k && PIXEL_PRESET_NAMES.includes(k), `Thiếu preset 8-bit cho sfx '${name}'`);
+  }
+  for (const ev of ['ui-meal-check', 'ui-checkin', 'ui-chat-send', 'ui-wrapped-open', 'ui-pr']) {
+    const k = resolvePixelPreset(ev);
+    assert.ok(k && PIXEL_PRESET_NAMES.includes(k), `Thiếu preset 8-bit cho '${ev}'`);
+  }
+  const motifs = new Set();
+  for (const grp of ['running_km', 'workouts', 'meal_streak', 'weight_loss', 'muscle_gain', 'prs', 'checkin_streak', 'steps_day', 'steps_total']) {
+    const lv1 = buildPixelBadgeNotes(grp, 1);
+    const lv6 = buildPixelBadgeNotes(grp, 6);
+    assert.ok(lv1.length >= 3 && lv6.length >= lv1.length);
+    assert.ok(lv6[0].f > lv1[0].f, `Nhóm ${grp} cấp cao hơn phải cao độ hơn`);
+    motifs.add(lv1.map((n) => Math.round(n.f || 0)).join(','));
+  }
+  assert.equal(motifs.size, 9, 'Cả 9 nhóm huy hiệu phải có giai điệu riêng khác nhau');
+  assert.ok(CHIPTUNE_TRACKS.length >= 2);
+  for (const tr of CHIPTUNE_TRACKS) {
+    assert.ok(tr.bpm >= 120 && tr.bpm <= 150, `Chiptune ${tr.name} BPM phải trong 120-150`);
+    assert.ok(tr.lead.length === 16 && tr.bass.length === 16);
+  }
+});
+
+test('DINO-037b: bảng màu Pixel đa khu vực đủ token và tương phản chữ/nền >= 4.5:1 cả Tối & Sáng', () => {
+  assert.ok(Object.keys(PIXEL_BASE_PALETTE.accents).length >= 12);
+  for (const mode of ['dark', 'light']) {
+    const base = PIXEL_BASE_PALETTE[mode];
+    assert.ok(contrastRatio(base.ink, base.surface) >= 4.5, `${mode} ink/surface < 4.5`);
+    assert.ok(contrastRatio(base.muted, base.surface) >= 4.5, `${mode} muted/surface < 4.5`);
+    for (const [z, tok] of Object.entries(PIXEL_ZONES[mode])) {
+      const textCr = contrastRatio(tok.tint, base.surface);
+      const btnCr = contrastRatio(tok.btnFg, tok.btnBg);
+      const borderCr = contrastRatio(tok.accent, base.bg);
+      assert.ok(textCr >= 4.5, `${mode}/${z} tint contrast=${textCr.toFixed(2)} < 4.5`);
+      assert.ok(btnCr >= 4.5, `${mode}/${z} btn contrast=${btnCr.toFixed(2)} < 4.5`);
+      assert.ok(borderCr >= 3.0, `${mode}/${z} border contrast=${borderCr.toFixed(2)} < 3.0`);
+    }
+  }
+  assert.equal(zoneForPath('/client/eat'), 'eat');
+  assert.equal(zoneForPath('/client/dash'), 'prog');
+  assert.equal(zoneForPath('/client/ai'), 'ai');
+  assert.equal(zoneForPath('/client/checkin'), 'chat');
+  assert.equal(zoneForPath('/client/profile'), 'profile');
+  assert.equal(zoneForPath('/coach'), 'coach');
+});
+
+test('DINO-037b: format số + đơn vị chèn non-breaking space & logo/minh họa pixel tồn tại', () => {
+  assert.equal(nbUnitFormulas(70, 'kg'), '70\u00A0kg');
+  assert.ok(PIXEL_SPRITE_KEYS.length >= 20);
+  const aiUri = resolvePixelArtSrc('/coach/img/art/state/ai-coach.webp');
+  assert.ok(aiUri && aiUri.startsWith('data:image/svg+xml'));
+  assert.equal(resolvePixelArtSrc('/coach/icons/logo-full.png'), '/coach/img/logo-pixel.svg');
+  const svgLogo = fs.readFileSync(path.join(ROOT, 'coach/img/logo-pixel.svg'), 'utf-8');
+  assert.match(svgLogo, /crispEdges/);
+  assert.match(svgLogo, /<rect /);
+  const pngLogo = fs.readFileSync(path.join(ROOT, 'coach/img/logo-pixel-512.png'));
+  assert.ok(pngLogo.length > 500);
 });
 
 test('coach/fonts: đủ file woff2 và OFL.txt cho VT323 & Press Start 2P', () => {
@@ -247,7 +317,7 @@ test('Part C: đủ 48 hình thành tựu pixel <= 60KB và badgeImage chuyển 
     const p = path.join(ROOT, 'coach/img/ach/pixel', fname);
     assert.ok(fs.existsSync(p), `Thiếu hình pixel ${fname}`);
     const sz = fs.statSync(p).size;
-    assert.ok(sz > 0 && sz <= 60 * 1024, `Hình pixel ${fname} vượt 60KB (${sz})`);
+    assert.ok(sz >= 3072 && sz <= 60 * 1024, `Hình pixel ${fname} ngoài [3KB..60KB]: ${sz}`);
   }
   for (const b of BADGES) {
     const neon = badgeImage(b, ACH_LEVEL_IMAGES, 'neon');

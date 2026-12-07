@@ -1,8 +1,16 @@
 // Tiện ích giao diện dùng chung DINOMET
+import { artSrc, currentTheme } from './lib/art.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 /** Escape chuỗi trước khi chèn vào HTML (chống XSS từ dữ liệu người dùng). */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Ghép số và đơn vị bằng khoảng trắng không ngắt (\u00A0) để không bị rớt dòng lẻ đơn vị. */
+export const nbUnit = (val, unit) => `${val}\u00A0${unit}`;
+/** Giữ các cụm ngắn (số+đơn vị, ngày, Tuần X) liền dòng bằng \u00A0. */
+export const keepUnits = (text) => String(text ?? '')
+  .replace(/(\d+(?:[.,/]\d+)?)\s+(kg|km|kcal|g|phút|bước|%|giây|buổi|tuần|ngày|vòng|hiệp|m|cm|rep|lít|bữa|lần|chặng|bao|chiếc|con)\b/gi, '$1\u00A0$2')
+  .replace(/\b(Tuần|Tháng|Cấp|Hiệp|Vòng|Mức)\s+(\d)/gi, '$1\u00A0$2');
 
 export function render(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
 
@@ -122,7 +130,7 @@ export function topbar(profile) {
     : esc(initials);
   bar.innerHTML = `
     <div class="topbar-left">
-      <img src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
+      <img src="${artSrc('/coach/icons/logo-mark.png', currentTheme())}" data-neon-src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>
@@ -179,7 +187,7 @@ export async function accountSheet(profile) {
     ${skinPickerHtml()}
 
     <label class="row row--between card" data-tour="account-sound" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
-      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông nghỉ</div></span></span>
+      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông\u00A0nghỉ</div></span></span>
       <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
     </label>
 
@@ -596,9 +604,9 @@ export function openAudioCreditsSheet() {
           <p class="small muted" style="margin:0">Nguồn dữ liệu: <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">IEEE DataPort VAIS-1000</a> · Mô hình: <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a></p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
-          <strong>Hiệu ứng âm thanh (SFX)</strong>
-          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu đếm ngược tổng hợp chuẩn sine gốc trong ứng dụng.</p>
-          <p class="small muted" style="margin:0"><strong>Skin Pixel Arcade:</strong> âm 8-bit tự tạo bằng code WebAudio (oscillator square/triangle/noise) — Project-owned / CC0.</p>
+          <strong>Hiệu ứng âm thanh &amp; nhạc chiptune</strong>
+          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu tổng hợp trong skin Neon.</p>
+          <p class="small muted" style="margin:0"><strong>Skin Pixel Arcade:</strong> Âm 8-bit &amp; nhạc chiptune tạo bằng code trong app (WebAudio square/triangle/noise) — Project-owned / CC0.</p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
           <strong>Nhạc nền đồng hồ toàn màn hình</strong>

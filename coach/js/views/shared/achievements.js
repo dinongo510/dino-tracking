@@ -1,5 +1,5 @@
 // DINO-022 — Màn hình Thành tựu & Huy hiệu (Dành cho cả Khách & Coach)
-import { render, $, esc, toast, icon } from '../../ui.js';
+import { render, $, esc, toast, icon, keepUnits } from '../../ui.js';
 import { fmtNum } from '../../lib/charts.js';
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 import { sb } from '../../supabaseClient.js';
@@ -172,7 +172,7 @@ export async function achievementsView({ params, profile }) {
               <div style="width:100%;display:flex;justify-content:flex-end;min-height:20px;margin-bottom:4px">
                 ${isUnlocked
                   ? `<span class="badge badge--ok" style="font-size:10px;padding:2px 6px;display:inline-flex;align-items:center;gap:3px">${icon('check', 11)} Đã đạt</span>`
-                  : `<span class="small muted" style="font-size:11px;font-weight:600">${esc(b.remainingLabel)}</span>`}
+                  : `<span class="small muted badge-rem" style="font-size:11px;font-weight:600;white-space:nowrap">${esc(keepUnits(b.remainingLabel))}</span>`}
               </div>
 
               <div class="art-frame badge-art" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden;flex-shrink:0">
@@ -188,9 +188,9 @@ export async function achievementsView({ params, profile }) {
               <div class="small muted" style="line-height:1.3;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px;margin-bottom:12px;width:100%">${esc(b.desc)}</div>
 
               <div style="margin-top:auto;width:100%">
-                <div class="row row--between small" style="margin-bottom:4px;font-size:11px">
-                  <span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%">${esc(groupMeta.name)}</span>
-                  <span class="num" style="font-weight:600">${fmtNum(b.current)}/${fmtNum(b.threshold)} ${b.unit}</span>
+                <div class="row row--between small" style="margin-bottom:4px;font-size:11px;gap:4px">
+                  <span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${esc(groupMeta.name)}</span>
+                  <span class="num" style="font-weight:600;white-space:nowrap;flex:none">${fmtNum(b.current)}/${fmtNum(b.threshold)}\u00A0${b.unit}</span>
                 </div>
                 <div class="px-seg-track" style="width:100%;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden">
                   <div class="px-seg-fill" style="width:${b.progress}%;height:100%;border-radius:999px;background:${isUnlocked ? 'var(--tint)' : 'linear-gradient(90deg, var(--line), var(--tint))'};transition:width 0.3s ease"></div>

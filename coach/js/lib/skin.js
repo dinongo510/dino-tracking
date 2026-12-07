@@ -3,8 +3,8 @@ export const SKIN_KEY = 'dcoach_skin';
 export const SKINS = ['neon', 'pixel'];
 
 export const SKIN_OPTIONS = [
-  { id: 'neon', name: 'Neon', desc: 'Kính tối ánh màu' },
-  { id: 'pixel', name: 'Pixel Arcade', desc: 'Game 8-bit cổ điển' },
+  { id: 'neon', name: 'Neon', desc: 'Kính tối ánh\u00A0màu' },
+  { id: 'pixel', name: 'Pixel Arcade', desc: 'Arcade 8-bit cổ\u00A0điển' },
 ];
 
 /** Bảng nhãn trang trí Pixel Arcade (chỉ dùng ký tự ASCII, không dấu tiếng Việt). */
@@ -22,6 +22,62 @@ export const PIXEL_LABELS = {
   continueBtn: 'CONTINUE',
   playerOne: '1P',
 };
+
+/** Bảng 16 màu Pixel Arcade & các khu vực màu (DINO-037b), đã kiểm định tương phản >= 4.5:1 cả Tối & Sáng. */
+export const PIXEL_BASE_PALETTE = {
+  dark: {
+    bg: '#1D2B53', deep: '#0F1530', surface: '#141E3E', surface2: '#243463',
+    ink: '#FFF1E8', muted: '#C2CEE8',
+  },
+  light: {
+    bg: '#F4F0E6', deep: '#DDEBFF', surface: '#FFFDF8', surface2: '#E4DFD3',
+    ink: '#1D2B53', muted: '#3A4B78',
+  },
+  accents: {
+    yellow: '#FFEC27', orange: '#FFA300', red: '#FF004D', pink: '#FF77A8',
+    purple: '#7E2553', violet: '#A86CFF', blue: '#29ADFF', green: '#00E436',
+    teal: '#00D5C9', peach: '#FFCCAA', white: '#FFF1E8', navy: '#1D2B53',
+  },
+};
+
+export const PIXEL_ZONES = {
+  dark: {
+    train:   { accent: '#FFA300', tint: '#FFEC27', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#7A4300' },
+    eat:     { accent: '#00E436', tint: '#00E436', btnBg: '#00E436', btnFg: '#0F1530', shadow: '#005A16' },
+    prog:    { accent: '#A86CFF', tint: '#FFEC27', btnBg: '#A86CFF', btnFg: '#0F1530', shadow: '#4A1436' },
+    ai:      { accent: '#29ADFF', tint: '#29ADFF', btnBg: '#29ADFF', btnFg: '#0F1530', shadow: '#0C4B78' },
+    chat:    { accent: '#00D5C9', tint: '#00D5C9', btnBg: '#00D5C9', btnFg: '#0F1530', shadow: '#005450' },
+    profile: { accent: '#FF77A8', tint: '#FF77A8', btnBg: '#FF77A8', btnFg: '#0F1530', shadow: '#7A1D4B' },
+    coach:   { accent: '#FFEC27', tint: '#FFEC27', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#7A4300' },
+  },
+  light: {
+    train:   { accent: '#C26A00', tint: '#8F4700', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#7A4300' },
+    eat:     { accent: '#008A20', tint: '#006B18', btnBg: '#00E436', btnFg: '#0F1530', shadow: '#005A16' },
+    prog:    { accent: '#7E2553', tint: '#6C1D7D', btnBg: '#7E2553', btnFg: '#FFF1E8', shadow: '#4A1436' },
+    ai:      { accent: '#0073BD', tint: '#005A99', btnBg: '#29ADFF', btnFg: '#0F1530', shadow: '#0C4B78' },
+    chat:    { accent: '#007D76', tint: '#006660', btnBg: '#00D5C9', btnFg: '#0F1530', shadow: '#005450' },
+    profile: { accent: '#C41C60', tint: '#9B144B', btnBg: '#FF77A8', btnFg: '#0F1530', shadow: '#7A1D4B' },
+    coach:   { accent: '#1D2B53', tint: '#1D2B53', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#0F1530' },
+  },
+};
+
+/** Xác định khu vực màu (data-zone) theo đường dẫn route hiện tại. */
+export function zoneForPath(path = '') {
+  const p = String(path || '').split('?')[0].toLowerCase();
+  if (p.includes('/eat') || p.includes('/recipes') || p.includes('/nutrition') || p.includes('/foods')) return 'eat';
+  if (p.includes('/dash') || p.includes('/achievements') || p.includes('/phase/')) return 'prog';
+  if (p.includes('/ai')) return 'ai';
+  if (p.includes('/checkin') || p.includes('/inbox') || p.includes('/review')) return 'chat';
+  if (p.includes('/profile') || p.includes('/tools') || p.includes('/intake') || p.includes('/body') || p.includes('/library')) return 'profile';
+  if (p.startsWith('/coach')) return 'coach';
+  return 'train';
+}
+
+export function applyZoneForPath(path = (typeof location !== 'undefined' ? (location.hash.replace(/^#/, '') || '/') : '/'), doc = (typeof document !== 'undefined' ? document : null)) {
+  const z = zoneForPath(path);
+  if (doc && doc.documentElement) doc.documentElement.setAttribute('data-zone', z);
+  return z;
+}
 
 export function pixelLabel(key) {
   return PIXEL_LABELS[key] || '';
@@ -105,6 +161,7 @@ export function setSkin(skin, {
     try { store.setItem(SKIN_KEY, clean); } catch { /* private mode */ }
   }
   applySkin(clean, doc);
+  applyZoneForPath(win?.location?.hash?.replace(/^#/, '') || '/', doc);
   if (win && typeof win.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
     win.dispatchEvent(new CustomEvent('dcoach:skinchange', { detail: { skin: clean } }));
   }
@@ -115,10 +172,14 @@ let skinListenerBound = false;
 
 export function initSkin() {
   const cur = applySkin(getSkin());
+  applyZoneForPath();
   if (typeof window !== 'undefined' && !skinListenerBound) {
     skinListenerBound = true;
     window.addEventListener('storage', (e) => {
-      if (e.key === SKIN_KEY) applySkin(getSkin());
+      if (e.key === SKIN_KEY) {
+        const nxt = applySkin(getSkin());
+        window.dispatchEvent(new CustomEvent('dcoach:skinchange', { detail: { skin: nxt } }));
+      }
     });
   }
   return cur;

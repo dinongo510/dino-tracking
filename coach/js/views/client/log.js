@@ -276,7 +276,7 @@ export async function clientSessionView({ params, profile }) {
               <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Kiệt sức (1)</span><span>Sung sức (5)</span></div>
             </div>
             <div style="margin-top:4px">
-              <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên dưới):</div>
+              <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên\u00A0dưới):</div>
               <div class="row" style="flex-wrap:wrap;gap:6px">
                 ${PAIN_AREAS.map((a) => `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-rd-pain="${esc(a)}"> ${esc(a)}</label>`).join('')}
               </div>
@@ -320,7 +320,9 @@ export async function clientSessionView({ params, profile }) {
         const left = Math.floor(Math.random() * 90) + 5;
         const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
         const delay = (Math.random() * 0.4).toFixed(2);
-        const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
+        const colors = getSkin() === 'pixel'
+          ? ['#FFEC27', '#00E436', '#29ADFF', '#FF77A8', '#FFA300', '#A86CFF']
+          : ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
         const col = colors[i % colors.length];
         confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
       }
@@ -365,7 +367,7 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted" data-tour="log-hint">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
+    <p class="small muted" data-tour="log-hint">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm\u00A0khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
@@ -400,6 +402,7 @@ export async function clientSessionView({ params, profile }) {
         const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
         if (getSkin() === 'pixel') {
           playSfx('ui-session-done', { volume: 0.85 });
+          if (eqSound(key)) playSfx(eqSound(key), { delay: 1100, volume: 0.9 });
         } else if (eqSound(key)) {
           // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
           playSfx('hoan-thanh', { volume: 0.4, maxMs: 900 });
@@ -414,7 +417,7 @@ export async function clientSessionView({ params, profile }) {
       document.getElementById('eqReplayImg')?.addEventListener('click', () => {
         if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
         stopAllSfx();
-        playSfx(getSkin() === 'pixel' ? 'ui-session-done' : (eqSound(replayKey) || 'hoan-thanh'), { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+        playSfx(eqSound(replayKey) || (getSkin() === 'pixel' ? 'ui-session-done' : 'hoan-thanh'), { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)
@@ -1284,7 +1287,13 @@ export async function clientSessionView({ params, profile }) {
         const itemBox = btn.closest('[data-item]');
         const allDoneBtns = itemBox ? [...itemBox.querySelectorAll('[data-done]')] : [];
         const exDone = allDoneBtns.length > 0 && allDoneBtns.every((b) => b.classList.contains('btn--primary'));
-        playSfx(exDone ? 'ui-ex-done' : 'ui-set-done', { volume: 0.75 });
+        let sfxName = exDone ? 'ui-ex-done' : 'ui-set-done';
+        if (getSkin() === 'pixel' && row.load_kg && row.reps) {
+          const prevHist = historyByEx?.get(row.exercise_id) || [];
+          const prevMax = prevHist.reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), 0);
+          if (prevMax > 0 && (e1rm(row.load_kg, row.reps) || 0) > prevMax) sfxName = 'ui-pr';
+        }
+        playSfx(sfxName, { volume: 0.75 });
         const nextTr = tr.nextElementSibling;
         const nextLoad = nextTr?.querySelector('[data-k="load_kg"]');
         if (nextLoad && nextLoad.value.trim() === '') {

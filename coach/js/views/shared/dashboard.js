@@ -162,8 +162,8 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
             <h3 style="margin:0 0 2px">Nhóm cơ tuần này</h3>
             <div class="small muted">Tuần ${esc(curWeek.label)} · số hiệp làm việc</div>
           </div>
-          <div id="activeMuscleLabel" class="badge" style="font-weight:600;font-size:12px;padding:6px 10px;text-align:right">
-            Chạm bó cơ để xem chi tiết
+          <div id="activeMuscleLabel" class="badge" style="font-weight:600;font-size:12px;padding:6px 10px;text-align:right;white-space:nowrap">
+            Chạm chọn bó\u00A0cơ
           </div>
         </div>
         <div class="row" style="justify-content:space-around;gap:12px;margin:14px 0 8px;text-align:center" id="bodymapContainer">
@@ -264,7 +264,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
               })
             : (roll.raw.length
                 ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: roll.raw, line: false }, { name: 'TB 7 ngày', points: roll.rolling, dots: false, color: 'var(--a2)' }] })
-                : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng này.</p></div>')}
+                : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng\u00A0này.</p></div>')}
         </div>
       </div>
 
@@ -273,7 +273,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${c.waist.length || c.hip.length ? `<div class="card chart-scroll">${L({ id: 'circ', title: 'Vòng eo / mông', unit: 'cm', series: [{ name: 'Eo', points: c.waist }, { name: 'Mông', points: c.hip }] })}</div>` : ''}
       ${ib.smm.length || ib.ffm.length || ib.pbf.length ? `<div class="card chart-scroll">${L({ id: 'inbody', title: 'InBody: cơ (SMM) & khối không mỡ (FFM)', unit: 'kg', series: [{ name: 'SMM', points: ib.smm }, { name: 'FFM', points: ib.ffm }] })}
         ${L({ id: 'pbf', title: 'InBody: mỡ (PBF)', unit: '%', series: [{ name: 'PBF', points: ib.pbf, color: 'var(--a3)' }] })}</div>`
-        : (!c.waist.length && !c.hip.length ? '<div class="card"><p class="small muted" style="margin:0">Chưa có dữ liệu vòng đo hoặc InBody trong khoảng này.</p></div>' : '')}
+        : (!c.waist.length && !c.hip.length ? '<div class="card"><p class="small muted" style="margin:0">Chưa có dữ liệu vòng đo hoặc InBody trong khoảng\u00A0này.</p></div>' : '')}
 
       <h2>Sức mạnh &amp; Khối lượng</h2>
       <div class="card chart-scroll">${barChart({ id: 'volume', title: 'Khối lượng tạ mỗi tuần theo nhóm cơ', unit: 'kg (rep × tạ)', labels: mondays, series: vol, stacked: true, markers })}</div>
@@ -281,7 +281,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       <h2 data-tour="dash-run">Chạy</h2>
       ${run.any ? `<div class="card chart-scroll">${barChart({ id: 'km', title: 'Km mỗi tuần', unit: 'km', labels: mondays, series: [{ name: 'km', values: run.km }], yFmt: (v) => fmtNum(v), markers })}
         ${L({ id: 'pace', title: run.easyOnly ? 'Pace TB các buổi easy (vùng tim 1–2)' : 'Pace TB các buổi chạy', unit: 'phút/km', series: [{ name: 'Pace', points: run.pace, color: 'var(--a2)' }], yFmt: fmtPace })}</div>`
-        : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng này.</p></div>'}
+        : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng\u00A0này.</p></div>'}
       ${D.runImports?.length ? renderRunImportCardHtml(D.runImports[0], { compact: true }) : ''}
 
       <h2>Tuân thủ</h2>
@@ -320,7 +320,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
             <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
             <span class="px-only px-label px-sub-tag">${pixelLabel('highScores')}</span>
           </div>
-          <span class="small muted">Top 10 thành tích</span>
+          <span class="small muted" style="white-space:nowrap;flex:none">Top 10 thành\u00A0tích</span>
         </div>
         ${prs.length ? `
           <ul class="list small" style="margin-top:8px">

@@ -281,7 +281,7 @@ export async function coachClientView({ params, profile }) {
         </div>
         <div id="aiSummaryBody"><div class="skel skel--chart skel--sm"></div></div>
         <div class="row row--between" style="gap:8px;margin-top:10px;flex-wrap:wrap">
-          <span class="small muted">AI có thể sai — đối chiếu số liệu bên dưới</span>
+          <span class="small muted">AI có thể sai — đối chiếu số liệu bên\u00A0dưới</span>
           <div class="row" style="gap:6px" id="aiSummaryActions"></div>
         </div>
       </div>

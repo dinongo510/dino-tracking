@@ -3,6 +3,8 @@ import { esc, toast, icon } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { listMessages, sendMessage, markRead, watchMessages } from '../../lib/logStore.js';
 import { notifyEvent } from '../../lib/push.js';
+import { getSkin } from '../../lib/skin.js';
+import { playSfx } from '../../lib/sfx.js';
 import {
   listTemplates, createTemplate, updateTemplate, deleteTemplate,
   fillTemplate, matchDefaultTemplateKey,
@@ -322,6 +324,7 @@ export async function renderChat(
     try {
       const sent = await sendMessage(clientId, contextId, body, type);
       add(sent);
+      if (getSkin() === 'pixel') playSfx('ui-chat-send', { volume: 0.65 });
       ta.value = '';
       syncComposerHeight(ta);
       if (sent?.id) notifyEvent(me === clientId ? 'client_msg' : 'coach_msg', sent.id);

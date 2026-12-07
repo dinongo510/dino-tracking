@@ -170,6 +170,13 @@ export function applyAccent(input) {
 
   if (typeof document !== 'undefined' && document.documentElement) {
     const root = document.documentElement;
+    if (root.getAttribute('data-skin') === 'pixel') {
+      root.removeAttribute('data-accent');
+      for (const prop of ['--tint', '--brand', '--brand-ink', '--btn-grad', '--btn-fg']) {
+        root.style.removeProperty(prop);
+      }
+      return { hue: cleanHue, mono };
+    }
     const isLight = root.getAttribute('data-theme') === 'light';
     root.style.setProperty('--h', String(cleanHue));
     if (mono === 'white') {
@@ -280,7 +287,8 @@ export function applyTheme(mode = getThemeMode(), now = new Date()) {
     document.documentElement.setAttribute('data-theme', resolved);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', resolved === 'light' ? '#f5f3f1' : '#08080b');
+      const isPx = document.documentElement.getAttribute('data-skin') === 'pixel';
+      meta.setAttribute('content', isPx ? (resolved === 'light' ? '#F4F0E6' : '#1D2B53') : (resolved === 'light' ? '#f5f3f1' : '#08080b'));
     }
     applyAccent(getAccent());
   }
@@ -323,6 +331,10 @@ export function initTheme() {
       if (getThemeMode() === 'system') applyTheme('system');
     });
   }
+  // Khi đổi skin (Neon <-> Pixel): áp lại bảng màu phù hợp
+  window.addEventListener('dcoach:skinchange', () => {
+    applyTheme(getThemeMode());
+  });
 }
 
 // ---------- WCAG Contrast Ratio Checker ----------
@@ -369,13 +381,16 @@ export function themePickerHtml() {
       `).join('')}
     </div>
 
-    <div class="row row--between"><strong>Màu sắc điểm nhấn</strong></div>
-    <div class="row" data-tour="theme-accents" style="gap:10px;margin-top:10px;flex-wrap:wrap">
-      ${PRESETS.map(([n, v]) => `<button type="button" class="swatch" data-hue="${v}" aria-label="Màu ${n}" aria-pressed="${!mono && v === h}" style="background:linear-gradient(135deg,hsl(${v} 92% 62%),hsl(${v + 38} 92% 62%))"></button>`).join('')}
-      ${MONO_PRESETS.map(([n, k]) => `<button type="button" class="swatch" data-mono="${k}" aria-label="Màu ${n}" aria-pressed="${mono === k}"></button>`).join('')}
+    <div class="theme-accent-section">
+      <div class="row row--between"><strong>Màu sắc điểm nhấn</strong></div>
+      <div class="px-only px-theme-note small muted" style="margin-top:4px">Phong cách Pixel dùng bảng màu riêng</div>
+      <div class="row" data-tour="theme-accents" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+        ${PRESETS.map(([n, v]) => `<button type="button" class="swatch" data-hue="${v}" aria-label="Màu ${n}" aria-pressed="${!mono && v === h}" style="background:linear-gradient(135deg,hsl(${v} 92% 62%),hsl(${v + 38} 92% 62%))"></button>`).join('')}
+        ${MONO_PRESETS.map(([n, k]) => `<button type="button" class="swatch" data-mono="${k}" aria-label="Màu ${n}" aria-pressed="${mono === k}"></button>`).join('')}
+      </div>
+      <label class="small muted" style="display:block;margin-top:10px">Kéo chọn màu (trái Trắng · phải\u00A0Đen)
+        <input type="range" class="hue-range" min="${RANGE_MIN}" max="${RANGE_MAX}" step="1" value="${toRangeValue(h, mono)}" aria-label="Sắc độ màu giao diện"></label>
     </div>
-    <label class="small muted" style="display:block;margin-top:10px">Hoặc kéo để chọn màu bất kỳ (trái Trắng · phải Đen)
-      <input type="range" class="hue-range" min="${RANGE_MIN}" max="${RANGE_MAX}" step="1" value="${toRangeValue(h, mono)}" aria-label="Sắc độ màu giao diện"></label>
   </div>`;
 }
 

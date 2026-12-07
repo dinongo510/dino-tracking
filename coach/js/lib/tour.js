@@ -552,6 +552,7 @@ export async function startTour(tourOrId, opts = {}) {
         </div>
         <button type="button" class="btn btn--ghost small tour-skip-btn" id="tourSkip">Bỏ qua</button>
       </div>
+      <div class="px-only" id="tourPxLogo" hidden><img src="/coach/img/logo-pixel.svg" alt="DINOMET" style="height:24px;width:auto;margin-bottom:4px"></div>
       <h3 class="tour-title" id="tourTitle"></h3>
       <p class="tour-text" id="tourText" hidden></p>
       <div class="tour-points" id="tourPoints" hidden></div>
@@ -940,6 +941,8 @@ export async function startTour(tourOrId, opts = {}) {
 
       card.hidden = false;
       card.dataset.stepId = step.id;
+      const pxLogo = ov.querySelector('#tourPxLogo');
+      if (pxLogo) pxLogo.hidden = visPos !== 0;
       badge.textContent = `${visPos + 1}/${visTotal}`;
       titleEl.textContent = step.title || '';
       dotsBox.innerHTML = visibleList
