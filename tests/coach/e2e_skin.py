@@ -12,7 +12,8 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
-SHOTS_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '037b_shots')
+SHOTS_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '037c_shots')
+SHOTS_037B_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '037b_shots')
 
 VI_LOWER = (
     'áàảãạ'
@@ -121,7 +122,7 @@ def make_db():
         ],
     }
 
-AUDIT_JS = """() => {
+AUDIT_JS = r"""() => {
   const sw = document.documentElement.scrollWidth;
   const iw = window.innerWidth;
   const overflow = sw > iw + 1;
@@ -139,24 +140,77 @@ AUDIT_JS = """() => {
     }
   }
   const smallFonts = [];
+  const longPixelText = [];
+  const moment = document.documentElement.getAttribute('data-moment') || 'calm';
   const mainEl = document.querySelector('main');
   if (mainEl) {
+    const heads = mainEl.querySelectorAll('h1, h2, .tile-v, .num[style*="font-size:2"], .num[style*="font-size:3"], .num[style*="font-size: 2"], .num[style*="font-size: 3"], #animTonnage, #animDistance');
+    for (const el of heads) {
+      if (el.offsetParent === null) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const fs = parseFloat(cs.fontSize) || 0;
+      if (fs < 17.5) {
+        smallFonts.push({ text: (el.textContent || '').trim().slice(0, 25), fs, cls: el.className });
+      }
+    }
     const w = document.createTreeWalker(mainEl, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) {
-      if (!n.textContent || !/[A-Za-zÀ-ỹ]/.test(n.textContent)) continue;
+      const txt = (n.textContent || '').trim();
+      if (txt.length <= 40 || !/[A-Za-zÀ-ỹ]/.test(txt)) continue;
       const el = n.parentElement;
       if (!el || el.offsetParent === null) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (el.closest('.px-label, .px-num, .avatar-btn, svg')) continue;
-      const fs = parseFloat(cs.fontSize) || 0;
-      if (fs < 17.5) {
-        smallFonts.push({ text: n.textContent.trim().slice(0, 25), fs, cls: el.className });
+      const ff = (cs.fontFamily || '').toLowerCase();
+      if (ff.includes('vt323') || ff.includes('press start')) {
+        longPixelText.push({ text: txt.slice(0, 45), ff: cs.fontFamily });
       }
     }
   }
-  return { overflow, sw, iw, smallTaps: smallTaps.slice(0, 5), smallFonts: smallFonts.slice(0, 5) };
+  const blockShadows = [];
+  const accentBorders = new Set();
+  const isNeutralOrBg = (col) => {
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/i.exec(col || '');
+    if (!m) return true;
+    const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+    const a = m[4] !== undefined ? Number(m[4]) : 1;
+    if (a <= 0.05) return true;
+    // Navy neutrals (#0F1530, #141E3E, #1D2B53, #243463, #3A4B78) & Cream/White/Gray neutrals
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (spread <= 28) return true;
+    if (b >= r && b >= g && r <= 75 && g <= 95 && b <= 135) return true;
+    return false;
+  };
+  if (moment === 'calm') {
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (el.closest('#workoutCelebration, #achievementCelebrationModal, #wrappedOverlay, #fsTimerOverlay, #introSplash')) continue;
+      if (cs.boxShadow && cs.boxShadow !== 'none') {
+        blockShadows.push({ tag: el.tagName, cls: String(el.className || '').slice(0, 40), bs: cs.boxShadow.slice(0, 40) });
+      }
+      if (el.closest('.eat-bar, .badge--ok, .badge--warn, .badge--danger, .badge--hot, .card--flag, .lvl--on, .lvl--near, .lvl--off, .grade--hit, .grade--over, .grade--under')) continue;
+      for (const side of ['borderTop', 'borderRight', 'borderBottom', 'borderLeft']) {
+        const bw = parseFloat(cs[side + 'Width']) || 0;
+        if (bw < 0.5) continue;
+        const bc = cs[side + 'Color'];
+        if (!isNeutralOrBg(bc)) accentBorders.add(bc);
+      }
+    }
+  }
+  return {
+    overflow, sw, iw, moment,
+    smallTaps: smallTaps.slice(0, 5),
+    smallFonts: smallFonts.slice(0, 5),
+    longPixelText: longPixelText.slice(0, 5),
+    blockShadowCount: blockShadows.length,
+    blockShadows: blockShadows.slice(0, 5),
+    accentBorderCount: accentBorders.size,
+    accentBorders: [...accentBorders],
+  };
 }"""
 
 def setup_ctx(browser, is_webkit, width=390, height=844):
@@ -325,6 +379,9 @@ def main():
                 overflow_bad = []
                 tap_bad = []
                 font_bad = []
+                long_px_bad = []
+                shadow_bad = []
+                accent_bad = []
                 for mode in ('dark', 'light'):
                     print(f'[{eng}] auditing {mode} screens...', flush=True)
                     pg.evaluate("m => { localStorage.setItem('dcoach_theme_mode', m); }", mode)
@@ -336,7 +393,8 @@ def main():
                         settle(pg, sel)
                         if sname == 'achievements' and mode == 'dark':
                             ach_px = pg.evaluate("() => [...document.querySelectorAll('#badgesGrid img')].filter(i => (i.getAttribute('src') || '').includes('/coach/img/ach/pixel/')).length")
-                            ok(f'[{eng}] Thành tựu skin pixel dùng đủ 48 hình pixel ({ach_px})', ach_px == 48)
+                            mom_ach = pg.evaluate("() => document.documentElement.getAttribute('data-moment')")
+                            ok(f'[{eng}] Thành tựu skin pixel dùng đủ 48 hình pixel ({ach_px}, moment={mom_ach})', ach_px == 48 and mom_ach == 'arcade')
                         if sname == 'log':
                             # Start rest timer & open tools sheet
                             done_btn = pg.locator('#log [data-done]').first
@@ -350,6 +408,13 @@ def main():
                             tap_bad.append((mode, sname, aud['smallTaps']))
                         if aud['smallFonts']:
                             font_bad.append((mode, sname, aud['smallFonts']))
+                        if aud['longPixelText']:
+                            long_px_bad.append((mode, sname, aud['longPixelText']))
+                        if aud['moment'] == 'calm':
+                            if aud['blockShadowCount'] > 2:
+                                shadow_bad.append((mode, sname, aud['blockShadowCount'], aud['blockShadows']))
+                            if aud['accentBorderCount'] > 1:
+                                accent_bad.append((mode, sname, aud['accentBorderCount'], aud['accentBorders']))
                         if sname == 'log':
                             pg.locator('#rskip').click() if pg.locator('#rskip').count() else None
                             pg.click('#btnLogTools')
@@ -409,7 +474,10 @@ def main():
                 ok(f'[{eng}] Coach Tài khoản có bộ chọn Phong cách (2 ô)', coach_has_skin)
                 ok(f'[{eng}] Không tràn ngang ở 375px (Dark & Light) across all screens ({overflow_bad})', len(overflow_bad) == 0)
                 ok(f'[{eng}] Mọi ô bấm trong phạm vi >= 44px ({tap_bad})', len(tap_bad) == 0)
-                ok(f'[{eng}] Font chữ tiếng Việt VT323 >= 18px ({font_bad})', len(font_bad) == 0)
+                ok(f'[{eng}] Tiêu đề/số lớn Pixel VT323 >= 18px ({font_bad})', len(font_bad) == 0)
+                ok(f'[{eng}] Không đoạn > 40 ký tự dùng font pixel ({long_px_bad})', len(long_px_bad) == 0)
+                ok(f'[{eng}] Màn thường Pixel nhẹ giữ <= 2 box-shadow khối ({shadow_bad})', len(shadow_bad) == 0)
+                ok(f'[{eng}] Màn thường Pixel nhẹ giữ <= 1 màu viền nhấn ({accent_bad})', len(accent_bad) == 0)
                 ok(f'[{eng}] Không lỗi JS ({errs[:2]})', len(errs) == 0)
 
                 # Capture 390x844 screenshots on Chromium when --capture
@@ -499,12 +567,35 @@ def main():
                     snap('15_coach_home_dark.png', '#group')
                     sp.goto(base + '#/coach/client/a1')
                     snap('16_coach_client_dark.png', '.client-tabs')
+                    # Game moments: STAGE CLEAR & ITEM GET (từ tài khoản khách hàng)
+                    login(sp, base, 'a1', '#/client/session/today')
+                    settle(sp, '#log')
+                    sp.evaluate("""() => {
+                      const main = document.querySelector('main');
+                      if (!main || document.getElementById('workoutCelebration')) return;
+                      const wrap = document.createElement('div');
+                      wrap.className = 'card card--hi center px-game-moment';
+                      wrap.id = 'workoutCelebration';
+                      wrap.style.cssText = 'margin:12px 0;padding:24px 16px;position:relative;overflow:hidden';
+                      wrap.innerHTML = '<div class="px-only px-label px-stage-clear">STAGE CLEAR</div><div class="celebrate-label small muted" style="letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;font-weight:700;color:var(--tint)">Buổi tập đã hoàn thành!</div><div class="art-frame center" style="margin:0 auto;display:flex;justify-content:center"><img src="/coach/img/art/eq/xe-buyt.webp" width="180" height="180" style="width:55%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto"></div><div class="num" style="margin-top:16px;font-size:36px;color:var(--tint)">4.250 kg</div>';
+                      main.prepend(wrap);
+                    }""")
+                    snap('21_moment_stage_clear.png', '#workoutCelebration')
+                    sp.evaluate("""async () => {
+                      document.getElementById('workoutCelebration')?.remove();
+                      const { BADGES, showAchievementModal } = await import('/coach/js/lib/achievements.js');
+                      if (typeof showAchievementModal === 'function') {
+                        showAchievementModal([{ badge: BADGES[0], tier: 'silver', isNew: true }]);
+                      }
+                    }""")
+                    snap('22_moment_item_get.png', '#achievementCelebrationModal[open]')
+                    sp.evaluate("() => { document.getElementById('achievementCelebrationModal')?.close?.(); document.getElementById('achievementCelebrationModal')?.remove?.(); }")
                     # Login pixel screen + logo preview
                     sp.evaluate("() => { sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); }")
                     sp.goto(base + '#/login')
                     snap('00_login_pixel_dark.png', 'form#f')
                     ctx2.close()
-                    # Copy/compose logo preview into 037b_shots/
+                    # Copy/compose logo preview into 037c_shots/
                     try:
                         im_lg = Image.open(os.path.join(ROOT, 'coach', 'img', 'logo-pixel-512.png')).convert('RGBA')
                         im_bg = Image.new('RGB', (560, 560), (29, 43, 83))
@@ -512,6 +603,24 @@ def main():
                         im_bg.save(os.path.join(SHOTS_DIR, 'logo_pixel_preview.png'))
                     except Exception:
                         pass
+                    # Build pixel_037b_vs_037c.png (Home, Eat, Dash: 037b left vs 037c right)
+                    try:
+                        pairs = [('Home', '01_home_dark.png'), ('Eat', '07_eat_dark.png'), ('Dash', '08_dash_dark.png')]
+                        cw, ch, gap, top_h = 390, 844, 16, 36
+                        comp = Image.new('RGB', (cw * 2 + gap * 3, (ch + top_h) * len(pairs) + gap), (18, 22, 36))
+                        cdraw = ImageDraw.Draw(comp)
+                        for idx, (lbl, fn) in enumerate(pairs):
+                            y0 = gap + idx * (ch + top_h)
+                            p_b = os.path.join(SHOTS_037B_DIR, fn)
+                            p_c = os.path.join(SHOTS_DIR, fn)
+                            if os.path.exists(p_b) and os.path.exists(p_c):
+                                cdraw.text((gap, y0 + 6), f'{lbl} — 037b (Truoc)', fill=(255, 200, 140))
+                                cdraw.text((gap * 2 + cw, y0 + 6), f'{lbl} — 037c (Pixel nhe)', fill=(160, 255, 190))
+                                comp.paste(Image.open(p_b).convert('RGB').resize((cw, ch)), (gap, y0 + top_h - 8))
+                                comp.paste(Image.open(p_c).convert('RGB').resize((cw, ch)), (gap * 2 + cw, y0 + top_h - 8))
+                        comp.save(os.path.join(SHOTS_DIR, 'pixel_037b_vs_037c.png'))
+                    except Exception as ex:
+                        print('WARN vs sheet:', ex)
                     build_overview(SHOTS_DIR, entries)
                     print(f'Saved {len(entries)} screenshots + overview.png to {SHOTS_DIR}')
 

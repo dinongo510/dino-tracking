@@ -153,7 +153,7 @@ export async function clientHomeView({ profile }) {
         </div>
       </div>
     </div>` : ''}
-    ${wrappedSummary ? `<div class="card wrapped-card" id="wrappedCard" data-zone="prog" data-tour="home-wrapped" style="margin-bottom:12px">
+    ${wrappedSummary ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-bottom:12px">
       <div class="row row--between" style="gap:12px;align-items:center">
         <div class="art-frame" style="width:48px;height:48px;flex:none">
           <img src="/coach/img/art/eq/huy-chuong.webp" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
@@ -227,15 +227,15 @@ export async function clientHomeView({ profile }) {
     </div>`}
 
     <div data-tour="home-kpis" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">
-      <div class="card" data-zone="train" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
+      <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
         <div class="small muted" style="margin-bottom:6px">Tập 7 ngày</div>
         ${ringSvg(trainPct)}
       </div>
-      <div class="card" data-zone="eat" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
+      <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
         <div class="small muted" style="margin-bottom:6px">Ăn 7 ngày</div>
         ${ringSvg(eatPct)}
       </div>
-      <div class="card" data-zone="prog" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center">
+      <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center">
         <div class="small muted" style="margin-bottom:4px">Cân TB tuần</div>
         <div class="num" style="font-size:24px;color:var(--text);margin:2px 0">${wNow != null ? num(wNow.toFixed(1)) : '—'} <span style="font-size:12px;font-family:var(--font);font-weight:400;color:var(--muted)">kg</span></div>
         <div style="font-size:12px;font-weight:600;margin-top:2px;color:var(--tint);white-space:nowrap">${delta == null ? '<span class="muted">cân để theo\u00A0dõi</span>' : delta === 0 ? '— giữ nguyên' : `${delta < 0 ? '↓' : '↑'} ${num(Math.abs(delta))} kg`}</div>
@@ -245,16 +245,16 @@ export async function clientHomeView({ profile }) {
     ${slots.length ? (() => {
       const eatRatio = Math.min(100, Math.round((eatenToday / slots.length) * 100));
       const progLvl = eatRatio >= 80 ? 'high' : eatRatio >= 34 ? 'mid' : 'low';
-      return `<a class="card" href="#/client/eat" data-zone="eat" data-tour="home-eat" style="display:block">
+      return `<a class="card" href="#/client/eat" data-tour="home-eat" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}\u00A0kcal</strong>` : ''}</span></div>
       <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${eatRatio}%,var(--surface-2) ${eatRatio}%)"><span class="px-only px-seg-bar__fill" data-prog-lvl="${progLvl}" style="width:${eatRatio}%"></span></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}\u00A0bữa</strong> · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'chạm để check bữa tiếp\u00A0theo'}</div></a>`;
     })() : ''}
 
-    ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" data-zone="profile" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
+    ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
       <strong>${esc(pkgLine(curPkg, pkgSt))}</strong></span>${pkgSt.warn.length ? `<span class="badge badge--warn">${esc(pkgSt.warn[0])}</span>` : ''}</div>` : ''}
-    ${ciWeek ? `<a class="card row" href="#/client/checkin?w=${ciWeek}" data-zone="chat" data-tour="home-checkin" style="gap:14px;align-items:center">
+    ${ciWeek ? `<a class="card row" href="#/client/checkin?w=${ciWeek}" data-tour="home-checkin" style="gap:14px;align-items:center">
       <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none">${icon('plan', 20)}</div>
       <div style="flex:1;min-width:0">
         <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Check-in tuần</span><span class="small muted">~1\u00A0phút</span></div>
@@ -262,21 +262,21 @@ export async function clientHomeView({ profile }) {
         <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cân TB, giấc ngủ, stress, năng lượng — Coach dùng để chỉnh kế hoạch.</div>
       </div>
       <span style="color:var(--muted)">→</span></a>` : ''}
-    ${lastReply ? `<a class="card row" href="#/client/checkin?w=${lastReply.week_start}" data-zone="chat" style="gap:14px;align-items:center">
+    ${lastReply ? `<a class="card row" href="#/client/checkin?w=${lastReply.week_start}" style="gap:14px;align-items:center">
       <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none;position:relative">${icon('inbox', 20)}<span class="dot-new" style="position:absolute;top:6px;right:6px"></span></div>
       <div style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach đã trả lời check-in</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(lastReply.coach_reply)}</span></div>
       <span style="color:var(--muted)">→</span></a>` : ''}
-    ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" data-zone="prog" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)">Báo cáo giai đoạn</span>
+    ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)">Báo cáo giai đoạn</span>
       <div style="font-weight:700;margin-top:4px">${esc(curPhase.name)} sắp kết thúc — xem kết quả &amp; góp ý</div>
       <div class="small muted">${review?.coach_agreed_at ? 'Coach đã viết tóm tắt, chờ bạn đồng ý.' : 'Nhớ cập nhật cân, số đo và ảnh cuối giai đoạn.'}</div></a>` : ''}
-    ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" data-zone="chat" data-tour="home-coach-msg" style="gap:12px;align-items:center">
+    ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" data-tour="home-coach-msg" style="gap:12px;align-items:center">
       ${coach?.avatar_url
         ? `<img src="${esc(coach.avatar_url)}" alt="Coach" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none">`
         : `<span style="width:36px;height:36px;border-radius:50%;background:var(--surface-2);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 
-    ${aiCfg?.enabled ? `<a class="card row" id="aiCoachCard" data-zone="ai" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
+    ${aiCfg?.enabled ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:44px;height:44px;flex:none">
         <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
       </div>
@@ -287,7 +287,7 @@ export async function clientHomeView({ profile }) {
       <span style="color:var(--muted)">→</span>
     </a>` : ''}
 
-    <a class="card row" href="#/tools" data-zone="profile" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
+    <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:40px;height:40px;flex:none">
         <img src="/coach/img/art/tool/tinh-ta.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>

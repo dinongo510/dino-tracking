@@ -585,6 +585,14 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
   justify-content: center;
   padding: 0;
 }
+.art-frame img,
+.badge-art img,
+.tier-hero-art img,
+.art-eq-celebrate {
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
 .art-frame img {
   filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.35));
 }

@@ -42,9 +42,9 @@ export const PIXEL_BASE_PALETTE = {
 
 export const PIXEL_ZONES = {
   dark: {
-    train:   { accent: '#FFA300', tint: '#FFEC27', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#7A4300' },
+    train:   { accent: '#FFEC27', tint: '#FFEC27', btnBg: '#FFEC27', btnFg: '#1D2B53', shadow: '#7A4300' },
     eat:     { accent: '#00E436', tint: '#00E436', btnBg: '#00E436', btnFg: '#0F1530', shadow: '#005A16' },
-    prog:    { accent: '#A86CFF', tint: '#FFEC27', btnBg: '#A86CFF', btnFg: '#0F1530', shadow: '#4A1436' },
+    prog:    { accent: '#A86CFF', tint: '#C79BFF', btnBg: '#A86CFF', btnFg: '#0F1530', shadow: '#4A1436' },
     ai:      { accent: '#29ADFF', tint: '#29ADFF', btnBg: '#29ADFF', btnFg: '#0F1530', shadow: '#0C4B78' },
     chat:    { accent: '#00D5C9', tint: '#00D5C9', btnBg: '#00D5C9', btnFg: '#0F1530', shadow: '#005450' },
     profile: { accent: '#FF77A8', tint: '#FF77A8', btnBg: '#FF77A8', btnFg: '#0F1530', shadow: '#7A1D4B' },
@@ -68,14 +68,25 @@ export function zoneForPath(path = '') {
   if (p.includes('/dash') || p.includes('/achievements') || p.includes('/phase/')) return 'prog';
   if (p.includes('/ai')) return 'ai';
   if (p.includes('/checkin') || p.includes('/inbox') || p.includes('/review')) return 'chat';
-  if (p.includes('/profile') || p.includes('/tools') || p.includes('/intake') || p.includes('/body') || p.includes('/library')) return 'profile';
+  if (p.includes('/profile') || p.includes('/tools') || p.includes('/intake') || p.includes('/body') || p.includes('/library') || p.includes('/packages')) return 'profile';
+  if (p.startsWith('/coach') && (p.includes('/plan') || p.includes('/session'))) return 'train';
   if (p.startsWith('/coach')) return 'coach';
   return 'train';
 }
 
+export function momentForPath(path = '') {
+  const p = String(path || '').split('?')[0].toLowerCase();
+  if (p.includes('/achievements') || p === '/login' || p === '/forgot' || p === '/set-password') return 'arcade';
+  return 'calm';
+}
+
 export function applyZoneForPath(path = (typeof location !== 'undefined' ? (location.hash.replace(/^#/, '') || '/') : '/'), doc = (typeof document !== 'undefined' ? document : null)) {
   const z = zoneForPath(path);
-  if (doc && doc.documentElement) doc.documentElement.setAttribute('data-zone', z);
+  const m = momentForPath(path);
+  if (doc && doc.documentElement) {
+    doc.documentElement.setAttribute('data-zone', z);
+    doc.documentElement.setAttribute('data-moment', m);
+  }
   return z;
 }
 

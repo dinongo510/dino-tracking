@@ -13,6 +13,7 @@ import {
   PIXEL_BASE_PALETTE,
   PIXEL_ZONES,
   zoneForPath,
+  momentForPath,
   getSkin,
   setSkin,
   skinAsset,
@@ -280,6 +281,23 @@ test('DINO-037b: bảng màu Pixel đa khu vực đủ token và tương phản 
   assert.equal(zoneForPath('/client/checkin'), 'chat');
   assert.equal(zoneForPath('/client/profile'), 'profile');
   assert.equal(zoneForPath('/coach'), 'coach');
+  assert.equal(zoneForPath('/coach/client/a1'), 'coach');
+  assert.equal(zoneForPath('/coach/client/a1/plan'), 'train');
+  assert.equal(zoneForPath('/coach/session/s1'), 'train');
+  assert.equal(zoneForPath('/coach/nutrition/a1'), 'eat');
+  assert.equal(zoneForPath('/coach/inbox'), 'chat');
+  assert.equal(momentForPath('/client'), 'calm');
+  assert.equal(momentForPath('/client/eat'), 'calm');
+  assert.equal(momentForPath('/client/achievements'), 'arcade');
+  assert.equal(momentForPath('/coach/achievements/a1'), 'arcade');
+  assert.equal(momentForPath('/login'), 'arcade');
+});
+
+test('DINO-037c: Pixel nhẹ giữ Be Vietnam Pro cho thân bài, màn thường không shadow khối thừa', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'coach/css/skin-pixel.css'), 'utf-8');
+  assert.match(css, /--font:\s*"Be Vietnam Pro"/);
+  assert.match(css, /\[data-skin="pixel"\]\[data-moment="arcade"\] body/);
+  assert.match(css, /\[data-skin="pixel"\] \.card,[\s\S]*?box-shadow:\s*none\s*!important/);
 });
 
 test('DINO-037b: format số + đơn vị chèn non-breaking space & logo/minh họa pixel tồn tại', () => {
