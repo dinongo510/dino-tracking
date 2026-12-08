@@ -218,27 +218,33 @@ const functionsApi={async invoke(name,opts={}){
   if(DB._ai_mock==='busy') return {data:null,error:{status:503,context:{status:503,error:'ai_busy'}}};
   if(DB._ai_mock==='not_configured') return {data:null,error:{status:503,context:{status:503,error:'ai_not_configured'}}};
   DB.ai_settings||=[]; DB.ai_usage||=[]; DB.ai_messages||=[];
+  const callerProf=DB.profiles.find(x=>x.id===me);
+  const isCoachUnlimited=callerProf?.role==='coach';
   const st=DB.ai_settings.find(x=>x.client_id===me);
-  if(!st||!st.enabled||DB._ai_mock==='disabled') return {data:null,error:{status:403,context:{status:403,error:'disabled'}}};
-  const day=vnToday(), limit=Number(st.daily_limit)||10;
+  if(!isCoachUnlimited&&(!st||!st.enabled||DB._ai_mock==='disabled')) return {data:null,error:{status:403,context:{status:403,error:'disabled'}}};
+  const day=vnToday(), limit=Number(st?.daily_limit)||20;
   let u=DB.ai_usage.find(x=>x.client_id===me&&x.day===day);
-  if(DB._ai_mock==='quota'||(u&&u.count>=limit)) return {data:null,error:{status:429,context:{status:429,error:'quota',remaining:0}}};
-  if(!u){u={client_id:me,day,count:0};DB.ai_usage.push(u);}
-  u.count+=1;
-  const remaining=Math.max(0,limit-u.count);
+  if(!isCoachUnlimited&&(DB._ai_mock==='quota'||(u&&u.count>=limit))) return {data:null,error:{status:429,context:{status:429,error:'quota',remaining:0}}};
+  let remaining=null;
+  if(!isCoachUnlimited){
+    if(!u){u={client_id:me,day,count:0};DB.ai_usage.push(u);}
+    u.count+=1;
+    remaining=Math.max(0,limit-u.count);
+  }
   const reply=DB._ai_reply||`Trả lời cho: ${msg}`;
   const rawActs=Array.isArray(DB._ai_actions)?DB._ai_actions:[];
-  const actions=rawActs.filter(a=>(a?.t==='meal'&&st.allow_meal_actions!==false)||(a?.t==='session'&&st.allow_session_actions!==false));
+  const actions=rawActs.filter(a=>(a?.t==='meal'&&(isCoachUnlimited||st?.allow_meal_actions!==false))||(a?.t==='session'&&(isCoachUnlimited||st?.allow_session_actions!==false)));
   const t0=Date.now();
   const astId=uid();
   DB.ai_messages.push({id:uid(),client_id:me,role:'user',content:msg,actions:null,created_at:new Date(t0).toISOString()});
   DB.ai_messages.push({id:astId,client_id:me,role:'assistant',content:reply,actions:actions.length?actions:null,created_at:new Date(t0+1).toISOString()});
   persist();
-  return {data:{reply,remaining,actions,message_id:astId},error:null};
+  return {data:{reply,remaining,unlimited:isCoachUnlimited,actions,message_id:astId},error:null};
 }};
 export function createClient(){return{auth:{getSession:async()=>({data:{session:sess()}}),
  signInWithPassword:async({email,password})=>users[email]&&password==='password1'?(localStorage.setItem(KEY,JSON.stringify({user:{id:users[email]}})),{error:null}):{error:{message:'Invalid login credentials'}},
- signOut:async()=>localStorage.removeItem(KEY),updateUser:async()=>({error:null}),resetPasswordForEmail:async()=>({error:null}),
+ signOut:async()=>localStorage.removeItem(KEY),updateUser:async()=>({error:null}),
+ resetPasswordForEmail:async(email,opts={})=>{reloadDB();DB._reset_calls||=[];DB._reset_calls.push({email,redirectTo:opts?.redirectTo||null,at:new Date().toISOString()});persist();return {error:null};},
  onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:Q,storage:storageApi,functions:functionsApi,
  channel(){const ch={subs:[],on(type,cfg,cb){this.subs.push({table:cfg.table,filter:cfg.filter,cb});return this},subscribe(){this.subs.forEach(x=>subs.add(x));return this}};return ch;},
  removeChannel(ch){ch.subs.forEach(x=>subs.delete(x));}};}

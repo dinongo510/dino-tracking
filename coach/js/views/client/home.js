@@ -276,7 +276,7 @@ export async function clientHomeView({ profile }) {
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 
-    ${aiCfg?.enabled ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
+    ${(aiCfg?.enabled || self) ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:44px;height:44px;flex:none">
         <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
       </div>
@@ -298,8 +298,10 @@ export async function clientHomeView({ profile }) {
       <span style="color:var(--muted)">→</span>
     </a>
 
-    <div class="card"><p class="small muted" style="margin:0">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như một ứng dụng
-      (Safari: Chia sẻ → Thêm vào MH chính · Chrome: ⋮ → Cài đặt ứng dụng). Đổi màu giao diện ở menu tài khoản góc\u00A0trên.</p></div>
+    <div class="card row row--between" style="gap:10px;align-items:center">
+      <p class="small muted" style="margin:0;flex:1">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như ứng dụng và nhận thông báo trên iPhone.</p>
+      <button type="button" class="btn btn--ghost small" id="btnHomeInstallGuide" style="flex:none">Cách cài</button>
+    </div>
 
     <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" data-tour="home-fab" aria-label="Buổi tự do">+ Buổi tự do</a>
@@ -320,6 +322,15 @@ export async function clientHomeView({ profile }) {
       openWrappedStory({ summary: wrappedSummary, fullName: profile.full_name, canShare: true, now });
     });
   }
+  $('#btnHomeInstallGuide')?.addEventListener('click', async () => {
+    const { openInstallGuideSheet } = await import('../../lib/installGuide.js');
+    openInstallGuideSheet({ auto: false });
+  });
+  import('../../lib/privacy.js').then(({ needsLegacyConsent, openLegacyConsentOverlay }) => {
+    if (needsLegacyConsent({ profile, intake })) {
+      openLegacyConsentOverlay({ profile });
+    }
+  }).catch(() => {});
   if (self) {
     const btn = $('#back');
     if (btn) btn.onclick = () => { setSelfMode(false); go('#/coach'); };

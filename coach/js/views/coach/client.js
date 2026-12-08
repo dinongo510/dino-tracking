@@ -1,7 +1,7 @@
 // DINO-007 + DINO-028 — Trang khách của Coach (Header cố định + Chip trạng thái + 6 Tab lazy + AI Tóm tắt tuần + Cần chú ý)
 import { render, $, esc, toast, busy, fmtDate, icon, skeleton, getInitials } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
-import { coachTabs } from './home.js';
+import { coachTabs, openResendInviteModal } from './home.js';
 import { renderPackages } from './packages.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
@@ -99,7 +99,7 @@ export async function coachClientView({ params, profile }) {
     db.from('profiles').select('*').eq('id', id).single(),
     db.from('health_intakes').select('*').eq('client_id', id).maybeSingle(),
     db.from('assessments').select('*').eq('client_id', id).order('assessed_on', { ascending: false }).limit(1).maybeSingle(),
-    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 10 })),
+    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 20 })),
     db.from('coach_notes').select('notes').eq('client_id', id).maybeSingle(),
     db.from('packages').select('*').eq('client_id', id).then(must).catch(() => []),
     db.from('package_uses').select('*').eq('client_id', id).then(must).catch(() => []),
@@ -186,6 +186,7 @@ export async function coachClientView({ params, profile }) {
   try { savedTab = sessionStorage.getItem(TAB_KEY(id)); } catch { /* */ }
   let activeTab = VALID_TABS.has(qsTab) ? qsTab : (VALID_TABS.has(savedTab) ? savedTab : 'overview');
 
+  const isActivated = Boolean(c.activated_at || h?.updated_at);
   const shortGoal = h?.goal ? (GOAL_VI[h.goal] || h.goal) : 'Chưa chốt mục tiêu';
   const conlaiText = curPkg && pkgSt?.left != null ? `${pkgSt.left} buổi` : (pkgSt?.daysLeft != null ? `${pkgSt.daysLeft} ngày` : '');
   const chatVars = {
@@ -201,10 +202,14 @@ export async function coachClientView({ params, profile }) {
           ${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="${esc(c.full_name || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(c.full_name || 'KH'))}
         </div>
         <div style="flex:1;min-width:0">
-          <h1 style="margin:0;font-size:20px">${esc(c.full_name || '(chưa có tên)')}</h1>
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+            <h1 style="margin:0;font-size:20px">${esc(c.full_name || '(chưa có tên)')}</h1>
+            <span class="badge ${isActivated ? 'badge--ok' : 'badge--warn'}" id="clientActivationBadge">${isActivated ? 'Đã kích hoạt' : 'Đã mời · chưa đăng nhập'}</span>
+          </div>
           <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shortGoal)}${c.phone ? ` · ${esc(c.phone)}` : ''}</div>
         </div>
       </div>
+      ${!isActivated ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" id="btnClientResendInvite">Gửi lại lời mời</button></div>` : ''}
       <div class="chips client-status-chips" id="clientStatusChips">
         <span class="chip ${pkgChipLow ? 'chip--danger' : ''}" data-status-chip="pkg">${esc(pkgChipText)}</span>
         <span class="chip" data-status-chip="train">Tuân thủ 7 ngày ${trainPct != null ? `${trainPct}%` : '—'}</span>
@@ -593,7 +598,7 @@ export async function coachClientView({ params, profile }) {
           </label>
           <label class="row" style="gap:8px;align-items:center">
             <span class="small muted">Giới hạn/ngày</span>
-            <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 10}" style="width:72px;padding:6px;text-align:center;font-size:18px">
+            <input class="input num" type="number" id="aiLimit" name="daily_limit" min="1" max="50" value="${Number(aiCfg?.daily_limit) || 20}" style="width:72px;padding:6px;text-align:center;font-size:18px">
           </label>
         </div>
         <div class="stack" style="gap:4px">
@@ -752,5 +757,6 @@ export async function coachClientView({ params, profile }) {
   document.querySelectorAll('[data-client-tab]').forEach((b) => {
     b.onclick = () => openTab(b.dataset.clientTab);
   });
+  $('#btnClientResendInvite')?.addEventListener('click', () => openResendInviteModal(c, db));
   await openTab(activeTab);
 }

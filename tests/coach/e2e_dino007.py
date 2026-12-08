@@ -12,13 +12,13 @@ try:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':844});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   B='http://localhost:8766/coach/'
-  pg.add_init_script("sessionStorage.setItem('dcoach_intro_shown','1');")
+  pg.add_init_script("sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_tour_done_client_app_tour','2026-12-08');")
   pg.goto(B);pg.wait_for_selector('[name=email]');pg.fill('[name=email]','a@x.vn');pg.fill('[name=password]','password1');pg.click('button.btn--primary')
   pg.wait_for_url('**#/client/intake');ok('1 khách mới -> wizard',True)
   # bước 1
   pg.fill('[data-k="dob"]','1995-05-10');pg.select_option('[data-k="sex"]','male');pg.fill('[data-k="height_cm"]','172');pg.fill('[data-k="measure.weight_kg"]','78,5')
   pg.click('button.btn--primary');pg.wait_for_selector('#toast:not([hidden])');ok('2 thiếu liên hệ khẩn cấp -> báo lỗi','khẩn cấp' in pg.inner_text('#toast'))
-  pg.fill('[data-k="emergency_contact"]','Vợ - 091');pg.click('button.btn--primary');pg.wait_for_selector('text=Bước 2/5')
+  pg.fill('[data-k="emergency_contact"]','Vợ - 091');pg.check('#intakeConsent');pg.click('button.btn--primary');pg.wait_for_selector('text=Bước 2/5')
   # thoát giữa chừng rồi vào lại
   pg.goto(B+'#/client')
   try:

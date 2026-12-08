@@ -6,6 +6,7 @@ export const ALLOWED_KINDS = new Set([
   'new_plan',
   'session_done',
   'checkin_sent',
+  'test_push',
 ]);
 
 export function shortNameVi(fullName?: string | null): string {
@@ -185,6 +186,19 @@ export async function resolveNotification(
         body: `${clientShort} vừa hoàn thành ${sessTitle}`,
         url: `/coach/#/coach/review/${fb.session_id}`,
         tag: `session-done-${fb.session_id}`,
+      },
+    };
+  }
+
+  if (kind === 'test_push') {
+    return {
+      ok: true,
+      recipientId: callerId,
+      payload: {
+        title: 'DINOMET — Thông báo thử',
+        body: 'Thông báo đẩy đang hoạt động ổn định trên thiết bị này.',
+        url: caller.role === 'coach' ? '/coach/#/coach' : '/coach/#/client',
+        tag: `test-push-${refId}`,
       },
     };
   }

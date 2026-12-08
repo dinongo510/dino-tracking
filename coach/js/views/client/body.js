@@ -1,12 +1,15 @@
 import { themePickerHtml, bindThemePicker } from '../../lib/theme.js';
 import { skinPickerHtml, bindSkinPicker } from '../../lib/skin.js';
-import { render, $, esc, icon, openAudioCreditsSheet } from '../../ui.js';
+import { render, $, esc, icon, toast, busy, openAudioCreditsSheet } from '../../ui.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
 import { loadIntake } from './intake.js';
 import { STEPS, getVal } from '../../lib/intake.js';
 import { countDoneToursForRole, openHelpCenter } from '../../lib/tour.js';
+import { exportClientDataJson, triggerJsonDownload, sendDeleteAccountRequest, CONSENT_TEXT, getSavedConsentAt } from '../../lib/privacy.js';
+import { openInstallGuideSheet } from '../../lib/installGuide.js';
+import { getSubscriptionStatus, subscribe as pushSubscribe, unsubscribe as pushUnsubscribe, sendTestNotification, explainPushError } from '../../lib/push.js';
 import '../../lib/tourSteps.js';
 
 export async function clientBodyView({ profile }) {
@@ -71,14 +74,160 @@ export async function clientProfileView({ profile }) {
         <span style="display:inline-flex;align-items:center;gap:6px">${icon('book', 16)} Hướng dẫn sử dụng</span>
         <span class="small muted" id="profileHelpCount">đã xem ${helpStats.done}/${helpStats.total}</span>
       </button>
+      <button type="button" class="btn btn--block btn--ghost" id="btnProfileInstall" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('smartphone', 16)} Hướng dẫn cài app lên MH chính</button>
+      <a class="btn btn--block btn--ghost" href="#/privacy" id="btnProfilePrivacy" style="text-align:center;display:flex;align-items:center;justify-content:center;gap:6px">${icon('shield', 16)} Chính sách quyền riêng tư →</a>
     </div>
     ${themePickerHtml()}
     ${skinPickerHtml()}
+    <div class="card stack" id="profilePushCard" style="margin-top:var(--gap);gap:8px">
+      <div class="row row--between" style="align-items:center">
+        <strong style="display:inline-flex;align-items:center;gap:6px">${icon('bell', 16)} Thông báo đẩy</strong>
+        <span class="small muted" id="profilePushState">Đang kiểm tra…</span>
+      </div>
+      <div id="profilePushBody" class="stack" style="gap:8px"></div>
+    </div>
+    <div class="card stack" id="myDataCard" style="margin-top:var(--gap);gap:8px">
+      <div class="row row--between" style="align-items:center">
+        <strong style="display:inline-flex;align-items:center;gap:6px">${icon('shield', 16)} Dữ liệu của tôi</strong>
+        <span class="badge">Nghị định 13/2023</span>
+      </div>
+      <p class="small muted" style="margin:0">${profile.consent_at || h?.lifestyle?.consent_at || getSavedConsentAt(profile.id) ? 'Bạn đã đồng ý xử lý dữ liệu sức khỏe để huấn luyện.' : esc(CONSENT_TEXT)}</p>
+      <button type="button" class="btn btn--ghost btn--block" id="btnExportMyData" style="display:flex;align-items:center;justify-content:center;gap:6px">${icon('download', 16)} Tải dữ liệu của tôi (JSON)</button>
+      <button type="button" class="btn btn--ghost btn--block" id="btnDeleteAccountReq" style="color:var(--danger)">Yêu cầu xóa tài khoản</button>
+      <div id="deleteReqStatus" class="small" hidden></div>
+    </div>
     ${h ? STEPS.map((s, i) => `<div class="row row--between"><h2>${esc(s.title)}</h2><a class="btn btn--ghost small" href="#/client/intake/${i}">Sửa</a></div>
       <div class="card"><ul class="list">${s.fields.filter((f) => f.key && !f.key.startsWith('parq.') && !f.key.startsWith('measure.')).map(show).join('') || '<li class="muted small">—</li>'}</ul></div>`).join('')
       : '<div class="card"><p>Bạn chưa điền hồ sơ.</p><a class="btn btn--primary" href="#/client/intake">Điền hồ sơ</a></div>'}`);
   bindThemePicker();
   bindSkinPicker();
+  $('#btnProfileInstall')?.addEventListener('click', () => openInstallGuideSheet({ auto: false }));
+
+  const drawProfilePush = async () => {
+    const stEl = $('#profilePushState');
+    const bodyEl = $('#profilePushBody');
+    if (!stEl || !bodyEl) return;
+    const st = await getSubscriptionStatus();
+    if (st.iosNotInstalled) {
+      stEl.textContent = 'Cần cài ra MH chính';
+      bodyEl.innerHTML = `
+        <p class="small muted" style="margin:0">Trên iPhone (iOS 16.4+), bạn phải thêm DINOMET vào Màn hình chính từ Safari trước mới bật được thông báo đẩy.</p>
+        <button type="button" class="btn btn--ghost small btn--block" id="btnProfilePushGuide">Xem hướng dẫn cài app</button>`;
+      $('#btnProfilePushGuide')?.addEventListener('click', () => openInstallGuideSheet({ auto: false }));
+      return;
+    }
+    if (st.permission === 'denied') {
+      stEl.textContent = 'Đang bị chặn';
+      bodyEl.innerHTML = '<p class="small muted" style="margin:0">Quyền thông báo đang tắt trong Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo.</p>';
+      return;
+    }
+    if (!st.supported) {
+      stEl.textContent = 'Không hỗ trợ';
+      bodyEl.innerHTML = '<p class="small muted" style="margin:0">Trình duyệt này chưa hỗ trợ thông báo đẩy Web Push.</p>';
+      return;
+    }
+    stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
+    bodyEl.innerHTML = `
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="btnProfilePushToggle" style="flex:1">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>
+        ${st.subscribed ? '<button type="button" class="btn small btn--primary" id="btnProfilePushTest" style="flex:1">Gửi thông báo thử</button>' : ''}
+      </div>
+      <div id="profilePushMsg" class="small" hidden></div>`;
+    $('#btnProfilePushToggle')?.addEventListener('click', async (ev) => {
+      await busy(ev.currentTarget, async () => {
+        try {
+          if (st.subscribed) {
+            await pushUnsubscribe();
+            toast('Đã tắt thông báo.');
+          } else {
+            const r = await pushSubscribe();
+            if (r.ok) toast('Đã bật thông báo.');
+            else toast(explainPushError(r.reason), 'error');
+          }
+        } catch (err) {
+          toast(explainPushError(err?.reason || err?.message), 'error');
+        }
+        await drawProfilePush();
+      });
+    });
+    $('#btnProfilePushTest')?.addEventListener('click', async (ev) => {
+      const msgEl = $('#profilePushMsg');
+      await busy(ev.currentTarget, async () => {
+        const res = await sendTestNotification();
+        if (msgEl) {
+          msgEl.hidden = false;
+          msgEl.className = res.ok ? 'small' : 'small text-alert';
+          if (res.ok) msgEl.style.color = 'var(--ok)';
+          msgEl.textContent = res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error;
+        }
+        toast(res.ok ? 'Đã gửi thông báo thử.' : res.error, res.ok ? 'info' : 'error');
+      });
+    });
+  };
+  drawProfilePush();
+
+  $('#btnExportMyData')?.addEventListener('click', async (ev) => {
+    await busy(ev.currentTarget, async () => {
+      try {
+        const payload = await exportClientDataJson(profile.id);
+        triggerJsonDownload(payload);
+        toast('Đã tải dữ liệu JSON của bạn (không gồm ảnh).');
+      } catch (err) {
+        toast(err?.message || 'Không xuất được dữ liệu lúc này.', 'error');
+      }
+    });
+  });
+
+  $('#btnDeleteAccountReq')?.addEventListener('click', () => {
+    document.getElementById('deleteAccountOverlay')?.remove();
+    const prevOv = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const ov = document.createElement('div');
+    ov.id = 'deleteAccountOverlay';
+    ov.className = 'tools-overlay share-sheet-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'Xác nhận yêu cầu xóa tài khoản');
+    ov.innerHTML = `
+      <div class="tools-overlay__panel">
+        <div class="sheet-handle"></div>
+        <div class="row row--between" style="flex:none;margin-bottom:8px">
+          <strong style="font-size:16px;color:var(--danger)">Yêu cầu xóa tài khoản</strong>
+          <button type="button" class="btn btn--ghost small" id="btnDelClose" aria-label="Đóng">${icon('close', 18)}</button>
+        </div>
+        <div class="tools-sheet__body stack" style="gap:12px">
+          <p class="small muted" style="margin:0;line-height:1.5">
+            App không tự xóa ngay để tránh mất nhầm lịch sử tập luyện. Khi xác nhận, hệ thống sẽ gửi yêu cầu tới <strong>Coach Dino</strong> qua tin nhắn để xóa toàn bộ tài khoản và dữ liệu của bạn trong vòng <strong>7 ngày</strong>.
+          </p>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn btn--ghost" id="btnDelCancel" style="flex:1">Hủy</button>
+            <button type="button" class="btn btn--primary" id="btnDelConfirm" style="flex:1">Gửi yêu cầu</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    const closeOv = () => { ov.remove(); document.body.style.overflow = prevOv; };
+    ov.querySelector('#btnDelClose').onclick = closeOv;
+    ov.querySelector('#btnDelCancel').onclick = closeOv;
+    ov.onclick = (e) => { if (e.target === ov) closeOv(); };
+    ov.querySelector('#btnDelConfirm').onclick = async (ev) => {
+      await busy(ev.currentTarget, async () => {
+        try {
+          await sendDeleteAccountRequest(profile);
+          const stEl = $('#deleteReqStatus');
+          if (stEl) {
+            stEl.hidden = false;
+            stEl.style.color = 'var(--ok)';
+            stEl.textContent = 'Đã gửi yêu cầu tới Coach Dino. Tài khoản sẽ được xóa trong tối đa 7 ngày.';
+          }
+          toast('Đã gửi yêu cầu xóa tài khoản tới Coach Dino.');
+          closeOv();
+        } catch (err) {
+          toast(err?.message || 'Không gửi được yêu cầu lúc này.', 'error');
+        }
+      });
+    };
+  });
   const refreshHelpCount = () => {
     const cntEl = $('#profileHelpCount');
     if (!cntEl) return;

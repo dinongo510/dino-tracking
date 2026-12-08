@@ -97,7 +97,14 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: 'invalid_message' });
   }
 
-  // Kiểm tra cài đặt AI bằng userClient (RLS đọc ai_settings của chính khách); fallback nếu chưa chạy migration 0026
+  // Kiểm tra vai trò & cài đặt AI bằng userClient (Coach không giới hạn lượt/ngày; khách đọc từ ai_settings)
+  const { data: callerProf } = await userClient
+    .from('profiles')
+    .select('role')
+    .eq('id', clientId)
+    .maybeSingle();
+  const isCoachCaller = callerProf?.role === 'coach';
+
   let aiSettings: {
     enabled?: boolean;
     daily_limit?: number;
@@ -124,11 +131,11 @@ Deno.serve(async (req: Request) => {
       setErr = res1.error;
     }
   }
-  if (setErr || !aiSettings || !aiSettings.enabled) {
-    return json(403, { error: 'disabled' });
+  if (!isCoachCaller && (setErr || !aiSettings || !aiSettings.enabled)) {
+    return json(403, { error: 'disabled', message: 'AI Coach chưa được bật cho tài khoản của bạn.' });
   }
-  const allowMealSetting = aiSettings.allow_meal_actions !== false;
-  const allowSessionSetting = aiSettings.allow_session_actions !== false;
+  const allowMealSetting = isCoachCaller ? true : aiSettings?.allow_meal_actions !== false;
+  const allowSessionSetting = isCoachCaller ? true : aiSettings?.allow_session_actions !== false;
 
   const providerEnv: ProviderEnv = {
     AI_PROVIDER: Deno.env.get('AI_PROVIDER'),
@@ -153,25 +160,53 @@ Deno.serve(async (req: Request) => {
   });
 
   const today = vnDateISO();
-  const dailyLimit = Number(aiSettings.daily_limit) || 10;
+  const dailyLimit = Number(aiSettings?.daily_limit) || 20;
+  let remaining: number | null = null;
 
-  // Trừ quota atomic trước khi gọi Gemini
-  const { data: remaining, error: quotaErr } = await serviceClient.rpc('ai_take_quota', {
-    p_client: clientId,
-    p_day: today,
-    p_limit: dailyLimit,
-  });
-  if (quotaErr || typeof remaining !== 'number') {
-    console.error('ai-coach quota error code:', quotaErr?.code || 'unknown');
-    return json(502, { error: 'ai_unavailable' });
-  }
-  if (remaining === -1) {
-    return json(429, { error: 'quota', remaining: 0 });
+  if (!isCoachCaller) {
+    // Kiểm tra đếm thực tế từ ai_messages trong ngày theo giờ VN (bảo vệ kép cạnh ai_take_quota)
+    const vnStartIso = `${today}T00:00:00+07:00`;
+    const vnEndIso = `${shiftDaysISO(today, 1)}T00:00:00+07:00`;
+    const { count: msgUsedToday } = await serviceClient
+      .from('ai_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('client_id', clientId)
+      .eq('role', 'user')
+      .gte('created_at', vnStartIso)
+      .lt('created_at', vnEndIso);
+    if ((msgUsedToday ?? 0) >= dailyLimit) {
+      return json(429, {
+        error: 'quota',
+        remaining: 0,
+        message: `Hôm nay bạn đã dùng hết ${dailyLimit} lượt hỏi, mai hỏi tiếp nhé.`,
+      });
+    }
+
+    // Trừ quota atomic trước khi gọi AI provider
+    const { data: qRem, error: quotaErr } = await serviceClient.rpc('ai_take_quota', {
+      p_client: clientId,
+      p_day: today,
+      p_limit: dailyLimit,
+    });
+    if (quotaErr || typeof qRem !== 'number') {
+      console.error('ai-coach quota error code:', quotaErr?.code || 'unknown');
+      return json(502, { error: 'ai_unavailable' });
+    }
+    if (qRem === -1) {
+      return json(429, {
+        error: 'quota',
+        remaining: 0,
+        message: `Hôm nay bạn đã dùng hết ${dailyLimit} lượt hỏi, mai hỏi tiếp nhé.`,
+      });
+    }
+    remaining = qRem;
   }
 
   const refundAndFail = async (reason: string) => {
     console.error('ai-coach failure:', reason);
-    await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+    if (!isCoachCaller) {
+      await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+    }
     return json(502, { error: 'ai_unavailable' });
   };
 
@@ -530,12 +565,12 @@ Deno.serve(async (req: Request) => {
 
     if (!aiRes.ok) {
       if (aiRes.error === 'ai_not_configured') {
-        await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+        if (!isCoachCaller) await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
         return json(503, { error: 'ai_not_configured' });
       }
       if (aiRes.error === 'ai_busy') {
         console.error('ai-coach failure:', aiRes.reason);
-        await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
+        if (!isCoachCaller) await serviceClient.rpc('ai_refund_quota', { p_client: clientId, p_day: today }).catch(() => {});
         return json(503, { error: 'ai_busy' });
       }
       return await refundAndFail(aiRes.reason);
@@ -583,7 +618,7 @@ Deno.serve(async (req: Request) => {
       assistantMessageId = msgIns1.data?.find((r) => r.role === 'assistant')?.id || null;
     }
 
-    return json(200, { reply: cleanReply, remaining, actions: validatedActions, message_id: assistantMessageId });
+    return json(200, { reply: cleanReply, remaining, unlimited: isCoachCaller, actions: validatedActions, message_id: assistantMessageId });
   } catch (err) {
     const msg = err instanceof Error ? err.name : 'unexpected';
     return await refundAndFail(msg);

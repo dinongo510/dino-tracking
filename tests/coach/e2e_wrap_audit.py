@@ -221,7 +221,7 @@ AUDIT_JS = """(checkCenter) => {
     return lines;
   }
 
-  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay');
+  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay');
   const rootEl = activeOverlay || document;
 
   const singleLineCandidates = rootEl.querySelectorAll(
@@ -550,6 +550,8 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                                 ('exercise', '#/exercise/ex1', 'main'),
                                 ('recipes', '#/recipes', 'main'),
                                 ('intake', '#/client/intake', 'main'),
+                                ('privacy', '#/privacy', '#privacyPage'),
+                                ('link_error', '#/link-error?code=otp_expired', '#linkErrorCard'),
                                 ('phase', '#/phase/ph1', 'main'),
                                 ('adhoc_new', '#/client/adhoc/new', 'main'),
                                 ('log', '#/client/session/today', '#log'),
@@ -593,6 +595,12 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                             nav(pg, '#/client/profile')
                             settle(pg, '#btnProfileHelp')
                             dismiss_popups()
+                            if pg.locator('#btnProfileInstall').count() > 0:
+                                pg.click('#btnProfileInstall')
+                                settle(pg, '#installGuideOverlay')
+                                audit_screen('install_guide')
+                                if pg.locator('#btnInstallClose').count() > 0:
+                                    pg.click('#btnInstallClose')
                             if pg.locator('#btnProfileHelp').count() > 0:
                                 pg.click('#btnProfileHelp')
                                 settle(pg, '.tour-help-panel')

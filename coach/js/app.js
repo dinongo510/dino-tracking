@@ -4,8 +4,9 @@ import { selfMode, lockState } from './lib/packages.js';
 import { loadPackages } from './lib/packageStore.js';
 import { todayISO } from './lib/plan.js';
 import { watchOnline, render, esc, toast } from './ui.js';
-import { linkType, linkError, onAuthChange, getSession, getProfile, homeFor } from './auth.js';
-import { loginView, forgotView, setPasswordView } from './views/auth.js';
+import { linkType, linkError, onAuthChange, getSession, getProfile, homeFor, isSigningOut } from './auth.js';
+import { loginView, forgotView, setPasswordView, linkErrorView } from './views/auth.js';
+import { privacyView } from './views/shared/privacy.js';
 import { coachHomeView } from './views/coach/home.js';
 import { clientHomeView } from './views/client/home.js';
 import { clientLibraryView } from './views/client/library.js';
@@ -88,6 +89,8 @@ route('/', async () => { const s = await getSession(); const p = s ? await getPr
 route('/login', loginView, 'public');
 route('/forgot', forgotView, 'public');
 route('/set-password', setPasswordView, 'public');
+route('/link-error', linkErrorView, 'public');
+route('/privacy', privacyView, 'public');
 route('/coach', coachHomeView, 'coach');
 route('/client', clientHomeView, 'client');
 route('/client/adhoc/new', clientAdhocView, 'auth');
@@ -161,7 +164,10 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type === 'PUSH_NAVIGATE' && e.data.hash) location.hash = e.data.hash;
   });
-  navigator.serviceWorker.register('/coach/sw.js', { scope: '/coach' }).catch(console.warn);
+  const isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  if (!isLocalHttp || location.search.includes('sw=1')) {
+    navigator.serviceWorker.register('/coach/sw.js', { scope: '/coach/' }).catch(console.warn);
+  }
 }
 
 (async () => {
@@ -169,13 +175,23 @@ if ('serviceWorker' in navigator) {
     // Link mời / đặt lại mật khẩu: để supabase-js đọc token từ hash xong rồi mới chuyển trang
     const sess = await getSession();
     const introDone = showIntro({ hasSession: !!sess }); // DINO-025a: intro chạy phủ trên nền, không chặn tải app
-    await onAuthChange((event) => { if (event === 'PASSWORD_RECOVERY') go('#/set-password'); });
+    await onAuthChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') go('#/set-password');
+      else if (event === 'SIGNED_OUT' && !isSigningOut()) {
+        const cur = location.hash || '';
+        const onPublic = cur.startsWith('#/login') || cur.startsWith('#/forgot') || cur.startsWith('#/set-password') || cur.startsWith('#/link-error') || cur.startsWith('#/privacy');
+        if (!onPublic) {
+          toast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.', 'error');
+          go('#/login');
+        }
+      }
+    });
     if (linkType === 'invite' || linkType === 'recovery') { history.replaceState(null, '', location.pathname); location.hash = '#/set-password'; }
     if (linkError) {
-      history.replaceState(null, '', location.pathname); location.hash = '#/login';
+      history.replaceState(null, '', location.pathname);
+      location.hash = `#/link-error?code=${encodeURIComponent(linkError)}`;
       await start();
       syncMiniBar();
-      toast(linkError === 'otp_expired' ? 'Link đã hết hạn hoặc đã được dùng. Nhờ Coach gửi lại link mời, hoặc bấm "Quên mật khẩu?".' : 'Link không hợp lệ. Nhờ Coach gửi lại link mời.', 'error');
       return;
     }
     await start();
@@ -187,7 +203,7 @@ if ('serviceWorker' in navigator) {
         if (!sNow) return;
         const p = await getProfile();
         const h = location.hash || '';
-        const blocked = h.startsWith('#/client/intake') || h.startsWith('#/login') || h.startsWith('#/forgot') || h.startsWith('#/set-password') || h.startsWith('#/terms') || h.startsWith('#/privacy');
+        const blocked = h.startsWith('#/client/intake') || h.startsWith('#/login') || h.startsWith('#/forgot') || h.startsWith('#/set-password') || h.startsWith('#/link-error') || h.startsWith('#/terms') || h.startsWith('#/privacy');
         if (blocked || document.getElementById('introSplash') || document.querySelector('dialog[open]')) return;
         const [{ shouldShowAutoTour, isTourActive, startTour }] = await Promise.all([
           import('./lib/tour.js'),
@@ -204,6 +220,19 @@ if ('serviceWorker' in navigator) {
     Promise.resolve(introDone).then(() => tryAutoTour());
     window.addEventListener('dino:trigger-auto-tour', () => {
       Promise.resolve(introDone).then(() => setTimeout(tryAutoTour, 80));
+    });
+    window.addEventListener('dino:tour-done', async (e) => {
+      try {
+        const d = e?.detail || {};
+        if (d.id !== 'client_app_tour' || !d.finished || !d.firstTime) return;
+        const { shouldAutoShowInstallGuide, openInstallGuideSheet } = await import('./lib/installGuide.js');
+        if (!shouldAutoShowInstallGuide({ role: 'client' })) return;
+        setTimeout(() => {
+          if (!document.querySelector('#tourOverlay, #consentGateOverlay, .tour-help-overlay, .tools-overlay, dialog[open]')) {
+            openInstallGuideSheet({ auto: true });
+          }
+        }, 280);
+      } catch { /* */ }
     });
   } catch (err) {
     console.error(err);

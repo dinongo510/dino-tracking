@@ -942,12 +942,15 @@ export async function startTour(tourOrId, opts = {}) {
     if (activeSession === sessionCtrl) activeSession = null;
 
     if (persist && !opts.noPersist) {
+      const firstTime = !isTourDone(resolved.id);
       markTourDone(resolved.id);
       if (resolved.id === 'client_app_tour' || resolved.id === 'coach_app_tour') {
         markOnboarded();
       }
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('dino:tour-done', { detail: { id: resolved.id } }));
+        window.dispatchEvent(new CustomEvent('dino:tour-done', {
+          detail: { id: resolved.id, finished: Boolean(finished), firstTime },
+        }));
       }
     }
     if (!silent) {

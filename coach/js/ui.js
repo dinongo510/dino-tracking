@@ -21,7 +21,7 @@ export function toast(msg, type = 'info') {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3500);
 }
 
-/** Rút gọn họ tên lấy 2 chữ cuối (tên gọi). Vd "Ngô Đức Anh" -> "Đức Anh", "Khách A" -> "Khách A" */
+/** Rút gọn họ tên lấy 2 chữ cuối (tên gọi). Vd "Ngô Đức Anh" -> "Đức Anh", "Minh Anh" -> "Minh Anh" */
 export function shortName(name) {
   if (!name) return 'bạn';
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -93,6 +93,11 @@ const ICONS = {
   running: '<path d="m13 4 2 3-3 4 3 4M6 9l4 2-1 5-4 3M17 11l4 2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a17.7 17.7 0 0 1-2.2 3.2M6.6 6.6A17.6 17.6 0 0 0 2 12s3.5 8 10 8a10 10 0 0 0 5.4-1.6M2 2l20 20"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/>',
+  shield: '<path d="M12 2 4 5v6.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V5z"/><path d="m9 12 2 2 4-4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
 };
 export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -211,6 +216,7 @@ export async function accountSheet(profile) {
 
     <div style="margin-top:16px">
       <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh &amp; font</button>
+      <a class="btn btn--ghost btn--block small" href="#/privacy" id="actPrivacy" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('shield', 15)} Chính sách quyền riêng tư</a>
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
     </div>
@@ -233,25 +239,36 @@ export async function accountSheet(profile) {
 
     if (st.iosNotInstalled) {
       stEl.textContent = 'Chưa cài ra MH chính';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Trên iPhone/iPad: bấm Chia sẻ trong Safari → <strong>Thêm vào MH chính</strong>, mở app từ biểu tượng rồi bật thông báo.</p>';
+      actEl.innerHTML = `
+        <p class="small muted" style="margin:0 0 8px">Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ → <strong>Thêm vào MH chính</strong> từ Safari trước khi bật thông báo đẩy.</p>
+        <button type="button" class="btn small btn--ghost btn--block" id="btnPushInstallGuide">Xem hướng dẫn cài app</button>`;
+      $('#btnPushInstallGuide', dlg).onclick = async () => {
+        dlg.close();
+        const { openInstallGuideSheet } = await import('./lib/installGuide.js');
+        openInstallGuideSheet({ auto: false });
+      };
       prefEl.innerHTML = '';
       return;
     }
     if (st.permission === 'denied') {
       stEl.textContent = 'Đang bị chặn';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Quyền thông báo đang bị chặn. Mở Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo để bật lại.</p>';
+      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('denied'))}</p>`;
       prefEl.innerHTML = '';
       return;
     }
     if (!st.supported) {
       stEl.textContent = 'Không hỗ trợ';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Thiết bị hoặc trình duyệt này chưa hỗ trợ thông báo đẩy.</p>';
+      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('unsupported'))}</p>`;
       prefEl.innerHTML = '';
       return;
     }
 
     stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
-    actEl.innerHTML = `<button type="button" class="btn small ${st.subscribed ? '' : 'btn--primary'} btn--block" id="btnPushToggle">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>`;
+    actEl.innerHTML = `
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="btnPushToggle" style="flex:1">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>
+        ${st.subscribed ? '<button type="button" class="btn small btn--primary" id="btnPushTest" style="flex:1">Gửi thông báo thử</button>' : ''}
+      </div>`;
     $('#btnPushToggle', dlg).onclick = async () => {
       const btn = $('#btnPushToggle', dlg);
       btn.disabled = true;
@@ -264,20 +281,23 @@ export async function accountSheet(profile) {
           if (r.ok) {
             push.markPushPrompted();
             toast('Đã bật thông báo.');
-          } else if (r.reason === 'ios_not_installed') {
-            toast('Hãy thêm app vào màn hình chính từ Safari trước khi bật.', 'error');
-          } else if (r.reason === 'denied') {
-            toast('Bạn đã từ chối quyền thông báo. Bật lại trong Cài đặt nếu cần.', 'error');
           } else {
-            toast('Không bật được thông báo trên thiết bị này.', 'error');
+            toast(push.explainPushError(r.reason), 'error');
           }
         }
       } catch (err) {
-        toast(err?.message || 'Lỗi cài đặt thông báo.', 'error');
+        toast(err?.message || push.explainPushError('network'), 'error');
       } finally {
         await drawPushBox();
       }
     };
+    $('#btnPushTest', dlg)?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      await busy(btn, async () => {
+        const res = await push.sendTestNotification();
+        toast(res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error, res.ok ? 'info' : 'error');
+      });
+    });
 
     if (!st.subscribed) {
       prefEl.innerHTML = '';
@@ -462,6 +482,7 @@ export async function accountSheet(profile) {
   if ($('#actClientLib')) $('#actClientLib').onclick = () => dlg.close();
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
   if ($('#actAudioCredits')) $('#actAudioCredits').onclick = () => { dlg.close(); openAudioCreditsSheet(); };
+  if ($('#actPrivacy')) $('#actPrivacy').onclick = () => dlg.close();
   if ($('#actOnboarding')) {
     $('#actOnboarding').onclick = async () => {
       dlg.close();
