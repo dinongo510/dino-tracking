@@ -612,6 +612,7 @@ export async function coachClientView({ params, profile }) {
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button type="submit" class="btn btn--primary small" id="aiSave">Lưu cài đặt AI</button>
           <button type="button" class="btn small" id="aiViewLogs">Xem hội thoại AI</button>
+          <span class="badge badge--hot" id="aiSafetyFlagBadge" hidden style="display:inline-flex;align-items:center;gap:4px"></span>
         </div>
       </form>
       <dialog id="aiLogDlg">
@@ -668,6 +669,15 @@ export async function coachClientView({ params, profile }) {
       });
     });
 
+    listMessages(id, 30).then((msgs) => {
+      const flagged = (msgs || []).filter((m) => m.flag);
+      const b = $('#aiSafetyFlagBadge');
+      if (b && flagged.length) {
+        b.hidden = false;
+        b.innerHTML = `${icon('alert', 12)} <span>${flagged.length} cảnh báo AI</span>`;
+      }
+    }).catch(() => {});
+
     $('#aiLogClose').onclick = () => $('#aiLogDlg').close();
     $('#aiViewLogs').onclick = async () => {
       const dlg = $('#aiLogDlg');
@@ -691,9 +701,20 @@ export async function coachClientView({ params, profile }) {
         for (const m of msgs) {
           const wrap = document.createElement('div');
           wrap.className = `ai-msg ${m.role === 'user' ? 'ai-msg--user' : 'ai-msg--bot'}`;
+          if (m.flag) {
+            wrap.style.borderColor = 'var(--danger)';
+            wrap.dataset.aiFlag = String(m.flag);
+          }
           const meta = document.createElement('div');
           meta.className = 'ai-msg__role small muted';
           meta.textContent = `${m.role === 'user' ? 'Khách' : 'AI Coach'} · ${fmtDate(m.created_at)}`;
+          if (m.flag) {
+            const flagSpan = document.createElement('span');
+            flagSpan.className = 'badge badge--hot';
+            flagSpan.style.marginLeft = '6px';
+            flagSpan.textContent = m.flag === 'jailbreak' ? 'Cảnh báo: Thử bẻ khóa' : 'Cảnh báo: An toàn';
+            meta.appendChild(flagSpan);
+          }
           const bodyEl = document.createElement('div');
           bodyEl.className = 'ai-msg__text';
           bodyEl.textContent = String(m.content || '');

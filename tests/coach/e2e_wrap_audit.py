@@ -236,9 +236,10 @@ AUDIT_JS = """(checkCenter) => {
     if (el.classList.contains('skin-opt') || el.classList.contains('tour-help-tile') || el.classList.contains('rec-card') || el.classList.contains('mood-btn')) continue;
     if (el.classList.contains('wrapped-title') && (el.textContent || '').trim().length > 26) continue;
     // Allow stacked exercise title H1/H2 only if long > 28 chars without orphan
-    const sub = el.querySelector('.btn-sub, .px-btn-sub, .px-btn-tag');
-    if (sub && el.querySelector('.btn-main')) {
-      const mLines = getLineStrings(el.querySelector('.btn-main'));
+    const sub = el.querySelector('.btn-sub, .px-btn-sub, .px-btn-tag, .menu-row__sub, .menu-row__right');
+    const mainTitle = el.querySelector('.btn-main, .menu-row__title');
+    if (sub && mainTitle) {
+      const mLines = getLineStrings(mainTitle);
       if (mLines.length >= 2) {
         issues.push({ kind: 'multi_line_cta', sel: selOf(el) + ' .btn-main', text: mLines.map(l => l.tokens.join(' ')).join(' / ') });
       }

@@ -77,15 +77,23 @@ export async function askCoach(message, { dailyLimit = 20 } = {}) {
   }
 }
 
-/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới; fallback nếu chưa có cột actions). */
+/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới; fallback nếu chưa có cột flag / actions). */
 export async function listMessages(clientId, limit = 30) {
   const db = await sb();
   let res = await db
     .from('ai_messages')
-    .select('id, role, content, actions, created_at')
+    .select('id, role, content, actions, flag, created_at')
     .eq('client_id', clientId)
     .order('created_at', { ascending: false })
     .limit(limit);
+  if (res.error && isMissingSchemaError(res.error)) {
+    res = await db
+      .from('ai_messages')
+      .select('id, role, content, actions, created_at')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+  }
   if (res.error && isMissingSchemaError(res.error)) {
     res = await db
       .from('ai_messages')

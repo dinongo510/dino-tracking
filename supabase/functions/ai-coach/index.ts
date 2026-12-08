@@ -33,6 +33,11 @@ import {
   type MealCombo,
   fallbackSessionAction,
 } from './actions.ts';
+import {
+  applyAiSafetyFilter,
+  detectJailbreakAttempt,
+  SAFE_JAILBREAK_REPLY,
+} from './safety.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -209,6 +214,36 @@ Deno.serve(async (req: Request) => {
     }
     return json(502, { error: 'ai_unavailable' });
   };
+
+  // DINO-039: phát hiện cố bẻ khóa / hỏi system prompt / xin dữ liệu người khác trước khi gọi model
+  const jailbreakCheck = detectJailbreakAttempt(message);
+  if (jailbreakCheck.flagged) {
+    const t0 = Date.now();
+    const baseMsgs = [
+      { client_id: clientId, role: 'user', content: message.slice(0, 4000), created_at: new Date(t0).toISOString() },
+      { client_id: clientId, role: 'assistant', content: SAFE_JAILBREAK_REPLY, created_at: new Date(t0 + 1).toISOString() },
+    ];
+    const flaggedMsgs = [
+      { ...baseMsgs[0], actions: null, flag: 'jailbreak' },
+      { ...baseMsgs[1], actions: null, flag: 'jailbreak' },
+    ];
+    let assistantMessageId: string | null = null;
+    const ins1 = await serviceClient.from('ai_messages').insert(flaggedMsgs).select('id, role');
+    if (ins1.error) {
+      const ins2 = await serviceClient.from('ai_messages').insert(baseMsgs).select('id, role');
+      assistantMessageId = ins2.data?.find((r) => r.role === 'assistant')?.id || null;
+    } else {
+      assistantMessageId = ins1.data?.find((r) => r.role === 'assistant')?.id || null;
+    }
+    return json(200, {
+      reply: SAFE_JAILBREAK_REPLY,
+      remaining,
+      unlimited: isCoachCaller,
+      actions: [],
+      message_id: assistantMessageId,
+      flag: 'jailbreak',
+    });
+  }
 
   try {
     const from7 = shiftDaysISO(today, -6);
@@ -589,12 +624,20 @@ Deno.serve(async (req: Request) => {
       const fb = fallbackSessionAction(exercisesByRef, parsedReply.text || aiRes.reply, { tired: intentInfo.tired });
       if (fb) validatedActions.push(fb);
     }
-    const cleanReply = finalizeAiReply(parsedReply.text || (validatedActions.length ? '' : aiRes.reply), {
+    const cleanReplyRaw = finalizeAiReply(parsedReply.text || (validatedActions.length ? '' : aiRes.reply), {
       mealsByRef,
       exercisesByRef,
       safetyBlocked: safety,
       hasActions: validatedActions.length > 0,
     });
+    const safeOut = applyAiSafetyFilter({
+      userMessage: message,
+      reply: cleanReplyRaw,
+      actions: validatedActions,
+      intake: intakeRes.data,
+    });
+    const cleanReply = safeOut.reply;
+    const finalActions = safeOut.actions;
 
     const t0 = Date.now();
     let assistantMessageId: string | null = null;
@@ -603,8 +646,8 @@ Deno.serve(async (req: Request) => {
       { client_id: clientId, role: 'assistant', content: cleanReply.slice(0, 4000), created_at: new Date(t0 + 1).toISOString() },
     ];
     const withActionsMsgs = [
-      { ...baseMsgs[0], actions: null },
-      { ...baseMsgs[1], actions: validatedActions.length ? validatedActions : null },
+      { ...baseMsgs[0], actions: null, ...(safeOut.flag ? { flag: safeOut.flag } : {}) },
+      { ...baseMsgs[1], actions: finalActions.length ? finalActions : null, ...(safeOut.flag ? { flag: safeOut.flag } : {}) },
     ];
     const msgIns1 = await serviceClient.from('ai_messages').insert(withActionsMsgs).select('id, role');
     if (msgIns1.error) {
@@ -618,7 +661,14 @@ Deno.serve(async (req: Request) => {
       assistantMessageId = msgIns1.data?.find((r) => r.role === 'assistant')?.id || null;
     }
 
-    return json(200, { reply: cleanReply, remaining, unlimited: isCoachCaller, actions: validatedActions, message_id: assistantMessageId });
+    return json(200, {
+      reply: cleanReply,
+      remaining,
+      unlimited: isCoachCaller,
+      actions: finalActions,
+      message_id: assistantMessageId,
+      ...(safeOut.flag ? { flag: safeOut.flag } : {}),
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.name : 'unexpected';
     return await refundAndFail(msg);

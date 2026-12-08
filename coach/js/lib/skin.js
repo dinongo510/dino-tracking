@@ -252,9 +252,10 @@ function previewMarkup(id) {
   </div>`;
 }
 
-export function skinPickerHtml(current = getSkin()) {
+export function skinPickerHtml(current = getSkin(), opts = {}) {
   const cur = normalizeSkin(current);
-  return `<div class="card" id="skinPick" data-tour="profile-skin">
+  const cls = opts?.flat ? 'menu-section' : 'card';
+  return `<div class="${cls}" id="skinPick" data-tour="profile-skin">
     <div class="row row--between"><strong>Phong cách</strong><span class="small muted">Chỉ lưu trên máy này</span></div>
     <div class="skin-grid" role="group" aria-label="Chọn phong cách giao diện">
       ${SKIN_OPTIONS.map((opt) => {

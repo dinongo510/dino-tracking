@@ -4,6 +4,14 @@
 const LMH = [['low', 'Thấp'], ['medium', 'Trung bình'], ['high', 'Cao']];
 const YN = [['no', 'Không'], ['yes', 'Có']];
 
+export const GOAL_VI = {
+  fat_loss: 'Giảm mỡ',
+  recomp: 'Cải thiện thành phần',
+  muscle_gain: 'Tăng cơ',
+  performance: 'Thành tích',
+  health: 'Sức khỏe',
+};
+
 export const PARQ = [
   'Bác sĩ từng nói bạn có vấn đề về tim hoặc huyết áp cao?',
   'Bạn có bị đau ngực khi nghỉ, khi sinh hoạt hằng ngày hoặc khi vận động?',
