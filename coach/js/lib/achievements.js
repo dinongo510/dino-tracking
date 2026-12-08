@@ -21,23 +21,30 @@ export const TIERS = [
  * Xác định cấp bậc hiện tại và tiến độ tới cấp kế tiếp
  * @param {number} count - Số lượng huy hiệu đã đạt
  */
-export function getUserTier(count = 0) {
-  let cur = TIERS[0];
-  let next = TIERS[1];
-  for (let i = TIERS.length - 1; i >= 0; i--) {
-    if (count >= TIERS[i].minBadges) {
-      cur = TIERS[i];
-      next = TIERS[i + 1] || null;
-      break;
+export function getUserTier(count = 0, historicalCount = count) {
+  const tierFor = (n) => {
+    let cur = TIERS[0];
+    let next = TIERS[1];
+    for (let i = TIERS.length - 1; i >= 0; i--) {
+      if (n >= TIERS[i].minBadges) {
+        cur = TIERS[i];
+        next = TIERS[i + 1] || null;
+        break;
+      }
     }
-  }
+    return { cur, next };
+  };
+  const active = tierFor(count);
+  const held = tierFor(Math.max(count, Number(historicalCount) || 0));
+  const cur = held.cur.level > active.cur.level ? held.cur : active.cur;
+  const next = held.cur.level > active.cur.level ? held.next : active.next;
   const pct = next
     ? Math.min(100, Math.max(0, Math.round(((count - cur.minBadges) / (next.minBadges - cur.minBadges)) * 100)))
     : 100;
   return { current: cur, next, progress: pct, count };
 }
 
-// Nhóm huy hiệu
+// Nhóm huy hiệu (DINO-038: bỏ steps_day & steps_total -> thay bằng Thần Ngẫu Hứng & Vua Đổi Bài)
 export const GROUPS = {
   workouts: { key: 'workouts', name: 'Buổi tập', icon: 'dumbbell', unit: 'buổi', image: '/coach/img/art/ach/buoi-tap.webp' },
   meal_streak: { key: 'meal_streak', name: 'Nồi cơm nhà', icon: 'rice', unit: 'ngày', image: '/coach/img/art/ach/check-bua.webp' },
@@ -46,8 +53,8 @@ export const GROUPS = {
   prs: { key: 'prs', name: 'Kỷ lục PR', icon: 'trophy', unit: 'kỷ lục', image: '/coach/img/art/ach/pr.webp' },
   running_km: { key: 'running_km', name: 'Dọc chữ S (Chạy)', icon: 'running', unit: 'km', image: '/coach/img/art/ach/chay-bo.webp' },
   checkin_streak: { key: 'checkin_streak', name: 'Chuỗi Check-in', icon: 'calendar', unit: 'tuần', image: '/coach/img/art/ach/check-in.webp' },
-  steps_day: { key: 'steps_day', name: 'Bước chân ngày', icon: 'footsteps', unit: 'bước', image: '/coach/img/art/ach/buoc-chan.webp' },
-  steps_total: { key: 'steps_total', name: 'Tổng bước chân', icon: 'map', unit: 'bước', image: '/coach/img/art/ach/chuoi-lua.webp' },
+  freestyle: { key: 'freestyle', name: 'Thần Ngẫu Hứng', icon: 'dice', unit: 'buổi', image: '/coach/img/art/ach/freestyle-1.webp' },
+  swap_master: { key: 'swap_master', name: 'Vua Đổi Bài', icon: 'swap', unit: 'lần', image: '/coach/img/art/ach/swap_master-1.webp' },
 };
 
 // Danh sách định nghĩa 48 huy hiệu theo brief DINO-022
@@ -88,7 +95,7 @@ export const BADGES = [
   { code: 'pr_1', group: 'prs', threshold: 1, unit: 'kỷ lục', name: 'PR đầu đời', desc: 'Xác lập kỷ lục 1RM đầu\u00A0tiên' },
   { code: 'pr_5', group: 'prs', threshold: 5, unit: 'kỷ lục', name: 'Nâng tầm 5 PR', desc: '5\u00A0lần vượt qua mức tạ cũ' },
   { code: 'pr_10', group: 'prs', threshold: 10, unit: 'kỷ lục', name: 'Vượt giới hạn 10 PR', desc: '10\u00A0lần phá giới hạn sức\u00A0mạnh' },
-  { code: 'pr_25', group: 'prs', threshold: 25, unit: 'kỷ lục', name: 'Chiến binh PR', desc: 'Bộ sưu tập 25\u00A0lần phá kỷ\u00A0lục' },
+  { code: 'pr_25', group: 'prs', threshold: 25, unit: 'kỷ lục', name: 'Chiến binh PR', desc: 'Bộ\u00A0thành\u00A0tích 25\u00A0lần phá kỷ\u00A0lục' },
   { code: 'pr_50', group: 'prs', threshold: 50, unit: 'kỷ lục', name: 'Thách thức mọi mức tạ', desc: '50\u00A0lần chinh phục nấc tạ\u00A0mới' },
   { code: 'pr_100', group: 'prs', threshold: 100, unit: 'kỷ lục', name: 'Bất bại 100 PR', desc: '100\u00A0kỷ lục — tượng đài sức\u00A0mạnh' },
 
@@ -108,20 +115,25 @@ export const BADGES = [
   { code: 'checkin_streak_26', group: 'checkin_streak', threshold: 26, unit: 'tuần', name: 'Nửa năm kiên định', desc: '26\u00A0tuần gắn bó không bỏ\u00A0sót' },
   { code: 'checkin_streak_52', group: 'checkin_streak', threshold: 52, unit: 'tuần', name: 'Tròn 1 năm gắn bó', desc: 'Trọn 52\u00A0tuần đồng hành bền\u00A0chặt' },
 
-  // 8. Bước chân trong ngày (5k / 8k / 10k / 15k)
-  { code: 'steps_5k', group: 'steps_day', threshold: 5000, unit: 'bước', name: 'Tản bộ 5.000 bước', desc: 'Đạt 5.000\u00A0bước trong một\u00A0ngày' },
-  { code: 'steps_8k', group: 'steps_day', threshold: 8000, unit: 'bước', name: 'Năng động 8.000 bước', desc: '8.000\u00A0bước vận động mỗi\u00A0ngày' },
-  { code: 'steps_10k', group: 'steps_day', threshold: 10000, unit: 'bước', name: 'Mục tiêu vàng 10.000 bước', desc: 'Chuẩn năng lượng 10.000\u00A0bước' },
-  { code: 'steps_15k', group: 'steps_day', threshold: 15000, unit: 'bước', name: 'Bền bỉ 15.000 bước', desc: 'Khám phá với 15.000\u00A0bước' },
+  // 8. Thần Ngẫu Hứng (buổi tự do ngoài lịch hoàn thành >= 10 phút hoặc >= 3 hiệp: 1 / 5 / 15 / 30 / 60 / 100)
+  { code: 'freestyle_1', group: 'freestyle', threshold: 1, unit: 'buổi', name: 'Hứng Lên Là Tập', desc: 'Hoàn thành buổi tập tự do đầu\u00A0tiên' },
+  { code: 'freestyle_5', group: 'freestyle', threshold: 5, unit: 'buổi', name: 'Tập Theo Cảm Xúc', desc: '5\u00A0buổi tập tự do đầy\u00A0hứng khởi' },
+  { code: 'freestyle_15', group: 'freestyle', threshold: 15, unit: 'buổi', name: 'Tự Do Như Gió', desc: '15\u00A0buổi tự do linh hoạt theo nhịp\u00A0sống' },
+  { code: 'freestyle_30', group: 'freestyle', threshold: 30, unit: 'buổi', name: 'Lịch Là Gì?', desc: '30\u00A0buổi ngẫu hứng vẫn giữ vững kỷ\u00A0luật' },
+  { code: 'freestyle_60', group: 'freestyle', threshold: 60, unit: 'buổi', name: 'Phù Thuỷ Tự Do', desc: '60\u00A0buổi tự tạo đầy cảm\u00A0hứng' },
+  { code: 'freestyle_100', group: 'freestyle', threshold: 100, unit: 'buổi', name: 'Thần Ngẫu Hứng', desc: '100\u00A0buổi tự do — bậc thầy linh\u00A0hoạt' },
 
-  // 9. Tổng bước chân tích lũy (100k / 1M)
-  { code: 'steps_total_100k', group: 'steps_total', threshold: 100000, unit: 'bước', name: '100.000 bước chân', desc: 'Tích lũy 100.000\u00A0bước đầu\u00A0tiên' },
-  { code: 'steps_total_1m', group: 'steps_total', threshold: 1000000, unit: 'bước', name: '1 Triệu bước chân', desc: 'Chạm mốc 1.000.000\u00A0bước vĩ\u00A0đại' },
+  // 9. Vua Đổi Bài (đổi bài trong buổi đã hoàn thành, tối đa 3 lần/buổi: 1 / 5 / 15 / 40 / 80 / 150)
+  { code: 'swap_1', group: 'swap_master', threshold: 1, unit: 'lần', name: 'Đổi Cho Vui', desc: 'Lần đầu xoay bài tập linh\u00A0hoạt' },
+  { code: 'swap_5', group: 'swap_master', threshold: 5, unit: 'lần', name: 'Máy Kẹt Thì Đổi', desc: '5\u00A0lần đổi bài mượt mà không gián\u00A0đoạn' },
+  { code: 'swap_15', group: 'swap_master', threshold: 15, unit: 'lần', name: 'Biến Hoá Khôn Lường', desc: '15\u00A0lần biến tấu bài tập thông\u00A0minh' },
+  { code: 'swap_40', group: 'swap_master', threshold: 40, unit: 'lần', name: 'Tướng Quân Thay Bài', desc: '40\u00A0lần ứng biến linh hoạt trong\u00A0phòng tập' },
+  { code: 'swap_80', group: 'swap_master', threshold: 80, unit: 'lần', name: 'Ảo Thuật Gia Phòng Gym', desc: '80\u00A0lần biến hóa giáo án theo\u00A0thực tế' },
+  { code: 'swap_150', group: 'swap_master', threshold: 150, unit: 'lần', name: 'Vua Đổi Bài', desc: '150\u00A0lần đổi bài — không máy nào cản\u00A0được' },
 ];
 
 /**
- * DINO-031 / DINO-034 — Danh sách tĩnh các file hình thành tựu theo cấp đã có sẵn trong coach/img/art/ach/.
- * Thêm hình mới chỉ cần chép file `<group>-<n>.webp` và thêm tên file vào mảng này (không gọi mạng để dò).
+ * DINO-031 / DINO-034 / DINO-038 — Danh sách tĩnh 48 file hình thành tựu theo cấp trong coach/img/art/ach/.
  */
 export const ACH_LEVEL_IMAGES = [
   'workouts-1.webp', 'workouts-2.webp', 'workouts-3.webp', 'workouts-4.webp', 'workouts-5.webp', 'workouts-6.webp',
@@ -131,8 +143,8 @@ export const ACH_LEVEL_IMAGES = [
   'prs-1.webp', 'prs-2.webp', 'prs-3.webp', 'prs-4.webp', 'prs-5.webp', 'prs-6.webp',
   'running_km-1.webp', 'running_km-2.webp', 'running_km-3.webp', 'running_km-4.webp', 'running_km-5.webp', 'running_km-6.webp',
   'checkin_streak-1.webp', 'checkin_streak-2.webp', 'checkin_streak-3.webp', 'checkin_streak-4.webp', 'checkin_streak-5.webp', 'checkin_streak-6.webp',
-  'steps_day-1.webp', 'steps_day-2.webp', 'steps_day-3.webp', 'steps_day-4.webp',
-  'steps_total-1.webp', 'steps_total-2.webp',
+  'freestyle-1.webp', 'freestyle-2.webp', 'freestyle-3.webp', 'freestyle-4.webp', 'freestyle-5.webp', 'freestyle-6.webp',
+  'swap_master-1.webp', 'swap_master-2.webp', 'swap_master-3.webp', 'swap_master-4.webp', 'swap_master-5.webp', 'swap_master-6.webp',
 ];
 
 /**
@@ -190,10 +202,10 @@ export function svgBadgeIcon(name, size = 32) {
       return `<svg ${common}><circle cx="19" cy="6" r="3"/><path d="M14 13l4 3 4-2M10 25l4-7 3 2 3 6M17 16l-3 4-6-1"/></svg>`;
     case 'calendar':
       return `<svg ${common}><rect x="4" y="6" width="24" height="22" rx="3"/><line x1="4" y1="12" x2="28" y2="12"/><line x1="9" y1="3" x2="9" y2="7"/><line x1="23" y1="3" x2="23" y2="7"/><path d="M10 18l3 3 6-6"/></svg>`;
-    case 'footsteps':
-      return `<svg ${common}><ellipse cx="12" cy="18" rx="3" ry="6" transform="rotate(-10 12 18)"/><circle cx="11" cy="9" r="1.5"/><ellipse cx="20" cy="12" rx="3" ry="6" transform="rotate(10 20 12)"/><circle cx="21" cy="4" r="1.5"/></svg>`;
-    case 'map':
-      return `<svg ${common}><polygon points="4 7 11 4 21 8 28 5 28 25 21 28 11 24 4 27 4 7"/><line x1="11" y1="4" x2="11" y2="24"/><line x1="21" y1="8" x2="21" y2="28"/></svg>`;
+    case 'dice':
+      return `<svg ${common}><rect x="5" y="5" width="22" height="22" rx="4"/><circle cx="11" cy="11" r="1.4" fill="currentColor"/><circle cx="21" cy="11" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="11" cy="21" r="1.4" fill="currentColor"/><circle cx="21" cy="21" r="1.4" fill="currentColor"/></svg>`;
+    case 'swap':
+      return `<svg ${common}><path d="M5 11h19l-4-4"/><path d="M27 21H8l4 4"/></svg>`;
     case 'lock':
       return `<svg ${common}><rect x="6" y="12" width="20" height="15" rx="3"/><path d="M10 12V8a6 6 0 0 1 12 0v4"/><circle cx="16" cy="19" r="2"/></svg>`;
     default:
@@ -276,15 +288,17 @@ export function evaluateMetrics({
   measurements = [],
   checkins = [],
   personalRecords = [],
-  dailySteps = [],
   initialWeight = null,
   initialMuscle = null,
   runningKm = null,
+  freestyleCount = null,
+  swapCount = null,
 } = {}) {
   // 1. Số buổi tập đã hoàn thành
-  const completedWorkouts = sessions.filter(
+  const completedSessions = sessions.filter(
     (s) => s.status === 'completed' || s.completed_at || s.is_completed
-  ).length;
+  );
+  const completedWorkouts = completedSessions.length;
 
   // 2. Chuỗi check bữa (ngày liên tiếp có level > 0)
   const mealDates = [
@@ -376,14 +390,22 @@ export function evaluateMetrics({
     prevWeek = wStr;
   }
 
-  // 8 & 9. Bước chân ngày và tổng bước chân
-  let maxStepsDay = 0;
-  let totalSteps = 0;
-  for (const row of dailySteps) {
-    const s = Number(row.steps) || 0;
-    if (s > maxStepsDay) maxStepsDay = s;
-    totalSteps += s;
-  }
+  // 8. Thần Ngẫu Hứng: buổi tự do (adhoc) đã hoàn thành (>= 10 phút hoặc >= 3 hiệp ghi nhận)
+  const freestyle = freestyleCount != null
+    ? Number(freestyleCount) || 0
+    : completedSessions.filter((s) => (
+      (s.adhoc || s.is_adhoc) && (
+        s.freestyleQualified
+        || (Number(s.duration_min) || 0) >= 10
+        || (Number(s.duration_sec) || 0) >= 600
+        || (Number(s.done_sets ?? s.sets_done) || 0) >= 3
+      )
+    )).length;
+
+  // 9. Vua Đổi Bài: số lần đổi bài trong các buổi đã hoàn thành (tối đa 3 lần/buổi chống cày)
+  const swapMaster = swapCount != null
+    ? Number(swapCount) || 0
+    : completedSessions.reduce((sum, s) => sum + Math.min(3, Math.max(0, Number(s.swap_count ?? s.swapsCount ?? 0) || 0)), 0);
 
   return {
     workouts: completedWorkouts,
@@ -393,8 +415,8 @@ export function evaluateMetrics({
     prs: totalPRs,
     running_km: Math.round(totalRunningKm * 100) / 100,
     checkin_streak: maxCheckinStreak,
-    steps_day: maxStepsDay,
-    steps_total: totalSteps,
+    freestyle,
+    swap_master: swapMaster,
   };
 }
 
@@ -497,9 +519,11 @@ export async function logDailySteps(clientId, day, steps) {
  * (session_feedback, set_logs, block_items, weekly_checkins, measurements, inbody_scans…).
  * Hàm thuần, không gọi mạng → test được.
  */
+const num = (v) => (v == null || v === '' ? null : Number(v));
+
 export function achievementInputsFromRows({
-  feedback = [], logs = [], items = [], exercises = [], mealChecks = [], measurements = [], scans = [],
-  checkins = [], dailySteps = [], today = todayISO(),
+  sessions: rawSessions = [], blocks = [], feedback = [], logs = [], items = [], exercises = [],
+  mealChecks = [], measurements = [], scans = [], checkins = [], today = todayISO(),
 } = {}) {
   const exById = new Map(exercises.map((e) => [e.id, e]));
   const rows = logRows(logs, items);
@@ -509,8 +533,51 @@ export function achievementInputsFromRows({
     if (!(r.distance_m > 0) || (cat && cat !== 'run')) return sum;
     return sum + r.distance_m / 1000;
   }, 0);
-  const done = new Set(feedback.filter((f) => f.completed).map((f) => f.session_id));
-  const sessions = [...done].map((id) => ({ id, is_completed: true }));
+
+  const sessionMap = new Map((rawSessions || []).map((s) => [s.id, s]));
+  const fbMap = new Map((feedback || []).map((f) => [f.session_id, f]));
+  const doneSet = new Set((feedback || []).filter((f) => f.completed).map((f) => f.session_id));
+  for (const s of (rawSessions || [])) {
+    if (s.status === 'completed' || s.completed_at || s.is_completed) doneSet.add(s.id);
+  }
+  const blockToSession = new Map((blocks || []).map((b) => [b.id, b.session_id]));
+  const itemById = new Map((items || []).map((i) => [i.id, i]));
+  const doneSetsBySession = new Map();
+  const durSecBySession = new Map();
+  const swapsBySession = new Map();
+
+  for (let idx = 0; idx < (logs || []).length; idx++) {
+    const l = logs[idx];
+    if (!l || l.done === false) continue;
+    const it = itemById.get(l.block_item_id);
+    const sid = l.session_id || it?.session_id || blockToSession.get(it?.block_id) || null;
+    if (!sid) continue;
+    doneSetsBySession.set(sid, (doneSetsBySession.get(sid) || 0) + 1);
+    durSecBySession.set(sid, (durSecBySession.get(sid) || 0) + (Number(l.duration_sec) || 0));
+    const swapped = Boolean(l.swapped_from) || Boolean(it?.exercise_id && l.exercise_id && l.exercise_id !== it.exercise_id);
+    if (swapped) {
+      if (!swapsBySession.has(sid)) swapsBySession.set(sid, new Set());
+      swapsBySession.get(sid).add(l.block_item_id || l.swapped_from || `log_${idx}`);
+    }
+  }
+
+  const sessions = [...doneSet].map((id) => {
+    const raw = sessionMap.get(id) || {};
+    const fb = fbMap.get(id) || {};
+    const doneSets = raw.done_sets ?? raw.sets_done ?? doneSetsBySession.get(id) ?? 0;
+    const durMin = fb.duration_min ?? raw.duration_min ?? ((raw.duration_sec || durSecBySession.get(id) || 0) / 60);
+    const swapCnt = raw.swap_count ?? raw.swapsCount ?? (swapsBySession.get(id)?.size || 0);
+    return {
+      ...raw,
+      id,
+      is_completed: true,
+      adhoc: Boolean(raw.adhoc || raw.is_adhoc),
+      done_sets: doneSets,
+      duration_min: durMin,
+      swap_count: Math.min(3, swapCnt),
+    };
+  });
+
   // Cân nặng + khối cơ: gộp số đo tay và InBody, xếp theo ngày
   const body = [
     ...measurements.map((m) => ({ day: m.measured_on, weight_kg: num(m.weight_kg), muscle_kg: null })),
@@ -522,29 +589,28 @@ export function achievementInputsFromRows({
     measurements: body,
     checkins,
     personalRecords: prList(rows, exById, today),
-    dailySteps,
     runningKm,
   };
 }
-const num = (v) => (v == null || v === '' ? null : Number(v));
 
 /** Tải dữ liệu thật của 1 khách để tính huy hiệu. */
 export async function loadAchievementInputs(clientId) {
   const d = await sb();
   const q = (t, cols) => d.from(t).select(cols).eq('client_id', clientId).then((r) => (r.error ? [] : r.data || []));
   const { loadExercises } = await import('./exercises.js');
-  const [feedback, logs, items, mealChecks, measurements, scans, checkins, dailySteps, exercises] = await Promise.all([
+  const [sessions, blocks, feedback, logs, items, mealChecks, measurements, scans, checkins, exercises] = await Promise.all([
+    q('sessions', 'id, adhoc'),
+    q('session_blocks', 'id, session_id'),
     q('session_feedback', 'session_id, completed'),
-    q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at'),
-    q('block_items', 'id, exercise_id, hr_zone'),
+    q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at, swapped_from'),
+    q('block_items', 'id, block_id, exercise_id, hr_zone'),
     q('meal_checks', 'check_date, level'),
     q('measurements', 'measured_on, weight_kg'),
     q('inbody_scans', 'scanned_on, weight_kg, smm_kg'),
     q('weekly_checkins', 'week_start'),
-    q('daily_steps', 'day, steps'),
     loadExercises().catch(() => []),
   ]);
-  return achievementInputsFromRows({ feedback, logs, items, exercises, mealChecks, measurements, scans, checkins, dailySteps });
+  return achievementInputsFromRows({ sessions, blocks, feedback, logs, items, exercises, mealChecks, measurements, scans, checkins });
 }
 
 /**
@@ -604,7 +670,9 @@ export function playTierSound(level) {
 export async function checkAndUnlockAchievements(clientId, data, { canShow = null } = {}) {
   if (!clientId) return [];
   const existing = await fetchAchievements(clientId);
-  const existingCodes = new Set(existing.map((a) => a.code));
+  const activeSet = new Set(BADGES.map((b) => b.code));
+  const activeExisting = existing.filter((a) => activeSet.has(a.code));
+  const existingCodes = new Set(activeExisting.map((a) => a.code));
   const metrics = evaluateMetrics(data);
   const evaluated = evaluateBadges(metrics, existingCodes);
   const newBadges = evaluated.filter((b) => b.isNew);
@@ -626,9 +694,9 @@ export async function checkAndUnlockAchievements(clientId, data, { canShow = nul
       console.warn('Lỗi ghi achievements:', err);
     }
 
-    // Hiển thị modal chúc mừng & phát âm (DINO-022c: lên cấp → hình + tiếng của cấp mới)
-    const before = existing.length > 0 ? getUserTier(existing.length).current.level : 0;
-    const afterTier = getUserTier(existing.length + newBadges.length).current;
+    // Hiển thị modal chúc mừng & phát âm (DINO-022c: lên cấp → hình + tiếng của cấp mới, giữ không tụt cấp)
+    const before = existing.length > 0 ? getUserTier(activeExisting.length, existing.length).current.level : 0;
+    const afterTier = getUserTier(activeExisting.length + newBadges.length, existing.length).current;
     showAchievementModal(newBadges, { tier: afterTier.level > before ? afterTier : null });
   }
 

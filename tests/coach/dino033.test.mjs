@@ -39,8 +39,8 @@ test('DINO-033: aiRestSec chọn đúng thời gian nghỉ theo loại bài & b�
   assert.equal(aiRestSec({ exercise: { category: 'strength' }, item: { reps_min: 15, reps_max: 20 } }), 90);
   assert.equal(aiRestSec({ exercise: { category: 'power' }, item: { reps_min: 5, reps_max: 5 } }), 90);
 
-  // itemSummary hiển thị "45 giây" và "nghỉ 0:20"
-  assert.equal(itemSummary({ sets: 2, duration_sec: 45, rest_sec: 20 }), '2 hiệp · 45 giây · nghỉ 0:20');
+  // itemSummary hiển thị "45\u00a0giây" và "nghỉ 0:20"
+  assert.equal(itemSummary({ sets: 2, duration_sec: 45, rest_sec: 20 }), '2\u00a0hiệp · 45\u00a0giây · nghỉ 0:20');
 });
 
 test('DINO-033: computeLightAccentTokens bảo đảm tương phản >= 4.5:1 cho mọi hue, Trắng & Đen', () => {

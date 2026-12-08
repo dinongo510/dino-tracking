@@ -52,6 +52,7 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
    return false;
  };
  const exec=()=>{ if(isMissing) return {data:null,error:{code:'42P01',message:`relation "public.${t}" does not exist`}};
+  if(op==='__bad_in_uuid') return {data:null,error:{code:'22P02',message:'invalid input syntax for type uuid: "null"'}};
   if(op!=='select'&&typeof window!=='undefined'){ (window.__dbWrites ||= []).push({table:t,op}); }
   if(op!=='select'&&COACH_ONLY.includes(t)&&!isCoach&&!isAdhocAllowed()) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='client_exercise_prefs'&&op!=='select'){
@@ -97,7 +98,7 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
   if(op==='update'){const upd=rows();upd.forEach(x=>{const o={...x};Object.assign(x,payload);guardRow(t,x,o);});persist();return{data:structuredClone(upd),error:null};}
   if(op==='delete'){const del=rows();DB[t]=DB[t].filter(x=>!del.includes(x));cascade(t,del.map(x=>x.id));persist();return{error:null};}
   return{data:structuredClone(rows()),error:null};};
- const api={select(){return api},eq(k,v){f.push(x=>x[k]===v);return api},in(k,arr){f.push(x=>arr.includes(x[k]));return api},gte(k,v){f.push(x=>x[k]>=v);return api},lte(k,v){f.push(x=>x[k]<=v);return api},gt(k,v){f.push(x=>x[k]>v);return api},lt(k,v){f.push(x=>x[k]<v);return api},neq(k,v){f.push(x=>x[k]!==v);return api},is(k,v){f.push(x=>v===null?x[k]==null:x[k]===v);return api},not(k,o,v){f.push(x=>o==='is'&&v===null?x[k]!=null:x[k]!==v);return api},overlaps(k,arr){f.push(x=>(x[k]||[]).some(v=>arr.includes(v)));return api},
+ const api={select(){return api},eq(k,v){f.push(x=>x[k]===v);return api},in(k,arr){if((k==='id'||k.endsWith('_id'))&&Array.isArray(arr)&&arr.some(v=>v==null||v==='null'||v==='undefined')){op='__bad_in_uuid';return api;}f.push(x=>arr.includes(x[k]));return api},gte(k,v){f.push(x=>x[k]>=v);return api},lte(k,v){f.push(x=>x[k]<=v);return api},gt(k,v){f.push(x=>x[k]>v);return api},lt(k,v){f.push(x=>x[k]<v);return api},neq(k,v){f.push(x=>x[k]!==v);return api},is(k,v){f.push(x=>v===null?x[k]==null:x[k]===v);return api},not(k,o,v){f.push(x=>o==='is'&&v===null?x[k]!=null:x[k]!==v);return api},overlaps(k,arr){f.push(x=>(x[k]||[]).some(v=>arr.includes(v)));return api},
   order(k,o={}){ords.push({k,asc:o.ascending!==false});return api},limit(l){lim=l;return api},range(a,b){off=a;lim=b-a+1;return api},
   insert(p,o={}){op='insert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},upsert(p,o={}){op='upsert';payload=p;conf=o.onConflict;ignoreDup=!!o.ignoreDuplicates;return api},update(p){op='update';payload=p;return api},delete(){op='delete';return api},
   single(){const x=exec();if(x.error)return Promise.resolve(x);const r=[].concat(x.data??[]);return Promise.resolve(r.length===1?{data:r[0],error:null}:{data:null,error:{message:'not found'}})},

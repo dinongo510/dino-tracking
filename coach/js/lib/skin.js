@@ -103,8 +103,8 @@ export const PIXEL_ACH_IMAGES = [
   'prs-1.webp', 'prs-2.webp', 'prs-3.webp', 'prs-4.webp', 'prs-5.webp', 'prs-6.webp',
   'running_km-1.webp', 'running_km-2.webp', 'running_km-3.webp', 'running_km-4.webp', 'running_km-5.webp', 'running_km-6.webp',
   'checkin_streak-1.webp', 'checkin_streak-2.webp', 'checkin_streak-3.webp', 'checkin_streak-4.webp', 'checkin_streak-5.webp', 'checkin_streak-6.webp',
-  'steps_day-1.webp', 'steps_day-2.webp', 'steps_day-3.webp', 'steps_day-4.webp',
-  'steps_total-1.webp', 'steps_total-2.webp',
+  'freestyle-1.webp', 'freestyle-2.webp', 'freestyle-3.webp', 'freestyle-4.webp', 'freestyle-5.webp', 'freestyle-6.webp',
+  'swap_master-1.webp', 'swap_master-2.webp', 'swap_master-3.webp', 'swap_master-4.webp', 'swap_master-5.webp', 'swap_master-6.webp',
 ];
 let pixelAchSet = new Set(PIXEL_ACH_IMAGES);
 

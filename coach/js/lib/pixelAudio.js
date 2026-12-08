@@ -157,18 +157,19 @@ const GROUP_MELODIES = {
     { t: 0.18, dur: 0.08, f: 987.77, type: 'square', v: 0.9 },
     { t: 0.27, dur: 0.26, f: 1318.51, type: 'square', v: 0.95 },
   ],
-  steps_day: [ // Nhịp bước chân nhảy nhót
-    { t: 0, dur: 0.06, f: 440, type: 'triangle', v: 0.85 },
-    { t: 0.09, dur: 0.06, f: 587.33, type: 'triangle', v: 0.85 },
-    { t: 0.18, dur: 0.06, f: 659.25, type: 'square', v: 0.8 },
-    { t: 0.27, dur: 0.2, f: 880, type: 'square', v: 0.9 },
+  freestyle: [ // Thần Ngẫu Hứng — tung xúc xắc vui nhộn (B major/Dorian)
+    { t: 0, dur: 0.06, f: 493.88, type: 'square', v: 0.82 },
+    { t: 0.07, dur: 0.06, f: 659.25, type: 'triangle', v: 0.88 },
+    { t: 0.14, dur: 0.07, f: 739.99, type: 'square', v: 0.85 },
+    { t: 0.22, dur: 0.08, f: 987.77, type: 'square', v: 0.9 },
+    { t: 0.31, dur: 0.25, f: 1174.66, type: 'square', v: 0.95 },
   ],
-  steps_total: [ // Vạn dặm dài lâu
-    { t: 0, dur: 0.09, f: 392, type: 'square', v: 0.8 },
-    { t: 0.1, dur: 0.09, f: 440, type: 'square', v: 0.85 },
-    { t: 0.2, dur: 0.09, f: 587.33, type: 'square', v: 0.9 },
-    { t: 0.3, dur: 0.09, f: 783.99, type: 'square', v: 0.95 },
-    { t: 0.4, dur: 0.32, f: 1046.5, type: 'square', v: 1.0 },
+  swap_master: [ // Vua Đổi Bài — biến hóa lật bài ma thuật (C# / G#)
+    { t: 0, dur: 0.08, f: 369.99, type: 'square', v: 0.8 },
+    { t: 0.09, dur: 0.08, f: 554.37, type: 'square', v: 0.85 },
+    { t: 0.18, dur: 0.08, f: 493.88, type: 'sawtooth', v: 0.8 },
+    { t: 0.27, dur: 0.10, f: 739.99, type: 'square', v: 0.92 },
+    { t: 0.38, dur: 0.30, f: 1108.73, type: 'square', v: 0.98 },
   ],
 };
 
@@ -268,8 +269,10 @@ const PRESETS = {
   'badge-muscle-gain': GROUP_MELODIES.muscle_gain,
   'badge-prs': GROUP_MELODIES.prs,
   'badge-checkin-streak': GROUP_MELODIES.checkin_streak,
-  'badge-steps-day': GROUP_MELODIES.steps_day,
-  'badge-steps-total': GROUP_MELODIES.steps_total,
+  'badge-freestyle': GROUP_MELODIES.freestyle,
+  'badge-swap-master': GROUP_MELODIES.swap_master,
+  'badge-steps-day': GROUP_MELODIES.freestyle,
+  'badge-steps-total': GROUP_MELODIES.swap_master,
   // Mốc quy đổi tạ & cự ly (11 loại, <= 2.2s)
   'eq-rice-bag': transpose(GROUP_MELODIES.meal_streak, 1.0, 1.05),
   'eq-wave': [

@@ -25,8 +25,8 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 | File | Nguồn | URL | Giấy phép |
 |---|---|---|---|
 | `badge-running-km.mp3` | Mixkit — Running through forest (`1232`) + Huge crowd cheering victory (`462`) | https://assets.mixkit.co/active_storage/sfx/1232/1232-preview.mp3 · https://assets.mixkit.co/active_storage/sfx/462/462-preview.mp3 | Mixkit Free License |
-| `badge-steps-day.mp3` | Mixkit — Crunchy road fast walking loop (`1274`) | https://assets.mixkit.co/active_storage/sfx/1274/1274-preview.mp3 | Mixkit Free License |
-| `badge-steps-total.mp3` | Mixkit — Footsteps on pavement (`542`) + Achievement bell (`600`) | https://assets.mixkit.co/active_storage/sfx/542/542-preview.mp3 · https://assets.mixkit.co/active_storage/sfx/600/600-preview.mp3 | Mixkit Free License |
+| `badge-freestyle.mp3` | Internal WebAudio/Python synthesis (DINO-038) | Local repository | Internal project asset |
+| `badge-swap-master.mp3` | Internal WebAudio/Python synthesis (DINO-038) | Local repository | Internal project asset |
 | `badge-workouts.mp3` | Mixkit — Classic clock gong (`1066`) | https://assets.mixkit.co/active_storage/sfx/1066/1066-preview.mp3 | Mixkit Free License |
 | `badge-prs.mp3` | `coach/sfx-raw/pr.mp3` (DINO-022c) | Local repository (`coach/sfx-raw/pr.mp3`) | Internal project asset |
 | `badge-muscle-gain.mp3` | Mixkit — Metal gym plate (`2116`) + Dumbbell pins (`2102`) | https://assets.mixkit.co/active_storage/sfx/2116/2116-preview.mp3 · https://assets.mixkit.co/active_storage/sfx/2102/2102-preview.mp3 | Mixkit Free License |

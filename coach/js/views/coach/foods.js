@@ -43,9 +43,9 @@ export async function coachFoodsView() {
     const q = norm($('#fq').value), g = $('#fg').value;
     const list = foods.filter((f) => (!q || norm(f.name_vi).includes(q)) && (!g || f.food_group === g));
     $('#fc').textContent = `${list.length}/${foods.length} món`;
-    $('#fl').innerHTML = list.slice(0, 200).map((f) => `<li><button class="btn btn--ghost" data-edit="${f.id}" style="flex:1;justify-content:flex-start;text-align:left">
-      <span><strong>${esc(f.name_vi)}</strong> <span class="small muted">· ${esc(f.serving)}${f.food_group ? ' · ' + esc(GROUP_VI[f.food_group] || f.food_group) : ''}</span>
-      <div class="small">${Math.round(f.kcal)} kcal · P ${f.protein_g ?? '–'} · C ${f.carb_g ?? '–'} · F ${f.fat_g ?? '–'}</div></span></button></li>`).join('') || '<li class="small muted">Không có món phù hợp.</li>';
+    $('#fl').innerHTML = list.slice(0, 200).map((f) => `<li style="min-width:0"><button class="btn btn--ghost" data-edit="${f.id}" data-wrap-ok style="flex:1;min-width:0;width:100%;white-space:normal;height:auto;padding:10px 12px;justify-content:flex-start;text-align:left">
+      <span style="min-width:0"><strong>${esc(f.name_vi)}</strong> <span class="small muted">·\u00A0${esc(String(f.serving || '').replace(/ /g, '\u00A0'))}${f.food_group ? ' · ' + esc(GROUP_VI[f.food_group] || f.food_group) : ''}</span>
+      <div class="small">${Math.round(f.kcal)}\u00A0kcal · P ${f.protein_g ?? '–'} · C ${f.carb_g ?? '–'} · F ${f.fat_g ?? '–'}</div></span></button></li>`).join('') || '<li class="small muted">Không có món phù hợp.</li>';
   };
   $('#fq').oninput = draw; $('#fg').onchange = draw; draw();
   document.querySelectorAll('dialog [data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));

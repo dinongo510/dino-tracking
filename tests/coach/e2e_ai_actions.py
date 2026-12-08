@@ -169,7 +169,7 @@ def run_suite(p, engine_name):
 
     pg.click('[data-ai-open-session]')
     pg.wait_for_selector('h1')
-    sess_txt = pg.inner_text('#log')
+    sess_txt = pg.inner_text('#log').replace('\u00a0', ' ')
     ok(f'[{engine_name}] 7 Bấm Mở buổi tập điều hướng tới buổi vừa tạo, bài mobility hiện 45 giây & nghỉ 0:20',
        '#/client/session/' in pg.url and '45 giây' in sess_txt and 'nghỉ 0:20' in sess_txt)
     # Bấm nút đếm giờ 45s cho bài timed -> restbar hiện 0:45

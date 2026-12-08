@@ -76,7 +76,7 @@ export async function coachSessionView({ params }) {
   function drawBlocks() {
     $('#blocks').innerHTML = cur.blocks.map((b, bi) => `
       <div class="card" data-blk="${bi}">
-        <div class="row row--between" style="gap:6px">
+        <div class="row row--between" style="gap:6px;flex-wrap:wrap">
           <select data-bk="block_type" style="max-width:150px">${Object.entries(BLOCK_VI).map(([k, l]) => `<option value="${k}"${k === b.block_type ? ' selected' : ''}>${l}</option>`).join('')}</select>
           <input class="input" data-bk="label" value="${esc(b.label || '')}" placeholder="Nhãn (A, B…)" style="max-width:110px">
           <span style="flex:1"></span>
@@ -99,8 +99,8 @@ export async function coachSessionView({ params }) {
     const ex = exById.get(it.exercise_id);
     const rk = ruleKey(it.progression_rule, cur.day_no);
     return `<div class="card" style="background:var(--bg);margin:0" data-it="${ii}">
-      <div class="row" style="gap:6px">
-        <button class="btn btn--ghost small" data-pick style="flex:1;justify-content:flex-start;text-align:left">${ex ? esc(exName(ex)) : '<em>Chọn bài…</em>'}</button>
+      <div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">
+        <button class="btn btn--ghost small" data-pick data-wrap-ok style="flex:1;min-width:0;justify-content:flex-start;text-align:left;white-space:normal;text-wrap:balance;height:auto;line-height:1.25;padding:6px 8px;font-size:12px">${ex ? esc(exName(ex)) : '<em>Chọn bài…</em>'}</button>
         <button class="btn btn--ghost small" data-imv="-1" ${ii === 0 ? 'disabled' : ''}>↑</button>
         <button class="btn btn--ghost small" data-imv="1" ${ii === b.items.length - 1 ? 'disabled' : ''}>↓</button>
         <button class="btn btn--ghost small" data-idel aria-label="Xóa bài" style="display:inline-flex;align-items:center;justify-content:center">${icon('close', 14)}</button>

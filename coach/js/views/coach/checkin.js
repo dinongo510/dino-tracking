@@ -50,7 +50,7 @@ export async function coachCheckinView({ params, profile }) {
         <span class="badge ${prop.action === 'talk' ? 'badge--hot' : prop.next ? 'badge--ok' : ''}">${esc(prop.reason)}</span></div>
       ${snap.target ? `<p class="small" style="margin:8px 0 0">Mục tiêu hiện tại: ${snap.target.kcal} kcal · P ${snap.target.protein_g} · C ${snap.target.carb_g} · F ${snap.target.fat_g}${prop.next ? ` → <strong>${prop.next.kcal} kcal · P ${prop.next.protein_g} · C ${prop.next.carb_g} · F ${prop.next.fat_g}</strong>` : ''}</p>` : '<p class="small muted" style="margin:8px 0 0">Khách chưa có mục tiêu dinh dưỡng được duyệt.</p>'}
       ${prop.next ? '<button class="btn btn--primary" id="apply" style="margin-top:10px">Áp dụng mục tiêu mới từ hôm nay</button>' : ''}
-      <p class="small muted" style="margin:8px 0 0">Chỉ là đề xuất theo quy tắc (cân đứng 2 tuần + tuân thủ ≥ 80%…). Bạn quyết định.</p>
+      <p class="small muted" style="margin:8px 0 0">Chỉ là đề xuất theo quy tắc (cân đứng 2\u00A0tuần + tuân thủ ≥ 80%…). Bạn quyết định.</p>
     </div>
 
     <h2>Trả lời khách</h2>

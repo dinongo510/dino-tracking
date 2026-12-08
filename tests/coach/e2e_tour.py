@@ -402,6 +402,77 @@ def run_suite(engine_name, capture_shots=False):
         if errs:
             print(f'[{engine_name}] JS_ERRS:', errs[:5])
 
+        # 9. DINO-038: Kiểm mọi bước của 14 tour (11 khách + 3 coach) ở 360/375/390 x Neon/Pixel không che bất kỳ lỗ sáng nào + luôn trọn màn hình
+        overlap_viols = []
+        steps_audited = 0
+        collapse_tested = False
+        audit_db = dict(RICH_DB)
+        audit_db['set_logs'] = list(RICH_DB['set_logs']) + [
+            {'id': 'l2', 'client_id': 'a1', 'block_item_id': 'i2', 'set_no': 2, 'reps': 10, 'load_kg': 60, 'rpe': 8, 'done': True, 'logged_at': f"{(T - datetime.timedelta(days=T.weekday() + 7)).isoformat()}T10:00:00Z"},
+        ]
+        overlap_js = """() => {
+          document.getElementById('achievementCelebrationModal')?.close?.();
+          const card = document.getElementById('tourCard');
+          if (!card || card.hidden) return { ok: false, reason: 'no_card' };
+          const cr = card.getBoundingClientRect();
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const outOfView = cr.left < -1 || cr.top < -1 || cr.right > vw + 1 || cr.bottom > vh + 1;
+          const overlaps = [];
+          for (const r of document.querySelectorAll('.tour-hole-ring')) {
+            const hr = r.getBoundingClientRect();
+            if (hr.width <= 0 || hr.height <= 0) continue;
+            const ix = Math.min(cr.right, hr.right) - Math.max(cr.left, hr.left);
+            const iy = Math.min(cr.bottom, hr.bottom) - Math.max(cr.top, hr.top);
+            if (ix > 0 && iy > 0) overlaps.push({ pin: r.dataset.pinIdx, ix: Math.round(ix), iy: Math.round(iy) });
+          }
+          return { ok: !outOfView && overlaps.length === 0, outOfView, overlaps, stepId: card.dataset.stepId };
+        }"""
+        for vw, vh in [(360, 640), (375, 812), (390, 844)]:
+            for sk in ('neon', 'pixel'):
+                print(f'  [{engine_name}] Check9 {vw}x{vh}/{sk}...', flush=True)
+                ctx_a = new_ctx(width=vw, height=vh)
+                pg_a = ctx_a.new_page()
+                pg_a.on('pageerror', lambda e: errs.append(str(e)))
+                pg_a.emulate_media(reduced_motion='reduce')
+                for role_a, uid_a, tour_ids in [
+                    ('client', 'a1', ['client_app_tour', 'client_session', 'client_plan', 'client_eat', 'client_ai', 'client_progress', 'client_checkin', 'client_watch', 'client_share', 'client_library', 'client_settings']),
+                    ('coach', 'c1', ['coach_app_tour', 'coach_client_manage', 'coach_library_food']),
+                ]:
+                    pg_a.goto(B + '#/login')
+                    pg_a.evaluate("([d,u,sk])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_skin',sk);localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}));}", [audit_db, uid_a, sk])
+                    pg_a.goto(B + ('#/coach' if role_a == 'coach' else '#/client'))
+                    pg_a.wait_for_selector('main', timeout=5000)
+                    for tid in tour_ids:
+                        pg_a.evaluate("async t=>{await import('/coach/js/lib/tourSteps.js');const {startTour}=await import('/coach/js/lib/tour.js');startTour(t,{noPersist:true});}", tid)
+                        pg_a.wait_for_function("() => { const c = document.getElementById('tourCard'); return c && !c.hidden && !document.getElementById('tourNext')?.disabled; }", timeout=6000)
+                        for _ in range(15):
+                            pg_a.wait_for_function("() => !document.getElementById('tourOverlay') || (document.getElementById('tourNext') && !document.getElementById('tourNext').disabled)", timeout=5000)
+                            if not pg_a.evaluate("() => Boolean(document.getElementById('tourOverlay'))"):
+                                break
+                            pg_a.wait_for_timeout(80)
+                            res = pg_a.evaluate(overlap_js)
+                            steps_audited += 1
+                            if not res.get('ok'):
+                                overlap_viols.append((f'{vw}x{vh}/{sk}', tid, res.get('stepId'), res.get('overlaps'), res.get('outOfView')))
+                            if not collapse_tested and pg_a.locator('#tourCollapseBtn').is_visible():
+                                before_col = pg_a.locator('#tourCard').evaluate("c => c.classList.contains('is-collapsed')")
+                                pg_a.click('#tourCollapseBtn', timeout=4000)
+                                pg_a.wait_for_timeout(60)
+                                after_col = pg_a.locator('#tourCard').evaluate("c => c.classList.contains('is-collapsed')")
+                                if before_col != after_col:
+                                    collapse_tested = True
+                                pg_a.click('#tourCollapseBtn', timeout=4000)
+                                pg_a.wait_for_timeout(60)
+                            txt = pg_a.locator('#tourNext').inner_text().strip()
+                            pg_a.click('#tourNext', timeout=4000)
+                            pg_a.wait_for_timeout(60)
+                            if txt == 'Xong':
+                                break
+                        pg_a.wait_for_selector('#tourOverlay', state='detached', timeout=4000)
+                ctx_a.close()
+        ok(f'9 Toàn bộ {steps_audited} bước/14 tour ở 360/375/390 × Neon/Pixel không che vùng soi & trọn màn (vi phạm={len(overlap_viols)}, thu gọn={collapse_tested})',
+           steps_audited >= 250 and len(overlap_viols) == 0 and collapse_tested and not errs)
+
         ctx.close()
         browser.close()
 

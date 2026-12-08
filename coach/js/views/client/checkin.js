@@ -18,11 +18,36 @@ const ROWS = [['sleep', 'Giấc ngủ', 'sleep_score'], ['stress', 'Mức stress
 export async function clientCheckinView({ profile }) {
   clientTabs();
   const today = todayISO(), me = profile.id;
-  const all = await listCheckins(me);
+  render(`<div id="cv"><p class="small"><a href="#/client">← Hôm nay</a></p><h1>Check-in tuần</h1><div class="skeleton-card" style="height:160px"></div></div>`);
+
+  let all, week, ci, snap;
+  try {
+    all = await listCheckins(me);
+    const qs = new URLSearchParams(location.hash.split('?')[1] || '');
+    const rawW = qs.get('w');
+    const qWeek = rawW && /^\d{4}-\d{2}-\d{2}$/.test(rawW) ? rawW : null;
+    week = qWeek || checkinWeekFor(today, new Set(all.map((c) => c.week_start))) || mondayOf(today);
+    ci = all.find((c) => c.week_start === week) || null;
+    snap = await clientSnapshot(me, addDays(week, -14), addDays(week, 6));
+  } catch (err) {
+    console.error('clientCheckinView load:', err);
+    render(`<div id="cv">
+      <p class="small"><a href="#/client">← Hôm nay</a></p>
+      <h1>Check-in tuần</h1>
+      <div class="card card--flag" id="checkinErrCard">
+        <strong>Không tải được check-in tuần</strong>
+        <p class="small muted" style="margin:6px 0 12px">${esc(viError(err))}</p>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn--primary" id="btnRetryCheckin">Thử lại</button>
+          <a class="btn btn--ghost" href="#/client">Về trang chính</a>
+        </div>
+      </div>
+    </div>`);
+    $('#btnRetryCheckin')?.addEventListener('click', () => clientCheckinView({ profile }));
+    return;
+  }
+
   const qs = new URLSearchParams(location.hash.split('?')[1] || '');
-  const week = qs.get('w') || checkinWeekFor(today, new Set(all.map((c) => c.week_start))) || mondayOf(today);
-  const ci = all.find((c) => c.week_start === week) || null;
-  const snap = await clientSnapshot(me, addDays(week, -14), addDays(week, 6));
   const [, , avg] = weekAvgs(snap.measurements, [addDays(week, -14), addDays(week, -7), week]);
   const st = weekStats({ ...snap, weekStart: week, today });
   const editing = !ci || qs.get('edit') === '1';
@@ -61,7 +86,20 @@ export async function clientCheckinView({ profile }) {
   </div>`);
 
   if (!editing) {
-    await renderChat($('#chat'), { clientId: me, contextId: ci.id, type: 'checkin', title: 'Trao đổi về check-in', me, names: { [me]: 'Bạn', [profile.coach_id]: 'Coach' } });
+    const names = { [me]: 'Bạn', ...(profile.coach_id ? { [profile.coach_id]: 'Coach' } : {}) };
+    const loadChatBox = async () => {
+      try {
+        await renderChat($('#chat'), { clientId: me, contextId: ci.id, type: 'checkin', title: 'Trao đổi về check-in', me, names });
+      } catch (err) {
+        console.error('checkin renderChat:', err);
+        const box = $('#chat');
+        if (box) {
+          box.innerHTML = `<div class="card card--flag"><strong>Không tải được trao đổi</strong><p class="small muted" style="margin:6px 0 10px">${esc(viError(err))}</p><button type="button" class="btn btn--ghost small" id="btnRetryCheckinChat">Thử lại</button></div>`;
+          box.querySelector('#btnRetryCheckinChat')?.addEventListener('click', loadChatBox);
+        }
+      }
+    };
+    await loadChatBox();
     return;
   }
   let isDirty = false;

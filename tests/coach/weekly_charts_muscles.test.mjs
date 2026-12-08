@@ -85,7 +85,7 @@ test('weekly.js: computeWorkoutStreak và computeWeeklySummary tính đúng bu�
   assert.equal(summary.badgesEarned.length, 1);
   assert.equal(summary.topMuscle.slug, 'quadriceps');
   assert.equal(summary.proteinGoalDays, 1);
-  assert.equal(summary.avgSteps, 10000);
+  assert.equal(summary.avgSteps, null);
 });
 
 test('weekly.js: tuần trống không báo sai số', () => {

@@ -11,7 +11,7 @@ import {
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-test('DINO-031 / DINO-034: migration 0025, sw >= dcoach-v60, và đủ 48 ACH_LEVEL_IMAGES', () => {
+test('DINO-031 / DINO-034: migration 0025, sw >= dcoach-v60, và đủ 54 ACH_LEVEL_IMAGES', () => {
   const mig = fs.readFileSync(path.join(ROOT, 'supabase/migrations/0025_client_exercise_prefs.sql'), 'utf8');
   assert.ok(mig.includes('create table if not exists public.client_exercise_prefs'));
   assert.ok(mig.includes('cep_own_rw'));
@@ -23,8 +23,8 @@ test('DINO-031 / DINO-034: migration 0025, sw >= dcoach-v60, và đủ 48 ACH_LE
   assert.ok(sw.includes('/coach/js/lib/exercisePrefs.js'));
   assert.ok(sw.includes('/coach/js/views/client/library.js'));
 
-  assert.equal(ACH_LEVEL_IMAGES.length, 48);
-  assert.equal(new Set(ACH_LEVEL_IMAGES).size, 48);
+  assert.equal(ACH_LEVEL_IMAGES.length, 54);
+  assert.equal(new Set(ACH_LEVEL_IMAGES).size, 54);
   for (const f of ACH_LEVEL_IMAGES) {
     assert.ok(sw.includes(`/coach/img/art/ach/${f}`), `sw.js caches ${f}`);
     const pDark = path.join(ROOT, 'coach/img/art/ach', f);
@@ -97,7 +97,7 @@ test('DINO-031: validateVideoUrl chỉ nhận https từ YouTube, TikTok, Instag
   );
 });
 
-test('DINO-031 / DINO-034: badgeImage trả đủ 48 hình riêng biệt cho cả 48 BADGES và giữ fallback theo nhóm', () => {
+test('DINO-031 / DINO-034: badgeImage trả đủ 54 hình riêng biệt cho cả 54 BADGES và giữ fallback theo nhóm', () => {
   const run1 = BADGES.find((b) => b.code === 'run_5');
   const run6 = BADGES.find((b) => b.code === 'run_1700');
   const w1 = BADGES.find((b) => b.code === 'workout_1');
@@ -109,5 +109,5 @@ test('DINO-031 / DINO-034: badgeImage trả đủ 48 hình riêng biệt cho c�
   assert.equal(badgeImage(run1, []), GROUPS.running_km.image);
 
   const allPaths = BADGES.map((b) => badgeImage(b));
-  assert.equal(new Set(allPaths).size, 48, 'all 48 badges map to unique level images');
+  assert.equal(new Set(allPaths).size, 54, 'all 54 badges map to unique level images');
 });

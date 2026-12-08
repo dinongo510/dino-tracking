@@ -2386,8 +2386,99 @@ body.has-minibar main { padding-bottom: calc(168px + var(--safe-b)); }
   touch-action: pan-y;
 }
 .tour-card--sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 9px 12px;
+}
+.tour-card--sheet .tour-card__head,
+.tour-card--sheet .tour-title,
+.tour-card--sheet .tour-text,
+.tour-card--sheet .tour-card__actions {
+  flex: none;
+}
+.tour-card--sheet .tour-title {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.tour-card--sheet .tour-text {
+  font-size: 12.5px;
+  margin-bottom: 8px;
+}
+.tour-card--sheet .tour-points {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.tour-card--sheet .tour-point-row {
+  padding: 5px 8px;
+}
+.tour-card--sheet .tour-point-copy {
+  font-size: 12px;
+}
+.tour-card--sheet .tour-point-copy .small {
+  font-size: 11px;
+}
+.tour-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tour-collapse-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 1;
+}
+.tour-card.is-collapsed {
+  padding: 4px 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.tour-card.is-collapsed .tour-card__head {
+  margin: 0;
+  flex: none;
+}
+.tour-card.is-collapsed .tour-dots,
+.tour-card.is-collapsed .tour-skip-btn,
+.tour-card.is-collapsed #tourPxLogo,
+.tour-card.is-collapsed .tour-text,
+.tour-card.is-collapsed .tour-points,
+.tour-card.is-collapsed #tourPrev {
+  display: none !important;
+}
+.tour-card.is-collapsed .tour-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tour-card.is-collapsed .tour-card__actions {
+  flex: none;
+  margin: 0;
+}
+.tour-card.is-collapsed .tour-card__actions .btn {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 12.5px;
+}
+body.has-tour-active dialog.sheet[open]:not(.modal-celebrate) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 9000;
 }
 [data-theme="light"] .tour-card {
   background: #ffffff;
@@ -2688,3 +2779,22 @@ body.has-tour-active #activeMiniBar {
   line-height: 1.25;
 }
 .px-only { display: none; }
+
+/* DINO-038: cân bằng tiêu đề & chống chữ mồ côi / tràn nút trên màn hẹp */
+h1, h2, h3, .card-title, [data-wrap-ok] {
+  text-wrap: balance;
+}
+main p, main .small, main .muted, main .sub, main .card-sub {
+  text-wrap: pretty;
+}
+@media (max-width: 350px) {
+  .btn--block {
+    font-size: 13px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .quick-btn {
+    font-size: 12.5px;
+    padding: 8px 6px;
+  }
+}

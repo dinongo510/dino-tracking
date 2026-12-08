@@ -75,7 +75,7 @@ export async function coachPlanView({ params, profile }) {
         const start = sessionDate(phase.start_date, w, 1);
         const end = addDays(start, 6);
         const adhocWeek = adhocAll.filter((a) => a.scheduled_on >= start && a.scheduled_on <= end);
-        return `<div class="card"><div class="row row--between"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh tự động)</span>' : ''}</strong>
+        return `<div class="card"><div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh\u00A0tự\u00A0động)</span>' : ''}</strong>
           <span class="small muted">${dm(start)}–${dm(end)}</span></div>
           <ul class="list">${ss.map((s) => `<li><a href="#/coach/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
               <strong>${DAY_VI[s.day_no - 1]} · ${esc(s.title || 'Buổi tập')}</strong>
@@ -93,7 +93,7 @@ export async function coachPlanView({ params, profile }) {
               `).join('')}</ul>
             </div>
           ` : ''}
-          <div class="row" style="gap:6px;margin-top:8px"><button class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
+          <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
             <a class="btn btn--ghost small" href="#/client/adhoc/new?client=${clientId}&date=${start}">+ Buổi ngoài lịch</a>
             ${w > 1 ? `<button class="btn btn--ghost small" data-copy="${w}">Chép tuần ${w - 1} sang</button>` : ''}</div></div>`;
       }).join('')}` : '<div class="card"><p class="muted">Chưa có giai đoạn. Bấm "+ Giai đoạn".</p></div>'}`}

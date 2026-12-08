@@ -13,9 +13,9 @@ export async function clientBodyView({ profile }) {
   clientTabs();
   render(`
     <h1>Cơ thể &amp; Tiến độ</h1>
-    <div class="row" style="gap:8px;margin:6px 0 14px">
-      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" data-tour="body-dash-btn" style="flex:1;text-align:center">Biểu đồ tiến độ →</a>
-      <a class="btn" href="#/client/achievements" id="btnClientAchievements" data-tour="body-ach-btn" style="flex:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 14px">
+      <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" data-tour="body-dash-btn" style="flex:1 1 130px;text-align:center">Biểu đồ tiến độ →</a>
+      <a class="btn" href="#/client/achievements" id="btnClientAchievements" data-tour="body-ach-btn" style="flex:1 1 130px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
     </div>
     <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
     <div id="body" data-tour="body-entry"></div>

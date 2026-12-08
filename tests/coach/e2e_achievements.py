@@ -127,37 +127,31 @@ try:
         toggled_sound_txt = pg.wait_for_selector('#btnToggleSound').text_content()
         ok("4 Nút bật/tắt âm báo hoạt động và chuyển đổi trạng thái", init_sound_txt != toggled_sound_txt)
 
-        # 5. Thẻ nhập bước chân (#stepEntryCard) hiển thị đầy đủ
+        # 5. UI nhập bước chân đã bị gỡ hoàn toàn; xuất hiện đủ 9 nhóm mới (gồm Thần Ngẫu Hứng & Vua Đổi Bài)
         step_card = pg.query_selector('#stepEntryCard')
         steps_input = pg.query_selector('#stepsInput')
-        save_step_btn = pg.query_selector('#btnSaveSteps')
-        ok("5 Thẻ nhập bước chân (#stepEntryCard) có ô nhập và nút Lưu bước", bool(step_card and steps_input and save_step_btn))
+        chips_txt = pg.text_content('.chips') or ''
+        ok("5 UI nhập bước chân & nhóm bước chân đã được gỡ hoàn toàn",
+           step_card is None and steps_input is None and 'Bước chân' not in chips_txt)
 
-        # 6. Bấm chip +5.000 tăng giá trị ô nhập
-        chip_5k = pg.query_selector('button[data-add="5000"]')
-        chip_5k.click()
-        input_val_after_chip = pg.evaluate("el => el.value", steps_input)
-        ok("6 Bấm chip +5.000 cập nhật giá trị ô nhập bước chân", input_val_after_chip == '5000')
+        # 6. Có nhóm Thần Ngẫu Hứng (6) & Vua Đổi Bài (6)
+        pg.click('button[data-group="freestyle"]')
+        pg.wait_for_timeout(200)
+        free_cards = pg.query_selector_all('#badgesGrid .badge-card')
+        ok("6 Lọc theo nhóm 'Thần Ngẫu Hứng' hiển thị đủ 6 huy hiệu", len(free_cards) == 6)
 
-        # 7. Nhập 8.500 và bấm Lưu bước
-        steps_input.fill('8500')
-        save_step_btn.click()
-        pg.wait_for_timeout(600)
-        total_steps_txt = pg.text_content('#stepEntryCard')
-        ok("7 Lưu bước chân thành công và cập nhật tổng bước chân tích lũy", '14.500' in total_steps_txt or '8.500' in total_steps_txt)
+        # 7. Lọc theo nhóm Vua Đổi Bài (6) rồi quay về Tất cả
+        pg.click('button[data-group="swap_master"]')
+        pg.wait_for_timeout(200)
+        swap_cards = pg.query_selector_all('#badgesGrid .badge-card')
+        pg.click('button[data-group="all"]')
+        pg.wait_for_timeout(200)
+        ok("7 Lọc theo nhóm 'Vua Đổi Bài' hiển thị đủ 6 huy hiệu", len(swap_cards) == 6)
 
-        # Đóng modal chúc mừng nếu mở khóa mốc bước chân mới
-        for _ in range(10):
-            close_cel_2 = pg.query_selector('#achievementCelebrationModal[open] #btnCloseCelebration')
-            if not close_cel_2 or not close_cel_2.is_visible():
-                break
-            close_cel_2.click()
-            pg.wait_for_timeout(150)
-
-        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 48 thẻ huy hiệu với 48 hình cấp riêng biệt
+        # 8. Lưới huy hiệu (#badgesGrid) hiển thị 54 thẻ huy hiệu (9 nhóm x 6 cấp) với 54 hình cấp riêng biệt
         badge_srcs = pg.evaluate("() => [...document.querySelectorAll('#badgesGrid .badge-card .badge-art img')].map(i => i.getAttribute('src'))")
-        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 48 thẻ thành tựu với 48 hình riêng biệt",
-           len(badge_srcs) == 48 and len(set(badge_srcs)) == 48)
+        ok("8 Lưới huy hiệu #badgesGrid hiển thị đúng 54 thẻ thành tựu với 54 hình riêng biệt",
+           len(badge_srcs) == 54 and len(set(badge_srcs)) == 54)
 
         # 9. Huy hiệu đã mở khóa hiển thị nhãn ✓ Đã đạt
         unlocked_card = pg.query_selector('.badge-card--unlocked')
