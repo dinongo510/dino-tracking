@@ -8,6 +8,8 @@ import { listCheckins, saveCheckin, clientSnapshot } from '../../lib/checkinStor
 import { renderChat } from '../shared/chat.js';
 import { setLeaveGuard } from '../../router.js';
 import { notifyEvent } from '../../lib/push.js';
+import { getSkin } from '../../lib/skin.js';
+import { playSfx } from '../../lib/sfx.js';
 
 const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const num = (x) => (x == null ? '' : String(Math.round(x * 10) / 10));
@@ -34,7 +36,7 @@ export async function clientCheckinView({ profile }) {
       <div class="card" style="margin:0;padding:12px"><div class="small muted" style="font-size:12px">Buổi tập tuần này</div><div style="font-size:23px;font-weight:800">${st.sessionsPct ?? '—'}${st.sessionsPct != null ? '%' : ''}</div></div>
       <div class="card" style="margin:0;padding:12px"><div class="small muted" style="font-size:12px">Ăn đúng tuần này</div><div style="font-size:23px;font-weight:800">${st.eatPct ?? '—'}${st.eatPct != null ? '%' : ''}</div></div>
     </div>
-    ${editing ? `<form id="cf" class="card card--hi stack">
+    ${editing ? `<form id="cf" class="card card--hi stack" data-tour="checkin-form">
       <label class="field" style="margin:0"><span>Cân trung bình tuần (kg)${avg != null ? ' — app tính từ các lần cân, sửa nếu cần' : ''}</span>
         <input class="input num" name="w" type="number" step="0.1" min="20" max="300" inputmode="decimal" value="${num(ci?.avg_weight_kg ?? avg)}" placeholder="Ví dụ 68,4" style="text-align:center;font-size:20px"></label>
       ${ROWS.map(([k, l, col]) => `<div><div class="small muted" style="margin-bottom:6px">${l}</div>
@@ -43,7 +45,7 @@ export async function clientCheckinView({ profile }) {
       <label class="field" style="margin:0"><span>Điều khó nhất tuần qua?</span><textarea name="hardest" rows="2" placeholder="Ví dụ: tăng ca, ăn ngoài nhiều, đau gối…">${esc(ci?.hardest || '')}</textarea></label>
       <label class="field" style="margin:0"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(ci?.client_note || '')}</textarea></label>
       <button class="btn btn--primary btn--block" style="min-height:54px">${ci ? 'Cập nhật check-in' : 'Gửi check-in'}</button>
-    </form>` : `<div class="card card--hi">
+    </form>` : `<div class="card card--hi" data-tour="checkin-form">
       <div class="row row--between"><strong>Đã gửi check-in</strong><a class="small" href="#/client/checkin?w=${week}&edit=1">Sửa</a></div>
       <ul class="list small" style="margin-top:6px">
         <li><span class="muted">Cân TB</span><strong>${ci.avg_weight_kg != null ? num(Number(ci.avg_weight_kg)).replace('.', ',') + ' kg' : '—'}</strong></li>
@@ -51,9 +53,9 @@ export async function clientCheckinView({ profile }) {
         ${ci.hardest ? `<li><span class="muted">Khó nhất</span><span>${esc(ci.hardest)}</span></li>` : ''}
         ${ci.client_note ? `<li><span class="muted">Ghi chú</span><span>${esc(ci.client_note)}</span></li>` : ''}
       </ul></div>
-      <div class="card"><strong>Coach trả lời</strong>
+      <div class="card" data-tour="checkin-reply"><strong>Coach trả lời</strong>
         <p style="margin:6px 0 0;${ci.coach_reply ? '' : 'color:var(--muted)'}">${ci.coach_reply ? esc(ci.coach_reply).replace(/\n/g, '<br>') : 'Coach sẽ trả lời trong 24 giờ.'}</p></div>
-      <div id="chat"></div>`}
+      <div id="chat" data-tour="checkin-chat"></div>`}
     ${all.filter((c) => c.week_start !== week).length ? `<h2>Các tuần trước</h2><div class="card"><ul class="list">${all.filter((c) => c.week_start !== week).slice(0, 8).map((c) => `<li><a href="#/client/checkin?w=${c.week_start}" style="flex:1;color:var(--text);text-decoration:none">Tuần ${dm(c.week_start)}
       <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}${c.coach_reply ? 'Coach đã trả lời' : 'Chờ coach trả lời'}</div></a></li>`).join('')}</ul></div>` : ''}
   </div>`);
@@ -87,6 +89,7 @@ export async function clientCheckinView({ profile }) {
         if (profile.coach_id && me !== profile.coach_id && savedCi?.id) notifyEvent('checkin_sent', savedCi.id);
         isDirty = false;
         setLeaveGuard(null);
+        if (getSkin() === 'pixel') playSfx('ui-checkin', { volume: 0.75 });
         toast('Đã gửi check-in. Coach sẽ trả lời sớm.');
         const h = `#/client/checkin?w=${week}`;
         if (location.hash === h) clientCheckinView({ profile }); else location.hash = h;

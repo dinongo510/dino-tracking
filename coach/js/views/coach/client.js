@@ -213,7 +213,7 @@ export async function coachClientView({ params, profile }) {
         <span class="chip" data-status-chip="checkin">Check-in: ${ciThisWeek ? 'đã gửi' : 'chưa gửi tuần này'}</span>
       </div>
     </div>
-    <div class="client-tabs-sticky" id="clientTabsBar">
+    <div class="client-tabs-sticky" id="clientTabsBar" data-tour="coach-client-tabs">
       <div class="client-sticky-name" id="clientStickyName">${esc(c.full_name || '(chưa có tên)')}</div>
       <nav class="seg client-tabs" role="tablist" aria-label="Mục quản lý khách" data-noswipe>
         ${CLIENT_TABS.map(([k, label]) => `<button type="button" class="seg-btn${activeTab === k ? ' active' : ''}" role="tab" data-client-tab="${k}" aria-selected="${activeTab === k}">${label}</button>`).join('')}
@@ -271,7 +271,7 @@ export async function coachClientView({ params, profile }) {
       .slice(0, 2);
 
     panel.innerHTML = `
-      <div class="card" id="aiSummaryCard">
+      <div class="card" id="aiSummaryCard" data-tour="coach-ai-summary">
         <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <strong style="font-size:15px">AI tóm tắt tuần</strong>
           <select class="input small" id="aiSumWeek" aria-label="Chọn tuần tóm tắt" style="width:auto;padding:4px 8px;min-height:34px">
@@ -281,7 +281,7 @@ export async function coachClientView({ params, profile }) {
         </div>
         <div id="aiSummaryBody"><div class="skel skel--chart skel--sm"></div></div>
         <div class="row row--between" style="gap:8px;margin-top:10px;flex-wrap:wrap">
-          <span class="small muted">AI có thể sai — đối chiếu số liệu bên dưới</span>
+          <span class="small muted">AI có thể sai — đối chiếu số liệu bên\u00A0dưới</span>
           <div class="row" style="gap:6px" id="aiSummaryActions"></div>
         </div>
       </div>
@@ -310,7 +310,7 @@ export async function coachClientView({ params, profile }) {
       </div>
 
       <div class="quick-grid-2x2" style="margin-top:12px" id="quickActionsGrid">
-        <button type="button" class="btn quick-btn" id="btnQuickChat">Nhắn tin</button>
+        <button type="button" class="btn quick-btn" id="btnQuickChat" data-tour="coach-quick-chat">Nhắn tin</button>
         <a class="btn quick-btn" href="#/client/adhoc/new?client=${id}&mode=pt">Thêm buổi ngoài lịch</a>
         <a class="btn quick-btn btn--primary" href="#/coach/client/${id}/plan">Sửa giáo án</a>
         <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>
@@ -468,13 +468,13 @@ export async function coachClientView({ params, profile }) {
     const fbMap = new Map((fbRes || []).map((f) => [f.session_id, f]));
 
     panel.innerHTML = `
-      <div class="card">
+      <div class="card" data-tour="coach-checkin-box">
         <div class="row row--between" style="gap:8px;flex-wrap:wrap">
           <div>
             <strong>${esc(curProg?.name || 'Giáo án tập luyện')}</strong>
             <div class="small muted">${curProg ? `${curProg.phases?.length || 0} giai đoạn` : 'Chưa có giáo án'} · ${adhocAll.length} buổi ngoài lịch</div>
           </div>
-          <div class="row" style="gap:6px">
+          <div class="row" data-tour="coach-training-actions" style="gap:6px">
             <a class="btn btn--primary small" href="#/coach/client/${id}/plan">Giáo án tập luyện →</a>
             <a class="btn small" href="#/client/adhoc/new?client=${id}&mode=pt">+ Buổi ngoài lịch</a>
           </div>
@@ -523,7 +523,7 @@ export async function coachClientView({ params, profile }) {
     const cis = checkinsRes || [];
 
     panel.innerHTML = `
-      <div class="card">
+      <div class="card" data-tour="coach-checkin-box">
         <div class="row row--between" style="margin-bottom:8px">
           <strong>Check-in tuần (${cis.length})</strong>
           <a class="btn btn--ghost small" href="#/coach/client/${id}/checkins">Mở trang đầy đủ →</a>
@@ -565,7 +565,7 @@ export async function coachClientView({ params, profile }) {
     const sel = new Set(Object.entries(a?.ohsa || {}).filter(([, v]) => v).map(([k]) => k));
 
     panel.innerHTML = `
-      <h2>Gói tập &amp; hình thức</h2><div id="pkg"></div>
+      <h2>Gói tập &amp; hình thức</h2><div id="pkg" data-tour="coach-pkg-box"></div>
       ${flags.length ? `<div class="card card--flag"><strong style="color:var(--danger)">Cờ đỏ — liên hệ khách trước khi giao bài</strong><ul class="small">${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
       ${!h ? '<div class="card"><p class="muted">Khách chưa điền hồ sơ.</p></div>' : !h.updated_at ? '<div class="card"><p class="muted">Khách đang điền hồ sơ dở.</p></div>' : ''}
 
@@ -586,7 +586,7 @@ export async function coachClientView({ params, profile }) {
         <button class="btn small" style="margin-top:8px">Lưu ghi chú</button></form>
 
       <h2>AI Coach</h2>
-      <form id="aiCfgForm" class="card stack" style="gap:10px">
+      <form id="aiCfgForm" data-tour="coach-ai-settings" class="card stack" style="gap:10px">
         <div class="row row--between" style="align-items:center;gap:10px">
           <label class="row" style="min-height:40px;cursor:pointer;font-weight:600">
             <input type="checkbox" id="aiEnabled" name="enabled"${aiCfg?.enabled ? ' checked' : ''}> Bật AI Coach

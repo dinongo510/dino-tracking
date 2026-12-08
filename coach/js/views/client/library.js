@@ -30,10 +30,10 @@ export async function clientLibraryView({ profile }) {
       <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;display:inline-flex">
         ${icon('search', 18)}
       </span>
-      <input class="input" id="libQ" type="search" placeholder="Tìm bài (Anh hoặc Việt không dấu: day nguc, squat…)" autocomplete="off" style="padding-left:38px">
+      <input class="input" id="libQ" data-tour="lib-search" type="search" placeholder="Tìm bài (Anh hoặc Việt không dấu: day nguc, squat…)" autocomplete="off" style="padding-left:38px">
     </div>
 
-    <div class="chips" style="overflow-x:auto;padding-bottom:4px;flex-wrap:nowrap;-webkit-overflow-scrolling:touch">
+    <div class="chips" data-tour="lib-filters" style="overflow-x:auto;padding-bottom:4px;flex-wrap:nowrap;-webkit-overflow-scrolling:touch">
       <button type="button" class="chip" id="libAll" aria-pressed="true" style="flex:none">Tất cả</button>
       ${canPrefs ? `<button type="button" class="chip" id="libFav" aria-pressed="false" style="display:inline-flex;align-items:center;gap:4px;flex:none">${icon('starFill', 13)} Yêu thích</button>` : ''}
       <select id="libCat" class="chip" style="cursor:pointer;flex:none"><option value="">Nhóm: Tất cả</option>${opts(CATEGORY_VI)}</select>
@@ -42,7 +42,7 @@ export async function clientLibraryView({ profile }) {
     </div>
 
     <p class="small muted" id="libCnt" style="margin:4px 0"></p>
-    <div class="card" style="padding:4px 12px"><ul class="list" id="libLs"></ul></div>
+    <div class="card" data-tour="lib-list" style="padding:4px 12px"><ul class="list" id="libLs"></ul></div>
     <p class="center" style="padding:12px 0"><button type="button" class="btn" id="libMore" hidden>Xem thêm</button></p>
   `);
 
@@ -70,7 +70,7 @@ export async function clientLibraryView({ profile }) {
     syncFilterChips();
     const rows = getFilteredRows();
     $('#libCnt').textContent = `${rows.length} bài${rows.length !== list.length ? ` / ${list.length}` : ''}`;
-    $('#libLs').innerHTML = rows.slice(0, st.shown).map((e) => {
+    $('#libLs').innerHTML = rows.slice(0, st.shown).map((e, ri) => {
       const p = prefs.get(e.id);
       const isFav = Boolean(p?.favorite);
       const subVi = e.name_en && e.name_vi && norm(e.name_en) !== norm(e.name_vi) ? e.name_vi : '';
@@ -89,7 +89,7 @@ export async function clientLibraryView({ profile }) {
             <div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(meta || vi(CATEGORY_VI, e.category) || '')}</div>
             ${p?.note ? `<div class="small" style="color:var(--tint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.note)}</div>` : ''}
           </a>
-          ${canPrefs ? `<button type="button" class="btn btn--ghost btn-icon small" data-lib-fav="${esc(e.id)}" aria-pressed="${isFav ? 'true' : 'false'}" aria-label="Yêu thích ${esc(exName(e))}" style="color:${isFav ? 'var(--tint)' : 'var(--muted)'};flex:none">${icon(isFav ? 'starFill' : 'star', 16)}</button>` : ''}
+          ${canPrefs ? `<button type="button" class="btn btn--ghost btn-icon small" ${ri === 0 ? 'data-tour="lib-fav" ' : ''}data-lib-fav="${esc(e.id)}" aria-pressed="${isFav ? 'true' : 'false'}" aria-label="Yêu thích ${esc(exName(e))}" style="color:${isFav ? 'var(--tint)' : 'var(--muted)'};flex:none">${icon(isFav ? 'starFill' : 'star', 16)}</button>` : ''}
         </li>`;
     }).join('') || `<li class="muted">${st.favOnly ? 'Chưa có bài yêu thích nào. Chạm biểu tượng ngôi sao để lưu bài hay dùng.' : 'Không có bài tập nào khớp.'}</li>`;
 
@@ -146,4 +146,8 @@ export async function clientLibraryView({ profile }) {
 
   window.addEventListener('dino:route-leave', () => { io?.disconnect(); }, { once: true });
   draw();
+  import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+    await import('../../lib/tourSteps.js');
+    maybeRenderScreenHint(document.querySelector('main'), { screen: 'library', tourId: 'client_library' });
+  }).catch(() => {});
 }

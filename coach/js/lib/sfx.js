@@ -1,5 +1,7 @@
 // DINO-022c / DINO-030b — Âm thanh sự kiện (tiền tố riêng theo nhóm: eq-*, tier-*, badge-*, ui-*, timer-*).
 // MỖI FILE CHỈ DÙNG CHO 1 SỰ KIỆN giữa EQ_SOUND, TIER_SOUND, GROUP_SOUND. Tôn trọng nút tắt âm (dcoach_sound).
+import { getSkin } from './skin.js';
+import { playPixelSfx, stopPixelSfx, unlockPixelAudio } from './pixelAudio.js';
 
 export const SFX_BASE = '/coach/sfx/';
 
@@ -67,8 +69,14 @@ let unlocked = false;
 
 /** Phát 1 tiếng theo tên. Trả về Promise<boolean> (false nếu tắt âm / không phát được). */
 export function playSfx(name, { volume = 0.9, delay = 0, maxMs = 0 } = {}) {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined') return Promise.resolve(false);
-  if (!name || !SFX_FILES.includes(name) || !soundOn()) return Promise.resolve(false);
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (!name || !soundOn()) return Promise.resolve(false);
+  if (getSkin() === 'pixel') {
+    const firePx = () => Promise.resolve(playPixelSfx(name, { volume }));
+    if (delay <= 0) return firePx();
+    return new Promise((resolve) => { setTimeout(() => firePx().then(resolve), delay); });
+  }
+  if (typeof Audio === 'undefined' || !SFX_FILES.includes(name)) return Promise.resolve(false);
   const fire = () => {
     try {
       let a = cache.get(name);
@@ -105,11 +113,13 @@ export const badgeSound = (b) => (b && GROUP_SOUND[b.group]) || null;
 
 /** Dừng mọi tiếng đang phát (trước khi phát tiếng thành tựu để không bị át). */
 export function stopAllSfx() {
+  stopPixelSfx();
   for (const a of cache.values()) { try { if (!a.paused) a.pause(); } catch { /* */ } }
 }
 
 /** Nạp trước vài tiếng hay dùng (gọi sau lần chạm đầu tiên của người dùng). */
 export function warmSfx(names = ['ui-whoosh', 'badge-workouts']) {
+  if (getSkin() === 'pixel') { unlockPixelAudio(); return; }
   if (typeof Audio === 'undefined') return;
   for (const n of names) if (!cache.has(n) && SFX_FILES.includes(n)) {
     const a = new Audio(SFX_BASE + n + '.mp3'); a.preload = 'auto'; cache.set(n, a);

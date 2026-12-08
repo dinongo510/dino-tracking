@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08080b">
-  <script>try{var r=document.documentElement;var h=localStorage.getItem("dcoach_hue")||"355";var mn=localStorage.getItem("dcoach_accent_mono")||"";r.style.setProperty("--h",h);if(mn==="white"){r.setAttribute("data-accent","white");r.style.setProperty("--s","0%");r.style.setProperty("--l","92%");}else if(mn==="black"){r.setAttribute("data-accent","black");r.style.setProperty("--s","0%");r.style.setProperty("--l","16%");}else{r.removeAttribute("data-accent");r.style.setProperty("--s","92%");r.style.setProperty("--l","62%");}var m=localStorage.getItem("dcoach_theme_mode")||"dark";var hr=new Date().getHours();var isLt=m==="light"||(m==="time"&&hr>=6&&hr<18)||(m==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);if(isLt){r.setAttribute("data-theme","light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#F6F1EC");}}catch(e){}</script>
+  <script>try{var r=document.documentElement;var h=localStorage.getItem("dcoach_hue")||"355";var mn=localStorage.getItem("dcoach_accent_mono")||"";r.style.setProperty("--h",h);if(mn==="white"){r.setAttribute("data-accent","white");r.style.setProperty("--s","0%");r.style.setProperty("--l","92%");}else if(mn==="black"){r.setAttribute("data-accent","black");r.style.setProperty("--s","0%");r.style.setProperty("--l","16%");}else{r.removeAttribute("data-accent");r.style.setProperty("--s","92%");r.style.setProperty("--l","62%");}var m=localStorage.getItem("dcoach_theme_mode")||"dark";var hr=new Date().getHours();var isLt=m==="light"||(m==="time"&&hr>=6&&hr<18)||(m==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);if(isLt){r.setAttribute("data-theme","light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#F6F1EC");}var sk=localStorage.getItem("dcoach_skin")==="pixel"?"pixel":"neon";r.setAttribute("data-skin",sk);var hsh=(location.hash||"").toLowerCase();var zn=hsh.indexOf("eat")>=0||hsh.indexOf("recipes")>=0||hsh.indexOf("nutrition")>=0||hsh.indexOf("foods")>=0?"eat":hsh.indexOf("dash")>=0||hsh.indexOf("achievements")>=0||hsh.indexOf("/phase/")>=0?"prog":hsh.indexOf("/ai")>=0?"ai":hsh.indexOf("checkin")>=0||hsh.indexOf("inbox")>=0||hsh.indexOf("review")>=0?"chat":hsh.indexOf("profile")>=0||hsh.indexOf("tools")>=0||hsh.indexOf("intake")>=0||hsh.indexOf("body")>=0||hsh.indexOf("library")>=0||hsh.indexOf("packages")>=0?"profile":hsh.indexOf("#/coach")===0&&(hsh.indexOf("/plan")>=0||hsh.indexOf("/session")>=0)?"train":hsh.indexOf("#/coach")===0?"coach":"train";r.setAttribute("data-zone",zn);var mom=hsh.indexOf("achievements")>=0||hsh==="#/login"||hsh==="#/forgot"||hsh==="#/set-password"?"arcade":"calm";r.setAttribute("data-moment",mom);if(sk==="pixel"){if(tc)tc.setAttribute("content",isLt?"#F4F0E6":"#1D2B53");var pf=document.createElement("link");pf.id="pixelFontsCss";pf.rel="stylesheet";pf.href="/coach/css/fonts-pixel.css";document.head.appendChild(pf);}}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
@@ -15,11 +15,12 @@
   <meta name="apple-mobile-web-app-title" content="DINOMET">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="/coach/css/coach.css">
+  <link rel="stylesheet" href="/coach/css/skin-pixel.css">
 </head>
 <body>
   <div id="offline" class="banner banner--warn" hidden>Mất kết nối — dữ liệu sẽ đồng bộ khi có mạng lại.</div>
   <header id="topbar" class="topbar" hidden></header>
-  <main id="app" aria-live="polite"><div class="center muted">Đang tải…</div></main>
+  <main id="app" aria-live="polite"><div class="center muted"><img class="px-only" src="/coach/img/logo-pixel.svg" alt="DINOMET" style="width:196px;height:auto;margin:0 auto 12px"><div>Đang tải…</div></div></main>
   <nav id="tabbar" class="tabbar" hidden></nav>
   <div id="toast" class="toast" hidden></div>
   <dialog id="accountSheet" class="sheet sheet--bottom"></dialog>

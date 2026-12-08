@@ -1,0 +1,287 @@
+{
+  "coach/img/art/ach/buoc-chan.webp": {
+    "sum_lum": 5413629.58,
+    "bright_pixels": 69305,
+    "alpha_pixels": 85594
+  },
+  "coach/img/art/ach/buoi-tap.webp": {
+    "sum_lum": 6281009.28,
+    "bright_pixels": 77644,
+    "alpha_pixels": 100910
+  },
+  "coach/img/art/ach/chay-bo.webp": {
+    "sum_lum": 5200749.17,
+    "bright_pixels": 63081,
+    "alpha_pixels": 77651
+  },
+  "coach/img/art/ach/check-bua.webp": {
+    "sum_lum": 5926284.17,
+    "bright_pixels": 72971,
+    "alpha_pixels": 92783
+  },
+  "coach/img/art/ach/check-in.webp": {
+    "sum_lum": 6275784.4,
+    "bright_pixels": 72214,
+    "alpha_pixels": 94071
+  },
+  "coach/img/art/ach/checkin_streak-1.webp": {
+    "sum_lum": 8091396.81,
+    "bright_pixels": 122351,
+    "alpha_pixels": 180190
+  },
+  "coach/img/art/ach/checkin_streak-2.webp": {
+    "sum_lum": 6165000.93,
+    "bright_pixels": 82653,
+    "alpha_pixels": 159883
+  },
+  "coach/img/art/ach/checkin_streak-3.webp": {
+    "sum_lum": 7277137.83,
+    "bright_pixels": 105107,
+    "alpha_pixels": 159684
+  },
+  "coach/img/art/ach/checkin_streak-4.webp": {
+    "sum_lum": 6401680.24,
+    "bright_pixels": 78365,
+    "alpha_pixels": 144085
+  },
+  "coach/img/art/ach/checkin_streak-5.webp": {
+    "sum_lum": 5819406.22,
+    "bright_pixels": 68306,
+    "alpha_pixels": 100866
+  },
+  "coach/img/art/ach/checkin_streak-6.webp": {
+    "sum_lum": 8009703.1,
+    "bright_pixels": 84014,
+    "alpha_pixels": 128562
+  },
+  "coach/img/art/ach/chuoi-lua.webp": {
+    "sum_lum": 8369434.18,
+    "bright_pixels": 87775,
+    "alpha_pixels": 100120
+  },
+  "coach/img/art/ach/giam-can.webp": {
+    "sum_lum": 5245272.07,
+    "bright_pixels": 62512,
+    "alpha_pixels": 77163
+  },
+  "coach/img/art/ach/meal_streak-1.webp": {
+    "sum_lum": 7498404.97,
+    "bright_pixels": 90838,
+    "alpha_pixels": 106949
+  },
+  "coach/img/art/ach/meal_streak-2.webp": {
+    "sum_lum": 4768504.98,
+    "bright_pixels": 54901,
+    "alpha_pixels": 111874
+  },
+  "coach/img/art/ach/meal_streak-3.webp": {
+    "sum_lum": 6433064.23,
+    "bright_pixels": 85223,
+    "alpha_pixels": 161868
+  },
+  "coach/img/art/ach/meal_streak-4.webp": {
+    "sum_lum": 6263159.02,
+    "bright_pixels": 77527,
+    "alpha_pixels": 163332
+  },
+  "coach/img/art/ach/meal_streak-5.webp": {
+    "sum_lum": 7641648.53,
+    "bright_pixels": 80636,
+    "alpha_pixels": 159166
+  },
+  "coach/img/art/ach/meal_streak-6.webp": {
+    "sum_lum": 7860105.49,
+    "bright_pixels": 95657,
+    "alpha_pixels": 153882
+  },
+  "coach/img/art/ach/muscle_gain-1.webp": {
+    "sum_lum": 4975576.49,
+    "bright_pixels": 68011,
+    "alpha_pixels": 94340
+  },
+  "coach/img/art/ach/muscle_gain-2.webp": {
+    "sum_lum": 5355692.42,
+    "bright_pixels": 59714,
+    "alpha_pixels": 148932
+  },
+  "coach/img/art/ach/muscle_gain-3.webp": {
+    "sum_lum": 6900373.73,
+    "bright_pixels": 86430,
+    "alpha_pixels": 154058
+  },
+  "coach/img/art/ach/muscle_gain-4.webp": {
+    "sum_lum": 6093683.24,
+    "bright_pixels": 99922,
+    "alpha_pixels": 127705
+  },
+  "coach/img/art/ach/muscle_gain-5.webp": {
+    "sum_lum": 7266225.95,
+    "bright_pixels": 85084,
+    "alpha_pixels": 157158
+  },
+  "coach/img/art/ach/muscle_gain-6.webp": {
+    "sum_lum": 9314654.04,
+    "bright_pixels": 107015,
+    "alpha_pixels": 149683
+  },
+  "coach/img/art/ach/pr.webp": {
+    "sum_lum": 7475434.19,
+    "bright_pixels": 84344,
+    "alpha_pixels": 99176
+  },
+  "coach/img/art/ach/prs-1.webp": {
+    "sum_lum": 3982944.47,
+    "bright_pixels": 53416,
+    "alpha_pixels": 105090
+  },
+  "coach/img/art/ach/prs-2.webp": {
+    "sum_lum": 3771597.59,
+    "bright_pixels": 50555,
+    "alpha_pixels": 83215
+  },
+  "coach/img/art/ach/prs-3.webp": {
+    "sum_lum": 5128219.25,
+    "bright_pixels": 72365,
+    "alpha_pixels": 155028
+  },
+  "coach/img/art/ach/prs-4.webp": {
+    "sum_lum": 5958033.16,
+    "bright_pixels": 66173,
+    "alpha_pixels": 151029
+  },
+  "coach/img/art/ach/prs-5.webp": {
+    "sum_lum": 6769985.05,
+    "bright_pixels": 79857,
+    "alpha_pixels": 130455
+  },
+  "coach/img/art/ach/prs-6.webp": {
+    "sum_lum": 6789447.07,
+    "bright_pixels": 75554,
+    "alpha_pixels": 130034
+  },
+  "coach/img/art/ach/running_km-1.webp": {
+    "sum_lum": 6108283.34,
+    "bright_pixels": 82817,
+    "alpha_pixels": 98731
+  },
+  "coach/img/art/ach/running_km-2.webp": {
+    "sum_lum": 6279907.98,
+    "bright_pixels": 71591,
+    "alpha_pixels": 92429
+  },
+  "coach/img/art/ach/running_km-3.webp": {
+    "sum_lum": 6098568.15,
+    "bright_pixels": 78228,
+    "alpha_pixels": 106925
+  },
+  "coach/img/art/ach/running_km-4.webp": {
+    "sum_lum": 7838804.28,
+    "bright_pixels": 121804,
+    "alpha_pixels": 135294
+  },
+  "coach/img/art/ach/running_km-5.webp": {
+    "sum_lum": 8274544.05,
+    "bright_pixels": 121335,
+    "alpha_pixels": 145491
+  },
+  "coach/img/art/ach/running_km-6.webp": {
+    "sum_lum": 7680519.77,
+    "bright_pixels": 101528,
+    "alpha_pixels": 123322
+  },
+  "coach/img/art/ach/steps_day-1.webp": {
+    "sum_lum": 2529066.64,
+    "bright_pixels": 38431,
+    "alpha_pixels": 84033
+  },
+  "coach/img/art/ach/steps_day-2.webp": {
+    "sum_lum": 5746736.09,
+    "bright_pixels": 69005,
+    "alpha_pixels": 135539
+  },
+  "coach/img/art/ach/steps_day-3.webp": {
+    "sum_lum": 4389038.58,
+    "bright_pixels": 59537,
+    "alpha_pixels": 146457
+  },
+  "coach/img/art/ach/steps_day-4.webp": {
+    "sum_lum": 5689715.81,
+    "bright_pixels": 80476,
+    "alpha_pixels": 149944
+  },
+  "coach/img/art/ach/steps_total-1.webp": {
+    "sum_lum": 8009462.96,
+    "bright_pixels": 95794,
+    "alpha_pixels": 160145
+  },
+  "coach/img/art/ach/steps_total-2.webp": {
+    "sum_lum": 4493246.74,
+    "bright_pixels": 62304,
+    "alpha_pixels": 141721
+  },
+  "coach/img/art/ach/tang-co.webp": {
+    "sum_lum": 6147692.74,
+    "bright_pixels": 71761,
+    "alpha_pixels": 91231
+  },
+  "coach/img/art/ach/weight_loss-1.webp": {
+    "sum_lum": 6223303.27,
+    "bright_pixels": 82591,
+    "alpha_pixels": 104921
+  },
+  "coach/img/art/ach/weight_loss-2.webp": {
+    "sum_lum": 4464367.64,
+    "bright_pixels": 74306,
+    "alpha_pixels": 172889
+  },
+  "coach/img/art/ach/weight_loss-3.webp": {
+    "sum_lum": 7458878.1,
+    "bright_pixels": 77671,
+    "alpha_pixels": 127130
+  },
+  "coach/img/art/ach/weight_loss-4.webp": {
+    "sum_lum": 3991784.35,
+    "bright_pixels": 52838,
+    "alpha_pixels": 113865
+  },
+  "coach/img/art/ach/weight_loss-5.webp": {
+    "sum_lum": 8229571.78,
+    "bright_pixels": 96064,
+    "alpha_pixels": 154161
+  },
+  "coach/img/art/ach/weight_loss-6.webp": {
+    "sum_lum": 6884922.97,
+    "bright_pixels": 75641,
+    "alpha_pixels": 124415
+  },
+  "coach/img/art/ach/workouts-1.webp": {
+    "sum_lum": 3316776.41,
+    "bright_pixels": 44719,
+    "alpha_pixels": 94572
+  },
+  "coach/img/art/ach/workouts-2.webp": {
+    "sum_lum": 6012191.39,
+    "bright_pixels": 72961,
+    "alpha_pixels": 143364
+  },
+  "coach/img/art/ach/workouts-3.webp": {
+    "sum_lum": 4574255.77,
+    "bright_pixels": 57933,
+    "alpha_pixels": 136506
+  },
+  "coach/img/art/ach/workouts-4.webp": {
+    "sum_lum": 6798636.13,
+    "bright_pixels": 75490,
+    "alpha_pixels": 123968
+  },
+  "coach/img/art/ach/workouts-5.webp": {
+    "sum_lum": 9349446.61,
+    "bright_pixels": 95730,
+    "alpha_pixels": 143863
+  },
+  "coach/img/art/ach/workouts-6.webp": {
+    "sum_lum": 7407403.01,
+    "bright_pixels": 89748,
+    "alpha_pixels": 137016
+  }
+}

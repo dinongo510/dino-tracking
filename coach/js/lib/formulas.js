@@ -6,6 +6,9 @@
 
 const round = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
 
+/** Ghép số và đơn vị bằng khoảng trắng không ngắt (\u00A0). */
+export const nbUnit = (val, unit) => `${val}\u00A0${unit}`;
+
 // ---------- 5.1 NĂNG LƯỢNG ----------
 export const ACTIVITY_FACTORS = { sedentary: 1.2, light: 1.375, moderate: 1.55, high: 1.725, athlete: 1.9 };
 

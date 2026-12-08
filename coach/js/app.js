@@ -22,7 +22,9 @@ import { coachReviewView } from './views/coach/review.js';
 import { coachInboxView } from './views/coach/inbox.js';
 import { flushPending } from './lib/logStore.js';
 import { applyHue, getHue, initTheme } from './lib/theme.js';
+import { initSkin } from './lib/skin.js';
 initTheme(); // khởi tạo màu & chế độ sáng/tối (DINO-021)
+initSkin(); // khởi tạo skin Neon / Pixel Arcade (DINO-037)
 
 (function initDebugOverlay() {
   try {
@@ -178,16 +180,30 @@ if ('serviceWorker' in navigator) {
     }
     await start();
     syncMiniBar();
-    // DINO-026: Onboarding 4 thẻ cho khách lần đầu sau khi intro xong (không chặn app tải)
-    Promise.resolve(introDone).then(async () => {
+    // DINO-035: Hướng dẫn từng bước tự động cho khách/coach mới sau khi intro xong
+    const tryAutoTour = async () => {
       try {
         const sNow = await getSession();
         if (!sNow) return;
         const p = await getProfile();
         const h = location.hash || '';
-        const blocked = h.startsWith('#/client/intake') || h.startsWith('#/login') || h.startsWith('#/set-password') || h.startsWith('#/coach');
-        if (!blocked && shouldShowOnboarding({ role: p?.role })) showOnboarding();
-      } catch { /* bỏ qua lỗi mạng khi kiểm tra onboarding */ }
+        const blocked = h.startsWith('#/client/intake') || h.startsWith('#/login') || h.startsWith('#/forgot') || h.startsWith('#/set-password') || h.startsWith('#/terms') || h.startsWith('#/privacy');
+        if (blocked || document.getElementById('introSplash') || document.querySelector('dialog[open]')) return;
+        const [{ shouldShowAutoTour, isTourActive, startTour }] = await Promise.all([
+          import('./lib/tour.js'),
+          import('./lib/tourSteps.js'),
+        ]);
+        if (isTourActive()) return;
+        if (p?.role === 'coach' && h.startsWith('#/coach') && shouldShowAutoTour({ role: 'coach' })) {
+          startTour('coach_app_tour');
+        } else if (p?.role === 'client' && !h.startsWith('#/coach') && shouldShowAutoTour({ role: 'client' })) {
+          startTour('client_app_tour');
+        }
+      } catch { /* bỏ qua lỗi mạng khi kiểm tra tour */ }
+    };
+    Promise.resolve(introDone).then(() => tryAutoTour());
+    window.addEventListener('dino:trigger-auto-tour', () => {
+      Promise.resolve(introDone).then(() => setTimeout(tryAutoTour, 80));
     });
   } catch (err) {
     console.error(err);

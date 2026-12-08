@@ -20,6 +20,7 @@ import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.j
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
 import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
+import { pixelLabel } from '../../lib/skin.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
@@ -90,7 +91,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
-    <div class="tiles">
+    <div class="tiles" data-tour="dash-tiles">
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
       ${tile('Ăn đúng 7 ngày', l7.eatPct != null ? `${l7.eatPct}%` : '—')}
@@ -144,7 +145,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
     $('#charts').innerHTML = `
       <!-- 1. Tổng kết tuần (8 tuần trước) -->
-      <section class="prog-section" id="pastWeeksCard">
+      <section class="prog-section" id="pastWeeksCard" data-tour="dash-wrapped">
         <div class="row row--between" style="margin-bottom:6px">
           <h2 style="margin:0">Tổng kết tuần</h2>
           <span class="small muted">8 tuần gần nhất</span>
@@ -155,14 +156,14 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       </section>
 
       <!-- 2. Nhóm cơ tuần này -->
-      <div class="card" id="muscleHeatmapCard" style="margin-top:12px">
+      <div class="card" id="muscleHeatmapCard" data-tour="dash-muscles" style="margin-top:12px">
         <div class="row row--between" style="align-items:flex-start;gap:8px">
           <div>
             <h3 style="margin:0 0 2px">Nhóm cơ tuần này</h3>
             <div class="small muted">Tuần ${esc(curWeek.label)} · số hiệp làm việc</div>
           </div>
-          <div id="activeMuscleLabel" class="badge" style="font-weight:600;font-size:12px;padding:6px 10px;text-align:right">
-            Chạm bó cơ để xem chi tiết
+          <div id="activeMuscleLabel" class="badge" style="font-weight:600;font-size:12px;padding:6px 10px;text-align:right;white-space:nowrap">
+            Chạm chọn bó\u00A0cơ
           </div>
         </div>
         <div class="row" style="justify-content:space-around;gap:12px;margin:14px 0 8px;text-align:center" id="bodymapContainer">
@@ -205,7 +206,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       </div>
 
       <!-- 3. 1RM ước tính theo bài -->
-      <div class="card" id="singleE1rmCard" style="margin-top:14px">
+      <div class="card" id="singleE1rmCard" data-tour="dash-e1rm" style="margin-top:14px">
         <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <div>
             <h3 style="margin:0">1RM ước tính theo bài</h3>
@@ -263,7 +264,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
               })
             : (roll.raw.length
                 ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: roll.raw, line: false }, { name: 'TB 7 ngày', points: roll.rolling, dots: false, color: 'var(--a2)' }] })
-                : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng này.</p></div>')}
+                : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng\u00A0này.</p></div>')}
         </div>
       </div>
 
@@ -272,15 +273,15 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${c.waist.length || c.hip.length ? `<div class="card chart-scroll">${L({ id: 'circ', title: 'Vòng eo / mông', unit: 'cm', series: [{ name: 'Eo', points: c.waist }, { name: 'Mông', points: c.hip }] })}</div>` : ''}
       ${ib.smm.length || ib.ffm.length || ib.pbf.length ? `<div class="card chart-scroll">${L({ id: 'inbody', title: 'InBody: cơ (SMM) & khối không mỡ (FFM)', unit: 'kg', series: [{ name: 'SMM', points: ib.smm }, { name: 'FFM', points: ib.ffm }] })}
         ${L({ id: 'pbf', title: 'InBody: mỡ (PBF)', unit: '%', series: [{ name: 'PBF', points: ib.pbf, color: 'var(--a3)' }] })}</div>`
-        : (!c.waist.length && !c.hip.length ? '<div class="card"><p class="small muted" style="margin:0">Chưa có dữ liệu vòng đo hoặc InBody trong khoảng này.</p></div>' : '')}
+        : (!c.waist.length && !c.hip.length ? '<div class="card"><p class="small muted" style="margin:0">Chưa có dữ liệu vòng đo hoặc InBody trong khoảng\u00A0này.</p></div>' : '')}
 
       <h2>Sức mạnh &amp; Khối lượng</h2>
       <div class="card chart-scroll">${barChart({ id: 'volume', title: 'Khối lượng tạ mỗi tuần theo nhóm cơ', unit: 'kg (rep × tạ)', labels: mondays, series: vol, stacked: true, markers })}</div>
 
-      <h2>Chạy</h2>
+      <h2 data-tour="dash-run">Chạy</h2>
       ${run.any ? `<div class="card chart-scroll">${barChart({ id: 'km', title: 'Km mỗi tuần', unit: 'km', labels: mondays, series: [{ name: 'km', values: run.km }], yFmt: (v) => fmtNum(v), markers })}
         ${L({ id: 'pace', title: run.easyOnly ? 'Pace TB các buổi easy (vùng tim 1–2)' : 'Pace TB các buổi chạy', unit: 'phút/km', series: [{ name: 'Pace', points: run.pace, color: 'var(--a2)' }], yFmt: fmtPace })}</div>`
-        : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng này.</p></div>'}
+        : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng\u00A0này.</p></div>'}
       ${D.runImports?.length ? renderRunImportCardHtml(D.runImports[0], { compact: true }) : ''}
 
       <h2>Tuân thủ</h2>
@@ -313,10 +314,13 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         </div>
       </div>
 
-      <div class="card" id="prCard" style="margin-top:14px">
+      <div class="card" id="prCard" data-tour="dash-pr" style="margin-top:14px">
         <div class="row row--between">
-          <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
-          <span class="small muted">Top 10 thành tích</span>
+          <div>
+            <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
+            <span class="px-only px-label px-sub-tag">${pixelLabel('highScores')}</span>
+          </div>
+          <span class="small muted" style="white-space:nowrap;flex:none">Top 10 thành\u00A0tích</span>
         </div>
         ${prs.length ? `
           <ul class="list small" style="margin-top:8px">
@@ -431,6 +435,12 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
   document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; draw(); }));
   draw();
+  if (!coach && !embedded) {
+    import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+      await import('../../lib/tourSteps.js');
+      maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress' });
+    }).catch(() => {});
+  }
 
   // ---- Coach: chọn bài theo dõi ----
   const dlg = q('#dlg');

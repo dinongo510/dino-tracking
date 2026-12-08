@@ -1,8 +1,9 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v61';
+const VERSION = 'dcoach-v67';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
+  '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
   '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/dinometric.js',
   '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js',
@@ -28,6 +29,12 @@ const SHELL = [
   '/coach/js/views/shared/shareSheet.js', '/coach/js/lib/ics.js', '/coach/js/lib/calendarStore.js', '/coach/js/views/client/calendarSheet.js',
   '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', // DINO-029 + 029b
   '/coach/js/lib/exercisePrefs.js', '/coach/js/views/client/library.js', // DINO-031
+  '/coach/js/lib/tour.js', '/coach/js/lib/tourSteps.js', // DINO-035
+  '/coach/js/lib/skin.js', '/coach/js/lib/pixelAudio.js', '/coach/js/lib/pixelArt.js', // DINO-037 + 037b
+  '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
+  '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
+  '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',
+  '/coach/fonts/VT323-OFL.txt', '/coach/fonts/PressStart2P-OFL.txt',
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',
@@ -69,6 +76,23 @@ const SHELL = [
   '/coach/img/art/tool/tim-mach.webp', '/coach/img/art/tool/tinh-ta.webp', '/coach/img/art/tool/wod-ngau-nhien.webp',
   '/coach/img/art/type/chay-bo.webp', '/coach/img/art/type/khoa-goi.webp', '/coach/img/art/type/phuc-hoi.webp',
   '/coach/img/art/type/suc-manh.webp', '/coach/img/art/type/tap-bu.webp', '/coach/img/art/type/wod.webp',
+  // DINO-037 Hình thành tựu pixel (48 hình 8-bit)
+  '/coach/img/ach/pixel/workouts-1.webp', '/coach/img/ach/pixel/workouts-2.webp', '/coach/img/ach/pixel/workouts-3.webp',
+  '/coach/img/ach/pixel/workouts-4.webp', '/coach/img/ach/pixel/workouts-5.webp', '/coach/img/ach/pixel/workouts-6.webp',
+  '/coach/img/ach/pixel/meal_streak-1.webp', '/coach/img/ach/pixel/meal_streak-2.webp', '/coach/img/ach/pixel/meal_streak-3.webp',
+  '/coach/img/ach/pixel/meal_streak-4.webp', '/coach/img/ach/pixel/meal_streak-5.webp', '/coach/img/ach/pixel/meal_streak-6.webp',
+  '/coach/img/ach/pixel/weight_loss-1.webp', '/coach/img/ach/pixel/weight_loss-2.webp', '/coach/img/ach/pixel/weight_loss-3.webp',
+  '/coach/img/ach/pixel/weight_loss-4.webp', '/coach/img/ach/pixel/weight_loss-5.webp', '/coach/img/ach/pixel/weight_loss-6.webp',
+  '/coach/img/ach/pixel/muscle_gain-1.webp', '/coach/img/ach/pixel/muscle_gain-2.webp', '/coach/img/ach/pixel/muscle_gain-3.webp',
+  '/coach/img/ach/pixel/muscle_gain-4.webp', '/coach/img/ach/pixel/muscle_gain-5.webp', '/coach/img/ach/pixel/muscle_gain-6.webp',
+  '/coach/img/ach/pixel/prs-1.webp', '/coach/img/ach/pixel/prs-2.webp', '/coach/img/ach/pixel/prs-3.webp',
+  '/coach/img/ach/pixel/prs-4.webp', '/coach/img/ach/pixel/prs-5.webp', '/coach/img/ach/pixel/prs-6.webp',
+  '/coach/img/ach/pixel/running_km-1.webp', '/coach/img/ach/pixel/running_km-2.webp', '/coach/img/ach/pixel/running_km-3.webp',
+  '/coach/img/ach/pixel/running_km-4.webp', '/coach/img/ach/pixel/running_km-5.webp', '/coach/img/ach/pixel/running_km-6.webp',
+  '/coach/img/ach/pixel/checkin_streak-1.webp', '/coach/img/ach/pixel/checkin_streak-2.webp', '/coach/img/ach/pixel/checkin_streak-3.webp',
+  '/coach/img/ach/pixel/checkin_streak-4.webp', '/coach/img/ach/pixel/checkin_streak-5.webp', '/coach/img/ach/pixel/checkin_streak-6.webp',
+  '/coach/img/ach/pixel/steps_day-1.webp', '/coach/img/ach/pixel/steps_day-2.webp', '/coach/img/ach/pixel/steps_day-3.webp', '/coach/img/ach/pixel/steps_day-4.webp',
+  '/coach/img/ach/pixel/steps_total-1.webp', '/coach/img/ach/pixel/steps_total-2.webp',
 ];
 
 self.addEventListener('install', (e) => {

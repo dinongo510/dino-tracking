@@ -1,8 +1,16 @@
 // Tiện ích giao diện dùng chung DINOMET
+import { artSrc, currentTheme } from './lib/art.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 /** Escape chuỗi trước khi chèn vào HTML (chống XSS từ dữ liệu người dùng). */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Ghép số và đơn vị bằng khoảng trắng không ngắt (\u00A0) để không bị rớt dòng lẻ đơn vị. */
+export const nbUnit = (val, unit) => `${val}\u00A0${unit}`;
+/** Giữ các cụm ngắn (số+đơn vị, ngày, Tuần X) liền dòng bằng \u00A0. */
+export const keepUnits = (text) => String(text ?? '')
+  .replace(/(\d+(?:[.,/]\d+)?)\s+(kg|km|kcal|g|phút|bước|%|giây|buổi|tuần|ngày|vòng|hiệp|m|cm|rep|lít|bữa|lần|chặng|bao|chiếc|con)\b/gi, '$1\u00A0$2')
+  .replace(/\b(Tuần|Tháng|Cấp|Hiệp|Vòng|Mức)\s+(\d)/gi, '$1\u00A0$2');
 
 export function render(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
 
@@ -100,7 +108,7 @@ export function tabbar(items) {
   const hit = (h) => cur === h || cur.startsWith(h + '/');
   const active = items.find((i) => (i.also || []).some(hit)) || items.filter((i) => hit(i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   nav.innerHTML = items.map((i) => `
-    <a href="${i.href}"${i === active ? ' aria-current="page"' : ''}${i.disabled ? ' aria-disabled="true"' : ''}${i.dot ? ' class="tab-dot"' : ''}>
+    <a href="${i.href}"${i === active ? ' aria-current="page"' : ''}${i.disabled ? ' aria-disabled="true"' : ''}${i.dot ? ' class="tab-dot"' : ''}${i.tour ? ` data-tour="${esc(i.tour)}"` : ''}>
       ${icon(i.icon)}
       <span class="tab-label">${esc(i.label)}</span>
       ${i.badge ? `<span class="tab-badge">${i.badge}</span>` : ''}
@@ -122,11 +130,11 @@ export function topbar(profile) {
     : esc(initials);
   bar.innerHTML = `
     <div class="topbar-left">
-      <img src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
+      <img src="${artSrc('/coach/icons/logo-mark.png', currentTheme())}" data-neon-src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>
-    <button id="btnAvatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
+    <button id="btnAvatar" data-tour="topbar-avatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
   `;
   bar.hidden = false;
   $('#btnAvatar').onclick = () => accountSheet(profile);
@@ -149,6 +157,7 @@ export async function accountSheet(profile) {
   const dlg = $('#accountSheet');
   if (!dlg) return;
   const { themePickerHtml, bindThemePicker } = await import('./lib/theme.js');
+  const { skinPickerHtml, bindSkinPicker } = await import('./lib/skin.js');
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
   const initials = getInitials(profile.full_name);
@@ -169,18 +178,20 @@ export async function accountSheet(profile) {
     <div class="stack" style="gap:8px;margin-bottom:16px">
       ${isCoach && inSelf ? `<button class="btn btn--primary btn--block" id="actBackCoach">← Về giao diện Coach</button>` : ''}
       ${isCoach && !inSelf ? `<button class="btn btn--block" id="actSelfMode">Mở "Tập của tôi" →</button>` : ''}
+      ${isCoach ? `<button type="button" class="btn btn--block" id="actCoachHelp">Hướng dẫn sử dụng</button>` : ''}
       ${(!isCoach || inSelf) ? `<a class="btn btn--block" href="#/client/library" id="actClientLib" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('book', 15)} Kho bài tập</a>` : ''}
-      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Xem lại hướng dẫn</button>` : ''}
+      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Hướng dẫn sử dụng</button>` : ''}
     </div>
 
     ${themePickerHtml()}
+    ${skinPickerHtml()}
 
-    <label class="row row--between card" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
-      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông nghỉ</div></span></span>
+    <label class="row row--between card" data-tour="account-sound" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
+      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông\u00A0nghỉ</div></span></span>
       <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
     </label>
 
-    <div class="card stack" id="pushBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+    <div class="card stack" id="pushBox" data-tour="account-push" style="margin-top:12px;padding:12px 14px;gap:8px">
       <div class="row row--between" style="align-items:center;gap:8px">
         <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <strong>Thông báo</strong></span>
         <span id="pushStatusText" class="small muted">Đang kiểm tra…</span>
@@ -190,7 +201,7 @@ export async function accountSheet(profile) {
     </div>
 
     ${!isCoach ? `
-    <div class="card stack" id="watchBox" style="margin-top:12px;padding:12px 14px;gap:8px">
+    <div class="card stack" id="watchBox" data-tour="account-watch" style="margin-top:12px;padding:12px 14px;gap:8px">
       <div class="row row--between" style="align-items:center;gap:8px">
         <span style="display:inline-flex;align-items:center;gap:8px">${icon('timer', 16)} <strong>Đồng hồ thể thao</strong></span>
         <span id="watchStatusText" class="small muted">Đang kiểm tra…</span>
@@ -199,12 +210,13 @@ export async function accountSheet(profile) {
     </div>` : ''}
 
     <div style="margin-top:16px">
-      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh</button>
+      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh &amp; font</button>
       <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
       <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
     </div>
   `;
   bindThemePicker(dlg);
+  bindSkinPicker(dlg);
   // DINO-022d: bật/tắt âm thanh hiệu ứng (dùng chung cho cả app)
   const sfx = await import('./lib/sfx.js');
   const snd = $('#actSound'); snd.checked = sfx.soundOn();
@@ -407,7 +419,7 @@ export async function accountSheet(profile) {
       const st = await watch.getWatchStatus();
       if (!st?.linked) {
         stEl.textContent = 'Chưa kết nối';
-        actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect">Kết nối đồng hồ</button>`;
+        actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect" data-tour="account-watch-btn">Kết nối đồng hồ</button>`;
         $('#btnWatchConnect', dlg).onclick = openConnectWatchSheet;
         return;
       }
@@ -453,8 +465,17 @@ export async function accountSheet(profile) {
   if ($('#actOnboarding')) {
     $('#actOnboarding').onclick = async () => {
       dlg.close();
-      const { showOnboarding } = await import('./views/client/onboarding.js');
-      showOnboarding({ force: true });
+      await import('./lib/tourSteps.js');
+      const { openHelpCenter } = await import('./lib/tour.js');
+      openHelpCenter({ role: 'client' });
+    };
+  }
+  if ($('#actCoachHelp')) {
+    $('#actCoachHelp').onclick = async () => {
+      dlg.close();
+      await import('./lib/tourSteps.js');
+      const { openHelpCenter } = await import('./lib/tour.js');
+      openHelpCenter({ role: 'coach' });
     };
   }
 
@@ -557,7 +578,7 @@ export function skeleton(kind = 'cards') {
   </div>`;
 }
 
-/** DINO-031 — Overlay Ghi công âm thanh (bắt buộc theo CC BY 4.0 VAIS-1000). Safe cho iOS 16.4+ (dùng div). */
+/** DINO-031 / DINO-037 — Overlay Ghi công âm thanh & font. Safe cho iOS 16.4+ (dùng div). */
 export function openAudioCreditsSheet() {
   document.getElementById('audioCreditsOverlay')?.remove();
   const prevOv = document.body.style.overflow;
@@ -568,12 +589,12 @@ export function openAudioCreditsSheet() {
   ov.className = 'tools-overlay share-sheet-overlay';
   ov.setAttribute('role', 'dialog');
   ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', 'Ghi công âm thanh');
+  ov.setAttribute('aria-label', 'Ghi công âm thanh & font');
   ov.innerHTML = `
     <div class="tools-overlay__panel">
       <div class="sheet-handle"></div>
       <div class="row row--between" style="flex:none;margin-bottom:8px">
-        <strong style="font-size:16px">Ghi công âm thanh</strong>
+        <strong style="font-size:16px">Ghi công âm thanh &amp; font</strong>
         <button type="button" class="btn btn--ghost small" id="btnCreditsClose" aria-label="Đóng">${icon('close', 18)}</button>
       </div>
       <div class="tools-sheet__body stack" style="gap:10px">
@@ -583,12 +604,17 @@ export function openAudioCreditsSheet() {
           <p class="small muted" style="margin:0">Nguồn dữ liệu: <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">IEEE DataPort VAIS-1000</a> · Mô hình: <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a></p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
-          <strong>Hiệu ứng âm thanh (SFX)</strong>
-          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu đếm ngược tổng hợp chuẩn sine gốc trong ứng dụng.</p>
+          <strong>Hiệu ứng âm thanh &amp; nhạc chiptune</strong>
+          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu tổng hợp trong skin Neon.</p>
+          <p class="small muted" style="margin:0"><strong>Skin Pixel Arcade:</strong> Âm 8-bit &amp; nhạc chiptune tạo bằng code trong app (WebAudio square/triangle/noise) — Project-owned / CC0.</p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
           <strong>Nhạc nền đồng hồ toàn màn hình</strong>
           <p class="small muted" style="margin:0">Pixabay (<a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a> — bộ track luyện tập được cấp phép sử dụng trong DINOMET).</p>
+        </div>
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong>Phông chữ Pixel Arcade</strong>
+          <p class="small muted" style="margin:0"><strong>VT323</strong> (Peter Hull) và <strong>Press Start 2P</strong> (CodeMan38) — phát hành theo <a href="https://scripts.sil.org/OFL" target="_blank" rel="noopener">SIL Open Font License 1.1 (OFL)</a>, lưu cục bộ tại <code>/coach/fonts/</code>.</p>
         </div>
       </div>
     </div>`;

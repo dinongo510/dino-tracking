@@ -125,7 +125,12 @@ export async function intakeView({ profile, params = {} }) {
           render(`<div class="card ${flags.length ? 'card--flag' : ''}"><h1>Cảm ơn bạn!</h1>
             <p>${flags.length ? 'Coach sẽ nhắn bạn trong 24 giờ để hỏi thêm. Có thể Coach đề nghị bạn hỏi ý kiến bác sĩ trước khi bắt đầu, để mình tập an toàn và lâu dài.'
               : 'Hồ sơ đã gửi tới Coach. Coach sẽ dùng thông tin này để thiết kế kế hoạch cho bạn.'}</p>
-            <a class="btn btn--primary btn--block" href="#/client">Về trang chính</a></div>`);
+            <a class="btn btn--primary btn--block" href="#/client" id="btnIntakeToHome">Về trang chính</a></div>`);
+          document.getElementById('btnIntakeToHome')?.addEventListener('click', () => {
+            window.addEventListener('dino:route-done', () => {
+              window.dispatchEvent(new CustomEvent('dino:trigger-auto-tour'));
+            }, { once: true });
+          });
         } catch (err) { toast(viError(err), 'error'); }
       });
     });

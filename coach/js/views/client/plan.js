@@ -64,7 +64,7 @@ export async function clientPlanView({ profile }) {
           </li>
         `).join('')}</ul>
       ` : ''}
-      <div class="card center" style="margin-top:14px;padding:24px 16px;text-align:center">
+      <div class="card center" data-tour="plan-sessions" style="margin-top:14px;padding:24px 16px;text-align:center">
         <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
           <img src="/coach/img/art/state/chua-co-lich.webp" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
@@ -90,20 +90,20 @@ export async function clientPlanView({ profile }) {
     <div class="row row--between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
       <h1 style="margin:0">Lịch tập</h1>
       <div class="row" style="gap:6px">
-        <button type="button" class="btn btn--ghost small" id="btnOpenCalendar">Thêm vào lịch ĐT</button>
-        <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+        <button type="button" class="btn btn--ghost small" id="btnOpenCalendar" data-tour="plan-calendar-btn">Thêm vào lịch ĐT</button>
+        <a class="btn btn--primary small" href="#/client/adhoc/new" data-tour="plan-adhoc-btn">+ Buổi tự do</a>
       </div>
     </div>
-    <div class="card"><strong>${esc(phase.name)}</strong>
+    <div class="card" data-tour="plan-phase"><strong>${esc(phase.name)}</strong>
       <div class="small muted">Giai đoạn ${idx + 1}/${phases.length} · ${phase.weeks} tuần · ${dm(phase.start_date)} → ${dm(phase.end_date)}</div>
       ${phase.handover_note ? `<p class="small" style="margin-top:8px">${esc(phase.handover_note).replace(/\n/g, '<br>')}</p>` : ''}
       ${reportOpen(phase, today, false) ? `<a class="btn btn--primary btn--block" href="#/phase/${phase.id}" style="margin-top:10px">Báo cáo giai đoạn →</a>` : ''}</div>
-    <div class="row row--between" style="margin:8px 0">
+    <div class="row row--between" data-tour="plan-week-nav" style="margin:8px 0">
       ${prevLink ? `<a class="btn btn--ghost small" href="#/client/plan${prevLink}">← Tuần trước</a>` : '<span></span>'}
       <strong>Tuần ${week} · ${dm(start)}–${dm(end)}</strong>
       ${nextLink ? `<a class="btn btn--ghost small" href="#/client/plan${nextLink}">Tuần sau →</a>` : '<span></span>'}
     </div>
-    <ul class="list">${ss.map((s) => `<li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
+    <ul class="list" data-tour="plan-sessions">${ss.map((s) => `<li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
       <a href="#/client/session/${s.id}" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
         <div style="flex:1;min-width:0">
           <strong>${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}${unread[s.id] ? ` <span class="badge badge--hot">${unread[s.id].length} tin mới</span>` : ''}

@@ -1,6 +1,8 @@
 // DINO-026 / DINO-030b / DINO-030b fix — Âm thanh & câu nhắc giọng thu sẵn cho đồng hồ circuit toàn màn hình.
 // Bỏ tíc tắc từng giây; 1 Audio nhạc sống suốt phiên đồng hồ (không qua stopAllSfx, không load() khi bấm nút khác).
-import { soundOn, SFX_BASE, SFX_FILES } from './sfx.js';
+import { soundOn, playSfx, SFX_BASE, SFX_FILES } from './sfx.js';
+import { getSkin } from './skin.js';
+import { unlockPixelAudio, startChiptuneLoop, stopChiptuneLoop, duckChiptune, CHIPTUNE_TRACKS } from './pixelAudio.js';
 
 export const VOICE_BASE = '/coach/sfx/voice/';
 export const VOICE_FILES = [
@@ -150,6 +152,9 @@ function primeNode(node) {
  * AN TOÀN VỚI NHẠC: KHÔNG gọi load() hoặc động tới thẻ nhạc đang phát.
  */
 export function unlockFsAudio({ includeMusic = false } = {}) {
+  if (getSkin() === 'pixel') {
+    unlockPixelAudio();
+  }
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
   getPool('timer-beep', 2);
   getPool('timer-beep-hi', 1);
@@ -175,9 +180,10 @@ export function selectNextMusicTrack(store = (typeof localStorage !== 'undefined
     const raw = store?.getItem(FS_TRACK_KEY);
     if (raw != null && !Number.isNaN(Number(raw))) prev = Number(raw);
   } catch { /* */ }
-  activeTrackIdx = (prev + 1) % MUSIC_TRACKS.length;
+  const total = getSkin() === 'pixel' ? CHIPTUNE_TRACKS.length : MUSIC_TRACKS.length;
+  activeTrackIdx = (prev + 1) % total;
   try { store?.setItem(FS_TRACK_KEY, String(activeTrackIdx)); } catch { /* */ }
-  const src = MUSIC_TRACKS[activeTrackIdx];
+  const src = MUSIC_TRACKS[activeTrackIdx % MUSIC_TRACKS.length];
   const m = ensureMusicEl();
   if (m && m.paused && !m.src?.endsWith(src)) {
     m.src = src;
@@ -197,6 +203,10 @@ export function clearDuck() {
 
 /** Hạ nhạc nền xuống ~30% khi có bíp hoặc giọng nhắc rồi tự trả lại mức cũ. */
 export function duckMusic(durationMs = 850) {
+  if (getSkin() === 'pixel') {
+    duckChiptune(durationMs);
+    return;
+  }
   if (!musicEl || musicEl.paused) return;
   try { musicEl.volume = MUSIC_DUCK_VOL; } catch { /* */ }
   clearTimeout(duckTimer);
@@ -215,6 +225,12 @@ export function cancelPendingCues() {
 /** Bật/tắt nhạc nền CHỈ khi trạng thái phát thay đổi (tránh play/pause thừa làm ngắt nhạc trên iOS). */
 export function syncFsMusic({ running = false, visible = true, store } = {}) {
   const shouldPlay = Boolean(running && visible && soundOn() && fsMusicOn(store));
+  if (getSkin() === 'pixel') {
+    if (musicEl && !musicEl.paused) { try { musicEl.pause(); } catch { /* */ } }
+    if (shouldPlay) startChiptuneLoop(activeTrackIdx < 0 ? 0 : activeTrackIdx);
+    else stopChiptuneLoop();
+    return shouldPlay;
+  }
   const m = ensureMusicEl();
   if (!m) return false;
   if (!shouldPlay) {
@@ -243,6 +259,7 @@ export function syncFsMusic({ running = false, visible = true, store } = {}) {
 
 export function stopFsMusic() {
   cancelPendingCues();
+  stopChiptuneLoop();
   if (!musicEl) return;
   try {
     if (!musicEl.paused) musicEl.pause();
@@ -251,7 +268,13 @@ export function stopFsMusic() {
 }
 
 export function playFsEffect(name, { volume = 0.85, duck = false } = {}) {
-  if (typeof Audio === 'undefined' || !soundOn() || !SFX_FILES.includes(name)) return false;
+  if (!soundOn()) return false;
+  if (getSkin() === 'pixel') {
+    playSfx(name, { volume });
+    if (duck) duckMusic(700);
+    return true;
+  }
+  if (typeof Audio === 'undefined' || !SFX_FILES.includes(name)) return false;
   const list = getPool(name, name === 'timer-beep' ? 2 : 1);
   if (!list.length) return false;
   const idx = (poolCursor.get(name) || 0) % list.length;
@@ -287,6 +310,10 @@ export function speak(keyOrText, {
   if (typeof playClip === 'function') {
     playClip(clip);
     return { spoken: true, mode: 'clip', clip };
+  }
+
+  if (getSkin() === 'pixel') {
+    playSfx('ui_blip', { volume: 0.75 });
   }
 
   const v = ensureVoiceEl();

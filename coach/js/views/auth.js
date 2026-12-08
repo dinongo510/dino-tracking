@@ -3,6 +3,7 @@ import { signIn, sendReset, setPassword, getProfile, homeFor, getSession } from 
 import { viError } from '../supabaseClient.js';
 import { go } from '../router.js';
 import { initDinometric } from '../lib/dinometric.js';
+import { artSrc, currentTheme } from '../lib/art.js';
 
 let dinometricHandle = null;
 addEventListener('hashchange', () => {
@@ -22,7 +23,7 @@ export async function loginView() {
   render(`
     <canvas id="dinometricBg" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.75"></canvas>
     <div style="position:relative;z-index:1">
-      <div class="center" style="padding-bottom:16px"><img src="/coach/icons/logo-full.png" alt="DINOMET" style="width:180px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Đăng nhập để xem kế hoạch của bạn</p></div>
+      <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Đăng nhập để xem kế hoạch của bạn</p></div>
       <form id="f" class="card" novalidate>
         <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
         <label class="field"><span>Mật khẩu</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
@@ -38,8 +39,14 @@ export async function loginView() {
     e.preventDefault();
     const fd = new FormData(e.target);
     await busy(e.submitter, async () => {
-      try { await signIn(fd.get('email'), fd.get('password')); go(homeFor(await getProfile(true))); }
-      catch (err) { toast(viError(err), 'error'); }
+      try {
+        await signIn(fd.get('email'), fd.get('password'));
+        const prof = await getProfile(true);
+        window.addEventListener('dino:route-done', () => {
+          window.dispatchEvent(new CustomEvent('dino:trigger-auto-tour'));
+        }, { once: true });
+        go(homeFor(prof));
+      } catch (err) { toast(viError(err), 'error'); }
     });
   });
 }
@@ -47,7 +54,7 @@ export async function loginView() {
 export async function forgotView() {
   tabbar(null);
   render(`
-    <div class="center" style="padding-bottom:16px"><img src="/coach/icons/logo-full.png" alt="DINOMET" style="width:180px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Nhập email, Coach sẽ gửi link đặt lại mật khẩu.</p></div>
+    <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Nhập email, Coach sẽ gửi link đặt lại mật khẩu.</p></div>
     <form id="f" class="card">
       <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
       <button class="btn btn--primary btn--block">Gửi link</button>
@@ -71,7 +78,7 @@ export async function setPasswordView() {
     return;
   }
   render(`
-    <div class="center" style="padding-bottom:16px"><img src="/coach/icons/logo-full.png" alt="DINOMET" style="width:180px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Dùng mật khẩu này cho những lần đăng nhập sau.</p></div>
+    <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Dùng mật khẩu này cho những lần đăng nhập sau.</p></div>
     <form id="f" class="card">
       <label class="field"><span>Mật khẩu mới (ít nhất 8 ký tự)</span><input class="input" name="p1" type="password" minlength="8" autocomplete="new-password" required></label>
       <label class="field"><span>Nhập lại</span><input class="input" name="p2" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -83,8 +90,15 @@ export async function setPasswordView() {
     if (fd.get('p1').length < 8) return toast('Mật khẩu cần ít nhất 8 ký tự.', 'error');
     if (fd.get('p1') !== fd.get('p2')) return toast('Hai mật khẩu chưa khớp.', 'error');
     await busy(e.submitter, async () => {
-      try { await setPassword(fd.get('p1')); toast('Đã lưu mật khẩu.'); go(homeFor(await getProfile(true))); }
-      catch (err) { toast(viError(err), 'error'); }
+      try {
+        await setPassword(fd.get('p1'));
+        toast('Đã lưu mật khẩu.');
+        const prof = await getProfile(true);
+        window.addEventListener('dino:route-done', () => {
+          window.dispatchEvent(new CustomEvent('dino:trigger-auto-tour'));
+        }, { once: true });
+        go(homeFor(prof));
+      } catch (err) { toast(viError(err), 'error'); }
     });
   });
 }

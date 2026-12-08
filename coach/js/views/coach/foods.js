@@ -10,12 +10,12 @@ export async function coachFoodsView() {
   coachTabs();
   let foods = await listFoods();
   render(`<div id="fv">
-    <p class="small row row--between"><a href="#/coach/library">← Thư viện bài tập</a><a href="#/recipes">Kho công thức (350 món) →</a></p>
+    <p class="small row row--between"><a href="#/coach/library">← Thư viện bài tập</a><a href="#/recipes" data-tour="coach-food-recipes">Kho công thức (350 món) →</a></p>
     <div class="row row--between"><h1 style="margin:0">Kho món ăn</h1><span class="small muted" id="fc"></span></div>
     <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap">
       <input class="input" id="fq" placeholder="Tìm món (không cần dấu)…" style="flex:1;min-width:200px">
       <select id="fg"><option value="">Mọi nhóm</option>${Object.entries(GROUP_VI).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-      <button class="btn" id="fadd">+ Món</button><button class="btn btn--ghost" id="fcsv">Dán CSV</button>
+      <span class="row" data-tour="coach-food-actions" style="gap:6px"><button class="btn" id="fadd">+ Món</button><button class="btn btn--ghost" id="fcsv">Dán CSV</button></span>
     </div>
     <div class="card"><ul class="list" id="fl"></ul></div>
     <p class="small muted">Giá trị dinh dưỡng là tham khảo (Bảng thành phần thực phẩm Việt Nam – Viện Dinh dưỡng, USDA FoodData Central). Món nấu sẵn sai số ±20%.</p>

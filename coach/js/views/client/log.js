@@ -24,6 +24,7 @@ import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../.
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
 import { playSfx, eqSound, soundOn, setSound, stopAllSfx } from '../../lib/sfx.js';
+import { getSkin, pixelLabel } from '../../lib/skin.js';
 import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
 import {
@@ -116,6 +117,10 @@ export function stopRest(keepEndsAt = false) {
 function beep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
   if (!soundOn()) return;
+  if (getSkin() === 'pixel') {
+    playSfx('timer-rest-end', { volume: 0.85 });
+    return;
+  }
   try {
     const a = new (window.AudioContext || window.webkitAudioContext)();
     if (a.state === 'suspended') a.resume();
@@ -204,7 +209,7 @@ export async function clientSessionView({ params, profile }) {
       curPlan = warmupPlan({ ohsa, sessionType: s.session_type, pain: readiness.pain || [], exercises: exList });
       const totalMin = Math.max(5, Math.min(8, Math.round(curPlan.reduce((n, p) => n + p.sec, 0) / 60)));
       return `
-        <div class="card ${readiness.level === 'red' ? 'card--flag' : readiness.level === 'yellow' ? 'lvl--near' : 'lvl--on'}" id="rdSummaryCard">
+        <div class="card ${readiness.level === 'red' ? 'card--flag' : readiness.level === 'yellow' ? 'lvl--near' : 'lvl--on'}" id="rdSummaryCard" data-tour="log-readiness">
           <div class="row row--between">
             <strong style="font-size:15px;display:flex;align-items:center;gap:6px">Readiness: ${readiness.score}/100 · <span class="rd-dot rd-dot--${readiness.level}"></span> ${esc(LEVEL_LABEL_VI[readiness.level] || '')}</strong>
           </div>
@@ -238,7 +243,7 @@ export async function clientSessionView({ params, profile }) {
     }
     if (!skipped && !fb?.completed) {
       return `
-        <div class="card" id="rdCard" style="border:1.5px solid var(--tint)">
+        <div class="card" id="rdCard" data-tour="log-readiness" style="border:1.5px solid var(--tint)">
           <div class="row row--between"><strong style="font-size:15px;color:var(--tint)">Sẵn sàng chưa?</strong><button type="button" class="btn btn--ghost small" id="rdSkip">Bỏ qua</button></div>
           <p class="small muted" style="margin:4px 0 10px">Trả lời nhanh 4 câu để app gợi ý điều chỉnh cường độ & bài khởi động phù hợp thể trạng hôm nay.</p>
           <div class="stack" style="gap:10px" id="rdQuestions">
@@ -271,7 +276,7 @@ export async function clientSessionView({ params, profile }) {
               <div class="row row--between" style="font-size:10.5px;color:var(--muted);margin-top:2px"><span>Kiệt sức (1)</span><span>Sung sức (5)</span></div>
             </div>
             <div style="margin-top:4px">
-              <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên dưới):</div>
+              <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên\u00A0dưới):</div>
               <div class="row" style="flex-wrap:wrap;gap:6px">
                 ${PAIN_AREAS.map((a) => `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-rd-pain="${esc(a)}"> ${esc(a)}</label>`).join('')}
               </div>
@@ -294,8 +299,8 @@ export async function clientSessionView({ params, profile }) {
 
     render(`<div id="log">
     <div class="row row--between" style="align-items:center;gap:8px;margin-bottom:4px">
-      <p class="small" style="margin:0">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
-      <button type="button" class="btn btn--ghost small" id="btnLogTools" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
+      <p class="small" style="margin:0" data-tour="log-back-plan">${coachPT ? `<a href="#/coach/client/${s.client_id}/plan${phase ? '?phase=' + phase.id : ''}">← Giáo án ${esc(clientName)}</a>` : `<a href="#/client/plan${phase ? `?phase=${phase.id}&w=${s.week_no}` : ''}">← Lịch tập</a>`}</p>
+      <button type="button" class="btn btn--ghost small" id="btnLogTools" data-tour="log-tools-btn" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
     </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
@@ -315,13 +320,16 @@ export async function clientSessionView({ params, profile }) {
         const left = Math.floor(Math.random() * 90) + 5;
         const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
         const delay = (Math.random() * 0.4).toFixed(2);
-        const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
+        const colors = getSkin() === 'pixel'
+          ? ['#FFEC27', '#00E436', '#29ADFF', '#FF77A8', '#FFA300', '#A86CFF']
+          : ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
         const col = colors[i % colors.length];
         confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
       }
       return `
         <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:24px 16px;position:relative;overflow:hidden">
           ${confettiHtml}
+          <div class="px-only px-label px-stage-clear">${pixelLabel('stageClear')}</div>
           <div class="celebrate-label small muted" style="letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;font-weight:700;color:var(--tint)">
             Buổi tập đã hoàn thành!
           </div>
@@ -349,7 +357,7 @@ export async function clientSessionView({ params, profile }) {
             <div class="celebrate-label" style="margin-top:24px;font-size:24px;font-weight:800;color:var(--tint)">Xuất sắc!</div>
             <div class="celebrate-desc" style="margin-top:12px;font-size:15px;color:var(--text);line-height:1.4">Bạn đã hoàn thành trọn vẹn buổi tập hôm nay.</div>
           ` : ''}
-          ${!coachPT && !isCoach ? `<div style="margin-top:16px"><button type="button" class="btn btn--primary small" id="btnShareSession">Chia sẻ buổi này</button></div>` : ''}
+          ${!coachPT && !isCoach ? `<div style="margin-top:16px"><button type="button" class="btn btn--primary small" id="btnShareSession" data-tour="log-share-btn">Chia sẻ buổi này</button></div>` : ''}
         </div>
       `;
     })() : ''}
@@ -359,11 +367,11 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm khác.</p>
+    <p class="small muted" data-tour="log-hint">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm\u00A0khác.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
-    <form id="fin" class="card stack">
+    <form id="fin" class="card stack" data-tour="log-finish-form">
       <label class="field"><span>Cả buổi nặng cỡ nào? (RPE 1–10)</span>
         <select name="rpe">${['', ...Array.from({ length: 19 }, (_, i) => String(1 + i * 0.5))].map((v) => `<option value="${v}"${finRpe != null && Number(v) === Number(finRpe) && v !== '' ? ' selected' : ''}>${v || '— chọn —'}</option>`).join('')}</select></label>
       <div class="field"><span>Có đau / khó chịu chỗ nào không?</span>
@@ -371,9 +379,15 @@ export async function clientSessionView({ params, profile }) {
           <select data-lvl="${esc(a)}" ${p ? '' : 'hidden'}>${[1, 2, 3, 4, 5].map((n) => `<option${p?.level === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`; }).join('')}</div>
         <span class="small muted">Mức đau 1 (nhẹ) – 5 (rất đau). Có đau thì Coach sẽ liên hệ.</span></div>
       <label class="field"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(finNote)}</textarea></label>
-      <button class="btn btn--primary">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
+      <button class="btn btn--primary" data-tour="log-finish-btn">${fb?.completed ? 'Cập nhật' : coachPT ? 'Hoàn thành & trừ 1 buổi' : 'Hoàn thành buổi'}</button>
     </form>
     <div id="chat"></div></div>`);
+    if (!coachPT && !isCoach) {
+      import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+        await import('../../lib/tourSteps.js');
+        maybeRenderScreenHint(document.getElementById('log'), { screen: 'session', tourId: 'client_session' });
+      }).catch(() => {});
+    }
 
     if (fb?.completed && completedStats) {
       const elT = document.getElementById('animTonnage');
@@ -386,8 +400,11 @@ export async function clientSessionView({ params, profile }) {
       if (justDone) {
         document.getElementById('workoutCelebration')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
-        // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
-        if (eqSound(key)) {
+        if (getSkin() === 'pixel') {
+          playSfx('ui-session-done', { volume: 0.85 });
+          if (eqSound(key)) playSfx(eqSound(key), { delay: 1100, volume: 0.9 });
+        } else if (eqSound(key)) {
+          // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
           playSfx('hoan-thanh', { volume: 0.4, maxMs: 900 });
           playSfx(eqSound(key), { delay: 1000, volume: 1 });
         } else {
@@ -400,7 +417,7 @@ export async function clientSessionView({ params, profile }) {
       document.getElementById('eqReplayImg')?.addEventListener('click', () => {
         if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
         stopAllSfx();
-        playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+        playSfx(eqSound(replayKey) || (getSkin() === 'pixel' ? 'ui-session-done' : 'hoan-thanh'), { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)
@@ -538,7 +555,7 @@ export async function clientSessionView({ params, profile }) {
     const tp = timerPlan(b), timed = hasBlockTimer(b);
     return `<div class="card" data-blk="${bi}">
       <div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
-        ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
+        ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" data-tour="log-fs-timer" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
       ${b.note ? `<p class="small muted">${esc(b.note)}</p>` : ''}
       ${timed ? `<div data-tpanel="${bi}" hidden class="card" style="text-align:center;background:var(--bg)">
         <div class="small muted" data-tlabel></div><div data-tclock style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">${tp.countUp ? '0:00' : toClock(tp.segments[0]?.sec || 0)}</div>
@@ -563,7 +580,7 @@ export async function clientSessionView({ params, profile }) {
     }
     const last = prog.historySummary ? `<div class="prog-last small muted">${esc(prog.historySummary)}</div>` : '';
     if (!chip && !last) return { prog, html: '' };
-    return { prog, html: `<div class="prog-box">${chip}${last}</div>` };
+    return { prog, html: `<div class="prog-box" data-tour="log-prog">${chip}${last}</div>` };
   }
   function itemHtml(b, it) {
     const origEx = exById.get(it.exercise_id);
@@ -588,14 +605,14 @@ export async function clientSessionView({ params, profile }) {
       : '';
     return `<div data-item="${it.id}" style="margin-top:12px">
       <div class="row row--between" style="align-items:center;gap:6px">
-        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
+        <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
           <span>${esc(exName(ex) || 'Bài tập')}</span>
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
         </a>
         <div class="row" style="gap:4px;flex:none">
           ${kind === 'timed' && Number(it.duration_sec) > 0 && !fb?.completed ? `<button type="button" class="btn btn--ghost small" data-timed-go="${it.id}" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('timer', 12)} ${Number(it.duration_sec)}s</button>` : ''}
           ${vidAction}
-          ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
+          ${!fb?.completed ? `<button type="button" class="btn btn--ghost small" data-swap="${it.id}" data-tour="log-swap" style="padding:4px 10px;font-size:12px">Đổi bài</button>` : ''}
         </div>
       </div>
       ${curPref?.note ? `<button type="button" class="pref-note-preview" data-pref-note aria-expanded="false">${esc(curPref.note)}</button>` : ''}
@@ -614,21 +631,21 @@ export async function clientSessionView({ params, profile }) {
       return `<tr data-set="${r.set_no}" class="${r.done ? 'row-done' : ''}"><td class="small">${r.set_no}</td>${cells}
         <td><button type="button" class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
     }
-    const rpeSel = `<select data-k="rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
+    const rpeSel = `<select data-k="rpe" data-tour="log-set-rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
     const subRow = r.set_no > 1
-      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
+      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev data-tour="log-copy-prev" aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
       : '';
     return `<tr data-set="${r.set_no}" class="set-tr ${r.done ? 'row-done' : ''}"><td colspan="100%" class="set-tr__td">
       <div class="set-tr__main">
         <span class="small set-tr__no">${r.set_no}</span>
         <input class="input num set-in-reps" data-k="reps" type="number" inputmode="numeric" step="1" min="0" value="${r.reps ?? ''}" aria-label="Rep hiệp ${r.set_no}">
-        <div class="kg-stepper">
+        <div class="kg-stepper" data-tour="log-kg-step">
           <button type="button" class="kg-step-btn" data-step-kg="-${eqStep}" aria-label="Giảm ${fmtKgVi(eqStep)} kg">-</button>
           <input class="input num kg-step-in" data-k="load_kg" type="number" inputmode="decimal" step="any" min="0" value="${r.load_kg ?? ''}" aria-label="Kg hiệp ${r.set_no}">
           <button type="button" class="kg-step-btn" data-step-kg="${eqStep}" aria-label="Tăng ${fmtKgVi(eqStep)} kg">+</button>
         </div>
         ${rpeSel}
-        <button type="button" class="btn small set-done-btn ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}">${icon('check', 14)}</button>
+        <button type="button" class="btn small set-done-btn ${r.done ? 'btn--primary' : ''}" data-done data-tour="log-set-done" aria-label="Xong hiệp ${r.set_no}">${icon('check', 14)}</button>
       </div>
       ${subRow}
     </td></tr>`;
@@ -1267,6 +1284,16 @@ export async function clientSessionView({ params, profile }) {
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
       catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
       if (done) {
+        const itemBox = btn.closest('[data-item]');
+        const allDoneBtns = itemBox ? [...itemBox.querySelectorAll('[data-done]')] : [];
+        const exDone = allDoneBtns.length > 0 && allDoneBtns.every((b) => b.classList.contains('btn--primary'));
+        let sfxName = exDone ? 'ui-ex-done' : 'ui-set-done';
+        if (getSkin() === 'pixel' && row.load_kg && row.reps) {
+          const prevHist = historyByEx?.get(row.exercise_id) || [];
+          const prevMax = prevHist.reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), 0);
+          if (prevMax > 0 && (e1rm(row.load_kg, row.reps) || 0) > prevMax) sfxName = 'ui-pr';
+        }
+        playSfx(sfxName, { volume: 0.75 });
         const nextTr = tr.nextElementSibling;
         const nextLoad = nextTr?.querySelector('[data-k="load_kg"]');
         if (nextLoad && nextLoad.value.trim() === '') {

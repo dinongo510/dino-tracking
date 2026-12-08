@@ -228,7 +228,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
             ${curWod ? `
               <div class="row row--between">
                 <strong style="font-size:17px;color:var(--tint)">${esc(curWod.name)}</strong>
-                <span class="badge">${esc(curWod.type.toUpperCase())} · ${curWod.minutes}p</span>
+                <span class="badge">${esc(curWod.type.toUpperCase())}\u00A0·\u00A0${curWod.minutes}p</span>
               </div>
               <ul class="list small" style="margin:10px 0;gap:4px">
                 ${curWod.items.map((it) => `<li>• ${esc(it)}</li>`).join('')}
@@ -363,7 +363,7 @@ export function mountTools(container, { inSession = false, defaultLoad = null, p
       card.innerHTML = `
         <div class="row row--between">
           <strong style="font-size:17px;color:var(--tint)">${esc(curWod.name)}</strong>
-          <span class="badge">${esc(curWod.type.toUpperCase())} · ${curWod.minutes}p</span>
+          <span class="badge">${esc(curWod.type.toUpperCase())}\u00A0·\u00A0${curWod.minutes}p</span>
         </div>
         <ul class="list small" style="margin:10px 0;gap:4px">
           ${curWod.items.map((it) => `<li>• ${esc(it)}</li>`).join('')}

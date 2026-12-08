@@ -7,6 +7,8 @@ import { todayISO } from '../../lib/plan.js';
 import { listRecipes } from '../../lib/recipeStore.js';
 import { loadExercises } from '../../lib/exercises.js';
 import { askCoach, getAiSettings, getAiUsageToday, listMessages, listActionLogs } from '../../lib/aiCoach.js';
+import { getSkin } from '../../lib/skin.js';
+import { playSfx } from '../../lib/sfx.js';
 import { renderAiActions } from '../shared/aiActions.js';
 
 const SUGGESTIONS = [
@@ -92,13 +94,13 @@ export async function clientAiView({ profile }) {
       <a class="small" href="#/client">← Hôm nay</a>
       <div class="row row--between" style="align-items:center;margin-top:4px;gap:8px;flex-wrap:wrap">
         <h1 style="margin:0">AI Coach</h1>
-        <span class="badge badge--ok num" id="aiQuota">Còn ${remaining} câu hôm nay</span>
+        <span class="badge badge--ok num" id="aiQuota" data-tour="ai-quota">Còn ${remaining} câu hôm nay</span>
       </div>
-      <p class="small muted" id="aiDisclaimer" style="margin:4px 0 10px">AI có thể sai. Chuyện đau/chấn thương hoặc đổi giáo án hãy hỏi Coach Dino.</p>
+      <p class="small muted" id="aiDisclaimer" data-tour="ai-disclaimer" style="margin:4px 0 10px">AI có thể sai. Chuyện đau/chấn thương hoặc đổi giáo án hãy hỏi Coach Dino.</p>
 
-      <div id="aiMsgs" class="card ai-msgs"></div>
+      <div id="aiMsgs" data-tour="ai-messages" class="card ai-msgs"></div>
 
-      <div class="chips" id="aiChips" data-noswipe style="margin:8px 0">
+      <div class="chips" id="aiChips" data-tour="ai-chips" data-noswipe style="margin:8px 0">
         ${SUGGESTIONS.map((q, idx) => `<button type="button" class="chip small" data-ai-chip="${idx}" style="min-height:36px;font-size:13px">${q}</button>`).join('')}
       </div>
 
@@ -121,6 +123,10 @@ export async function clientAiView({ profile }) {
   const statusEl = $('#aiStatus');
   const sendBtn = $('#aiSend');
   const quotaEl = $('#aiQuota');
+  import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+    await import('../../lib/tourSteps.js');
+    maybeRenderScreenHint($('#aiView'), { screen: 'ai', tourId: 'client_ai' });
+  }).catch(() => {});
 
   function appendWithActions(msg) {
     appendMessageEl(box, msg);
@@ -180,6 +186,7 @@ export async function clientAiView({ profile }) {
 
     busySending = true;
     sendBtn.disabled = true;
+    if (getSkin() === 'pixel') playSfx('ui-chat-send', { volume: 0.65 });
     sendBtn.textContent = 'Đang gửi…';
     statusEl.className = 'small muted';
     statusEl.textContent = 'AI đang trả lời…';
