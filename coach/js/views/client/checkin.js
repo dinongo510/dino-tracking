@@ -70,7 +70,9 @@ export async function clientCheckinView({ profile }) {
       <label class="field" style="margin:0"><span>Điều khó nhất tuần qua?</span><textarea name="hardest" rows="2" placeholder="Ví dụ: tăng ca, ăn ngoài nhiều, đau gối…">${esc(ci?.hardest || '')}</textarea></label>
       <label class="field" style="margin:0"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(ci?.client_note || '')}</textarea></label>
       <button class="btn btn--primary btn--block" style="min-height:54px">${ci ? 'Cập nhật check-in' : 'Gửi check-in'}</button>
-    </form>` : `<div class="card card--hi" data-tour="checkin-form">
+    </form>
+    ${!ci ? `<div class="card" data-tour="checkin-reply-empty" data-tour-empty="1"><strong>Nhận xét &amp; chat với Coach</strong><p class="small muted" style="margin:4px 0 0">Sau khi gửi check-in tuần đầu tiên, phản hồi của Coach Dino và khung chat trao đổi sẽ hiện ngay ở đây.</p></div>` : ''}
+    ` : `<div class="card card--hi" data-tour="checkin-form">
       <div class="row row--between"><strong>Đã gửi check-in</strong><a class="small" href="#/client/checkin?w=${week}&edit=1">Sửa</a></div>
       <ul class="list small" style="margin-top:6px">
         <li><span class="muted">Cân TB</span><strong>${ci.avg_weight_kg != null ? num(Number(ci.avg_weight_kg)).replace('.', ',') + ' kg' : '—'}</strong></li>

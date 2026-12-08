@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.path.join(HERE, 'fake_supabase.js')
 SHOT_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '035fix_shots')
+SHOT_036_DIR = os.path.join(ROOT, 'docs', 'dino-coach', 'reports', '036_shots')
 
 PORT = '8793'
 B = f'http://localhost:{PORT}/coach/'
@@ -71,10 +72,27 @@ RICH_DB = {
 
 EMPTY_DB = {
     "profiles": [
-        {"id": "c1", "role": "coach", "full_name": "Coach Dino", "coach_id": None, "status": "active", "created_at": "2026-10-01"},
-        {"id": "a1", "role": "client", "full_name": "Khách Mới", "coach_id": "c1", "status": "active", "created_at": "2026-11-20"},
+        {"id": "c1", "role": "coach", "full_name": "Coach Dino", "coach_id": None, "status": "active", "consent_at": "2026-10-01T00:00:00Z", "created_at": "2026-10-01"},
+        {"id": "a1", "role": "client", "full_name": "Khách Mới", "coach_id": "c1", "status": "active", "consent_at": "2026-11-20T00:00:00Z", "created_at": "2026-11-20"},
     ],
     "health_intakes": [{"id": "h1", "client_id": "a1", "updated_at": "2026-11-20", "goal": "health", "parq": {}, "lifestyle": {}, "diet": {}}],
+}
+
+# Trạng thái (b): đã có giáo án & thực đơn, nhưng CHƯA tập/ăn/check-in buổi nào
+STATE_B_DB = {
+    "profiles": EMPTY_DB["profiles"],
+    "health_intakes": EMPTY_DB["health_intakes"],
+    "exercises": RICH_DB["exercises"],
+    "programs": RICH_DB["programs"],
+    "phases": RICH_DB["phases"],
+    "sessions": [RICH_DB["sessions"][0]],
+    "session_blocks": [RICH_DB["session_blocks"][0]],
+    "block_items": [RICH_DB["block_items"][0]] if "block_items" in RICH_DB else [],
+    "nutrition_targets": RICH_DB["nutrition_targets"],
+    "meal_slots": RICH_DB["meal_slots"],
+    "meal_options": RICH_DB["meal_options"],
+    "foods": RICH_DB["foods"],
+    "ai_settings": RICH_DB["ai_settings"],
 }
 
 def check_tooltip_bounds(pg):
@@ -313,7 +331,7 @@ def run_suite(engine_name, capture_shots=False):
         pg.wait_for_selector('.tour-hint-card[data-hint-screen="eat"]', state='detached')
         ok('4 khách cũ thấy banner mới 1 lần & gợi ý theo màn Ăn ẩn khi bấm Không', True)
 
-        # 5. Tài khoản trống vẫn chạy tour không crash
+        # 5. Khách mới tinh (trạng thái a) chạy đủ >= 4 bước tour tổng quan & soi đúng empty state + biến thể emptyText
         pg.evaluate("""d => {
             localStorage.clear();
             sessionStorage.clear();
@@ -325,8 +343,24 @@ def run_suite(engine_name, capture_shots=False):
         pg.reload()
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
         cnt_empty = 0
+        saw_empty_copy = False
+        saw_empty_eat_copy = False
+        empty_bounds_ok = True
         while pg.locator('#tourNext').count() and cnt_empty < 8:
             pg.wait_for_selector('#tourNext:not([disabled])', timeout=4000)
+            pg.wait_for_timeout(120)
+            step_id = pg.locator('#tourCard').get_attribute('data-step-id') or ''
+            card_txt = pg.locator('#tourCard').inner_text()
+            if 'Khi Coach giao lịch' in card_txt:
+                saw_empty_copy = True
+            if 'Chưa có bữa ăn' in card_txt:
+                saw_empty_eat_copy = True
+            b_e = check_tooltip_bounds(pg)
+            if not b_e['ok']:
+                empty_bounds_ok = False
+            if capture_shots and step_id in ('home-top', 'home-bottom'):
+                os.makedirs(SHOT_036_DIR, exist_ok=True)
+                pg.screenshot(path=os.path.join(SHOT_036_DIR, f'tour_empty_{step_id}.png'))
             txt = pg.locator('#tourNext').inner_text().strip()
             pg.click('#tourNext')
             pg.wait_for_timeout(120)
@@ -334,7 +368,8 @@ def run_suite(engine_name, capture_shots=False):
             if txt == 'Xong':
                 break
         pg.wait_for_selector('#tourOverlay', state='detached')
-        ok('5 tài khoản trống chạy hết tour cụm điểm an toàn (optional tự bỏ)', cnt_empty >= 3)
+        ok('5 Khách mới tinh (trạng thái a) chạy >= 4 bước, soi empty state & hiện đúng emptyText',
+           cnt_empty >= 4 and saw_empty_copy and saw_empty_eat_copy and empty_bounds_ok)
 
         # 6. Coach tour 3 bước & Coach Tài khoản -> Hướng dẫn sử dụng
         pg.evaluate("""d => {
@@ -365,14 +400,17 @@ def run_suite(engine_name, capture_shots=False):
         pg_l = ctx_light.new_page()
         pg_l.on('pageerror', lambda e: errs.append(str(e)))
         pg_l.emulate_media(reduced_motion='reduce')
-        pg_l.goto(B + '#/client')
+        pg_l.goto(B + '#/login')
+        pg_l.wait_for_timeout(200)
         pg_l.evaluate("""d => {
+            document.getElementById('introSplash')?.remove();
             localStorage.clear();
             localStorage.setItem('dcoach_theme_mode', 'light');
             sessionStorage.clear();
             sessionStorage.setItem('dcoach_intro_shown', '1');
             localStorage.setItem('fakedb', JSON.stringify(d));
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'a1' } }));
+            location.hash = '#/client';
         }""", RICH_DB)
         pg_l.reload()
         pg_l.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
@@ -472,6 +510,64 @@ def run_suite(engine_name, capture_shots=False):
                 ctx_a.close()
         ok(f'9 Toàn bộ {steps_audited} bước/14 tour ở 360/375/390 × Neon/Pixel không che vùng soi & trọn màn (vi phạm={len(overlap_viols)}, thu gọn={collapse_tested})',
            steps_audited >= 250 and len(overlap_viols) == 0 and collapse_tested and not errs)
+
+        # 10. DINO-036 §7: Mọi tour khách ở trạng thái (a) trống hoàn toàn & (b) có giáo án chưa tập + chụp tour_empty_*.png
+        three_state_viols = []
+        three_state_steps = 0
+        must_hole_tours = {'client_plan', 'client_eat', 'client_ai', 'client_progress', 'client_checkin', 'client_library', 'client_settings'}
+        state_b = dict(STATE_B_DB)
+        if not state_b['block_items'] and 'sessions' in RICH_DB:
+            state_b['block_items'] = [{"id": "i1", "client_id": "a1", "block_id": "b1", "exercise_id": "ex1", "order_no": 1, "sets": 3, "reps": "8", "load_kg": 40, "rest_s": 90}]
+
+        ctx_s = new_ctx(width=390, height=844)
+        pg_s = ctx_s.new_page()
+        pg_s.on('pageerror', lambda e: errs.append(str(e)))
+        pg_s.emulate_media(reduced_motion='reduce')
+        for state_label, db_payload in [('a_empty', EMPTY_DB), ('b_no_logs', state_b)]:
+            pg_s.goto(B + '#/login')
+            pg_s.evaluate("([d])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:'a1'}}));}", [db_payload])
+            # Kiểm tra gợi ý màn Ăn mang nhãn empty ở trạng thái (a)
+            if state_label == 'a_empty':
+                pg_s.goto(B + '#/client/eat')
+                pg_s.wait_for_selector('.tour-hint-card[data-hint-screen="eat"][data-hint-empty="1"]', timeout=5000)
+                pg_s.evaluate("() => localStorage.removeItem('dcoach_tour_seen_screen_eat')")
+
+            pg_s.goto(B + '#/client')
+            pg_s.wait_for_selector('main', timeout=5000)
+            for tid in ['client_app_tour', 'client_session', 'client_plan', 'client_eat', 'client_ai', 'client_progress', 'client_checkin', 'client_watch', 'client_share', 'client_library', 'client_settings']:
+                pg_s.evaluate("async t=>{await import('/coach/js/lib/tourSteps.js');const {startTour}=await import('/coach/js/lib/tour.js');startTour(t,{noPersist:true});}", tid)
+                pg_s.wait_for_function("() => { const c = document.getElementById('tourCard'); return c && !c.hidden && !document.getElementById('tourNext')?.disabled; }", timeout=8000)
+                tour_holes = 0
+                for _ in range(15):
+                    pg_s.wait_for_function("() => !document.getElementById('tourOverlay') || (document.getElementById('tourNext') && !document.getElementById('tourNext').disabled)", timeout=5000)
+                    if not pg_s.evaluate("() => Boolean(document.getElementById('tourOverlay'))"):
+                        break
+                    pg_s.wait_for_timeout(90)
+                    res = pg_s.evaluate(overlap_js)
+                    holes_cnt = pg_s.locator('.tour-hole-ring').count()
+                    tour_holes += holes_cnt
+                    three_state_steps += 1
+                    if not res.get('ok'):
+                        three_state_viols.append((state_label, tid, res.get('stepId'), res.get('overlaps'), res.get('outOfView')))
+                    if capture_shots and state_label == 'a_empty':
+                        sid = res.get('stepId') or ''
+                        if (tid == 'client_plan' and sid == 'plan-overview') or (tid == 'client_eat' and sid == 'eat-macros') or (tid == 'client_progress' and sid == 'prog-ach'):
+                            os.makedirs(SHOT_036_DIR, exist_ok=True)
+                            shot_map = {'plan-overview': 'tour_empty_plan.png', 'eat-macros': 'tour_empty_eat.png', 'prog-ach': 'tour_empty_ach.png'}
+                            pg_s.screenshot(path=os.path.join(SHOT_036_DIR, shot_map[sid]))
+                    txt = pg_s.locator('#tourNext').inner_text().strip()
+                    pg_s.click('#tourNext', timeout=4000)
+                    pg_s.wait_for_timeout(60)
+                    if txt == 'Xong':
+                        break
+                pg_s.wait_for_selector('#tourOverlay', state='detached', timeout=4000)
+                if tid in must_hole_tours and tour_holes == 0:
+                    three_state_viols.append((state_label, tid, 'zero_holes', [], False))
+        ctx_s.close()
+        ok(f'10 Mọi tour khách ở trạng thái (a) trống & (b) chưa tập đều soi đúng vùng ({three_state_steps} bước, vi phạm={len(three_state_viols)})',
+           three_state_steps >= 55 and len(three_state_viols) == 0 and not errs)
+        if three_state_viols:
+            print(f'[{engine_name}] 3STATE_VIOLS:', three_state_viols)
 
         ctx.close()
         browser.close()

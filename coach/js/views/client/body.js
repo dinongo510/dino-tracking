@@ -26,9 +26,13 @@ export async function clientBodyView({ profile }) {
   `);
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
+  const hasBodyData = Boolean($('#body ul.list li'));
+  const hasPhotoData = Boolean($('#photos img'));
+  if (!hasBodyData) $('#body')?.setAttribute('data-tour-empty', '1');
+  if (!hasPhotoData) $('#photos')?.setAttribute('data-tour-empty', '1');
   import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
     await import('../../lib/tourSteps.js');
-    maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress' });
+    maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress', hasContent: hasBodyData || hasPhotoData });
   }).catch(() => {});
 }
 

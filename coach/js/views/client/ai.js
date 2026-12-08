@@ -60,7 +60,7 @@ export async function clientAiView({ profile }) {
       <div id="aiView">
         <a class="small" href="#/client">← Hôm nay</a>
         <h1 style="margin-top:6px">AI Coach</h1>
-        <div class="card" id="aiDisabledCard" style="text-align:center;padding:24px 16px">
+        <div class="card" id="aiDisabledCard" data-tour="ai-empty" data-tour-empty="1" style="text-align:center;padding:24px 16px">
           <div class="art-frame center" style="margin:0 auto 12px;width:88px;height:88px">
             <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="88" height="88" alt="AI Coach" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
           </div>
@@ -133,6 +133,7 @@ export async function clientAiView({ profile }) {
   }).catch(() => {});
 
   function appendWithActions(msg) {
+    box.removeAttribute('data-tour-empty');
     appendMessageEl(box, msg);
     if (msg.role === 'assistant' && Array.isArray(msg.actions) && msg.actions.length) {
       renderAiActions(box, {
@@ -151,6 +152,7 @@ export async function clientAiView({ profile }) {
   }
 
   function paintEmpty() {
+    box.setAttribute('data-tour-empty', '1');
     box.innerHTML = `
       <div class="ai-empty" id="aiEmpty" style="text-align:center;padding:18px 8px">
         <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">

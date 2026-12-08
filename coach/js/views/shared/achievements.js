@@ -86,7 +86,7 @@ export async function achievementsView({ params, profile }) {
       </p>
 
       <!-- Card Cấp bậc hiện tại (Tier) -->
-      <div class="card card--hi" id="userTierCard" data-tour="ach-tier" style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
+      <div class="card card--hi" id="userTierCard" data-tour="ach-tier"${earnedBadges.length === 0 ? ' data-tour-empty="1"' : ''} style="margin-bottom:18px;position:relative;overflow:hidden;text-align:center;padding:20px 16px">
         <div class="art-frame tier-hero-art" style="width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;overflow:hidden">
           <img src="${tierInfo.current.image}" width="72" height="72" alt="${esc(tierInfo.current.name)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
           <div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--tint)">
@@ -111,6 +111,7 @@ export async function achievementsView({ params, profile }) {
           <div class="px-seg-track" style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">
             <div class="px-seg-fill" style="width:${tierInfo.progress}%;height:100%;border-radius:999px;background:var(--grad);transition:width 0.4s ease"></div>
           </div>
+          ${earnedBadges.length === 0 ? '<div class="small" data-tour="ach-empty" style="margin-top:10px;text-align:center;color:var(--tint);font-weight:600">Thành tựu đầu tiên đang chờ bạn</div>' : ''}
         </div>
       </div>
 

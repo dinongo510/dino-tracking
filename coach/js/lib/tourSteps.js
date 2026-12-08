@@ -62,12 +62,13 @@ function waitUi(ms = 120) {
 
 async function ensureClientSessionLoaded() {
   const route = await resolveClientSessionRoute();
-  if (route && location.hash !== route) {
+  const dest = route || ((location.hash || '').startsWith('#/client/plan') ? null : '#/client/plan');
+  if (dest && location.hash !== dest) {
     await new Promise((resolve) => {
       const done = () => { window.removeEventListener('dino:route-done', done); setTimeout(resolve, 60); };
       window.addEventListener('dino:route-done', done, { once: true });
       setTimeout(done, 1800);
-      location.hash = route;
+      location.hash = dest;
     });
   }
 }
@@ -173,9 +174,9 @@ export const CLIENT_TOURS = [
         title: 'Trang chủ: hôm nay của bạn',
         points: [
           { target: '[data-tour="home-wrapped"]', label: 'Wrapped tổng kết tuần', text: 'Cuối tuần mở story xem số buổi, tạ và km.', optional: true },
-          { target: '[data-tour="home-session"]', label: 'Buổi tập hôm nay', text: 'Bấm Bắt đầu tập để mở phiếu tập chi tiết.' },
-          { target: '[data-tour="home-kpis"]', label: 'Chỉ số 7 ngày', text: 'Theo dõi tỷ lệ tập, ăn và cân trung bình tuần.' },
-          { target: '[data-tour="home-eat"]', label: 'Tiến độ ăn hôm nay', text: 'Chạm thẻ để kiểm tra số bữa đã chấm.', optional: true },
+          { target: '[data-tour="home-session"]', emptyTarget: '[data-tour="home-session-empty"]', label: 'Buổi tập hôm nay', text: 'Bấm Bắt đầu tập để mở phiếu tập chi tiết.', emptyText: 'Khi Coach giao lịch, buổi tập hôm nay sẽ hiện ở đây. Bấm Bắt đầu tập để mở phiếu tập.' },
+          { target: '[data-tour="home-kpis"]', label: 'Chỉ số 7 ngày', text: 'Theo dõi tỷ lệ tập, ăn và cân trung bình tuần.', emptyText: 'Chỉ số 7 ngày sẽ tự cập nhật khi bạn bắt đầu tập, chấm bữa và cân.' },
+          { target: '[data-tour="home-eat"]', emptyTarget: '[data-tour="home-eat-empty"]', label: 'Tiến độ ăn hôm nay', text: 'Chạm thẻ để kiểm tra số bữa đã chấm.', emptyText: 'Chưa có bữa ăn — khi Coach giao thực đơn, mục tiêu và số bữa hôm nay sẽ hiện ở đây.', optional: true },
         ],
       },
       {
@@ -185,7 +186,7 @@ export const CLIENT_TOURS = [
         points: [
           { target: '[data-tour="home-checkin"]', label: 'Check-in cuối tuần', text: 'Gửi nhanh cân, giấc ngủ, stress để Coach chỉnh lịch.', optional: true },
           { target: '[data-tour="home-coach-msg"]', label: 'Tin nhắn từ Coach', text: 'Đọc và trả lời tin nhắn mới ngay trong buổi.', optional: true },
-          { target: '[data-tour="home-ai"]', label: 'Trợ lý AI Coach', text: 'Hỏi đáp về bài tập, món ăn từ dữ liệu thật.', optional: true },
+          { target: '[data-tour="home-ai"]', emptyTarget: '[data-tour="home-ai-empty"]', label: 'Trợ lý AI Coach', text: 'Hỏi đáp về bài tập, món ăn từ dữ liệu thật.', emptyText: 'Coach sẽ mở trợ lý AI cho bạn sau khi giao giáo án đầu tiên.', optional: true },
           { target: '[data-tour="home-fab"]', label: 'Buổi tập ngoài lịch', text: 'Tự tạo buổi tập thêm hoặc WOD chỉ một chạm.' },
         ],
       },
@@ -224,7 +225,7 @@ export const CLIENT_TOURS = [
         title: 'Bắt đầu buổi tập',
         points: [
           { target: '[data-tour="log-readiness"]', label: 'Sẵn sàng đầu buổi', text: 'Chấm 4 câu để nhận gợi ý tạ và khởi động.', optional: true },
-          { target: '[data-tour="log-hint"]', label: 'Số mục tiêu điền sẵn', text: 'Chỉ sửa số khi bạn tập khác mục tiêu đề ra.' },
+          { target: '[data-tour="log-hint"]', emptyTarget: '[data-tour="plan-sessions-empty"]', label: 'Số mục tiêu điền sẵn', text: 'Chỉ sửa số khi bạn tập khác mục tiêu đề ra.', emptyText: 'Khi Coach giao buổi tập đầu tiên, bạn mở buổi ở đây để xem số mục tiêu điền sẵn.' },
         ],
       },
       {
@@ -250,17 +251,17 @@ export const CLIENT_TOURS = [
         id: 'ses-timers',
         title: 'Đồng hồ nghỉ và công cụ',
         points: [
-          { target: '[data-tour="log-tools-btn"]', label: 'Công cụ trong buổi', text: 'Tính bánh tạ, 1RM, pace ngay không cần thoát.' },
+          { target: '[data-tour="log-tools-btn"]', label: 'Công cụ trong buổi', text: 'Tính bánh tạ, 1RM, pace ngay không cần thoát.', optional: true },
           { target: '[data-tour="log-fs-timer"]', label: 'Đồng hồ toàn màn Circuit', text: 'Chạy đếm ngược lớn kèm nhạc nền và giọng đọc.', optional: true },
-          { target: '[data-tour="log-back-plan"]', label: 'Nghỉ và mini-bar', text: 'Xong hiệp tự đếm nghỉ; thoát tab vẫn giữ buổi.' },
+          { target: '[data-tour="log-back-plan"]', label: 'Nghỉ và mini-bar', text: 'Xong hiệp tự đếm nghỉ; thoát tab vẫn giữ buổi.', optional: true },
         ],
       },
       {
         id: 'ses-finish',
         title: 'Hoàn thành và ăn mừng',
         points: [
-          { target: '[data-tour="log-finish-form"]', label: 'RPE và vùng đau', text: 'Ghi độ nặng cả buổi, vị trí đau nếu có.' },
-          { target: '[data-tour="log-finish-btn"]', label: 'Hoàn thành buổi tập', text: 'Mở màn ăn mừng quy đổi tấn, km kèm âm thanh.' },
+          { target: '[data-tour="log-finish-form"]', label: 'RPE và vùng đau', text: 'Ghi độ nặng cả buổi, vị trí đau nếu có.', optional: true },
+          { target: '[data-tour="log-finish-btn"]', label: 'Hoàn thành buổi tập', text: 'Mở màn ăn mừng quy đổi tấn, km kèm âm thanh.', optional: true },
           { target: '[data-tour="log-share-btn"]', label: 'Chia sẻ thẻ thành tích', text: 'Lưu ảnh hoặc dán Sticker buổi tập lên Story.', optional: true },
         ],
       },
@@ -282,7 +283,7 @@ export const CLIENT_TOURS = [
         points: [
           { target: '[data-tour="plan-phase"]', label: 'Giai đoạn và báo cáo', text: 'Theo dõi giai đoạn và mở Báo cáo tổng kết cuối kỳ.', optional: true },
           { target: '[data-tour="plan-week-nav"]', label: 'Đổi tuần trước sau', text: 'Chuyển nhanh để xem lại hoặc xem trước lịch tập.', optional: true },
-          { target: '[data-tour="plan-sessions"]', label: 'Danh sách buổi tập', text: 'Chạm vào buổi bất kỳ để bắt đầu tập ngay.' },
+          { target: '[data-tour="plan-sessions"]', emptyTarget: '[data-tour="plan-sessions-empty"]', label: 'Danh sách buổi tập', text: 'Chạm vào buổi bất kỳ để bắt đầu tập ngay.', emptyText: 'Coach đang soạn giáo án cho bạn — khi được phát hành, lịch tập sẽ hiện ở đây.' },
         ],
       },
       {
@@ -311,7 +312,7 @@ export const CLIENT_TOURS = [
         title: 'Mục tiêu và macro ngày',
         points: [
           { target: '[data-tour="eat-date-nav"]', label: 'Xem lại ngày trước', text: 'Bấm Hôm trước để kiểm tra hoặc chấm bù bữa.', optional: true },
-          { target: '[data-tour="eat-targets"]', label: 'Mục tiêu calo và macro', text: 'Xem mức Calo, Đạm, Tinh bột, Béo được duyệt.', optional: true },
+          { target: '[data-tour="eat-targets"]', emptyTarget: '[data-tour="eat-empty"]', label: 'Mục tiêu calo và macro', text: 'Xem mức Calo, Đạm, Tinh bột, Béo được duyệt.', emptyText: 'Chưa có bữa ăn — Coach sẽ giao thực đơn và mục tiêu calo tại đây.' },
           { target: '[data-tour="eat-bars"]', label: 'Macro đã ăn trong ngày', text: 'Thanh tiến độ báo rõ lượng Calo và Đạm còn thiếu.', optional: true },
         ],
       },
@@ -349,7 +350,7 @@ export const CLIENT_TOURS = [
         points: [
           { target: '[data-tour="ai-quota"]', label: 'Giới hạn câu hỏi ngày', text: 'Số lượt hỏi còn lại tự động mới mỗi sáng.', optional: true },
           { target: '[data-tour="ai-disclaimer"]', label: 'Lưu ý chấn thương', text: 'Khi đau nhức hãy hỏi trực tiếp Coach Dino.', optional: true },
-          { target: '[data-tour="ai-messages"]', label: 'Hiểu đúng lịch của bạn', text: 'AI dựa theo giáo án và thực đơn thật của bạn.', optional: true },
+          { target: '[data-tour="ai-messages"]', emptyTarget: '[data-tour="ai-empty"]', label: 'Hiểu đúng lịch của bạn', text: 'AI dựa theo giáo án và thực đơn thật của bạn.', emptyText: 'Coach sẽ bật trợ lý AI khi bắt đầu — sau đó AI sẽ dựa theo giáo án và thực đơn thật của bạn.' },
           { target: '[data-tour="ai-chips"]', label: 'Câu hỏi gợi ý nhanh', text: 'Chạm chip có sẵn để hỏi ngay không cần gõ.', optional: true },
         ],
       },
@@ -377,8 +378,8 @@ export const CLIENT_TOURS = [
         points: [
           { target: '[data-tour="body-dash-btn"]', label: 'Mở biểu đồ chi tiết', text: 'Xem 1RM, nhóm cơ tuần và bảng kỷ lục PR.' },
           { target: '[data-tour="body-ach-btn"]', label: 'Bộ sưu tập thành tựu', text: 'Xem cấp bậc và 54 huy hiệu thành tựu.' },
-          { target: '[data-tour="body-entry"]', label: 'Cân nặng và số đo', text: 'Nhập cân buổi sáng, vòng eo theo từng ngày.' },
-          { target: '[data-tour="body-photos"]', label: 'Ảnh tiến độ các mốc', text: 'Lưu ảnh trước sau giúp so sánh vóc dáng.' },
+          { target: '[data-tour="body-entry"]', label: 'Cân nặng và số đo', text: 'Nhập cân buổi sáng, vòng eo theo từng ngày.', emptyText: 'Nhập lần cân buổi sáng và vòng eo đầu tiên để bắt đầu theo dõi.' },
+          { target: '[data-tour="body-photos"]', label: 'Ảnh tiến độ các mốc', text: 'Lưu ảnh trước sau giúp so sánh vóc dáng.', emptyText: 'Tải lên ảnh tiến độ đầu tiên để so sánh vóc dáng qua các mốc.' },
         ],
       },
       {
@@ -386,10 +387,10 @@ export const CLIENT_TOURS = [
         route: '#/client/dash',
         title: 'Biểu đồ, nhóm cơ và PR',
         points: [
-          { target: '[data-tour="dash-tiles"]', label: 'Tổng quan 7 ngày', text: 'Cân trung bình 7 ngày, tỷ lệ tập và ăn.' },
+          { target: '[data-tour="dash-tiles"]', label: 'Tổng quan 7 ngày', text: 'Cân trung bình 7 ngày, tỷ lệ tập và ăn.', emptyText: 'Tổng quan 7 ngày sẽ hiện khi bạn ghi cân, tập và chấm bữa.' },
           { target: '[data-tour="dash-wrapped"]', label: 'Wrapped 8 tuần qua', text: 'Mở lại story tổng kết của bất kỳ tuần nào.' },
-          { target: '[data-tour="dash-muscles"]', label: 'Bản đồ nhóm cơ', text: 'Chạm trực tiếp vào bó cơ để xem số hiệp.' },
-          { target: '[data-tour="dash-e1rm"]', label: 'Sức mạnh 1RM và PR', text: 'Theo dõi đường 1RM từng bài và top 10 kỷ lục.' },
+          { target: '[data-tour="dash-muscles"]', label: 'Bản đồ nhóm cơ', text: 'Chạm trực tiếp vào bó cơ để xem số hiệp.', emptyText: 'Bản đồ nhóm cơ sẽ tô sáng dần khi bạn hoàn thành các hiệp tập.' },
+          { target: '[data-tour="dash-e1rm"]', label: 'Sức mạnh 1RM và PR', text: 'Theo dõi đường 1RM từng bài và top 10 kỷ lục.', emptyText: 'Ghi nhận set tạ đầu tiên để app vẽ đường 1RM ước tính tại đây.' },
         ],
       },
       {
@@ -397,7 +398,7 @@ export const CLIENT_TOURS = [
         route: '#/client/achievements',
         title: 'Cấp bậc và huy hiệu',
         points: [
-          { target: '[data-tour="ach-tier"]', label: 'Cấp bậc và huy hiệu', text: 'Chạm vào huy hiệu đã đạt để nghe lại âm thanh.' },
+          { target: '[data-tour="ach-tier"]', label: 'Cấp bậc và huy hiệu', text: 'Chạm vào huy hiệu đã đạt để nghe lại âm thanh.', emptyText: 'Thành tựu đầu tiên đang chờ bạn — tập hoặc chấm bữa đầu để mở khóa.' },
         ],
       },
     ],
@@ -416,8 +417,8 @@ export const CLIENT_TOURS = [
         route: '#/client/checkin',
         title: 'Check-in tuần và trao đổi',
         points: [
-          { target: '[data-tour="checkin-form"]', label: 'Phiếu check-in 1 phút', text: 'Nhập cân, giấc ngủ, stress và điều khó nhất.', optional: true },
-          { target: '[data-tour="checkin-reply"]', label: 'Phản hồi từ Coach', text: 'Đọc nhận xét riêng của Coach sau khi gửi.', optional: true },
+          { target: '[data-tour="checkin-form"]', label: 'Phiếu check-in 1 phút', text: 'Nhập cân, giấc ngủ, stress và điều khó nhất.' },
+          { target: '[data-tour="checkin-reply"]', emptyTarget: '[data-tour="checkin-reply-empty"]', label: 'Phản hồi từ Coach', text: 'Đọc nhận xét riêng của Coach sau khi gửi.', emptyText: 'Sau khi gửi check-in đầu tiên, nhận xét của Coach sẽ hiện ở đây.', optional: true },
           { target: '[data-tour="checkin-chat"]', label: 'Nhắn trao đổi thêm', text: 'Nhắn tin ngay dưới phiếu hoặc cuối mỗi buổi tập.', optional: true },
         ],
       },
@@ -448,6 +449,7 @@ export const CLIENT_TOURS = [
         target: '[data-tour="dash-run"]',
         title: 'Xem pace và splits từng km',
         text: 'Buổi chạy tự đồng bộ vào Lịch và Tiến độ, kèm biểu đồ km, HR và splits từng km.',
+        emptyText: 'Chưa có buổi chạy — sau khi đồng bộ Intervals hoặc tự nhập, biểu đồ km và splits sẽ hiện ở đây.',
       },
     ],
   },
@@ -467,7 +469,7 @@ export const CLIENT_TOURS = [
         before: openShareForTour,
         title: 'Chọn kiểu thẻ và chỉ số',
         points: [
-          { target: '[data-tour="share-tabs"]', label: '3 kiểu thẻ Strava', text: 'Chọn giữa Chi tiết, Sticker trong suốt hoặc Ảnh của bạn.', optional: true },
+          { target: '[data-tour="share-tabs"]', emptyTarget: '[data-tour="body-ach-btn"]', label: '3 kiểu thẻ Strava', text: 'Chọn giữa Chi tiết, Sticker trong suốt hoặc Ảnh của bạn.', emptyText: 'Hoàn thành buổi tập đầu để mở thẻ Chi tiết, Sticker và Ảnh.' },
           { target: '[data-tour="share-metrics"]', label: 'Tối đa 4 chỉ số', text: 'Chạm chip để bật tắt chỉ số và đổi kiểu chữ.', optional: true },
         ],
       },

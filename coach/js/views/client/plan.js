@@ -40,8 +40,8 @@ export async function clientPlanView({ profile }) {
       <div class="row row--between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
         <h1 style="margin:0">Lịch tập</h1>
         <div class="row" style="gap:6px">
-          <button type="button" class="btn btn--ghost small" id="btnOpenCalendar">Thêm vào lịch ĐT</button>
-          <a class="btn btn--primary small" href="#/client/adhoc/new">+ Buổi tự do</a>
+          <button type="button" class="btn btn--ghost small" id="btnOpenCalendar" data-tour="plan-calendar-btn">Thêm vào lịch ĐT</button>
+          <a class="btn btn--primary small" href="#/client/adhoc/new" data-tour="plan-adhoc-btn">+ Buổi tự do</a>
         </div>
       </div>
       ${adhocAll.length ? `
@@ -64,15 +64,19 @@ export async function clientPlanView({ profile }) {
           </li>
         `).join('')}</ul>
       ` : ''}
-      <div class="card center" data-tour="plan-sessions" style="margin-top:14px;padding:24px 16px;text-align:center">
+      <div class="card center" data-tour="plan-sessions-empty" data-tour-empty="1" style="margin-top:14px;padding:24px 16px;text-align:center">
         <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
           <img src="/coach/img/art/state/chua-co-lich.webp" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
-        <p style="margin:0 0 4px"><strong>Chưa có lịch tập.</strong></p>
-        <p class="muted small" style="margin:0">Coach đang chuẩn bị giáo án cho bạn. Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p>
+        <p style="margin:0 0 4px"><strong>Coach đang soạn giáo án cho bạn — sẽ hiện ở đây.</strong></p>
+        <p class="muted small" style="margin:0">Khi được phát hành, lịch theo tuần sẽ hiện ở đây. Trong lúc chờ, bạn có thể tự tạo buổi tập ngoài lịch bằng nút "+ Buổi tự do".</p>
       </div>
     `);
     $('#btnOpenCalendar')?.addEventListener('click', () => openCalendarSheet({ clientId: profile.id, sessions: adhocAll }));
+    import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+      await import('../../lib/tourSteps.js');
+      maybeRenderScreenHint(document.querySelector('main'), { screen: 'plan', tourId: 'client_plan', hasContent: false });
+    }).catch(() => {});
     return;
   }
 
@@ -141,4 +145,8 @@ export async function clientPlanView({ profile }) {
   `);
   const allUpcoming = [...phases.flatMap((p) => p.sessions || []), ...adhocAll];
   $('#btnOpenCalendar')?.addEventListener('click', () => openCalendarSheet({ clientId: profile.id, sessions: allUpcoming }));
+  import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
+    await import('../../lib/tourSteps.js');
+    maybeRenderScreenHint(document.querySelector('main'), { screen: 'plan', tourId: 'client_plan', hasContent: true });
+  }).catch(() => {});
 }

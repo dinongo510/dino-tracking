@@ -91,7 +91,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
-    <div class="tiles" data-tour="dash-tiles">
+    <div class="tiles" data-tour="dash-tiles"${!D.logs.length && !D.measurements.length && !D.lastCheckin ? ' data-tour-empty="1"' : ''}>
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
       ${tile('Ăn đúng 7 ngày', l7.eatPct != null ? `${l7.eatPct}%` : '—')}
@@ -156,7 +156,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       </section>
 
       <!-- 2. Nhóm cơ tuần này -->
-      <div class="card" id="muscleHeatmapCard" data-tour="dash-muscles" style="margin-top:12px">
+      <div class="card" id="muscleHeatmapCard" data-tour="dash-muscles"${Object.values(weekMuscles.byMuscle || {}).every((n) => !n) ? ' data-tour-empty="1"' : ''} style="margin-top:12px">
         <div class="row row--between" style="align-items:flex-start;gap:8px">
           <div>
             <h3 style="margin:0 0 2px">Nhóm cơ tuần này</h3>
@@ -206,7 +206,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       </div>
 
       <!-- 3. 1RM ước tính theo bài -->
-      <div class="card" id="singleE1rmCard" data-tour="dash-e1rm" style="margin-top:14px">
+      <div class="card" id="singleE1rmCard" data-tour="dash-e1rm"${!liftedIds.length ? ' data-tour-empty="1"' : ''} style="margin-top:14px">
         <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <div>
             <h3 style="margin:0">1RM ước tính theo bài</h3>
@@ -278,7 +278,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       <h2>Sức mạnh &amp; Khối lượng</h2>
       <div class="card chart-scroll">${barChart({ id: 'volume', title: 'Khối lượng tạ mỗi tuần theo nhóm cơ', unit: 'kg (rep × tạ)', labels: mondays, series: vol, stacked: true, markers })}</div>
 
-      <h2 data-tour="dash-run">Chạy</h2>
+      <h2 data-tour="dash-run"${!run.any ? ' data-tour-empty="1"' : ''}>Chạy</h2>
       ${run.any ? `<div class="card chart-scroll">${barChart({ id: 'km', title: 'Km mỗi tuần', unit: 'km', labels: mondays, series: [{ name: 'km', values: run.km }], yFmt: (v) => fmtNum(v), markers })}
         ${L({ id: 'pace', title: run.easyOnly ? 'Pace TB các buổi easy (vùng tim 1–2)' : 'Pace TB các buổi chạy', unit: 'phút/km', series: [{ name: 'Pace', points: run.pace, color: 'var(--a2)' }], yFmt: fmtPace })}</div>`
         : '<div class="card"><p class="small muted" style="margin:0">Chưa có buổi chạy được ghi trong khoảng\u00A0này.</p></div>'}
@@ -438,7 +438,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
   if (!coach && !embedded) {
     import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
       await import('../../lib/tourSteps.js');
-      maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress' });
+      maybeRenderScreenHint(document.querySelector('main'), { screen: 'progress', tourId: 'client_progress', hasContent: Boolean(D.logs.length || D.measurements.length || D.runs?.length) });
     }).catch(() => {});
   }
 

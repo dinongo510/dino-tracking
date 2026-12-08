@@ -22,6 +22,7 @@ import {
   shouldShowAutoTour,
   shouldShowLegacyBanner,
   dismissLegacyBanner,
+  selectTourText,
   DONE_KEY_PREFIX,
   SEEN_SCREEN_PREFIX,
 } from '../../coach/js/lib/tour.js';
@@ -88,6 +89,17 @@ test('filterVisiblePoints: bỏ point optional thiếu và đánh số lại 1..
   assert.equal(kept[0].pinNo, 1);
   assert.equal(kept[1].target, 'c');
   assert.equal(kept[1].pinNo, 2);
+
+  // DINO-036 §7: chọn emptyText khi phần tử đang là empty state
+  const emptyPts = [
+    { target: 'x', label: 'Buổi tập', text: 'Bấm Bắt đầu tập.', emptyText: 'Khi Coach giao lịch, buổi tập sẽ hiện ở đây.' },
+  ];
+  const emptyKept = filterVisiblePoints(emptyPts, () => ({ visible: true, isEmpty: true }));
+  assert.equal(emptyKept[0].text, 'Khi Coach giao lịch, buổi tập sẽ hiện ở đây.');
+  const realKept = filterVisiblePoints(emptyPts, () => ({ visible: true, isEmpty: false }));
+  assert.equal(realKept[0].text, 'Bấm Bắt đầu tập.');
+  assert.equal(selectTourText(emptyPts[0], true), 'Khi Coach giao lịch, buổi tập sẽ hiện ở đây.');
+  assert.equal(selectTourText(emptyPts[0], false), 'Bấm Bắt đầu tập.');
 });
 
 test('partitionOverflowPoints: tách các point nằm ngoài viewport sang bước kế tiếp', () => {
@@ -200,8 +212,10 @@ test('mọi selector [data-tour="..."] trong bước đơn & bước nhóm đề
   for (const t of ALL_TOURS) {
     for (const s of t.steps) {
       if (s.target) refs.push({ tour: t.id, step: s.id, target: s.target });
+      if (s.emptyTarget) refs.push({ tour: t.id, step: s.id, target: s.emptyTarget });
       for (const p of (s.points || [])) {
         if (p.target) refs.push({ tour: t.id, step: s.id, target: p.target });
+        if (p.emptyTarget) refs.push({ tour: t.id, step: s.id, target: p.emptyTarget });
       }
     }
   }

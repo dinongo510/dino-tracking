@@ -50,10 +50,10 @@ export async function clientEatView({ profile }) {
     });
   };
   if (!N.target || !N.slots.length) {
-    render(`<div id="ev"><h1>Ăn</h1>${recipesBtn}<div class="card"><p><strong>Chưa có thực đơn.</strong></p><p class="small muted">Coach đang tính mục tiêu và lên thực đơn cho bạn. Trong lúc chờ, bạn vẫn có thể ghi món đã ăn bên dưới.</p></div>
+    render(`<div id="ev"><h1>Ăn</h1>${recipesBtn}<div class="card" data-tour="eat-empty" data-tour-empty="1"><p style="margin:0 0 4px"><strong>Chưa có bữa ăn — Coach sẽ giao thực đơn.</strong></p><p class="small muted" style="margin:0">Coach đang tính mục tiêu calo và thực đơn cho bạn. Trong lúc chờ, bạn vẫn có thể xem công thức hoặc ghi món đã ăn bên dưới.</p></div>
       ${freeCard}${extras.length ? `<p class="small muted">Tổng món tự thêm: <strong>${dayTotals({ extras }).kcal} kcal</strong></p>` : ''}</div>`);
     wireExtras($('#ev'));
-    maybeRenderScreenHint($('#ev'), { screen: 'eat', tourId: 'client_eat' });
+    maybeRenderScreenHint($('#ev'), { screen: 'eat', tourId: 'client_eat', hasContent: false });
     return;
   }
   const foodById = new Map(N.foods.map((f) => [f.id, f]));
