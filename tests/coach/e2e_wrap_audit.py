@@ -221,7 +221,7 @@ AUDIT_JS = """(checkCenter) => {
     return lines;
   }
 
-  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay');
+  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay');
   const rootEl = activeOverlay || document;
 
   const singleLineCandidates = rootEl.querySelectorAll(
@@ -236,9 +236,10 @@ AUDIT_JS = """(checkCenter) => {
     if (el.classList.contains('skin-opt') || el.classList.contains('tour-help-tile') || el.classList.contains('rec-card') || el.classList.contains('mood-btn')) continue;
     if (el.classList.contains('wrapped-title') && (el.textContent || '').trim().length > 26) continue;
     // Allow stacked exercise title H1/H2 only if long > 28 chars without orphan
-    const sub = el.querySelector('.btn-sub, .px-btn-sub, .px-btn-tag');
-    if (sub && el.querySelector('.btn-main')) {
-      const mLines = getLineStrings(el.querySelector('.btn-main'));
+    const sub = el.querySelector('.btn-sub, .px-btn-sub, .px-btn-tag, .menu-row__sub, .menu-row__right');
+    const mainTitle = el.querySelector('.btn-main, .menu-row__title');
+    if (sub && mainTitle) {
+      const mLines = getLineStrings(mainTitle);
       if (mLines.length >= 2) {
         issues.push({ kind: 'multi_line_cta', sel: selOf(el) + ' .btn-main', text: mLines.map(l => l.tokens.join(' ')).join(' / ') });
       }
@@ -550,6 +551,8 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                                 ('exercise', '#/exercise/ex1', 'main'),
                                 ('recipes', '#/recipes', 'main'),
                                 ('intake', '#/client/intake', 'main'),
+                                ('privacy', '#/privacy', '#privacyPage'),
+                                ('link_error', '#/link-error?code=otp_expired', '#linkErrorCard'),
                                 ('phase', '#/phase/ph1', 'main'),
                                 ('adhoc_new', '#/client/adhoc/new', 'main'),
                                 ('log', '#/client/session/today', '#log'),
@@ -593,6 +596,12 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                             nav(pg, '#/client/profile')
                             settle(pg, '#btnProfileHelp')
                             dismiss_popups()
+                            if pg.locator('#btnProfileInstall').count() > 0:
+                                pg.click('#btnProfileInstall')
+                                settle(pg, '#installGuideOverlay')
+                                audit_screen('install_guide')
+                                if pg.locator('#btnInstallClose').count() > 0:
+                                    pg.click('#btnInstallClose')
                             if pg.locator('#btnProfileHelp').count() > 0:
                                 pg.click('#btnProfileHelp')
                                 settle(pg, '.tour-help-panel')

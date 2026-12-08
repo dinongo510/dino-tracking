@@ -366,10 +366,11 @@ export function contrastRatio(hex1, hex2) {
 
 // ---------- UI Pickers ----------
 
-export function themePickerHtml() {
+export function themePickerHtml(opts = {}) {
   const { hue: h, mono } = getAccent();
   const mode = getThemeMode();
-  return `<div class="card" id="themePick" data-tour="profile-theme">
+  const cls = opts?.flat ? 'menu-section' : 'card';
+  return `<div class="${cls}" id="themePick" data-tour="profile-theme">
     <div class="row row--between"><strong>Giao diện</strong><span class="small muted">Chỉ lưu trên máy này</span></div>
     
     <div class="small muted" style="margin-top:10px;margin-bottom:6px">Chế độ hiển thị:</div>

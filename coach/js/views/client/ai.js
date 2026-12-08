@@ -44,20 +44,23 @@ export async function clientAiView({ profile }) {
   const today = todayISO();
   const db = await sb();
 
+  const isCoachUnlimited = profile.role === 'coach';
   const [settings, usedToday, history, slotsRes, actionLogs] = await Promise.all([
-    getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10, allow_meal_actions: true, allow_session_actions: true })),
+    isCoachUnlimited
+      ? Promise.resolve({ enabled: true, daily_limit: 50, allow_meal_actions: true, allow_session_actions: true })
+      : getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 20, allow_meal_actions: true, allow_session_actions: true })),
     getAiUsageToday(me).catch(() => 0),
     listMessages(me, 30).catch(() => []),
     db.from('meal_slots').select('id, name, order_no').eq('client_id', me).order('order_no').then((r) => r.data || []).catch(() => []),
     listActionLogs(me, 100).catch(() => []),
   ]);
 
-  if (!settings?.enabled) {
+  if (!settings?.enabled && !isCoachUnlimited) {
     render(`
       <div id="aiView">
         <a class="small" href="#/client">← Hôm nay</a>
         <h1 style="margin-top:6px">AI Coach</h1>
-        <div class="card" id="aiDisabledCard" style="text-align:center;padding:24px 16px">
+        <div class="card" id="aiDisabledCard" data-tour="ai-empty" data-tour-empty="1" style="text-align:center;padding:24px 16px">
           <div class="art-frame center" style="margin:0 auto 12px;width:88px;height:88px">
             <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="88" height="88" alt="AI Coach" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
           </div>
@@ -85,8 +88,9 @@ export async function clientAiView({ profile }) {
 
   await ensureLibsForActions(history);
 
-  const dailyLimit = Number(settings.daily_limit) || 10;
-  let remaining = Math.max(0, dailyLimit - usedToday);
+  const dailyLimit = Number(settings.daily_limit) || 20;
+  let remaining = isCoachUnlimited ? null : Math.max(0, dailyLimit - usedToday);
+  const quotaText = (rem) => (isCoachUnlimited ? 'Không giới hạn (Coach)' : `Còn ${rem} lượt hôm nay`);
   let busySending = false;
 
   render(`
@@ -94,7 +98,7 @@ export async function clientAiView({ profile }) {
       <a class="small" href="#/client">← Hôm nay</a>
       <div class="row row--between" style="align-items:center;margin-top:4px;gap:8px;flex-wrap:wrap">
         <h1 style="margin:0">AI Coach</h1>
-        <span class="badge badge--ok num" id="aiQuota" data-tour="ai-quota">Còn ${remaining} câu hôm nay</span>
+        <span class="badge badge--ok num" id="aiQuota" data-tour="ai-quota">${quotaText(remaining)}</span>
       </div>
       <p class="small muted" id="aiDisclaimer" data-tour="ai-disclaimer" style="margin:4px 0 10px">AI có thể sai. Chuyện đau/chấn thương hoặc đổi giáo án hãy hỏi Coach Dino.</p>
 
@@ -129,6 +133,7 @@ export async function clientAiView({ profile }) {
   }).catch(() => {});
 
   function appendWithActions(msg) {
+    box.removeAttribute('data-tour-empty');
     appendMessageEl(box, msg);
     if (msg.role === 'assistant' && Array.isArray(msg.actions) && msg.actions.length) {
       renderAiActions(box, {
@@ -147,6 +152,7 @@ export async function clientAiView({ profile }) {
   }
 
   function paintEmpty() {
+    box.setAttribute('data-tour-empty', '1');
     box.innerHTML = `
       <div class="ai-empty" id="aiEmpty" style="text-align:center;padding:18px 8px">
         <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
@@ -209,7 +215,7 @@ export async function clientAiView({ profile }) {
       toast(res.error, 'error');
       if (res.code === 'quota') {
         remaining = 0;
-        quotaEl.textContent = 'Còn 0 câu hôm nay';
+        quotaEl.textContent = quotaText(0);
       } else if (res.code === 'disabled') {
         clientAiView({ profile });
       }
@@ -229,9 +235,9 @@ export async function clientAiView({ profile }) {
     });
     box.scrollTop = box.scrollHeight;
 
-    if (typeof res.remaining === 'number') {
-      remaining = Math.max(0, res.remaining);
-      quotaEl.textContent = `Còn ${remaining} câu hôm nay`;
+    if (isCoachUnlimited || typeof res.remaining === 'number') {
+      remaining = isCoachUnlimited ? null : Math.max(0, res.remaining);
+      quotaEl.textContent = quotaText(remaining);
     }
     statusEl.className = 'small muted';
     statusEl.textContent = '';

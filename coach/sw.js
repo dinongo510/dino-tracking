@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v68';
+const VERSION = 'dcoach-v70';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -30,7 +30,9 @@ const SHELL = [
   '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', // DINO-029 + 029b
   '/coach/js/lib/exercisePrefs.js', '/coach/js/views/client/library.js', // DINO-031
   '/coach/js/lib/tour.js', '/coach/js/lib/tourSteps.js', // DINO-035
+  '/coach/js/lib/privacy.js', '/coach/js/lib/installGuide.js', '/coach/js/views/shared/privacy.js', // DINO-036
   '/coach/js/lib/skin.js', '/coach/js/lib/pixelAudio.js', '/coach/js/lib/pixelArt.js', // DINO-037 + 037b
+  '/coach/js/lib/backup.js', // DINO-039
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
   '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',

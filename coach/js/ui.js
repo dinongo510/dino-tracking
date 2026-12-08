@@ -21,7 +21,7 @@ export function toast(msg, type = 'info') {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3500);
 }
 
-/** Rút gọn họ tên lấy 2 chữ cuối (tên gọi). Vd "Ngô Đức Anh" -> "Đức Anh", "Khách A" -> "Khách A" */
+/** Rút gọn họ tên lấy 2 chữ cuối (tên gọi). Vd "Ngô Đức Anh" -> "Đức Anh", "Minh Anh" -> "Minh Anh" */
 export function shortName(name) {
   if (!name) return 'bạn';
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -93,6 +93,13 @@ const ICONS = {
   running: '<path d="m13 4 2 3-3 4 3 4M6 9l4 2-1 5-4 3M17 11l4 2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a17.7 17.7 0 0 1-2.2 3.2M6.6 6.6A17.6 17.6 0 0 0 2 12s3.5 8 10 8a10 10 0 0 0 5.4-1.6M2 2l20 20"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/>',
+  shield: '<path d="M12 2 4 5v6.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V5z"/><path d="m9 12 2 2 4-4"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
 };
 export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -152,22 +159,138 @@ export function topbar(profile) {
   }
 }
 
+/** Mở sheet kết nối đồng hồ Intervals (dùng chung cho menu Tài khoản & tab Hồ sơ) */
+export async function openConnectWatchSheet(profile, onConnected = null) {
+  const watch = await import('./lib/watchLink.js');
+  document.getElementById('watchLinkOverlay')?.remove();
+  const dlg = document.getElementById('accountSheet');
+  if (dlg?.open) {
+    try { dlg.close(); } catch { /* */ }
+  }
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const ov = document.createElement('div');
+  ov.id = 'watchLinkOverlay';
+  ov.className = 'tools-overlay share-sheet-overlay';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-modal', 'true');
+  ov.setAttribute('aria-label', 'Kết nối đồng hồ thể thao');
+  ov.innerHTML = `
+    <div class="tools-overlay__panel">
+      <div class="sheet-handle"></div>
+      <div class="row row--between" style="flex:none;margin-bottom:8px">
+        <strong style="font-size:16px">Kết nối đồng hồ</strong>
+        <button type="button" class="btn btn--ghost small" id="btnWatchClose" aria-label="Đóng">${icon('close', 18)}</button>
+      </div>
+      <div class="tools-sheet__body stack" style="gap:12px">
+        <div class="card stack" style="margin:0;gap:6px">
+          <strong class="small">Hướng dẫn 3 bước:</strong>
+          <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.5">
+            <li>Tạo tài khoản miễn phí tại <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
+            <li>Trong app Zepp (Amazfit): <strong>Hồ sơ → Liên kết tài khoản bên thứ 3 (3rd-party account linking) → Intervals.icu</strong> → đăng nhập. <span class="muted">(Garmin/Coros/Polar/Suunto: kết nối trong intervals.icu → Settings.)</span></li>
+            <li>Trên intervals.icu: <strong>Settings → Developer Settings</strong> → copy <strong>Athlete ID</strong> và <strong>API Key</strong> dán vào đây.</li>
+          </ol>
+          <p class="small muted" style="margin:4px 0 0">Không liên kết qua Strava — dữ liệu Strava không chuyển được.</p>
+        </div>
+        <form id="watchConnectForm" class="card stack" style="margin:0;gap:10px" autocomplete="off">
+          <label class="field">
+            <span>Athlete ID</span>
+            <input type="text" id="inpWatchAthlete" placeholder="i123456" autocomplete="off" spellcheck="false" required>
+          </label>
+          <label class="field">
+            <span>API Key</span>
+            <div class="row" style="gap:6px">
+              <input type="password" id="inpWatchKey" placeholder="Dán API Key" autocomplete="off" spellcheck="false" required style="flex:1;min-width:0">
+              <button type="button" class="btn btn--ghost small" id="btnWatchToggleKey" style="flex:none">Hiện</button>
+            </div>
+          </label>
+          <div id="watchErr" class="small" style="color:var(--danger)" hidden></div>
+          <button type="submit" class="btn btn--primary btn--block" id="btnWatchSubmit">Kết nối</button>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  let closed = false;
+  const closeOv = (connected = false) => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = prevOverflow;
+    ov.remove();
+    if (connected) {
+      if (typeof onConnected === 'function') onConnected();
+      else accountSheet(profile);
+    }
+  };
+  const onKey = (e) => { if (e.key === 'Escape') closeOv(false); };
+  document.addEventListener('keydown', onKey);
+  ov.querySelector('#btnWatchClose').onclick = () => closeOv(false);
+  ov.onclick = (e) => { if (e.target === ov) closeOv(false); };
+
+  const keyInp = ov.querySelector('#inpWatchKey');
+  const toggleBtn = ov.querySelector('#btnWatchToggleKey');
+  toggleBtn.onclick = () => {
+    const show = keyInp.type === 'password';
+    keyInp.type = show ? 'text' : 'password';
+    toggleBtn.textContent = show ? 'Ẩn' : 'Hiện';
+  };
+
+  const errEl = ov.querySelector('#watchErr');
+  const subBtn = ov.querySelector('#btnWatchSubmit');
+  ov.querySelector('#watchConnectForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const aidEl = ov.querySelector('#inpWatchAthlete');
+    const aid = aidEl.value;
+    const akey = keyInp.value;
+    aidEl.value = '';
+    keyInp.value = '';
+    keyInp.type = 'password';
+    toggleBtn.textContent = 'Hiện';
+    errEl.hidden = true;
+    errEl.textContent = '';
+    subBtn.disabled = true;
+    subBtn.textContent = 'Đang kết nối…';
+    try {
+      const res = await watch.linkWatch(aid, akey);
+      if (!res.ok) {
+        errEl.textContent = res.error || 'Không kết nối được đồng hồ.';
+        errEl.hidden = false;
+        return;
+      }
+      toast('Đã kết nối đồng hồ thành công.');
+      closeOv(true);
+    } finally {
+      if (!closed) {
+        subBtn.disabled = false;
+        subBtn.textContent = 'Kết nối';
+      }
+    }
+  };
+}
+
 /** Sheet tài khoản dưới đáy (Account bottom sheet) */
 export async function accountSheet(profile) {
   const dlg = $('#accountSheet');
   if (!dlg) return;
-  const { themePickerHtml, bindThemePicker } = await import('./lib/theme.js');
-  const { skinPickerHtml, bindSkinPicker } = await import('./lib/skin.js');
+  const [{ themePickerHtml, bindThemePicker }, { skinPickerHtml, bindSkinPicker }, backupLib] = await Promise.all([
+    import('./lib/theme.js'),
+    import('./lib/skin.js'),
+    import('./lib/backup.js'),
+  ]);
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
   const initials = getInitials(profile.full_name);
   const avatarContent = profile.avatar_url
     ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
     : esc(initials);
+  const lastBk = backupLib.formatBackupStatus(backupLib.getLastBackupAt());
 
   dlg.innerHTML = `
     <div class="sheet-handle"></div>
-    <div class="row" style="gap:12px;margin-bottom:16px;align-items:center">
+    <div class="row" style="gap:12px;margin-bottom:14px;align-items:center">
       <div class="avatar-btn" style="width:48px;height:48px;font-size:16px;padding:0;overflow:hidden">${avatarContent}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(profile.full_name || 'Tài khoản')}</div>
@@ -175,45 +298,59 @@ export async function accountSheet(profile) {
       </div>
     </div>
 
-    <div class="stack" style="gap:8px;margin-bottom:16px">
-      ${isCoach && inSelf ? `<button class="btn btn--primary btn--block" id="actBackCoach">← Về giao diện Coach</button>` : ''}
-      ${isCoach && !inSelf ? `<button class="btn btn--block" id="actSelfMode">Mở "Tập của tôi" →</button>` : ''}
-      ${isCoach ? `<button type="button" class="btn btn--block" id="actCoachHelp">Hướng dẫn sử dụng</button>` : ''}
-      ${(!isCoach || inSelf) ? `<a class="btn btn--block" href="#/client/library" id="actClientLib" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('book', 15)} Kho bài tập</a>` : ''}
-      ${!isCoach ? `<a class="btn btn--block" href="#/client/profile" id="actProfile">Xem Hồ sơ cá nhân</a><button type="button" class="btn btn--block" id="actOnboarding">Hướng dẫn sử dụng</button>` : ''}
+    <div class="card menu-card" style="margin-bottom:12px">
+      ${isCoach && inSelf ? `<button type="button" class="menu-row" id="actBackCoach"><span class="menu-row__ico">${icon('arrowLeft', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Về giao diện Coach</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
+      ${isCoach && !inSelf ? `<button type="button" class="menu-row" id="actSelfMode"><span class="menu-row__ico">${icon('dumbbell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Mở "Tập của tôi"</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
+      ${isCoach ? `<button type="button" class="menu-row" id="actCoachBackup"><span class="menu-row__ico">${icon('download', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Sao lưu dữ liệu (JSON)</span><span class="menu-row__sub" id="actBackupMeta">Lần sao lưu gần nhất: ${esc(lastBk)}</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
+      ${!isCoach ? `<a class="menu-row" href="#/client/profile" id="actProfile"><span class="menu-row__ico">${icon('user', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Xem Hồ sơ cá nhân</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></a>` : ''}
+      ${(!isCoach || inSelf) ? `<a class="menu-row" href="#/client/library" id="actClientLib"><span class="menu-row__ico">${icon('book', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Kho bài tập cá nhân</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></a>` : ''}
     </div>
 
-    ${themePickerHtml()}
-    ${skinPickerHtml()}
-
-    <label class="row row--between card" data-tour="account-sound" style="margin-top:12px;padding:12px 14px;cursor:pointer;align-items:center">
-      <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <span><strong>Âm thanh hiệu ứng</strong><div class="small muted">Tiếng hoàn thành buổi, huy hiệu, chuông\u00A0nghỉ</div></span></span>
-      <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint)">
-    </label>
-
-    <div class="card stack" id="pushBox" data-tour="account-push" style="margin-top:12px;padding:12px 14px;gap:8px">
-      <div class="row row--between" style="align-items:center;gap:8px">
-        <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <strong>Thông báo</strong></span>
-        <span id="pushStatusText" class="small muted">Đang kiểm tra…</span>
+    <div class="list-group-label" style="margin-top:8px">Cài đặt</div>
+    <div class="card menu-card" style="margin-bottom:12px">
+      ${themePickerHtml({ flat: true })}
+      ${skinPickerHtml(undefined, { flat: true })}
+      <label class="menu-row" data-tour="account-sound" style="cursor:pointer">
+        <span class="menu-row__ico">${icon('volume', 18)}</span>
+        <span class="menu-row__main">
+          <span class="menu-row__title">Âm thanh hiệu ứng</span>
+          <span class="menu-row__sub">Tiếng hoàn thành buổi, huy hiệu, chuông\u00A0nghỉ</span>
+        </span>
+        <input type="checkbox" id="actSound" style="width:22px;height:22px;accent-color:var(--tint);flex:none">
+      </label>
+      <div class="menu-section stack" id="pushBox" data-tour="account-push" style="gap:8px">
+        <div class="row row--between" style="align-items:center;gap:8px">
+          <span style="display:inline-flex;align-items:center;gap:8px">${icon('bell', 16)} <strong>Thông báo</strong></span>
+          <span id="pushStatusText" class="small muted">Đang kiểm tra…</span>
+        </div>
+        <div id="pushActionWrap"></div>
+        <div id="pushPrefsWrap" class="stack" style="gap:6px"></div>
       </div>
-      <div id="pushActionWrap"></div>
-      <div id="pushPrefsWrap" class="stack" style="gap:6px"></div>
+      ${!isCoach ? `
+      <div class="menu-section stack" id="watchBox" data-tour="account-watch" style="gap:8px">
+        <div class="row row--between" style="align-items:center;gap:8px">
+          <span style="display:inline-flex;align-items:center;gap:8px">${icon('timer', 16)} <strong>Đồng hồ thể thao</strong></span>
+          <span id="watchStatusText" class="small muted">Đang kiểm tra…</span>
+        </div>
+        <div id="watchActionWrap" class="stack" style="gap:6px"></div>
+      </div>` : ''}
     </div>
 
-    ${!isCoach ? `
-    <div class="card stack" id="watchBox" data-tour="account-watch" style="margin-top:12px;padding:12px 14px;gap:8px">
-      <div class="row row--between" style="align-items:center;gap:8px">
-        <span style="display:inline-flex;align-items:center;gap:8px">${icon('timer', 16)} <strong>Đồng hồ thể thao</strong></span>
-        <span id="watchStatusText" class="small muted">Đang kiểm tra…</span>
-      </div>
-      <div id="watchActionWrap" class="stack" style="gap:6px"></div>
-    </div>` : ''}
-
-    <div style="margin-top:16px">
-      <button type="button" class="btn btn--ghost btn--block small" id="actAudioCredits" style="margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('music', 15)} Ghi công âm thanh &amp; font</button>
-      <button class="btn btn--ghost btn--block" id="actSignOut" style="color:var(--danger)">Đăng xuất</button>
-      <button class="btn btn--ghost btn--block small" id="actCloseSheet" style="margin-top:4px">Đóng</button>
+    <div class="list-group-label" style="margin-top:8px">Trợ giúp &amp; thông tin</div>
+    <div class="card menu-card menu-card--compact" style="margin-bottom:12px">
+      ${isCoach
+        ? `<button type="button" class="menu-row" id="actCoachHelp"><span class="menu-row__ico">${icon('book', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Hướng dẫn sử dụng</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>`
+        : `<button type="button" class="menu-row" id="actOnboarding"><span class="menu-row__ico">${icon('book', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Hướng dẫn sử dụng</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>`}
+      <button type="button" class="menu-row" id="actInstallGuide"><span class="menu-row__ico">${icon('smartphone', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Cài app lên màn hình chính</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
+      <a class="menu-row" href="#/privacy" id="actPrivacy"><span class="menu-row__ico">${icon('shield', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Chính sách quyền riêng tư</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></a>
+      <button type="button" class="menu-row" id="actAudioCredits"><span class="menu-row__ico">${icon('music', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Ghi công âm thanh &amp; font</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
     </div>
+
+    <div class="card menu-card" style="margin-bottom:8px">
+      <button type="button" class="menu-row menu-row--danger" id="actSignOut"><span class="menu-row__ico">${icon('logOut', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Đăng xuất</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>
+      <button type="button" class="menu-row" id="actCloseSheet"><span class="menu-row__ico">${icon('close', 18)}</span><span class="menu-row__main"><span class="menu-row__title muted">Đóng</span></span></button>
+    </div>
+    <p class="app-version-foot" style="margin:6px 0 0">DINOMET · v0.39 · dcoach-v70</p>
   `;
   bindThemePicker(dlg);
   bindSkinPicker(dlg);
@@ -233,25 +370,36 @@ export async function accountSheet(profile) {
 
     if (st.iosNotInstalled) {
       stEl.textContent = 'Chưa cài ra MH chính';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Trên iPhone/iPad: bấm Chia sẻ trong Safari → <strong>Thêm vào MH chính</strong>, mở app từ biểu tượng rồi bật thông báo.</p>';
+      actEl.innerHTML = `
+        <p class="small muted" style="margin:0 0 8px">Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ → <strong>Thêm vào MH chính</strong> từ Safari trước khi bật thông báo đẩy.</p>
+        <button type="button" class="btn small btn--ghost btn--block" id="btnPushInstallGuide">Xem hướng dẫn cài app</button>`;
+      $('#btnPushInstallGuide', dlg).onclick = async () => {
+        dlg.close();
+        const { openInstallGuideSheet } = await import('./lib/installGuide.js');
+        openInstallGuideSheet({ auto: false });
+      };
       prefEl.innerHTML = '';
       return;
     }
     if (st.permission === 'denied') {
       stEl.textContent = 'Đang bị chặn';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Quyền thông báo đang bị chặn. Mở Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo để bật lại.</p>';
+      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('denied'))}</p>`;
       prefEl.innerHTML = '';
       return;
     }
     if (!st.supported) {
       stEl.textContent = 'Không hỗ trợ';
-      actEl.innerHTML = '<p class="small muted" style="margin:0">Thiết bị hoặc trình duyệt này chưa hỗ trợ thông báo đẩy.</p>';
+      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('unsupported'))}</p>`;
       prefEl.innerHTML = '';
       return;
     }
 
     stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
-    actEl.innerHTML = `<button type="button" class="btn small ${st.subscribed ? '' : 'btn--primary'} btn--block" id="btnPushToggle">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>`;
+    actEl.innerHTML = `
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="btnPushToggle" style="flex:1">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>
+        ${st.subscribed ? '<button type="button" class="btn small btn--primary" id="btnPushTest" style="flex:1">Gửi thông báo thử</button>' : ''}
+      </div>`;
     $('#btnPushToggle', dlg).onclick = async () => {
       const btn = $('#btnPushToggle', dlg);
       btn.disabled = true;
@@ -264,20 +412,23 @@ export async function accountSheet(profile) {
           if (r.ok) {
             push.markPushPrompted();
             toast('Đã bật thông báo.');
-          } else if (r.reason === 'ios_not_installed') {
-            toast('Hãy thêm app vào màn hình chính từ Safari trước khi bật.', 'error');
-          } else if (r.reason === 'denied') {
-            toast('Bạn đã từ chối quyền thông báo. Bật lại trong Cài đặt nếu cần.', 'error');
           } else {
-            toast('Không bật được thông báo trên thiết bị này.', 'error');
+            toast(push.explainPushError(r.reason), 'error');
           }
         }
       } catch (err) {
-        toast(err?.message || 'Lỗi cài đặt thông báo.', 'error');
+        toast(err?.message || push.explainPushError('network'), 'error');
       } finally {
         await drawPushBox();
       }
     };
+    $('#btnPushTest', dlg)?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      await busy(btn, async () => {
+        const res = await push.sendTestNotification();
+        toast(res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error, res.ok ? 'info' : 'error');
+      });
+    });
 
     if (!st.subscribed) {
       prefEl.innerHTML = '';
@@ -308,110 +459,6 @@ export async function accountSheet(profile) {
 
   if (!isCoach) {
     const watch = await import('./lib/watchLink.js');
-    const openConnectWatchSheet = () => {
-      document.getElementById('watchLinkOverlay')?.remove();
-      dlg.close();
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-
-      const ov = document.createElement('div');
-      ov.id = 'watchLinkOverlay';
-      ov.className = 'tools-overlay share-sheet-overlay';
-      ov.setAttribute('role', 'dialog');
-      ov.setAttribute('aria-modal', 'true');
-      ov.setAttribute('aria-label', 'Kết nối đồng hồ thể thao');
-      ov.innerHTML = `
-        <div class="tools-overlay__panel">
-          <div class="sheet-handle"></div>
-          <div class="row row--between" style="flex:none;margin-bottom:8px">
-            <strong style="font-size:16px">Kết nối đồng hồ</strong>
-            <button type="button" class="btn btn--ghost small" id="btnWatchClose" aria-label="Đóng">${icon('close', 18)}</button>
-          </div>
-          <div class="tools-sheet__body stack" style="gap:12px">
-            <div class="card stack" style="margin:0;gap:6px">
-              <strong class="small">Hướng dẫn 3 bước:</strong>
-              <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.5">
-                <li>Tạo tài khoản miễn phí tại <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
-                <li>Trong app Zepp (Amazfit): <strong>Hồ sơ → Liên kết tài khoản bên thứ 3 (3rd-party account linking) → Intervals.icu</strong> → đăng nhập. <span class="muted">(Garmin/Coros/Polar/Suunto: kết nối trong intervals.icu → Settings.)</span></li>
-                <li>Trên intervals.icu: <strong>Settings → Developer Settings</strong> → copy <strong>Athlete ID</strong> và <strong>API Key</strong> dán vào đây.</li>
-              </ol>
-              <p class="small muted" style="margin:4px 0 0">Không liên kết qua Strava — dữ liệu Strava không chuyển được.</p>
-            </div>
-            <form id="watchConnectForm" class="card stack" style="margin:0;gap:10px" autocomplete="off">
-              <label class="field">
-                <span>Athlete ID</span>
-                <input type="text" id="inpWatchAthlete" placeholder="i123456" autocomplete="off" spellcheck="false" required>
-              </label>
-              <label class="field">
-                <span>API Key</span>
-                <div class="row" style="gap:6px">
-                  <input type="password" id="inpWatchKey" placeholder="Dán API Key" autocomplete="off" spellcheck="false" required style="flex:1;min-width:0">
-                  <button type="button" class="btn btn--ghost small" id="btnWatchToggleKey" style="flex:none">Hiện</button>
-                </div>
-              </label>
-              <div id="watchErr" class="small" style="color:var(--danger)" hidden></div>
-              <button type="submit" class="btn btn--primary btn--block" id="btnWatchSubmit">Kết nối</button>
-            </form>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(ov);
-
-      let closed = false;
-      const closeOv = (reopenAccount = false) => {
-        if (closed) return;
-        closed = true;
-        document.removeEventListener('keydown', onKey);
-        document.body.style.overflow = prevOverflow;
-        ov.remove();
-        if (reopenAccount) accountSheet(profile);
-      };
-      const onKey = (e) => { if (e.key === 'Escape') closeOv(false); };
-      document.addEventListener('keydown', onKey);
-      ov.querySelector('#btnWatchClose').onclick = () => closeOv(false);
-      ov.onclick = (e) => { if (e.target === ov) closeOv(false); };
-
-      const keyInp = ov.querySelector('#inpWatchKey');
-      const toggleBtn = ov.querySelector('#btnWatchToggleKey');
-      toggleBtn.onclick = () => {
-        const show = keyInp.type === 'password';
-        keyInp.type = show ? 'text' : 'password';
-        toggleBtn.textContent = show ? 'Ẩn' : 'Hiện';
-      };
-
-      const errEl = ov.querySelector('#watchErr');
-      const subBtn = ov.querySelector('#btnWatchSubmit');
-      ov.querySelector('#watchConnectForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const aidEl = ov.querySelector('#inpWatchAthlete');
-        const aid = aidEl.value;
-        const akey = keyInp.value;
-        aidEl.value = '';
-        keyInp.value = '';
-        keyInp.type = 'password';
-        toggleBtn.textContent = 'Hiện';
-        errEl.hidden = true;
-        errEl.textContent = '';
-        subBtn.disabled = true;
-        subBtn.textContent = 'Đang kết nối…';
-        try {
-          const res = await watch.linkWatch(aid, akey);
-          if (!res.ok) {
-            errEl.textContent = res.error || 'Không kết nối được đồng hồ.';
-            errEl.hidden = false;
-            return;
-          }
-          toast('Đã kết nối đồng hồ thành công.');
-          closeOv(true);
-        } finally {
-          if (!closed) {
-            subBtn.disabled = false;
-            subBtn.textContent = 'Kết nối';
-          }
-        }
-      };
-    };
-
     const drawWatchBox = async () => {
       const stEl = $('#watchStatusText', dlg);
       const actEl = $('#watchActionWrap', dlg);
@@ -420,7 +467,7 @@ export async function accountSheet(profile) {
       if (!st?.linked) {
         stEl.textContent = 'Chưa kết nối';
         actEl.innerHTML = `<button type="button" class="btn small btn--primary btn--block" id="btnWatchConnect" data-tour="account-watch-btn">Kết nối đồng hồ</button>`;
-        $('#btnWatchConnect', dlg).onclick = openConnectWatchSheet;
+        $('#btnWatchConnect', dlg).onclick = () => openConnectWatchSheet(profile, () => accountSheet(profile));
         return;
       }
       stEl.textContent = 'Đã kết nối';
@@ -462,6 +509,34 @@ export async function accountSheet(profile) {
   if ($('#actClientLib')) $('#actClientLib').onclick = () => dlg.close();
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
   if ($('#actAudioCredits')) $('#actAudioCredits').onclick = () => { dlg.close(); openAudioCreditsSheet(); };
+  if ($('#actPrivacy')) $('#actPrivacy').onclick = () => dlg.close();
+  if ($('#actInstallGuide')) {
+    $('#actInstallGuide').onclick = async () => {
+      dlg.close();
+      const { openInstallGuideSheet } = await import('./lib/installGuide.js');
+      openInstallGuideSheet({ auto: false });
+    };
+  }
+  if ($('#actCoachBackup')) {
+    $('#actCoachBackup').onclick = async (ev) => {
+      const row = ev.currentTarget;
+      const metaEl = $('#actBackupMeta', dlg);
+      if (metaEl) metaEl.textContent = 'Đang xuất toàn bộ dữ liệu…';
+      row.disabled = true;
+      try {
+        const payload = await backupLib.exportCoachBackupJson({ coachId: profile.id });
+        backupLib.triggerBackupDownload(payload);
+        const nowIso = backupLib.markBackupDone(payload.exported_at);
+        if (metaEl) metaEl.textContent = `Lần sao lưu gần nhất: ${backupLib.formatBackupStatus(nowIso)}`;
+        toast('Đã tải xuống file sao lưu JSON đầy đủ.');
+      } catch (err) {
+        toast(err?.message || 'Không sao lưu được lúc này.', 'error');
+        if (metaEl) metaEl.textContent = `Lần sao lưu gần nhất: ${backupLib.formatBackupStatus(backupLib.getLastBackupAt())}`;
+      } finally {
+        row.disabled = false;
+      }
+    };
+  }
   if ($('#actOnboarding')) {
     $('#actOnboarding').onclick = async () => {
       dlg.close();

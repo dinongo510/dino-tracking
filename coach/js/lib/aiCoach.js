@@ -13,7 +13,7 @@ function isMissingSchemaError(err) {
 }
 
 /** Map mã lỗi hoặc HTTP status từ ai-coach sang thông báo tiếng Việt thân thiện. */
-export function mapAiError(code, dailyLimit = 10) {
+export function mapAiError(code, dailyLimit = 20) {
   if (code === 'disabled') return 'AI Coach chưa được bật cho tài khoản của bạn. Hãy liên hệ Coach Dino để bật.';
   if (code === 'ai_not_configured') return 'AI Coach chưa được cấu hình.';
   if (code === 'quota') return `Hôm nay bạn đã dùng hết ${dailyLimit} câu hỏi, mai hỏi tiếp nhé.`;
@@ -50,7 +50,7 @@ async function parseErrorInfo(err) {
 }
 
 /** Gửi câu hỏi tới Edge Function ai-coach. */
-export async function askCoach(message, { dailyLimit = 10 } = {}) {
+export async function askCoach(message, { dailyLimit = 20 } = {}) {
   const clean = String(message || '').trim();
   if (clean.length < 1 || clean.length > 500) {
     return { ok: false, code: 'invalid_message', error: mapAiError('invalid_message', dailyLimit) };
@@ -77,15 +77,23 @@ export async function askCoach(message, { dailyLimit = 10 } = {}) {
   }
 }
 
-/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới; fallback nếu chưa có cột actions). */
+/** Lấy lịch sử tin nhắn AI (trả về theo thứ tự cũ → mới; fallback nếu chưa có cột flag / actions). */
 export async function listMessages(clientId, limit = 30) {
   const db = await sb();
   let res = await db
     .from('ai_messages')
-    .select('id, role, content, actions, created_at')
+    .select('id, role, content, actions, flag, created_at')
     .eq('client_id', clientId)
     .order('created_at', { ascending: false })
     .limit(limit);
+  if (res.error && isMissingSchemaError(res.error)) {
+    res = await db
+      .from('ai_messages')
+      .select('id, role, content, actions, created_at')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+  }
   if (res.error && isMissingSchemaError(res.error)) {
     res = await db
       .from('ai_messages')
@@ -98,7 +106,7 @@ export async function listMessages(clientId, limit = 30) {
   return (res.data || []).slice().reverse();
 }
 
-/** Đọc cài đặt AI của khách (mặc định tắt, 10 câu/ngày, cho phép action = true). */
+/** Đọc cài đặt AI của khách (mặc định tắt, 20 lượt/ngày, cho phép action = true). */
 export async function getAiSettings(clientId) {
   const db = await sb();
   let res = await db
@@ -119,7 +127,7 @@ export async function getAiSettings(clientId) {
     return {
       client_id: clientId,
       enabled: false,
-      daily_limit: 10,
+      daily_limit: 20,
       allow_meal_actions: true,
       allow_session_actions: true,
       updated_at: null,
@@ -147,7 +155,7 @@ export async function getAiUsageToday(clientId, day = vnTodayISO()) {
 
 /** Coach bật/tắt AI, giới hạn câu/ngày (1–50) và quyền gợi ý món/buổi tập. */
 export async function setAiSettings(clientId, { enabled, daily_limit, allow_meal_actions = true, allow_session_actions = true }) {
-  const raw = Math.round(Number(daily_limit) || 10);
+  const raw = Math.round(Number(daily_limit) || 20);
   const clamped = Math.max(1, Math.min(50, raw));
   const db = await sb();
   const baseRow = {

@@ -218,15 +218,15 @@ export async function clientHomeView({ profile }) {
       <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${nx.main.id}" style="min-height:48px;font-size:15px"><span class="btn-main">${nx.kind === 'upcoming' ? 'Xem trước buổi tập' : 'Bắt đầu tập'} →</span>${nx.kind !== 'upcoming' ? `<span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span>` : ''}</a>
       ${nx.kind === 'today' && otherMissed.length ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Lỡ buổi ${dm(otherMissed[0].scheduled_on)}? <a href="#/client/session/${otherMissed[0].id}">Tập bù "${esc(otherMissed[0].title || 'buổi đó')}"</a></p>` : ''}
       ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>' : ''}
-    </div>` : `<div class="card center" data-tour="home-session" style="margin-top:14px;padding:24px 16px;text-align:center">
+    </div>` : `<div class="card center" data-tour="home-session-empty" data-tour-empty="1" style="margin-top:14px;padding:24px 16px;text-align:center">
       <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
         <img src="/coach/img/art/state/${nx.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp'}" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>
-      <p style="margin:0 0 4px"><strong>${nx.doneToday ? 'Hôm nay đã tập xong' : 'Chưa có buổi tập theo lịch.'}</strong></p>
+      <p style="margin:0 0 4px"><strong>${nx.doneToday ? 'Hôm nay đã tập xong' : sessions.length ? 'Chưa có buổi tập hôm nay' : 'Coach đang soạn giáo án cho bạn — sẽ hiện ở đây'}</strong></p>
       <p class="muted small" style="margin:0">${nx.doneToday ? 'Nghỉ ngơi tốt nhé hoặc bấm nút nổi góc dưới để tập thêm buổi tự do.' : 'Xem cả tuần ở tab <a href="#/client/plan">Lịch tập</a>, hoặc bấm nút nổi góc dưới để tự tạo buổi tập.'}</p>
     </div>`}
 
-    <div data-tour="home-kpis" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">
+    <div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">
       <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
         <div class="small muted" style="margin-bottom:6px">Tập 7 ngày</div>
         ${ringSvg(trainPct)}
@@ -250,7 +250,9 @@ export async function clientHomeView({ profile }) {
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}\u00A0kcal</strong>` : ''}</span></div>
       <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${eatRatio}%,var(--surface-2) ${eatRatio}%)"><span class="px-only px-seg-bar__fill" data-prog-lvl="${progLvl}" style="width:${eatRatio}%"></span></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}\u00A0bữa</strong> · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'chạm để check bữa tiếp\u00A0theo'}</div></a>`;
-    })() : ''}
+    })() : `<a class="card" href="#/client/eat" data-tour="home-eat-empty" data-tour-empty="1" style="display:block">
+      <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span><span class="badge">Chờ thực đơn</span></div>
+      <div class="small muted" style="margin-top:6px">Chưa có bữa ăn — Coach sẽ giao thực đơn. Chạm để xem công thức hoặc ghi món ngoài bữa.</div></a>`}
 
     ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
       <strong>${esc(pkgLine(curPkg, pkgSt))}</strong></span>${pkgSt.warn.length ? `<span class="badge badge--warn">${esc(pkgSt.warn[0])}</span>` : ''}</div>` : ''}
@@ -276,7 +278,7 @@ export async function clientHomeView({ profile }) {
       <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
       <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
 
-    ${aiCfg?.enabled ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
+    ${(aiCfg?.enabled || self) ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:44px;height:44px;flex:none">
         <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
       </div>
@@ -285,7 +287,15 @@ export async function clientHomeView({ profile }) {
         <div class="small muted">Hỏi nhanh về giáo án, buổi tập, ăn uống</div>
       </div>
       <span style="color:var(--muted)">→</span>
-    </a>` : ''}
+    </a>` : `<div class="card row" id="aiCoachEmpty" data-tour="home-ai-empty" data-tour-empty="1" style="gap:14px;align-items:center;margin-top:10px">
+      <div class="art-frame" style="width:44px;height:44px;flex:none">
+        <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain;opacity:.65" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
+      </div>
+      <div style="flex:1;min-width:0">
+        <strong style="font-size:15px;color:var(--text)">AI Coach</strong>
+        <div class="small muted">Chưa kích hoạt — Coach sẽ mở trợ lý AI cho bạn khi bắt đầu</div>
+      </div>
+    </div>`}
 
     <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
       <div class="art-frame" style="width:40px;height:40px;flex:none">
@@ -298,8 +308,10 @@ export async function clientHomeView({ profile }) {
       <span style="color:var(--muted)">→</span>
     </a>
 
-    <div class="card"><p class="small muted" style="margin:0">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như một ứng dụng
-      (Safari: Chia sẻ → Thêm vào MH chính · Chrome: ⋮ → Cài đặt ứng dụng). Đổi màu giao diện ở menu tài khoản góc\u00A0trên.</p></div>
+    <div class="card row row--between" style="gap:10px;align-items:center">
+      <p class="small muted" style="margin:0;flex:1">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như ứng dụng và nhận thông báo trên iPhone.</p>
+      <button type="button" class="btn btn--ghost small" id="btnHomeInstallGuide" style="flex:none">Cách cài</button>
+    </div>
 
     <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" data-tour="home-fab" aria-label="Buổi tự do">+ Buổi tự do</a>
@@ -320,6 +332,15 @@ export async function clientHomeView({ profile }) {
       openWrappedStory({ summary: wrappedSummary, fullName: profile.full_name, canShare: true, now });
     });
   }
+  $('#btnHomeInstallGuide')?.addEventListener('click', async () => {
+    const { openInstallGuideSheet } = await import('../../lib/installGuide.js');
+    openInstallGuideSheet({ auto: false });
+  });
+  import('../../lib/privacy.js').then(({ needsLegacyConsent, openLegacyConsentOverlay }) => {
+    if (needsLegacyConsent({ profile, intake })) {
+      openLegacyConsentOverlay({ profile });
+    }
+  }).catch(() => {});
   if (self) {
     const btn = $('#back');
     if (btn) btn.onclick = () => { setSelfMode(false); go('#/coach'); };

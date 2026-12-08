@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
           userClient.from('block_items').select('id, exercise_id').eq('client_id', clientId),
           userClient.from('set_logs').select('block_item_id, exercise_id, reps, load_kg, distance_m, done, logged_at').eq('client_id', clientId),
           userClient.from('exercises').select('id, name_en, name_vi'),
-          userClient.from('weekly_checkins').select('week_start, sleep_score, stress_score, energy_score, hardest').eq('client_id', clientId).eq('week_start', weekStart).maybeSingle(),
+          userClient.from('weekly_checkins').select('week_start, sleep_score, stress_score, energy_score, hardest, client_note').eq('client_id', clientId).eq('week_start', weekStart).maybeSingle(),
           userClient.from('meal_slots').select('id').eq('client_id', clientId),
           userClient.from('meal_checks').select('check_date, level').eq('client_id', clientId).gte('check_date', weekStart).lte('check_date', weekEnd),
           userClient.from('measurements').select('measured_on, weight_kg').eq('client_id', clientId).gte('measured_on', shiftDaysISO(weekStart, -14)).lte('measured_on', weekEnd),

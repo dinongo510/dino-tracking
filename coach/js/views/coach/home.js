@@ -1,6 +1,7 @@
 import { render, $, esc, toast, busy, tabbar, fmtDate, icon, getInitials, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
-import { signOut } from '../../auth.js';
+import { signOut, resendInviteEmail } from '../../auth.js';
+import { PROD_APP_URL } from '../../config.js';
 import { go } from '../../router.js';
 import { groupData } from '../../lib/dashboardStore.js';
 import { groupRow, sortByAttention } from '../../lib/dashboard.js';
@@ -22,14 +23,83 @@ export const coachTabs = (badgeCount = 0) => tabbar([
   { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: badgeCount > 0 ? badgeCount : null, dot: badgeCount > 0, tour: 'coach-tab-inbox' },
 ]);
 
+export function openResendInviteModal(cl, db = null) {
+  document.getElementById('resendInviteOverlay')?.remove();
+  const prevOv = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  const ov = document.createElement('div');
+  ov.id = 'resendInviteOverlay';
+  ov.className = 'tools-overlay share-sheet-overlay';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-modal', 'true');
+  ov.innerHTML = `
+    <div class="tools-overlay__panel">
+      <div class="sheet-handle"></div>
+      <div class="row row--between" style="flex:none;margin-bottom:8px">
+        <strong style="font-size:16px">Gửi lại lời mời cho ${esc(cl?.full_name || 'khách')}</strong>
+        <button type="button" class="btn btn--ghost small" id="btnResendInvClose" aria-label="Đóng">${icon('close', 18)}</button>
+      </div>
+      <form id="resendInviteForm" class="tools-sheet__body stack" style="gap:10px" novalidate>
+        <p class="small muted" style="margin:0">Hệ thống gửi link kích hoạt / tạo mật khẩu mới trỏ về DINOMET (hết hạn sau 24 giờ).</p>
+        <label class="field" style="margin:0">
+          <span>Email khách hàng</span>
+          <input type="email" class="input" id="inpResendInvEmail" value="${esc(cl?.email || '')}" placeholder="khach@email.com" required>
+        </label>
+        <div id="resendInvMsg" class="small" hidden></div>
+        <button type="submit" class="btn btn--primary btn--block" id="btnResendInvSend">Gửi lại link kích hoạt</button>
+      </form>
+    </div>`;
+  document.body.appendChild(ov);
+  const closeOv = () => { ov.remove(); document.body.style.overflow = prevOv; };
+  ov.querySelector('#btnResendInvClose').onclick = closeOv;
+  ov.onclick = (ev) => { if (ev.target === ov) closeOv(); };
+  ov.querySelector('#resendInviteForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const email = String(ov.querySelector('#inpResendInvEmail').value || '').trim();
+    const msgEl = ov.querySelector('#resendInvMsg');
+    if (!email || !email.includes('@')) {
+      msgEl.hidden = false; msgEl.className = 'small text-alert';
+      msgEl.textContent = 'Nhập địa chỉ email hợp lệ của khách.';
+      return;
+    }
+    await busy(ev.submitter, async () => {
+      try {
+        await resendInviteEmail(email);
+        if (db && cl?.id && !cl.email) {
+          db.from('profiles').update({ email }).eq('id', cl.id).then(() => {}, () => {});
+        }
+        toast(`Đã gửi lại link kích hoạt tới ${email}.`);
+        closeOv();
+      } catch (err) {
+        msgEl.hidden = false; msgEl.className = 'small text-alert';
+        msgEl.textContent = viError(err);
+      }
+    });
+  };
+}
+
 export async function coachHomeView({ profile }) {
   coachTabs(0);
   render(skeleton('list'));
   const db = await sb();
-  const { data: clients, error } = await db.from('profiles')
-    .select('id, full_name, phone, status, created_at, coach_mode, avatar_path')
+  let clRes = await db.from('profiles')
+    .select('id, full_name, phone, status, created_at, coach_mode, avatar_path, activated_at, consent_at, email')
     .eq('role', 'client').eq('coach_id', profile.id).order('status').order('full_name');
-  if (error) throw error;
+  if (clRes.error && (String(clRes.error.code || '') === '42703' || /column|schema cache/i.test(clRes.error.message || ''))) {
+    clRes = await db.from('profiles')
+      .select('id, full_name, phone, status, created_at, coach_mode, avatar_path')
+      .eq('role', 'client').eq('coach_id', profile.id).order('status').order('full_name');
+  }
+  if (clRes.error) throw clRes.error;
+  const clients = clRes.data || [];
+  const clientIds = clients.map((c) => c.id);
+  const intakeDoneRows = clientIds.length
+    ? await db.from('health_intakes').select('client_id, updated_at').in('client_id', clientIds).then((r) => r.data || []).catch(() => [])
+    : [];
+  const activatedIds = new Set(
+    clients.filter((c) => Boolean(c.activated_at)).map((c) => c.id)
+      .concat(intakeDoneRows.filter((h) => h.updated_at).map((h) => h.client_id)),
+  );
 
   // Bảng tổng nhóm: tính cảnh báo bỏ buổi / km tăng trước (giống Hộp việc), rồi sắp theo "cần chú ý"
   const today = todayISO();
@@ -50,7 +120,6 @@ export async function coachHomeView({ profile }) {
   const totalAlerts = rows.reduce((n, r) => n + (r.alerts || 0), 0);
   coachTabs(totalAlerts);
 
-  const clientIds = clients.map((c) => c.id);
   const now = new Date();
   const vnToday = vnDateISO(now) || today;
   const lastMon = addDays(mondayOf(vnToday), -7);
@@ -125,6 +194,7 @@ export async function coachHomeView({ profile }) {
                 </div>
                 <div class="row" style="gap:4px">
                   <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>
+                  ${!activatedIds.has(r.id) ? '<span class="badge badge--warn" data-invite-state="pending">Đã mời · chưa đăng nhập</span>' : ''}
                   ${r.status !== 'active' ? `<span class="badge ${STATUS[r.status]?.[1] || ''}">${STATUS[r.status]?.[0] || esc(r.status)}</span>` : ''}
                 </div>
               </div>
@@ -141,6 +211,7 @@ export async function coachHomeView({ profile }) {
 
               ${r.status === 'active' && cleanReasons.length ? `<div class="small" style="color:var(--warn);margin-top:2px">${esc(cleanReasons.join(' · '))}</div>` : ''}
 
+              ${!activatedIds.has(r.id) ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" data-resend-invite="${esc(r.id)}" style="font-size:12px">Gửi lại lời mời</button></div>` : ''}
               ${!r.phaseName ? `<div style="margin-top:8px"><a class="btn btn--ghost small" style="border-style:dashed;width:100%;font-size:12px" href="#/coach/client/${r.id}/plan">Soạn giáo án đầu tiên →</a></div>` : ''}
             </div>
           </div>
@@ -165,9 +236,9 @@ export async function coachHomeView({ profile }) {
       <h2>Mời khách mới</h2>
       <ol class="small muted" style="padding-left:18px;line-height:1.7;margin:12px 0 16px">
         <li>Mở Supabase Dashboard → <strong>Authentication</strong> → <strong>Users</strong> → <em>Invite user</em>.</li>
-        <li>Nhập email của khách → <em>Send invitation</em>.</li>
-        <li>Khách bấm link trong email → tạo mật khẩu → vào app. Khách tự được gán cho bạn.</li>
-        <li>Sau khi khách đăng nhập, vào hồ sơ khách để cập nhật họ tên và số điện thoại.</li>
+        <li>Nhập email của khách → <em>Send invitation</em> (link trong email trỏ về <code>${esc(PROD_APP_URL)}</code>).</li>
+        <li>Khách bấm link trong email → tạo mật khẩu → đồng ý chính sách &amp; điền hồ sơ → vào app.</li>
+        <li>Nếu khách chưa kịp mở link, bấm <strong>Gửi lại lời mời</strong> ngay trên thẻ khách.</li>
       </ol>
       <button class="btn btn--primary btn--block">Đã hiểu</button>
     </form></dialog>
@@ -311,6 +382,13 @@ export async function coachHomeView({ profile }) {
   });
 
   $('#btnInvite').onclick = () => $('#dlgInvite').showModal();
+  document.querySelectorAll('[data-resend-invite]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const cl = clients.find((x) => x.id === btn.dataset.resendInvite);
+      openResendInviteModal(cl, db);
+    };
+  });
   $('#out').onclick = async () => { await signOut(); go('#/login'); };
   $('#self').onclick = () => { setSelfMode(true); go('#/client'); };
 

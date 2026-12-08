@@ -27,6 +27,31 @@ export function sentenceCount(text) {
   return Math.max(parts.length, 1);
 }
 
+export function isElementEmptyState(el) {
+  if (!el) return false;
+  return Boolean(el.hasAttribute?.('data-tour-empty') || el.dataset?.tourEmpty === '1' || el.closest?.('[data-tour-empty="1"]'));
+}
+
+export function selectTourText(spec, isEmpty = false) {
+  if (isEmpty && spec?.emptyText) return spec.emptyText;
+  return spec?.text || '';
+}
+
+export function resolveTourTarget(spec, root = typeof document !== 'undefined' ? document : null) {
+  if (!spec || !root) return { el: null, isEmpty: false };
+  const primary = spec.target ? root.querySelector(spec.target) : null;
+  if (primary && isVisibleEl(primary)) {
+    const emptySelf = isElementEmptyState(primary);
+    if (!emptySelf) return { el: primary, isEmpty: false };
+    const alt = spec.emptyTarget ? root.querySelector(spec.emptyTarget) : null;
+    if (alt && isVisibleEl(alt)) return { el: alt, isEmpty: true };
+    return { el: primary, isEmpty: true };
+  }
+  const emptyEl = spec.emptyTarget ? root.querySelector(spec.emptyTarget) : null;
+  if (emptyEl && isVisibleEl(emptyEl)) return { el: emptyEl, isEmpty: true };
+  return { el: null, isEmpty: false };
+}
+
 /**
  * Lọc danh sách point giữ thứ tự, bỏ các point optional không hiển thị, và đánh số lại 1..N.
  */
@@ -34,9 +59,24 @@ export function filterVisiblePoints(points = [], isVisibleFn = () => true) {
   const kept = [];
   for (const pt of (points || [])) {
     if (!pt) continue;
-    const vis = Boolean(isVisibleFn(pt));
+    const raw = isVisibleFn(pt);
+    const isObj = raw && typeof raw === 'object';
+    const vis = isObj ? Boolean(raw.visible) : Boolean(raw);
     if (!vis && pt.optional) continue;
-    if (vis) kept.push({ ...pt, pinNo: kept.length + 1 });
+    if (vis) {
+      if (isObj) {
+        const isEmpty = Boolean(raw.isEmpty);
+        kept.push({
+          ...pt,
+          _el: raw.el || null,
+          _isEmpty: isEmpty,
+          text: selectTourText(pt, isEmpty),
+          pinNo: kept.length + 1,
+        });
+      } else {
+        kept.push({ ...pt, pinNo: kept.length + 1 });
+      }
+    }
   }
   return kept;
 }
@@ -482,16 +522,15 @@ function waitForRouteSettle(route) {
 
 function waitForAnyTarget(selectors, timeoutMs = 2500, isAborted = () => false) {
   return new Promise((resolve) => {
-    const list = (selectors || []).filter(Boolean);
+    const list = (selectors || []).filter((x) => (Array.isArray(x) ? x.filter(Boolean).length : Boolean(x)));
     if (!list.length) return resolve(false);
-    const hasOne = () => list.some((sel) => {
-      const el = document.querySelector(sel);
-      return el && isVisibleEl(el);
-    });
-    const allPresent = () => list.every((sel) => {
-      const el = document.querySelector(sel);
-      return el && isVisibleEl(el);
-    });
+    const vis = (sel) => {
+      const el = sel ? document.querySelector(sel) : null;
+      return Boolean(el && isVisibleEl(el));
+    };
+    const matchItem = (item) => (Array.isArray(item) ? item.some((sel) => vis(sel)) : vis(item));
+    const hasOne = () => list.some(matchItem);
+    const allPresent = () => list.every(matchItem);
 
     if (allPresent()) return resolve(true);
 
@@ -942,12 +981,15 @@ export async function startTour(tourOrId, opts = {}) {
     if (activeSession === sessionCtrl) activeSession = null;
 
     if (persist && !opts.noPersist) {
+      const firstTime = !isTourDone(resolved.id);
       markTourDone(resolved.id);
       if (resolved.id === 'client_app_tour' || resolved.id === 'coach_app_tour') {
         markOnboarded();
       }
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('dino:tour-done', { detail: { id: resolved.id } }));
+        window.dispatchEvent(new CustomEvent('dino:tour-done', {
+          detail: { id: resolved.id, finished: Boolean(finished), firstTime },
+        }));
       }
     }
     if (!silent) {
@@ -1041,15 +1083,16 @@ export async function startTour(tourOrId, opts = {}) {
       const waitBudget = step.waitMs ?? ((routeChanged || hasSkel) ? 1400 : 220);
 
       if (isGrouped) {
-        const reqSelectors = step.points.filter((p) => !p.optional).map((p) => p.target).filter(Boolean);
-        const optSelectors = step.points.map((p) => p.target).filter(Boolean);
+        const toSelGroup = (p) => [p.target, p.emptyTarget].filter(Boolean);
+        const reqSelectors = step.points.filter((p) => !p.optional).map(toSelGroup).filter((g) => g.length);
+        const optSelectors = step.points.map(toSelGroup).filter((g) => g.length);
         const selectors = reqSelectors.length ? reqSelectors : optSelectors;
         await waitForAnyTarget(selectors, reqSelectors.length ? Math.max(waitBudget, 1800) : waitBudget, () => aborted);
         if (aborted) { transitioning = false; return; }
 
         let visiblePts = filterVisiblePoints(step.points, (pt) => {
-          const el = pt.target ? document.querySelector(pt.target) : null;
-          return el && isVisibleEl(el);
+          const { el, isEmpty } = resolveTourTarget(pt, document);
+          return { visible: Boolean(el), el, isEmpty };
         });
 
         if (!visiblePts.length) {
@@ -1061,16 +1104,19 @@ export async function startTour(tourOrId, opts = {}) {
             continue;
           }
         } else {
-          const firstEl = document.querySelector(visiblePts[0].target);
+          const firstEl = visiblePts[0]._el || (visiblePts[0].target ? document.querySelector(visiblePts[0].target) : null);
           const vh0 = window.innerHeight || document.documentElement.clientHeight || 844;
-          const { chromeTop: cTop0, chromeBottom: cBot0 } = measureChromeInsets(visiblePts.map((pt) => document.querySelector(pt.target)).filter(Boolean), vh0);
+          const { chromeTop: cTop0, chromeBottom: cBot0 } = measureChromeInsets(
+            visiblePts.map((pt) => pt._el || (pt.target ? document.querySelector(pt.target) : null)).filter(Boolean),
+            vh0,
+          );
           scrollElementNearTopRatio(firstEl, 0.08, cTop0);
           await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
           if (aborted) { transitioning = false; return; }
 
           const vh = window.innerHeight || document.documentElement.clientHeight || 844;
           const rects = visiblePts.map((pt) => {
-            const el = document.querySelector(pt.target);
+            const el = pt._el || (pt.target ? document.querySelector(pt.target) : null);
             return el ? el.getBoundingClientRect() : null;
           });
           if ((step._splitDepth || 0) < 4 && visiblePts.length > 1) {
@@ -1101,7 +1147,7 @@ export async function startTour(tourOrId, opts = {}) {
                   id: nextStepId,
                   route: step.route,
                   title: step.title.endsWith('(tiếp)') ? step.title : `${step.title} (tiếp)`,
-                  points: overflowPoints.map(({ pinNo: _p, ...rest }) => rest),
+                  points: overflowPoints.map(({ pinNo: _p, _el: _e, _isEmpty: _em, ...rest }) => rest),
                   _splitDepth: (step._splitDepth || 0) + 1,
                 });
               }
@@ -1113,29 +1159,30 @@ export async function startTour(tourOrId, opts = {}) {
         activePoints = visiblePts.map((pt) => ({
           pt,
           pinNo: pt.pinNo,
-          el: pt.target ? document.querySelector(pt.target) : null,
+          el: pt._el || resolveTourTarget(pt, document).el,
         })).filter((x) => x.el);
       } else {
         let el = null;
-        if (step.target) {
-          await waitForAnyTarget([step.target], step.optional ? waitBudget : 2500, () => aborted);
+        let isEmpty = false;
+        if (step.target || step.emptyTarget) {
+          await waitForAnyTarget([[step.target, step.emptyTarget].filter(Boolean)], step.optional ? waitBudget : 2500, () => aborted);
           if (aborted) { transitioning = false; return; }
-          const found = document.querySelector(step.target);
-          el = found && isVisibleEl(found) ? found : null;
+          ({ el, isEmpty } = resolveTourTarget(step, document));
         }
-        if (step.target && !el && step.optional) {
+        if ((step.target || step.emptyTarget) && !el && step.optional) {
           skippedIds.add(step.id);
           await runAfter();
           idx += dir >= 0 ? 1 : -1;
           continue;
         }
+        step._resolvedText = selectTourText(step, isEmpty);
         if (el) {
           const vh0 = window.innerHeight || document.documentElement.clientHeight || 844;
           const { chromeTop: cTop0 } = measureChromeInsets([el], vh0);
           scrollElementNearTopRatio(el, 0.20, cTop0);
           await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
           if (aborted) { transitioning = false; return; }
-          activePoints = [{ pt: { label: step.title, text: step.text }, pinNo: 1, el }];
+          activePoints = [{ pt: { label: step.title, text: step._resolvedText }, pinNo: 1, el }];
         }
       }
 
@@ -1180,7 +1227,7 @@ export async function startTour(tourOrId, opts = {}) {
         pointsBox.hidden = true;
         pointsBox.innerHTML = '';
         textEl.hidden = false;
-        const fallbackBody = step.text || (step.points?.map((p) => `${p.label}: ${p.text}`).join(' ') || '');
+        const fallbackBody = step._resolvedText || step.text || (step.points?.map((p) => `${p.label}: ${selectTourText(p, p._isEmpty)}`).join(' ') || '');
         textEl.textContent = fallbackBody;
       }
 
@@ -1236,7 +1283,7 @@ export async function startTour(tourOrId, opts = {}) {
 
 // -------------------- Section C: Per-screen non-blocking hints --------------------
 
-export function maybeRenderScreenHint(containerEl, { screen, tourId, position = 'prepend' } = {}) {
+export function maybeRenderScreenHint(containerEl, { screen, tourId, position = 'prepend', hasContent = true } = {}) {
   if (typeof document === 'undefined' || !containerEl || !screen || !tourId) return false;
   if (isTourActive() || hasRunningTimer(document)) return false;
   if (isScreenHintDismissed(screen) || isTourDone(tourId)) return false;
@@ -1245,11 +1292,12 @@ export function maybeRenderScreenHint(containerEl, { screen, tourId, position = 
   const card = document.createElement('div');
   card.className = 'card tour-hint-card no-print';
   card.dataset.hintScreen = screen;
+  if (!hasContent) card.dataset.hintEmpty = '1';
   card.innerHTML = `
     <div class="tour-hint-card__row">
       <div class="tour-hint-card__copy">
-        <strong>Xem hướng dẫn màn này?</strong>
-        <span class="small muted"> Khoảng 30\u00A0giây · chạm để xem từng\u00A0bước</span>
+        <strong>${hasContent ? 'Xem hướng dẫn màn này?' : 'Chưa có dữ liệu — xem hướng dẫn trước?'}</strong>
+        <span class="small muted">${hasContent ? ' Khoảng 30\u00A0giây · chạm để xem từng\u00A0bước' : ' Khoảng 30\u00A0giây · xem trước khi Coach giao lịch'}</span>
       </div>
       <div class="tour-hint-card__btns">
         <button type="button" class="btn btn--ghost small" data-hint-dismiss>Không</button>

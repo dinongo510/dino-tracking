@@ -88,16 +88,16 @@ try:
         # 6. Khách mở #/client/ai thấy quota, disclaimer và 4 chip gợi ý
         pg.click('#aiCoachCard')
         pg.wait_for_selector('#aiForm')
-        ok('6 Vào #/client/ai thấy "Còn 2 câu hôm nay", lời nhắc Coach Dino & 4 chip',
-           'Còn 2 câu hôm nay' in pg.inner_text('#aiQuota') and
+        ok('6 Vào #/client/ai thấy "Còn 2 lượt hôm nay", lời nhắc Coach Dino & 4 chip',
+           'Còn 2 lượt hôm nay' in pg.inner_text('#aiQuota') and
            'Coach Dino' in pg.inner_text('#aiDisclaimer') and
            pg.locator('[data-ai-chip]').count() == 4)
 
         # 7. Bấm chip gợi ý → nhận reply, giảm quota còn 1
         pg.locator('[data-ai-chip]').first.click()
         pg.wait_for_selector('.ai-msg--bot')
-        ok('7 Gửi chip gợi ý nhận được trả lời và giảm còn 1 câu',
-           'Còn 1 câu hôm nay' in pg.inner_text('#aiQuota') and
+        ok('7 Gửi chip gợi ý nhận được trả lời và giảm còn 1 lượt',
+           'Còn 1 lượt hôm nay' in pg.inner_text('#aiQuota') and
            'Còn macro hôm nay, ăn gì?' in pg.inner_text('#aiMsgs'))
 
         # 8. Gửi thẻ HTML <img onerror> → hiển thị dạng chữ thuần, không tạo thẻ img XSS
@@ -107,7 +107,7 @@ try:
         pg.wait_for_function("document.querySelectorAll('#aiMsgs .ai-msg--user').length === 2")
         has_img_xss = pg.evaluate("() => document.querySelectorAll('#aiMsgs .ai-msg img').length > 0 || !!window.__xss")
         ok('8 Nội dung có <img onerror> hiển thị dạng chữ thuần, không thực thi XSS',
-           not has_img_xss and '<img src=x onerror=' in pg.inner_text('#aiMsgs') and 'Còn 0 câu hôm nay' in pg.inner_text('#aiQuota'))
+           not has_img_xss and '<img src=x onerror=' in pg.inner_text('#aiMsgs') and 'Còn 0 lượt hôm nay' in pg.inner_text('#aiQuota'))
 
         # 9. Hết quota → hiện đúng thông báo hết lượt
         pg.fill('#aiInput', 'Câu thứ 3')

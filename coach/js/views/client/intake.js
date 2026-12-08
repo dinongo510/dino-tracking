@@ -1,10 +1,11 @@
 // DINO-007 — Wizard hồ sơ 5 bước (theo phiếu BFS)
 import { render, $, esc, toast, busy, tabbar } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
-import { getProfile } from '../../auth.js';
+import { getProfile, saveConsent } from '../../auth.js';
 import { setLeaveGuard } from '../../router.js';
 import { go } from '../../router.js';
 import { STEPS, getVal, setVal, deriveGoal, deriveFlag, suggestActivityFactor } from '../../lib/intake.js';
+import { CONSENT_TEXT, getSavedConsentAt } from '../../lib/privacy.js';
 
 export const num = (v) => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 const COLS = ['dob', 'sex', 'height_cm', 'doctor_contact', 'emergency_contact', 'current_activity', 'active_days_60min',
@@ -95,12 +96,20 @@ export async function intakeView({ profile, params = {} }) {
 
   const draw = () => {
     const step = STEPS[i];
+    const consentChecked = Boolean(profile.consent_at || getVal(state, 'lifestyle.consent_at') || getSavedConsentAt(profile.id));
     render(`
       <p class="muted small">Bước ${i + 1}/${STEPS.length}</p>
       <div style="height:6px;background:var(--surface-2);border-radius:6px;margin-bottom:12px"><div style="height:6px;width:${((i + 1) / STEPS.length) * 100}%;background:var(--brand);border-radius:6px"></div></div>
       <h1>${esc(step.title)}</h1>
       ${i === 0 ? '<p class="muted small">Mất khoảng 8 phút. Có thể dừng giữa chừng, lần sau mở app sẽ tiếp tục đúng bước. Chỉ Coach xem được thông tin này.</p>' : ''}
       <form id="f" class="card" novalidate>${step.fields.map((f) => fieldHtml(f, f.key ? getVal(state, f.key) : null)).join('')}
+        ${i === 0 ? `
+        <div style="margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)">
+          <label class="row" style="gap:10px;align-items:flex-start;cursor:pointer">
+            <input type="checkbox" id="intakeConsent"${consentChecked ? ' checked' : ''} style="width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--tint)">
+            <span class="small" style="line-height:1.45">${esc(CONSENT_TEXT)} <span style="color:var(--brand)">*</span> · <a href="#/privacy" id="intakePrivacyLink">Chính sách quyền riêng tư</a></span>
+          </label>
+        </div>` : ''}
         <div class="row" style="margin-top:8px">${i > 0 ? '<button type="button" id="back" class="btn btn--ghost">Quay lại</button>' : ''}
         <button class="btn btn--primary" style="flex:1">${i === STEPS.length - 1 ? 'Hoàn thành' : 'Lưu & tiếp tục'}</button></div>
       </form>`);
@@ -112,8 +121,16 @@ export async function intakeView({ profile, params = {} }) {
       readStep(step, state);
       const miss = missing(state, step);
       if (miss.length) return toast('Còn thiếu: ' + miss.map((f) => f.label).slice(0, 2).join('; '), 'error');
+      if (i === 0 && !$('#intakeConsent')?.checked) {
+        return toast('Vui lòng đồng ý chính sách xử lý dữ liệu sức khỏe trước khi tiếp tục.', 'error');
+      }
       await busy(e.submitter, async () => {
         try {
+          if (i === 0) {
+            const consentAt = getVal(state, 'lifestyle.consent_at') || new Date().toISOString();
+            setVal(state, 'lifestyle.consent_at', consentAt);
+            await saveConsent(profile.id, consentAt).catch(() => {});
+          }
           const last = i === STEPS.length - 1;
           if (!last && !state.updated_at) setVal(state, 'lifestyle.wizard_step', i + 1);
           lastWeight = await save(profile, state, lastWeight, last);

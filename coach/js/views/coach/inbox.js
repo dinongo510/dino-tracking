@@ -7,6 +7,7 @@ import { missedLastWeek, weeklyKm } from '../../lib/sessionLog.js';
 import { runningLoadAlert } from '../../lib/formulas.js';
 import { openAlerts, addAlerts, resolveAlert, unreadBySession } from '../../lib/logStore.js';
 import { unrepliedCheckins } from '../../lib/checkinStore.js';
+import { isSundayBackupDue, exportCoachBackupJson, triggerBackupDownload, markBackupDone, getLastBackupAt, formatBackupStatus } from '../../lib/backup.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -47,12 +48,15 @@ export async function coachInboxView({ profile }) {
   await computeAlerts(clients).catch((e) => console.warn('computeAlerts', e));
   const [cks, unreadCk, unreadPh] = await Promise.all([unrepliedCheckins().then((x) => x.filter((c) => c.client_id !== profile.id)).catch(() => []), unreadBySession(profile.id, null, 'checkin').catch(() => ({})), unreadBySession(profile.id, null, 'phase').catch(() => ({}))]);
   const sevenDaysAgo = addDays(todayISO(), -7);
-  const [alerts, unread, fbsRaw, adhocRaw] = await Promise.all([
+  const [alerts, unread, fbsRaw, adhocRaw, aiFlaggedRaw] = await Promise.all([
     openAlerts(),
     unreadBySession(profile.id),
     db.from('session_feedback').select('session_id, client_id, session_rpe, pain, readiness, completed, coach_reviewed, created_at').eq('coach_reviewed', false).order('created_at', { ascending: false }).then(must),
     db.from('sessions').select('id, client_id, title, day_no, scheduled_on, created_at, mode, session_type').eq('adhoc', true).then(must).catch(() => []),
+    db.from('ai_messages').select('id, client_id, role, content, flag, created_at').not('flag', 'is', null).gte('created_at', `${sevenDaysAgo}T00:00:00Z`).order('created_at', { ascending: false }).limit(20).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
   ]);
+  const aiFlagged = (aiFlaggedRaw || []).filter((m) => m.client_id !== profile.id && m.flag);
+  const backupDue = isSundayBackupDue();
   const adhocCandidates = adhocRaw.filter((s) => s.client_id !== profile.id && ((s.created_at && s.created_at.slice(0, 10) >= sevenDaysAgo) || (s.scheduled_on && s.scheduled_on >= sevenDaysAgo)));
   const adhocIds = adhocCandidates.map((s) => s.id);
   const adhocFbs = adhocIds.length ? must(await db.from('session_feedback').select('session_id, coach_reviewed, completed, session_rpe').in('session_id', adhocIds)) : [];
@@ -77,11 +81,26 @@ export async function coachInboxView({ profile }) {
   for (const s of unreviewedAdhoc) if (!S.has(s.id)) S.set(s.id, s);
   const sLabel = (id) => { const s = S.get(id); return s ? `${esc(s.title || 'Buổi tập')} · ${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}` : 'Buổi tập'; };
   const other = [...Object.entries(unreadCk).map(([id, ms]) => ({ href: `#/coach/checkin/${id}`, label: 'Check-in tuần', ms })), ...Object.entries(unreadPh).map(([id, ms]) => ({ href: `#/phase/${id}`, label: 'Báo cáo giai đoạn', ms }))];
-  const total = alerts.length + Object.keys(unread).length + fbs.length + cks.length + other.length + unreviewedAdhoc.length;
+  const total = alerts.length + Object.keys(unread).length + fbs.length + cks.length + other.length + unreviewedAdhoc.length + aiFlagged.length + (backupDue ? 1 : 0);
 
   render(`
     <h1>Hộp việc</h1>
     ${!total ? '<div class="card"><p><strong>Không có việc tồn.</strong></p><p class="small muted">Khi khách ghi buổi, nhắn tin hoặc có cảnh báo, việc sẽ hiện ở đây.</p></div>' : ''}
+    ${backupDue ? `<div class="card card--flag" id="coachBackupReminderCard">
+      <div class="row row--between" style="gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <strong>Nhắc sao lưu dữ liệu Chủ nhật</strong>
+          <div class="small muted">Đã hơn 7 ngày chưa tải bản sao lưu (lần gần nhất: ${esc(formatBackupStatus(getLastBackupAt()))}).</div>
+        </div>
+        <button type="button" class="btn btn--primary small" id="btnInboxBackupNow">${icon('download', 14)} Sao lưu ngay</button>
+      </div>
+    </div>` : ''}
+    ${aiFlagged.length ? `<h2>Cảnh báo AI (${aiFlagged.length})</h2><div class="card card--flag" id="aiFlagAlertsCard"><ul class="list">${aiFlagged.map((m) => `<li>
+      <a href="#/coach/client/${esc(m.client_id)}?tab=profile" style="flex:1;color:var(--text);text-decoration:none">
+        <span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${m.flag === 'jailbreak' ? 'Thử bẻ khóa AI' : 'Nội dung AI không an toàn'}</span>
+        <strong>${esc(name(m.client_id))}</strong>
+        <div class="small muted">${esc(String(m.content || '').slice(0, 100))}</div>
+      </a></li>`).join('')}</ul></div>` : ''}
     ${unreviewedAdhoc.length ? `<h2>Buổi tự tập ngoài lịch (${unreviewedAdhoc.length})</h2><div class="card"><ul class="list">${unreviewedAdhoc.map((s) => {
       const afb = adhocFbMap.get(s.id);
       return `<li>
@@ -112,4 +131,32 @@ export async function coachInboxView({ profile }) {
   document.querySelectorAll('[data-resolve]').forEach((b) => (b.onclick = async () => {
     await busy(b, async () => { try { await resolveAlert(b.dataset.resolve); toast('Đã đóng cảnh báo.'); coachInboxView({ profile }); } catch (err) { toast(viError(err), 'error'); } });
   }));
+  if (backupDue && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    const todayVn = todayISO();
+    try {
+      if (localStorage.getItem('dcoach_backup_notified_on') !== todayVn) {
+        localStorage.setItem('dcoach_backup_notified_on', todayVn);
+        if (navigator.serviceWorker?.getRegistration) {
+          navigator.serviceWorker.getRegistration('/coach/').then((reg) => {
+            reg?.showNotification('DINOMET — Nhắc sao lưu Chủ nhật', {
+              body: 'Đã hơn 7 ngày bạn chưa tải bản sao lưu dữ liệu. Mở Tài khoản → Sao lưu dữ liệu nhé.',
+              tag: `backup-${todayVn}`,
+              data: { url: '/coach/#/coach/inbox' },
+            }).catch(() => {});
+          }).catch(() => {});
+        }
+      }
+    } catch { /* */ }
+  }
+  $('#btnInboxBackupNow')?.addEventListener('click', async (ev) => {
+    await busy(ev.currentTarget, async () => {
+      try {
+        const payload = await exportCoachBackupJson({ coachId: profile.id });
+        triggerBackupDownload(payload);
+        markBackupDone(payload.exported_at);
+        toast('Đã tải file sao lưu dữ liệu JSON.');
+        coachInboxView({ profile });
+      } catch (err) { toast(viError(err), 'error'); }
+    });
+  });
 }

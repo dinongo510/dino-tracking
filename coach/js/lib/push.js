@@ -194,6 +194,60 @@ export function notifyEvent(kind, refId) {
     .catch(() => false);
 }
 
+/** Giải thích lý do không bật/gửi được thông báo đẩy bằng tiếng Việt. */
+export function explainPushError(reason) {
+  if (reason === 'ios_not_installed') {
+    return 'Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ trong Safari → Thêm vào MH chính, mở app từ biểu tượng ngoài màn hình rồi mới bật được thông báo.';
+  }
+  if (reason === 'denied') return 'Bạn đã chặn quyền thông báo. Bật lại trong Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo.';
+  if (reason === 'unsupported') return 'Thiết bị hoặc trình duyệt này chưa hỗ trợ thông báo đẩy Web Push.';
+  if (reason === 'no_sw') return 'Chưa sẵn sàng Service Worker cho thông báo. Tải lại trang rồi thử lại.';
+  if (reason === 'unauthorized') return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
+  if (reason === 'push_not_configured') return 'Máy chủ chưa cấu hình khóa thông báo đẩy (VAPID). Nhắn Coach Dino kiểm tra nhé.';
+  if (reason === 'no_subscriptions') return 'Thiết bị chưa bật thông báo. Bấm Bật thông báo trước khi gửi thử.';
+  if (reason === 'rate_limited') return 'Bạn gửi thử quá nhanh, chờ ít phút rồi thử lại.';
+  return 'Không gửi được thông báo lúc này. Kiểm tra kết nối mạng và thử lại.';
+}
+
+/** Gửi một thông báo đẩy thử tới chính thiết bị đang bật của người dùng. */
+export async function sendTestNotification() {
+  try {
+    const st = await getSubscriptionStatus();
+    if (st.iosNotInstalled) return { ok: false, reason: 'ios_not_installed', error: explainPushError('ios_not_installed') };
+    if (!st.subscribed) return { ok: false, reason: 'no_subscriptions', error: explainPushError('no_subscriptions') };
+    const db = await sb();
+    const { data, error } = await db.functions.invoke('push-notify', {
+      body: { kind: 'test_push', ref_id: `self_${Date.now()}` },
+    });
+    if (error) {
+      let code = '';
+      try {
+        if (typeof error?.context?.json === 'function') code = (await error.context.json())?.error || '';
+        else if (error?.context?.error) code = error.context.error;
+      } catch { /* */ }
+      if (!code && (error?.status === 503 || error?.context?.status === 503)) code = 'push_not_configured';
+      if (!code && (error?.status === 429 || error?.context?.status === 429)) code = 'rate_limited';
+      return { ok: false, reason: code || 'network', error: explainPushError(code) };
+    }
+    if (data?.error) return { ok: false, reason: data.error, error: explainPushError(data.error) };
+    if (data?.skipped === 'no_subscriptions') {
+      return { ok: false, reason: 'no_subscriptions', error: explainPushError('no_subscriptions') };
+    }
+    if ((data?.sent ?? 0) === 0 && typeof navigator !== 'undefined' && navigator.serviceWorker) {
+      const reg = await getSwRegistration();
+      if (reg?.showNotification) {
+        await reg.showNotification('DINOMET — Thông báo thử', {
+          body: 'Thông báo đẩy đã sẵn sàng trên thiết bị này.',
+          icon: '/coach/icons/logo-mark.png',
+        });
+      }
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'network', error: explainPushError('network') };
+  }
+}
+
 export function markPushPrompted(store = (typeof localStorage !== 'undefined' ? localStorage : null)) {
   try { store?.setItem(PUSH_PROMPTED_KEY, '1'); } catch { /* */ }
 }

@@ -1,5 +1,6 @@
 // Hash router đơn giản + chặn theo vai trò
 import { getSession, getProfile, homeFor } from './auth.js';
+import { viError } from './supabaseClient.js';
 import { render, esc, topbar, confirmModal } from './ui.js';
 import { applyZoneForPath } from './lib/skin.js';
 
@@ -101,8 +102,12 @@ export async function resolve() {
     return out;
   } catch (err) {
     console.error(err);
-    render(`<div class="card card--flag"><h2>Không tải được trang</h2><p class="muted">${esc(err.message || err)}</p>
-      <button class="btn" onclick="location.reload()">Thử lại</button></div>`);
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const friendly = offline
+      ? 'Thiết bị đang ngoại tuyến. Kết nối Wi-Fi / 4G rồi thử lại.'
+      : viError(err);
+    render(`<div class="card card--flag" id="routeErrorCard"><h2>Không tải được trang</h2><p class="muted">${esc(friendly)}</p>
+      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn btn--primary" onclick="location.reload()">Thử lại</button><a class="btn btn--ghost" href="#/login">Về đăng nhập</a></div></div>`);
   }
 }
 

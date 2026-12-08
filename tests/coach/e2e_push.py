@@ -134,6 +134,12 @@ try:
         ok('2 Bấm Bật → gọi pushManager.subscribe với applicationServerKey 65 bytes & lưu push_subscriptions',
            len(sub_db) == 1 and sub_db[0]['endpoint'] == 'https://push.mock.dinomet/sub-1' and app_key_len == 65)
 
+        pg.wait_for_selector('#btnPushTest', timeout=3000)
+        pg.click('#btnPushTest')
+        pg.wait_for_timeout(250)
+        test_calls = [c for c in (pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).push_calls || []")) if c.get('kind') == 'test_push']
+        ok('2b Bấm Gửi thông báo thử → gọi push-notify(test_push)', len(test_calls) == 1)
+
         pg.uncheck('[data-push-pref="workout_reminder"]')
         pg.wait_for_timeout(250)
         prefs_db = pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).push_prefs || []")
@@ -165,7 +171,10 @@ try:
 
         # 3. Khách gửi tin nhắn trong buổi → notifyEvent('client_msg')
         pg.fill('#mf textarea[name=body]', 'Hôm nay tập rất sung ạ')
-        pg.click('#mf button')
+        pg.evaluate("""() => {
+          document.getElementById('btnCloseCelebration')?.click?.();
+          document.getElementById('mf')?.requestSubmit?.();
+        }""")
         pg.wait_for_selector('#msgs >> text=Hôm nay tập rất sung', timeout=4000)
         pg.wait_for_timeout(200)
         calls2 = pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).push_calls || []")
