@@ -191,18 +191,17 @@ export function computeWeeklySummary({
   rawPrs.sort((a, b) => (b.isTracked ? 1 : 0) - (a.isTracked ? 1 : 0) || b.delta - a.delta);
   const newPrs = rawPrs.slice(0, 3);
 
-  // Huy hiệu đạt trong tuần
+  // Huy hiệu đạt trong tuần (bỏ qua các mã bước chân cũ đã gỡ)
   const badgesEarned = (achievements || [])
-    .filter((a) => a.earned_at && inWeek(vnDateISO(a.earned_at)))
+    .filter((a) => a.earned_at && inWeek(vnDateISO(a.earned_at)) && !/^steps_/.test(String(a.code || '')))
     .map((a) => {
       const b = badgeMap.get(a.code);
-      const grp = b ? GROUPS[b.group] : null;
       return {
         code: a.code,
-        group: b?.group || '',
+        group: b?.group || a.code,
         name: b?.name || a.code,
         desc: b?.desc || '',
-        image: b ? badgeImage(b) : (grp?.image || '/coach/img/art/eq/huy-chuong.webp'),
+        image: b ? badgeImage(b) : null,
         earnedAt: a.earned_at,
       };
     });
@@ -228,11 +227,7 @@ export function computeWeeklySummary({
     proteinGoalDays = [...onByDay.values()].filter((cnt) => cnt >= slotsCount).length;
   }
 
-  // Bước chân trung bình/ngày trong tuần (nếu có dữ liệu)
-  const stepRows = (dailySteps || []).filter((s) => inWeek(s.day) && Number(s.steps) > 0);
-  const avgSteps = stepRows.length
-    ? Math.round(stepRows.reduce((a, b) => a + Number(b.steps), 0) / stepRows.length)
-    : null;
+  const avgSteps = null;
 
   const hasActivity = plannedCount > 0 || completedCount > 0 || weekLogs.length > 0;
   const streak = hasActivity ? computeWorkoutStreak(allWorkoutDays, weekEnd) : 0;

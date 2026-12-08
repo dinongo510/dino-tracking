@@ -245,7 +245,7 @@ test('pixelAudio: ánh xạ đủ toàn bộ SFX_FILES + thao tác UI mới + 9 
     assert.ok(k && PIXEL_PRESET_NAMES.includes(k), `Thiếu preset 8-bit cho '${ev}'`);
   }
   const motifs = new Set();
-  for (const grp of ['running_km', 'workouts', 'meal_streak', 'weight_loss', 'muscle_gain', 'prs', 'checkin_streak', 'steps_day', 'steps_total']) {
+  for (const grp of ['running_km', 'workouts', 'meal_streak', 'weight_loss', 'muscle_gain', 'prs', 'checkin_streak', 'freestyle', 'swap_master']) {
     const lv1 = buildPixelBadgeNotes(grp, 1);
     const lv6 = buildPixelBadgeNotes(grp, 6);
     assert.ok(lv1.length >= 3 && lv6.length >= lv1.length);
@@ -328,9 +328,9 @@ test('coach/fonts: đủ file woff2 và OFL.txt cho VT323 & Press Start 2P', () 
   }
 });
 
-test('Part C: đủ 48 hình thành tựu pixel <= 60KB và badgeImage chuyển đúng theo skin', () => {
-  assert.equal(PIXEL_ACH_IMAGES.length, 48);
-  assert.equal(ACH_LEVEL_IMAGES.length, 48);
+test('Part C: đủ 54 hình thành tựu pixel <= 60KB và badgeImage chuyển đúng theo skin', () => {
+  assert.equal(PIXEL_ACH_IMAGES.length, 54);
+  assert.equal(ACH_LEVEL_IMAGES.length, 54);
   for (const fname of PIXEL_ACH_IMAGES) {
     const p = path.join(ROOT, 'coach/img/ach/pixel', fname);
     assert.ok(fs.existsSync(p), `Thiếu hình pixel ${fname}`);

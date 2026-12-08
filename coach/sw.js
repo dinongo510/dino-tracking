@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v67';
+const VERSION = 'dcoach-v68';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -58,8 +58,10 @@ const SHELL = [
   '/coach/img/art/ach/running_km-4.webp', '/coach/img/art/ach/running_km-5.webp', '/coach/img/art/ach/running_km-6.webp',
   '/coach/img/art/ach/checkin_streak-1.webp', '/coach/img/art/ach/checkin_streak-2.webp', '/coach/img/art/ach/checkin_streak-3.webp',
   '/coach/img/art/ach/checkin_streak-4.webp', '/coach/img/art/ach/checkin_streak-5.webp', '/coach/img/art/ach/checkin_streak-6.webp',
-  '/coach/img/art/ach/steps_day-1.webp', '/coach/img/art/ach/steps_day-2.webp', '/coach/img/art/ach/steps_day-3.webp', '/coach/img/art/ach/steps_day-4.webp',
-  '/coach/img/art/ach/steps_total-1.webp', '/coach/img/art/ach/steps_total-2.webp',
+  '/coach/img/art/ach/freestyle-1.webp', '/coach/img/art/ach/freestyle-2.webp', '/coach/img/art/ach/freestyle-3.webp',
+  '/coach/img/art/ach/freestyle-4.webp', '/coach/img/art/ach/freestyle-5.webp', '/coach/img/art/ach/freestyle-6.webp',
+  '/coach/img/art/ach/swap_master-1.webp', '/coach/img/art/ach/swap_master-2.webp', '/coach/img/art/ach/swap_master-3.webp',
+  '/coach/img/art/ach/swap_master-4.webp', '/coach/img/art/ach/swap_master-5.webp', '/coach/img/art/ach/swap_master-6.webp',
   '/coach/img/art/eq/bao-gao.webp', '/coach/img/art/eq/cau-long-bien.webp', '/coach/img/art/eq/cho-ben-thanh.webp',
   '/coach/img/art/eq/chu-s.webp', '/coach/img/art/eq/con-trau.webp', '/coach/img/art/eq/hai-dang-vung-tau.webp',
   '/coach/img/art/eq/ho-tay.webp', '/coach/img/art/eq/huy-chuong.webp', '/coach/img/art/eq/xe-ba-gac.webp',
@@ -91,8 +93,10 @@ const SHELL = [
   '/coach/img/ach/pixel/running_km-4.webp', '/coach/img/ach/pixel/running_km-5.webp', '/coach/img/ach/pixel/running_km-6.webp',
   '/coach/img/ach/pixel/checkin_streak-1.webp', '/coach/img/ach/pixel/checkin_streak-2.webp', '/coach/img/ach/pixel/checkin_streak-3.webp',
   '/coach/img/ach/pixel/checkin_streak-4.webp', '/coach/img/ach/pixel/checkin_streak-5.webp', '/coach/img/ach/pixel/checkin_streak-6.webp',
-  '/coach/img/ach/pixel/steps_day-1.webp', '/coach/img/ach/pixel/steps_day-2.webp', '/coach/img/ach/pixel/steps_day-3.webp', '/coach/img/ach/pixel/steps_day-4.webp',
-  '/coach/img/ach/pixel/steps_total-1.webp', '/coach/img/ach/pixel/steps_total-2.webp',
+  '/coach/img/ach/pixel/freestyle-1.webp', '/coach/img/ach/pixel/freestyle-2.webp', '/coach/img/ach/pixel/freestyle-3.webp',
+  '/coach/img/ach/pixel/freestyle-4.webp', '/coach/img/ach/pixel/freestyle-5.webp', '/coach/img/ach/pixel/freestyle-6.webp',
+  '/coach/img/ach/pixel/swap_master-1.webp', '/coach/img/ach/pixel/swap_master-2.webp', '/coach/img/ach/pixel/swap_master-3.webp',
+  '/coach/img/ach/pixel/swap_master-4.webp', '/coach/img/ach/pixel/swap_master-5.webp', '/coach/img/ach/pixel/swap_master-6.webp',
 ];
 
 self.addEventListener('install', (e) => {

@@ -90,14 +90,23 @@ async function ensureCoachClientTab(tab) {
 }
 
 async function openAccountSheetForTour() {
-  if (!document.getElementById('accountSheet')?.open) {
+  const dlg = document.getElementById('accountSheet');
+  if (!dlg?.open) {
     document.querySelector('[data-tour="topbar-avatar"]')?.click();
-    await waitUi(150);
+    await waitUi(160);
+  }
+  // Chuyển dialog từ top-layer (.showModal) sang non-modal (.show) khi chạy tour
+  // để #tourOverlay & #tourCard luôn nằm trên và bấm Tiếp được trên mọi trình duyệt.
+  if (dlg?.open && dlg.matches?.(':modal')) {
+    try {
+      dlg.close();
+      dlg.show();
+    } catch { /* */ }
   }
   return () => {
-    const dlg = document.getElementById('accountSheet');
-    if (dlg && dlg.open) {
-      try { dlg.close(); } catch { /* */ }
+    const d = document.getElementById('accountSheet');
+    if (d && d.open) {
+      try { d.close(); } catch { /* */ }
     }
   };
 }
@@ -359,7 +368,7 @@ export const CLIENT_TOURS = [
     title: 'Tiến độ & Thành tựu',
     shortTitle: 'Tiến độ & Huy hiệu',
     duration: '45 giây',
-    subtitle: 'Biểu đồ, PR, bước chân',
+    subtitle: 'Biểu đồ, PR, thành tựu',
     steps: [
       {
         id: 'prog-body-hub',
@@ -367,7 +376,7 @@ export const CLIENT_TOURS = [
         title: 'Cơ thể và biểu đồ nhanh',
         points: [
           { target: '[data-tour="body-dash-btn"]', label: 'Mở biểu đồ chi tiết', text: 'Xem 1RM, nhóm cơ tuần và bảng kỷ lục PR.' },
-          { target: '[data-tour="body-ach-btn"]', label: 'Bộ sưu tập thành tựu', text: 'Xem cấp bậc, huy hiệu và nhập số bước chân.' },
+          { target: '[data-tour="body-ach-btn"]', label: 'Bộ sưu tập thành tựu', text: 'Xem cấp bậc và 54 huy hiệu thành tựu.' },
           { target: '[data-tour="body-entry"]', label: 'Cân nặng và số đo', text: 'Nhập cân buổi sáng, vòng eo theo từng ngày.' },
           { target: '[data-tour="body-photos"]', label: 'Ảnh tiến độ các mốc', text: 'Lưu ảnh trước sau giúp so sánh vóc dáng.' },
         ],
@@ -386,10 +395,9 @@ export const CLIENT_TOURS = [
       {
         id: 'prog-ach',
         route: '#/client/achievements',
-        title: 'Huy hiệu và bước chân ngày',
+        title: 'Cấp bậc và huy hiệu',
         points: [
           { target: '[data-tour="ach-tier"]', label: 'Cấp bậc và huy hiệu', text: 'Chạm vào huy hiệu đã đạt để nghe lại âm thanh.' },
-          { target: '[data-tour="ach-steps"]', label: 'Nhập bước chân hôm nay', text: 'Chạm +2.000 hay +5.000 để tích lũy mở huy hiệu.', optional: true },
         ],
       },
     ],

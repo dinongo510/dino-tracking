@@ -301,7 +301,7 @@ export async function renderChat(
         <div class="avatar-btn" style="width:18px;height:18px;font-size:9px;padding:0;overflow:hidden;flex:none">
           ${authorAvatarUrl ? `<img src="${esc(authorAvatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(initials)}
         </div>
-        <div class="small" style="opacity:.8">${esc(authorName)} · ${hhmm(m.created_at)}</div>
+        <div class="small" style="opacity:.8">${esc(authorName)} · <span style="white-space:nowrap">${hhmm(m.created_at)}</span></div>
       </div>
       <div>${esc(m.body).replace(/\n/g, '<br>')}</div>
     </div>`);

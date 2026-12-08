@@ -102,7 +102,6 @@ function buildSlides(summary, { firstName, canShare }) {
     extras.push(`<div class="wrapped-stat-row"><span>Bài tập nổi bật</span><strong>${esc(tm.exercises.slice(0, 2).map((e) => `${e.name} (${e.sets})`).join(', '))}</strong></div>`);
   }
   if (s.proteinGoalDays != null) extras.push(`<div class="wrapped-stat-row"><span>Đủ bữa mục tiêu</span><strong>${s.proteinGoalDays}/7 ngày</strong></div>`);
-  if (s.avgSteps != null) extras.push(`<div class="wrapped-stat-row"><span>Bước chân trung bình</span><strong class="num">${fmtInt(s.avgSteps)} bước/ngày</strong></div>`);
   slides.push({
     key: 'habits',
     art: '/coach/img/art/ach/chuoi-lua.webp',

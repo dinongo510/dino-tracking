@@ -12,7 +12,7 @@ export const SFX_FILES = [
   // tier-* (6 cấp bậc tăng dần độ hoành tráng)
   'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5', 'tier-6',
   // badge-* (9 nhóm huy hiệu)
-  'badge-running-km', 'badge-steps-day', 'badge-steps-total', 'badge-workouts',
+  'badge-running-km', 'badge-freestyle', 'badge-swap-master', 'badge-workouts',
   'badge-prs', 'badge-muscle-gain', 'badge-weight-loss', 'badge-meal-streak', 'badge-checkin-streak',
   // ui-* (thao tác giao diện)
   'ui-intro', 'ui-whoosh', 'ui-dice',
@@ -45,11 +45,11 @@ export const TIER_SOUND = {
   6: 'tier-6',
 };
 
-/** Nhóm huy hiệu → tiếng riêng (tách hẳn bộ chạy / bước chân / tạ / thói quen). */
+/** Nhóm huy hiệu → tiếng riêng (tách hẳn bộ chạy / tập / tạ / thói quen / tự do / đổi bài). */
 export const GROUP_SOUND = {
   running_km: 'badge-running-km',
-  steps_day: 'badge-steps-day',
-  steps_total: 'badge-steps-total',
+  freestyle: 'badge-freestyle',
+  swap_master: 'badge-swap-master',
   workouts: 'badge-workouts',
   prs: 'badge-prs',
   muscle_gain: 'badge-muscle-gain',

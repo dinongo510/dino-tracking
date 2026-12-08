@@ -26,19 +26,21 @@ export async function clientSnapshot(clientId, from, to) {
   const d = await db();
   const [meas, ss, checks, slots, target, intake] = await Promise.all([
     d.from('measurements').select('measured_on, weight_kg').eq('client_id', clientId).gte('measured_on', from).lte('measured_on', to).then(must),
-    d.from('sessions').select('id, phase_id, scheduled_on').eq('client_id', clientId).gte('scheduled_on', from).lte('scheduled_on', to).then(must),
+    d.from('sessions').select('id, phase_id, scheduled_on, adhoc').eq('client_id', clientId).gte('scheduled_on', from).lte('scheduled_on', to).then(must),
     d.from('meal_checks').select('check_date, level').eq('client_id', clientId).gte('check_date', from).lte('check_date', to).then(must),
     d.from('meal_slots').select('id').eq('client_id', clientId).then(must),
     d.from('nutrition_targets').select('*').eq('client_id', clientId).eq('status', 'approved').order('valid_from', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle().then(must),
     d.from('health_intakes').select('goal').eq('client_id', clientId).maybeSingle().then(must),
   ]);
-  let sessions = ss;
+  let sessions = [];
   if (ss.length) {
-    const ph = must(await d.from('phases').select('id, status').in('id', [...new Set(ss.map((s) => s.phase_id))]));
+    const phaseIds = [...new Set(ss.map((s) => s.phase_id).filter(Boolean))];
+    const ph = phaseIds.length ? must(await d.from('phases').select('id, status').in('id', phaseIds)) : [];
     const ok = new Set(ph.filter((p) => p.status !== 'draft').map((p) => p.id));
-    sessions = ss.filter((s) => ok.has(s.phase_id));
+    sessions = ss.filter((s) => (s.phase_id ? ok.has(s.phase_id) : Boolean(s.adhoc)));
   }
-  const fb = sessions.length ? must(await d.from('session_feedback').select('session_id, completed').in('session_id', sessions.map((s) => s.id))) : [];
+  const sids = sessions.map((s) => s.id).filter(Boolean);
+  const fb = sids.length ? must(await d.from('session_feedback').select('session_id, completed').in('session_id', sids)) : [];
   return { measurements: meas, sessions, doneIds: new Set(fb.filter((f) => f.completed).map((f) => f.session_id)), checks, slotsCount: slots.length, target, goal: intake?.goal || null };
 }
 

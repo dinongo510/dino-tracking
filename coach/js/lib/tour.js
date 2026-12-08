@@ -97,9 +97,33 @@ export function padHoleRect(targetRect, viewport = { width: 390, height: 844 }, 
   };
 }
 
+function computeCleanBands(rangeStart, rangeEnd, holes, gap = 8) {
+  if (rangeEnd <= rangeStart) return [];
+  const blocked = (holes || [])
+    .filter((h) => h && h.width > 0 && h.height > 0)
+    .map((h) => [h.top - gap, h.top + h.height + gap])
+    .filter(([a, b]) => b > rangeStart && a < rangeEnd)
+    .sort((a, b) => a[0] - b[0]);
+
+  const merged = [];
+  for (const [a, b] of blocked) {
+    if (!merged.length || a > merged[merged.length - 1][1]) merged.push([a, b]);
+    else merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b);
+  }
+
+  const bands = [];
+  let cursor = rangeStart;
+  for (const [a, b] of merged) {
+    if (a > cursor) bands.push({ y0: cursor, y1: a, h: a - cursor });
+    cursor = Math.max(cursor, b);
+  }
+  if (cursor < rangeEnd) bands.push({ y0: cursor, y1: rangeEnd, h: rangeEnd - cursor });
+  return bands;
+}
+
 /**
- * Tính vị trí thẻ giải thích cho nhiều lỗ sáng cùng lúc.
- * Nếu không đủ khoảng trống sạch ở trên hoặc dưới -> chuyển thành bottom sheet nhỏ cố định đáy màn.
+ * Tính vị trí thẻ giải thích cho nhiều lỗ sáng cùng lúc, bảo đảm KHÔNG che bất kỳ lỗ nào.
+ * Nếu không đủ khoảng trống cho thẻ đầy đủ -> chuyển thành bottom sheet gọn đặt đúng vùng trống lớn nhất.
  */
 export function computeMultiHolePlacement({
   holes = [],
@@ -108,6 +132,8 @@ export function computeMultiHolePlacement({
   safeArea = { top: 0, right: 0, bottom: 0, left: 0 },
   preferred = 'auto',
   gap = 12,
+  chromeTop = 0,
+  chromeBottom = 0,
 } = {}) {
   const vw = Math.max(240, Number(viewport?.width) || 390);
   const vh = Math.max(320, Number(viewport?.height) || 844);
@@ -126,8 +152,10 @@ export function computeMultiHolePlacement({
 
   const minX = sa.left + padX;
   const maxX = Math.max(minX, vw - sa.right - padX - tipW);
-  const minY = sa.top + padY;
-  const maxY = Math.max(minY, vh - sa.bottom - padY - tipH);
+  const minY = sa.top + Math.max(padY, (Number(chromeTop) || 0) + 6);
+  const fullBotY = vh - sa.bottom - 8;
+  const cleanBotY = Math.max(minY + 40, vh - sa.bottom - Math.max(padY, (Number(chromeBottom) || 0) + 6));
+  const maxY = Math.max(minY, fullBotY - tipH);
 
   const validHoles = (holes || []).filter((h) => h && h.width > 0 && h.height > 0);
   if (!validHoles.length) {
@@ -137,7 +165,9 @@ export function computeMultiHolePlacement({
       holes: [],
       left: Math.round(Math.max(minX, Math.min(maxX, (vw - tipW) / 2))),
       top: Math.round(Math.max(minY, Math.min(maxY, (vh - tipH) / 2))),
+      bottom: null,
       maxWidth: Math.round(maxW),
+      availHeight: Math.round(fullBotY - minY),
     };
   }
 
@@ -152,41 +182,67 @@ export function computeMultiHolePlacement({
     if (h.top + h.height > unionBottom) unionBottom = h.top + h.height;
   }
 
-  const spaceAbove = unionTop - minY - gap;
-  const spaceBelow = (maxY + tipH) - unionBottom - gap;
-
-  let chosen = null;
-  if ((preferred === 'top' || preferred === 'above') && spaceAbove >= tipH) chosen = 'top';
-  else if ((preferred === 'bottom' || preferred === 'below') && spaceBelow >= tipH) chosen = 'bottom';
-  else if (spaceBelow >= tipH && spaceAbove >= tipH) chosen = spaceBelow >= spaceAbove ? 'bottom' : 'top';
-  else if (spaceBelow >= tipH) chosen = 'bottom';
-  else if (spaceAbove >= tipH) chosen = 'top';
-
-  if (!chosen) {
-    // Không đủ chỗ trên/dưới mà vẫn tránh được mọi lỗ sáng -> bottom-sheet nhỏ cố định đáy
-    return {
-      mode: 'bottom-sheet',
-      placement: 'bottom-sheet',
-      holes: validHoles,
-      left: Math.round(Math.max(minX, (vw - tipW) / 2)),
-      top: null,
-      bottom: Math.round(sa.bottom + 8),
-      maxWidth: Math.round(maxW),
-    };
-  }
-
-  const rawTop = chosen === 'bottom' ? unionBottom + gap : unionTop - gap - tipH;
-  const top = Math.round(Math.max(minY, Math.min(maxY, rawTop)));
   const cx = (unionLeft + unionRight) / 2;
   const left = Math.round(Math.max(minX, Math.min(maxX, cx - tipW / 2)));
 
+  // Tìm vùng trống sạch: ưu tiên tránh thanh cố định (cleanBotY), sau đó mới dùng tới sát mép dưới (fullBotY)
+  const cleanBands = computeCleanBands(minY, cleanBotY, validHoles, gap);
+  const fullBands = computeCleanBands(minY, fullBotY, validHoles, gap);
+
+  const pickFit = (bands) => {
+    const fitting = bands.filter((b) => b.h >= tipH);
+    if (!fitting.length) return null;
+    if (preferred === 'top' || preferred === 'above') {
+      const topFit = fitting.find((b) => b.y1 <= unionTop);
+      if (topFit) return { band: topFit, place: 'top' };
+    }
+    if (preferred === 'bottom' || preferred === 'below') {
+      const botFit = [...fitting].reverse().find((b) => b.y0 >= unionBottom);
+      if (botFit) return { band: botFit, place: 'bottom' };
+    }
+    fitting.sort((a, b) => b.h - a.h);
+    const best = fitting[0];
+    const place = best.y0 >= unionBottom ? 'bottom' : best.y1 <= unionTop ? 'top' : 'between';
+    return { band: best, place };
+  };
+
+  const fit = pickFit(cleanBands) || pickFit(fullBands);
+  if (fit) {
+    const { band, place } = fit;
+    let rawTop;
+    if (place === 'bottom') rawTop = band.y0;
+    else if (place === 'top') rawTop = band.y1 - tipH;
+    else rawTop = band.y0 + Math.round((band.h - tipH) / 2);
+    const top = Math.round(Math.max(band.y0, Math.min(band.y1 - tipH, rawTop)));
+    return {
+      mode: 'target',
+      placement: place === 'between' ? 'bottom' : place,
+      holes: validHoles,
+      left,
+      top,
+      bottom: null,
+      maxWidth: Math.round(maxW),
+      availHeight: Math.round(band.h),
+    };
+  }
+
+  const tightBands = computeCleanBands(sa.top + 6, vh - sa.bottom - 6, validHoles, Math.min(gap, 8));
+  const fullWithTop = fullBands.filter((b) => b.h >= 54);
+  const candidates = fullWithTop.length ? fullWithTop : tightBands;
+  const bestBand = candidates.length
+    ? [...candidates].sort((a, b) => b.h - a.h)[0]
+    : { y0: sa.top + 6, y1: vh - sa.bottom - 6, h: Math.max(44, vh - sa.top - sa.bottom - 12) };
+
+  const atBottom = bestBand.y1 >= fullBotY - 12 && bestBand.y0 >= unionBottom;
   return {
-    mode: 'target',
-    placement: chosen,
+    mode: 'bottom-sheet',
+    placement: 'bottom-sheet',
     holes: validHoles,
-    left,
-    top,
+    left: Math.round(Math.max(minX, (vw - tipW) / 2)),
+    top: atBottom ? null : Math.round(bestBand.y0),
+    bottom: atBottom ? Math.round(Math.max(sa.bottom + 8, vh - bestBand.y1)) : null,
     maxWidth: Math.round(maxW),
+    availHeight: Math.max(44, Math.floor(bestBand.h)),
   };
 }
 
@@ -467,13 +523,34 @@ function waitForAnyTarget(selectors, timeoutMs = 2500, isAborted = () => false) 
   });
 }
 
-function scrollElementNearTopRatio(el, ratio = 0.15) {
+function measureChromeInsets(activeElements = [], vh = 844) {
+  let chromeTop = 0;
+  let chromeBottom = 0;
+  const hasTargetInside = (el) => activeElements.some((t) => t && (t === el || el.contains(t) || t.contains(el)));
+
+  const topbar = document.getElementById('topbar');
+  if (topbar && isVisibleEl(topbar) && !hasTargetInside(topbar)) {
+    const r = topbar.getBoundingClientRect();
+    if (r.top < 40 && r.bottom > 0 && r.bottom < vh * 0.35) chromeTop = Math.max(chromeTop, Math.round(r.bottom));
+  }
+  for (const sel of ['#tabbar', '#restbar']) {
+    const bar = document.querySelector(sel);
+    if (!bar || !isVisibleEl(bar) || hasTargetInside(bar)) continue;
+    const r = bar.getBoundingClientRect();
+    if (r.bottom >= vh - 30 && r.top > vh * 0.5) {
+      chromeBottom = Math.max(chromeBottom, Math.round(vh - r.top));
+    }
+  }
+  return { chromeTop, chromeBottom };
+}
+
+function scrollElementNearTopRatio(el, ratio = 0.15, chromeTop = 0) {
   if (!el) return;
   try {
     const rect = el.getBoundingClientRect();
     const vh = window.innerHeight || document.documentElement.clientHeight || 844;
     const curY = window.scrollY || document.documentElement.scrollTop || 0;
-    const desiredTop = Math.max(56, Math.round(vh * ratio));
+    const desiredTop = Math.max(chromeTop + 10, Math.round(vh * ratio));
     const maxScroll = Math.max(0, (document.documentElement.scrollHeight || 0) - vh);
     const nextY = Math.max(0, Math.min(maxScroll, curY + rect.top - desiredTop));
     if (Math.abs(nextY - curY) > 6) {
@@ -524,6 +601,7 @@ export async function startTour(tourOrId, opts = {}) {
   let lastCleanup = null;
   let activePoints = []; // [{ pt, el, pinNo }]
   let selectedPinIdx = null;
+  let userCollapsed = null; // null = auto khi chật, true/false = người dùng tự bật/tắt ▾
   let prevHoles = [];
   let rafSync = null;
   let morphRaf = null;
@@ -550,7 +628,10 @@ export async function startTour(tourOrId, opts = {}) {
           <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
           <span class="tour-step-badge" id="tourStepBadge">1/${steps.length}</span>
         </div>
-        <button type="button" class="btn btn--ghost small tour-skip-btn" id="tourSkip">Bỏ qua</button>
+        <div class="tour-head-btns">
+          <button type="button" class="btn btn--ghost small tour-collapse-btn" id="tourCollapseBtn" aria-expanded="true" aria-label="Thu gọn hoặc mở rộng hướng dẫn" hidden>▾</button>
+          <button type="button" class="btn btn--ghost small tour-skip-btn" id="tourSkip">Bỏ qua</button>
+        </div>
       </div>
       <div class="px-only" id="tourPxLogo" hidden><img src="/coach/img/logo-pixel.svg" alt="DINOMET" style="height:24px;width:auto;margin-bottom:4px"></div>
       <h3 class="tour-title" id="tourTitle"></h3>
@@ -578,6 +659,7 @@ export async function startTour(tourOrId, opts = {}) {
   const prevBtn = ov.querySelector('#tourPrev');
   const nextBtn = ov.querySelector('#tourNext');
   const skipBtn = ov.querySelector('#tourSkip');
+  const collapseBtn = ov.querySelector('#tourCollapseBtn');
 
   const runAfter = async () => {
     if (typeof lastCleanup === 'function') {
@@ -679,6 +761,77 @@ export async function startTour(tourOrId, opts = {}) {
     syncSelectionStyles();
   };
 
+  const collectHoles = (vw, vh) => {
+    const holes = [];
+    for (const item of activePoints) {
+      if (!item.el || !document.contains(item.el) || !isVisibleEl(item.el)) continue;
+      const hole = padHoleRect(item.el.getBoundingClientRect(), { width: vw, height: vh }, 8);
+      if (hole) holes.push(hole);
+    }
+    return holes;
+  };
+
+  const adjustScrollForClearance = () => {
+    if (aborted || !activePoints.length) return;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+    const scrollableItems = activePoints.filter((it) => {
+      if (!it.el || !document.contains(it.el)) return false;
+      if (it.el.closest('#tabbar, #topbar, #btnNewAdhoc, .fab, #accountSheet, #sharePreviewOverlay')) return false;
+      return true;
+    });
+    if (!scrollableItems.length) return;
+    const { chromeTop, chromeBottom } = measureChromeInsets(activePoints.map((x) => x.el), vh);
+    const holes = collectHoles(vw, vh);
+    if (!holes.length) return;
+
+    const uTop = Math.min(...holes.map((h) => h.top));
+    const uBot = Math.max(...holes.map((h) => h.top + h.height));
+    const curY = window.scrollY || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(0, (document.documentElement.scrollHeight || 0) - vh);
+    if (maxScroll <= 4) return;
+
+    // 1. Khối đơn cao gần bằng hoặc hơn màn hình (vd form check-in, readiness) -> đặt đỉnh tại >= 68px để chừa dải trên [6..52] cho thanh thu gọn
+    const spanH = uBot - uTop;
+    if (holes.length === 1 && spanH >= vh - 165) {
+      const targetTop = Math.max(68, chromeTop + 8);
+      const nextY = Math.max(0, Math.min(maxScroll, curY + (uTop + 8) - targetTop));
+      window.scrollTo({ top: nextY, behavior: 'auto' });
+      return;
+    }
+
+    // 2. Đưa vùng soi ra khỏi thanh header trên nếu đang bị lẹm
+    if (uTop < chromeTop + 8) {
+      const up = Math.min(curY, (chromeTop + 10) - uTop);
+      if (up > 4) window.scrollTo({ top: curY - up, behavior: 'auto' });
+      return;
+    }
+
+    // 3. Nếu phần dưới vùng soi gần đáy (dễ đè bottom-sheet), kéo trang xuống sao cho vùng soi lên nửa trên
+    const needRoom = Math.min(210, Math.round(vh * 0.28));
+    const maxSafeBot = vh - needRoom - 12;
+    if (uBot > maxSafeBot && uTop - (uBot - maxSafeBot) >= chromeTop + 8) {
+      const shift = Math.min(maxScroll - curY, uBot - maxSafeBot);
+      if (shift > 6) {
+        window.scrollTo({ top: curY + shift, behavior: 'auto' });
+        return;
+      }
+    }
+
+    // 4. Nếu lỗ quá cao khiến cả trên lẫn dưới đều < 58px, dồn nhẹ xuống/lên để mở >= 58px một phía
+    const aboveGap = uTop - 8;
+    const belowGap = (vh - 10) - uBot;
+    if (aboveGap < 58 && belowGap < 58) {
+      const shiftUpForBelow = Math.min(maxScroll - curY, 62 - belowGap);
+      if (shiftUpForBelow > 6) {
+        window.scrollTo({ top: curY + shiftUpForBelow, behavior: 'auto' });
+      } else {
+        const shiftDownForAbove = Math.min(curY, 62 - aboveGap);
+        if (shiftDownForAbove > 6) window.scrollTo({ top: curY - shiftDownForAbove, behavior: 'auto' });
+      }
+    }
+  };
+
   const positionCurrent = (animateMorph = false) => {
     if (aborted) return;
     const step = steps[curIndex];
@@ -686,13 +839,9 @@ export async function startTour(tourOrId, opts = {}) {
     const vw = window.innerWidth || document.documentElement.clientWidth || 390;
     const vh = window.innerHeight || document.documentElement.clientHeight || 844;
     const safeArea = readSafeAreaInsets();
+    const { chromeTop, chromeBottom } = measureChromeInsets(activePoints.map((x) => x.el), vh);
 
-    const holes = [];
-    for (const item of activePoints) {
-      if (!item.el || !document.contains(item.el) || !isVisibleEl(item.el)) continue;
-      const hole = padHoleRect(item.el.getBoundingClientRect(), { width: vw, height: vh }, 8);
-      if (hole) holes.push(hole);
-    }
+    const holes = collectHoles(vw, vh);
 
     if (animateMorph) animateSvgHoles(holes);
     else {
@@ -703,13 +852,14 @@ export async function startTour(tourOrId, opts = {}) {
     const showPins = Boolean(step.points?.length);
     renderPinsAndRings(holes, showPins);
 
-    card.classList.remove('tour-card--sheet');
+    card.classList.remove('tour-card--sheet', 'is-collapsed');
     card.style.bottom = '';
     card.style.top = '';
     card.style.maxHeight = '';
+    if (collapseBtn) collapseBtn.hidden = true;
 
     const tipRect = card.getBoundingClientRect();
-    const layout = computeMultiHolePlacement({
+    let layout = computeMultiHolePlacement({
       holes,
       tooltipSize: {
         width: Math.max(240, tipRect.width || Math.min(360, vw - 24)),
@@ -718,16 +868,51 @@ export async function startTour(tourOrId, opts = {}) {
       viewport: { width: vw, height: vh },
       safeArea,
       preferred: step.placement || 'auto',
+      gap: 8,
+      chromeTop,
+      chromeBottom,
     });
 
-    card.dataset.placement = layout.placement;
-    card.style.maxWidth = `${layout.maxWidth}px`;
-    card.style.left = `${layout.left}px`;
     if (layout.mode === 'bottom-sheet') {
       card.classList.add('tour-card--sheet');
-      card.style.bottom = `${layout.bottom}px`;
-      card.style.maxHeight = `${Math.max(160, Math.round(vh * 0.48))}px`;
+      const compactRect = card.getBoundingClientRect();
+      const shouldCollapse = userCollapsed === true
+        ? true
+        : (userCollapsed === false ? false : (layout.availHeight < Math.min(compactRect.height || 160, 136)));
+
+      if (collapseBtn) {
+        collapseBtn.hidden = false;
+        collapseBtn.textContent = shouldCollapse ? '▴' : '▾';
+        collapseBtn.setAttribute('aria-expanded', String(!shouldCollapse));
+      }
+
+      if (shouldCollapse) {
+        card.classList.add('is-collapsed');
+      } else {
+        card.style.maxHeight = `${Math.max(88, layout.availHeight)}px`;
+      }
+      card.dataset.placement = layout.placement;
+      card.style.maxWidth = `${layout.maxWidth}px`;
+      card.style.left = `${layout.left}px`;
+      if (layout.top != null) {
+        card.style.top = `${layout.top}px`;
+        card.style.bottom = '';
+      } else {
+        card.style.bottom = `${layout.bottom ?? (safeArea.bottom + 8)}px`;
+        card.style.top = '';
+      }
     } else {
+      if (userCollapsed === true) {
+        card.classList.add('is-collapsed');
+        if (collapseBtn) {
+          collapseBtn.hidden = false;
+          collapseBtn.textContent = '▴';
+          collapseBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+      card.dataset.placement = layout.placement;
+      card.style.maxWidth = `${layout.maxWidth}px`;
+      card.style.left = `${layout.left}px`;
       card.style.top = `${layout.top}px`;
     }
   };
@@ -813,6 +998,7 @@ export async function startTour(tourOrId, opts = {}) {
     prevBtn.disabled = true;
     nextBtn.disabled = true;
     selectedPinIdx = null;
+    userCollapsed = null;
     await runAfter();
     activePoints = [];
 
@@ -855,8 +1041,10 @@ export async function startTour(tourOrId, opts = {}) {
       const waitBudget = step.waitMs ?? ((routeChanged || hasSkel) ? 1400 : 220);
 
       if (isGrouped) {
-        const selectors = step.points.map((p) => p.target).filter(Boolean);
-        await waitForAnyTarget(selectors, step.points.every((p) => p.optional) ? waitBudget : Math.max(waitBudget, 1800), () => aborted);
+        const reqSelectors = step.points.filter((p) => !p.optional).map((p) => p.target).filter(Boolean);
+        const optSelectors = step.points.map((p) => p.target).filter(Boolean);
+        const selectors = reqSelectors.length ? reqSelectors : optSelectors;
+        await waitForAnyTarget(selectors, reqSelectors.length ? Math.max(waitBudget, 1800) : waitBudget, () => aborted);
         if (aborted) { transitioning = false; return; }
 
         let visiblePts = filterVisiblePoints(step.points, (pt) => {
@@ -874,7 +1062,9 @@ export async function startTour(tourOrId, opts = {}) {
           }
         } else {
           const firstEl = document.querySelector(visiblePts[0].target);
-          scrollElementNearTopRatio(firstEl, 0.15);
+          const vh0 = window.innerHeight || document.documentElement.clientHeight || 844;
+          const { chromeTop: cTop0, chromeBottom: cBot0 } = measureChromeInsets(visiblePts.map((pt) => document.querySelector(pt.target)).filter(Boolean), vh0);
+          scrollElementNearTopRatio(firstEl, 0.08, cTop0);
           await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
           if (aborted) { transitioning = false; return; }
 
@@ -883,17 +1073,36 @@ export async function startTour(tourOrId, opts = {}) {
             const el = document.querySelector(pt.target);
             return el ? el.getBoundingClientRect() : null;
           });
-          if (!step._isSplit && visiblePts.length > 1) {
-            const { currentPoints, overflowPoints } = partitionOverflowPoints(visiblePts, rects, vh);
+          if ((step._splitDepth || 0) < 4 && visiblePts.length > 1) {
+            // Bước 1: tách điểm nằm ngoài viewport thật
+            let { currentPoints, overflowPoints } = partitionOverflowPoints(visiblePts, rects, vh, {
+              topMargin: Math.max(4, cTop0 + 4),
+              bottomMargin: 12,
+            });
+            // Bước 2: nếu cụm hiện tại không chừa được bất kỳ dải trống >= 145px cho thẻ giải thích, giữ dải lề dưới để tách bớt
+            const curHoles = currentPoints.map((_, ci) => padHoleRect(rects[ci], { width: window.innerWidth || 390, height: vh }, 8)).filter(Boolean);
+            const curBands = computeCleanBands(Math.max(10, cTop0 + 8), vh - 8, curHoles, 8);
+            const maxBandH = curBands.length ? Math.max(...curBands.map((b) => b.h)) : 0;
+            if (maxBandH < 145 && currentPoints.length > 1) {
+              const bottomReserve = Math.min(Math.round(vh * 0.34), Math.max(165, cBot0 + 96));
+              const strict = partitionOverflowPoints(visiblePts, rects, vh, {
+                topMargin: Math.max(4, cTop0 + 4),
+                bottomMargin: bottomReserve,
+              });
+              if (strict.currentPoints.length < currentPoints.length) {
+                currentPoints = strict.currentPoints;
+                overflowPoints = strict.overflowPoints;
+              }
+            }
             if (overflowPoints.length && currentPoints.length < visiblePts.length) {
-              const nextStepId = `${step.id}__cont`;
+              const nextStepId = `${step.id}__cont_${(step._splitDepth || 0) + 1}`;
               if (!steps[idx + 1] || steps[idx + 1].id !== nextStepId) {
                 steps.splice(idx + 1, 0, {
                   id: nextStepId,
                   route: step.route,
                   title: step.title.endsWith('(tiếp)') ? step.title : `${step.title} (tiếp)`,
                   points: overflowPoints.map(({ pinNo: _p, ...rest }) => rest),
-                  _isSplit: true,
+                  _splitDepth: (step._splitDepth || 0) + 1,
                 });
               }
               visiblePts = currentPoints.map((pt, k) => ({ ...pt, pinNo: k + 1 }));
@@ -921,7 +1130,9 @@ export async function startTour(tourOrId, opts = {}) {
           continue;
         }
         if (el) {
-          scrollElementNearTopRatio(el, 0.22);
+          const vh0 = window.innerHeight || document.documentElement.clientHeight || 844;
+          const { chromeTop: cTop0 } = measureChromeInsets([el], vh0);
+          scrollElementNearTopRatio(el, 0.20, cTop0);
           await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
           if (aborted) { transitioning = false; return; }
           activePoints = [{ pt: { label: step.title, text: step.text }, pinNo: 1, el }];
@@ -979,6 +1190,7 @@ export async function startTour(tourOrId, opts = {}) {
       nextBtn.textContent = isLastKnown ? 'Xong' : 'Tiếp';
 
       transitioning = false;
+      adjustScrollForClearance();
       positionCurrent(true);
       requestAnimationFrame(() => {
         positionCurrent(false);
@@ -1005,6 +1217,13 @@ export async function startTour(tourOrId, opts = {}) {
     else goToStep(curIndex + 1, 1);
   };
   skipBtn.onclick = () => close({ persist: true, finished: false });
+  if (collapseBtn) {
+    collapseBtn.onclick = (e) => {
+      e.stopPropagation();
+      userCollapsed = !card.classList.contains('is-collapsed');
+      positionCurrent(false);
+    };
+  }
 
   ov.querySelector('#tourBackdrop').onclick = (e) => {
     e.preventDefault();
@@ -1030,7 +1249,7 @@ export function maybeRenderScreenHint(containerEl, { screen, tourId, position = 
     <div class="tour-hint-card__row">
       <div class="tour-hint-card__copy">
         <strong>Xem hướng dẫn màn này?</strong>
-        <span class="small muted"> Khoảng 30 giây · chạm để xem từng bước</span>
+        <span class="small muted"> Khoảng 30\u00A0giây · chạm để xem từng\u00A0bước</span>
       </div>
       <div class="tour-hint-card__btns">
         <button type="button" class="btn btn--ghost small" data-hint-dismiss>Không</button>

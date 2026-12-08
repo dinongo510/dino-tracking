@@ -101,6 +101,7 @@ def login(pg, uid, h):
       document.getElementById('introSplash')?.remove();
       sessionStorage.clear();
       sessionStorage.setItem('dcoach_intro_shown', '1');
+      sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now()));
       localStorage.setItem('dcoach_onboarded_v1', '1');
       localStorage.setItem('dcoach_sound', 'off');
       sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } }));

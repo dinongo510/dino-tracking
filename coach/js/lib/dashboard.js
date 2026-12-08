@@ -208,7 +208,7 @@ export function personalRecords(rows, exById, today = todayISO()) {
         label: '1RM ước tính',
         value: r1(best1rm.val),
         unit: 'kg',
-        detail: `${best1rm.load_kg} kg × ${best1rm.reps} rep`,
+        detail: `${best1rm.load_kg}\u00A0kg × ${best1rm.reps}\u00A0rep`,
         day: best1rm.day,
         isNew,
       });
@@ -223,7 +223,7 @@ export function personalRecords(rows, exById, today = todayISO()) {
         label: 'Tạ nặng nhất',
         value: maxLoad.load_kg,
         unit: 'kg',
-        detail: `${maxLoad.load_kg} kg × ${maxLoad.reps} rep`,
+        detail: `${maxLoad.load_kg}\u00A0kg × ${maxLoad.reps}\u00A0rep`,
         day: maxLoad.day,
         isNew,
       });

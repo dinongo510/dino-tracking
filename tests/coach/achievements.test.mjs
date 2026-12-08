@@ -53,8 +53,8 @@ test('Achievements: getUserTier tính đúng cấp và tiến độ', () => {
   assert.equal(t42.progress, 100);
 });
 
-test('Achievements: Danh sách 48 huy hiệu đủ 9 nhóm và đúng mốc theo brief', () => {
-  assert.equal(BADGES.length, 48);
+test('Achievements: Danh sách 54 huy hiệu đủ 9 nhóm x 6 cấp và đúng mốc theo brief', () => {
+  assert.equal(BADGES.length, 54);
 
   const byGroup = {};
   for (const b of BADGES) {
@@ -82,18 +82,20 @@ test('Achievements: Danh sách 48 huy hiệu đủ 9 nhóm và đúng mốc theo
   // Checkin streak: 2, 4, 8, 12, 26, 52 tuần
   assert.deepEqual(byGroup.checkin_streak.map((b) => b.threshold), [2, 4, 8, 12, 26, 52]);
 
-  // Steps day: 5000, 8000, 10000, 15000
-  assert.deepEqual(byGroup.steps_day.map((b) => b.threshold), [5000, 8000, 10000, 15000]);
+  // Thần Ngẫu Hứng: 1, 5, 15, 30, 60, 100 buổi tự do
+  assert.deepEqual(byGroup.freestyle.map((b) => b.threshold), [1, 5, 15, 30, 60, 100]);
 
-  // Steps total: 100000, 1000000
-  assert.deepEqual(byGroup.steps_total.map((b) => b.threshold), [100000, 1000000]);
+  // Vua Đổi Bài: 1, 5, 15, 40, 80, 150 lần đổi bài (tối đa 3/buổi)
+  assert.deepEqual(byGroup.swap_master.map((b) => b.threshold), [1, 5, 15, 40, 80, 150]);
 });
 
-test('Achievements: evaluateMetrics tính toán chính xác số liệu tổng hợp', () => {
+test('Achievements: evaluateMetrics tính toán chính xác số liệu tổng hợp (kể cả Thần Ngẫu Hứng & Vua Đổi Bài chống cày)', () => {
   const sessions = [
-    { id: 's1', status: 'completed' },
-    { id: 's2', completed_at: '2026-11-20T10:00:00Z' },
-    { id: 's3', status: 'pending' },
+    { id: 's1', status: 'completed', swap_count: 5 }, // bị giới hạn tối đa 3 lần đổi/buổi
+    { id: 's2', completed_at: '2026-11-20T10:00:00Z', adhoc: true, done_sets: 4, swap_count: 2 }, // adhoc đạt >=3 hiệp
+    { id: 's3', completed_at: '2026-11-21T10:00:00Z', adhoc: true, duration_min: 12 }, // adhoc đạt >=10 phút
+    { id: 's4', completed_at: '2026-11-22T10:00:00Z', adhoc: true, duration_min: 5, done_sets: 1 }, // adhoc quá ngắn -> không tính freestyle
+    { id: 's5', status: 'pending', swap_count: 3 }, // chưa hoàn thành -> không tính workouts hay swap_master
   ];
 
   const mealChecks = [
@@ -119,35 +121,31 @@ test('Achievements: evaluateMetrics tính toán chính xác số liệu tổng h
     { exercise_id: 'e2', e1rm: 90 },
   ];
 
-  const dailySteps = [
-    { day: '2026-11-20', steps: 8500 },
-    { day: '2026-11-21', steps: 12000 },
-  ];
-
   const metrics = evaluateMetrics({
     sessions,
     mealChecks,
     measurements,
     checkins,
     personalRecords,
-    dailySteps,
     initialWeight: 80,
     initialMuscle: 32,
     runningKm: 25.5,
   });
 
-  assert.equal(metrics.workouts, 2);
+  assert.equal(metrics.workouts, 4);
   assert.equal(metrics.meal_streak, 3);
   assert.equal(metrics.weight_loss, 3.5);
   assert.equal(metrics.muscle_gain, 1.2);
   assert.equal(metrics.prs, 2);
   assert.equal(metrics.running_km, 25.5);
   assert.equal(metrics.checkin_streak, 3);
-  assert.equal(metrics.steps_day, 12000);
-  assert.equal(metrics.steps_total, 20500);
+  assert.equal(metrics.freestyle, 2);
+  assert.equal(metrics.swap_master, 5);
+  assert.equal(metrics.steps_day, undefined);
+  assert.equal(metrics.steps_total, undefined);
 });
 
-test('Achievements: evaluateBadges tính trạng thái mở khóa và nhãn còn lại', () => {
+test('Achievements: evaluateBadges tính trạng thái mở khóa, nhãn còn lại & không tụt cấp khi bỏ steps', () => {
   const metrics = {
     workouts: 7,
     meal_streak: 5,
@@ -156,8 +154,8 @@ test('Achievements: evaluateBadges tính trạng thái mở khóa và nhãn còn
     prs: 1,
     running_km: 10,
     checkin_streak: 1,
-    steps_day: 8200,
-    steps_total: 8200,
+    freestyle: 6,
+    swap_master: 5,
   };
 
   const existingCodes = new Set(['workout_1']);
@@ -182,20 +180,23 @@ test('Achievements: evaluateBadges tính trạng thái mở khóa và nhãn còn
   assert.equal(m3.unlocked, true);
   assert.equal(m3.isNew, true);
 
-  // steps_5k và steps_8k: đạt -> unlocked
-  const s5k = evaluated.find((b) => b.code === 'steps_5k');
-  const s8k = evaluated.find((b) => b.code === 'steps_8k');
-  assert.equal(s5k.unlocked, true);
-  assert.equal(s8k.unlocked, true);
+  // freestyle_1 & freestyle_5 đạt; swap_1 & swap_5 đạt; swap_15 còn 10
+  const f5 = evaluated.find((b) => b.code === 'freestyle_5');
+  const sw5 = evaluated.find((b) => b.code === 'swap_5');
+  const sw15 = evaluated.find((b) => b.code === 'swap_15');
+  assert.equal(f5.unlocked, true);
+  assert.equal(sw5.unlocked, true);
+  assert.equal(sw15.unlocked, false);
+  assert.equal(sw15.remaining, 10);
 
-  // steps_10k: chưa đạt (8200 / 10000)
-  const s10k = evaluated.find((b) => b.code === 'steps_10k');
-  assert.equal(s10k.unlocked, false);
-  assert.equal(s10k.remaining, 1800);
+  // Khách trước đây đạt 10 huy hiệu (cấp 3 Xe máy) nay còn 6 huy hiệu active -> không bị tụt xuống cấp 2
+  const heldTier = getUserTier(6, 10);
+  assert.equal(heldTier.current.level, 3);
+  assert.equal(heldTier.current.name, 'Chiếc xe máy');
 });
 
 test('Achievements: svgBadgeIcon sinh SVG hợp lệ cho tất cả icon', () => {
-  const icons = ['coffee', 'banhmi', 'motorbike', 'lantern', 'mountain', 'drum', 'dumbbell', 'rice', 'scale', 'bicep', 'trophy', 'running', 'calendar', 'footsteps', 'map', 'lock'];
+  const icons = ['coffee', 'banhmi', 'motorbike', 'lantern', 'mountain', 'drum', 'dumbbell', 'rice', 'scale', 'bicep', 'trophy', 'running', 'calendar', 'dice', 'swap', 'lock'];
   for (const name of icons) {
     const svg = svgBadgeIcon(name);
     assert.match(svg, /<svg/);
@@ -203,15 +204,36 @@ test('Achievements: svgBadgeIcon sinh SVG hợp lệ cho tất cả icon', () =>
   }
 });
 
-test('DINO-029d: achievementInputsFromRows đọc đúng bảng thật — buổi chạy từ đồng hồ được tính km + buổi tập', async () => {
+test('DINO-029d / DINO-038: achievementInputsFromRows đọc đúng bảng thật — chạy đồng hồ, freestyle (adhoc >=3 hiệp) & swap chống cày <=3/buổi', async () => {
   const { achievementInputsFromRows, evaluateMetrics: em, evaluateBadges: eb } = await import('../../coach/js/lib/achievements.js');
   const inputs = achievementInputsFromRows({
+    sessions: [
+      { id: 's1', adhoc: false },
+      { id: 's2', adhoc: true },
+      { id: 's3', adhoc: true },
+    ],
+    blocks: [
+      { id: 'b1', session_id: 's1' },
+      { id: 'b2', session_id: 's2' },
+    ],
     feedback: [{ session_id: 's1', completed: true }, { session_id: 's2', completed: true }, { session_id: 's3', completed: false }],
-    items: [{ id: 'i1', exercise_id: 'e_run' }, { id: 'i2', exercise_id: 'e_bench' }, { id: 'i3', exercise_id: 'e_sled' }],
+    items: [
+      { id: 'i1', block_id: 'b1', exercise_id: 'e_run' },
+      { id: 'i2', block_id: 'b1', exercise_id: 'e_bench' },
+      { id: 'i3', block_id: 'b1', exercise_id: 'e_sled' },
+      { id: 'i4', block_id: 'b1', exercise_id: 'e_squat' },
+      { id: 'i5', block_id: 'b1', exercise_id: 'e_row' },
+      { id: 'i6', block_id: 'b2', exercise_id: 'e_bench' },
+    ],
     logs: [
       { block_item_id: 'i1', distance_m: 8020.53, duration_sec: 3164, done: true, logged_at: '2026-12-03T10:00:00Z' },
-      { block_item_id: 'i2', reps: 5, load_kg: 80, done: true, logged_at: '2026-12-01T10:00:00Z' },
-      { block_item_id: 'i3', distance_m: 50, done: true, logged_at: '2026-12-01T10:00:00Z' },
+      { block_item_id: 'i2', reps: 5, load_kg: 80, done: true, swapped_from: 'e_incline', logged_at: '2026-12-01T10:00:00Z' },
+      { block_item_id: 'i3', distance_m: 50, done: true, swapped_from: 'e_run', logged_at: '2026-12-01T10:00:00Z' },
+      { block_item_id: 'i4', reps: 5, load_kg: 100, done: true, swapped_from: 'e_legpress', logged_at: '2026-12-01T10:00:00Z' },
+      { block_item_id: 'i5', reps: 8, load_kg: 60, done: true, swapped_from: 'e_pulldown', logged_at: '2026-12-01T10:00:00Z' }, // đổi bài thứ 4 trong buổi s1 -> bị chặn ở mức 3!
+      { block_item_id: 'i6', set_no: 1, reps: 10, load_kg: 50, done: true, logged_at: '2026-12-02T10:00:00Z' },
+      { block_item_id: 'i6', set_no: 2, reps: 10, load_kg: 50, done: true, logged_at: '2026-12-02T10:00:00Z' },
+      { block_item_id: 'i6', set_no: 3, reps: 10, load_kg: 50, done: true, logged_at: '2026-12-02T10:00:00Z' },
     ],
     exercises: [{ id: 'e_run', category: 'run', name_en: 'Easy Run' }, { id: 'e_bench', category: 'strength', name_en: 'Bench' }, { id: 'e_sled', category: 'hyrox', name_en: 'Sled Push' }],
     measurements: [{ measured_on: '2026-11-01', weight_kg: '78' }, { measured_on: '2026-12-01', weight_kg: '75.5' }],
@@ -225,6 +247,8 @@ test('DINO-029d: achievementInputsFromRows đọc đúng bảng thật — buổ
   assert.equal(m.weight_loss, 3);
   assert.equal(m.muscle_gain, 1.2);
   assert.equal(m.checkin_streak, 2);
+  assert.equal(m.freestyle, 1, 'buổi adhoc completed có 3 hiệp được tính Thần Ngẫu Hứng');
+  assert.equal(m.swap_master, 3, '4 lần đổi trong 1 buổi bị giới hạn tối đa 3 chống cày');
   assert.ok(m.prs >= 1);
   const run5 = eb(m, []).find((b) => b.code === 'run_5');
   assert.equal(run5.unlocked, true);

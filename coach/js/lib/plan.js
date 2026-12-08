@@ -89,10 +89,10 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export function itemSummary(it) {
   const p = [];
   const reps = it.reps_min != null ? (it.reps_max != null && it.reps_max !== it.reps_min ? `${it.reps_min}–${it.reps_max}` : `${it.reps_min}`) : null;
-  if (it.sets && reps) p.push(`${it.sets} × ${reps}`); else if (it.sets && it.sets > 1) p.push(`${it.sets} hiệp`);
-  if (it.distance_m) p.push(it.distance_m >= 1000 ? `${(it.distance_m / 1000).toLocaleString('vi-VN')} km` : `${it.distance_m} m`);
-  if (it.duration_sec) p.push(it.duration_sec >= 120 ? `${Math.round(it.duration_sec / 60)} phút` : `${it.duration_sec} giây`);
-  if (it.load_kg != null) p.push(`${it.load_kg} kg`);
+  if (it.sets && reps) p.push(`${it.sets} × ${reps}`); else if (it.sets && it.sets > 1) p.push(`${it.sets}\u00A0hiệp`);
+  if (it.distance_m) p.push(it.distance_m >= 1000 ? `${(it.distance_m / 1000).toLocaleString('vi-VN')}\u00A0km` : `${it.distance_m}\u00A0m`);
+  if (it.duration_sec) p.push(it.duration_sec >= 120 ? `${Math.round(it.duration_sec / 60)}\u00A0phút` : `${it.duration_sec}\u00A0giây`);
+  if (it.load_kg != null) p.push(`${it.load_kg}\u00A0kg`);
   if (it.pct_1rm != null) p.push(`${it.pct_1rm}% 1RM`);
   if (it.target_rpe != null) p.push(`RPE ${it.target_rpe}`);
   if (it.target_pace) p.push(`pace ${it.target_pace}`);
@@ -103,10 +103,10 @@ export function itemSummary(it) {
 }
 export function blockSummary(b) {
   const p = [BLOCK_VI[b.block_type] || b.block_type];
-  if (b.rounds) p.push(`${b.rounds} vòng`);
+  if (b.rounds) p.push(`${b.rounds}\u00A0vòng`);
   if (b.work_sec) p.push(`${b.work_sec}s làm`);
   if (b.rest_sec) p.push(`${b.rest_sec}s nghỉ`);
-  if (b.time_cap_sec) p.push(`${Math.round(b.time_cap_sec / 60)} phút`);
+  if (b.time_cap_sec) p.push(`${Math.round(b.time_cap_sec / 60)}\u00A0phút`);
   return p.join(' · ');
 }
 

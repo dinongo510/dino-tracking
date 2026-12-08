@@ -17,14 +17,11 @@ import {
   evaluateMetrics,
   evaluateBadges,
   fetchAchievements,
-  fetchDailySteps,
-  logDailySteps,
   checkAndUnlockAchievements,
   loadAchievementInputs,
   playBadgeSound,
   playTierSound,
 } from '../../lib/achievements.js';
-import { todayISO } from '../../lib/plan.js';
 import { pixelLabel } from '../../lib/skin.js';
 
 let CURRENT_FILTER = 'all';
@@ -54,18 +51,14 @@ export async function achievementsView({ params, profile }) {
     fetchAchievements(clientId),
     loadAchievementInputs(clientId),
   ]);
-  const dailySteps = await fetchDailySteps(clientId);
-  inputs.dailySteps = dailySteps;
   const metrics = evaluateMetrics(inputs);
 
-  const existingCodes = new Set(achievements.map((a) => a.code));
-  const evaluatedBadges = evaluateBadges(metrics, existingCodes);
+  const allExistingCodes = new Set(achievements.map((a) => a.code));
+  const activeSet = new Set(BADGES.map((b) => b.code));
+  const activeExistingCodes = new Set([...allExistingCodes].filter((c) => activeSet.has(c)));
+  const evaluatedBadges = evaluateBadges(metrics, activeExistingCodes);
   const earnedBadges = evaluatedBadges.filter((b) => b.unlocked);
-  const tierInfo = getUserTier(earnedBadges.length);
-
-  const today = todayISO();
-  const todayStepsRow = dailySteps.find((s) => s.day === today);
-  const currentTodaySteps = todayStepsRow ? todayStepsRow.steps : 0;
+  const tierInfo = getUserTier(earnedBadges.length, allExistingCodes.size);
 
   function renderView() {
     const soundOn = getSoundEnabled();
@@ -120,30 +113,6 @@ export async function achievementsView({ params, profile }) {
           </div>
         </div>
       </div>
-
-      <!-- Thẻ nhập số bước chân ngày (chỉ hiện cho học viên) -->
-      ${isSelf ? `
-        <div class="card" id="stepEntryCard" data-tour="ach-steps" style="margin-bottom:20px;padding:16px">
-          <div class="row row--between" style="align-items:center;margin-bottom:8px">
-            <strong style="font-size:15px;color:var(--text);display:flex;align-items:center;gap:6px">
-              ${svgBadgeIcon('footsteps', 18)} Bước chân hôm nay
-            </strong>
-            <span class="small muted">${today.slice(8, 10)}/${today.slice(5, 7)}</span>
-          </div>
-          <div class="row" style="gap:8px;align-items:center">
-            <input type="number" id="stepsInput" class="num" min="0" max="100000" step="500" value="${currentTodaySteps || ''}" placeholder="Nhập số bước (VD: 8500)" style="flex:1;text-align:center;font-size:20px;padding:8px 12px">
-            <button type="button" class="btn btn--primary" id="btnSaveSteps" style="padding:10px 16px;white-space:nowrap">
-              Lưu bước
-            </button>
-          </div>
-          <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
-            <button type="button" class="chip chip-step" data-add="2000">+2.000</button>
-            <button type="button" class="chip chip-step" data-add="5000">+5.000</button>
-            <button type="button" class="chip chip-step" data-add="10000">+10.000</button>
-            <span class="small muted" style="margin-left:auto;align-self:center">Tổng tích lũy: <strong class="num">${metrics.steps_total.toLocaleString('vi-VN')}</strong> bước</span>
-          </div>
-        </div>
-      ` : ''}
 
       <!-- Bộ lọc nhóm huy hiệu (Chips) -->
       <div class="chips no-print" role="group" aria-label="Nhóm thành tựu" style="margin-bottom:16px;overflow-x:auto;padding-bottom:4px">
@@ -240,45 +209,6 @@ export async function achievementsView({ params, profile }) {
         toast(nextState ? 'Đã bật âm báo thành tựu' : 'Đã tắt âm báo');
         renderView();
       };
-    }
-
-    // Gắn sự kiện nhập bước chân
-    const stepsInput = $('#stepsInput');
-    const btnSaveSteps = $('#btnSaveSteps');
-    if (btnSaveSteps && stepsInput) {
-      btnSaveSteps.onclick = async () => {
-        const val = parseInt(stepsInput.value, 10);
-        if (isNaN(val) || val < 0) {
-          return toast('Vui lòng nhập số bước hợp lệ (>= 0)');
-        }
-        btnSaveSteps.disabled = true;
-        btnSaveSteps.textContent = 'Đang lưu…';
-        try {
-          await logDailySteps(clientId, today, val);
-          toast('Đã lưu số bước chân hôm nay!');
-
-          // Kiểm tra và tự động mở khóa huy hiệu mới nếu đạt mốc
-          const updatedSteps = await fetchDailySteps(clientId);
-          await checkAndUnlockAchievements(clientId, { ...inputs, dailySteps: updatedSteps });
-
-          // Tải lại dữ liệu trang
-          achievementsView({ params, profile });
-        } catch (err) {
-          console.error('Lỗi lưu bước chân:', err);
-          toast('Lỗi khi lưu bước chân: ' + (err.message || err));
-          btnSaveSteps.disabled = false;
-          btnSaveSteps.textContent = 'Lưu bước';
-        }
-      };
-
-      // Các nút bấm nhanh +2000, +5000, +10000
-      $$('.chip-step').forEach((chip) => {
-        chip.onclick = () => {
-          const add = parseInt(chip.getAttribute('data-add'), 10) || 0;
-          const cur = parseInt(stepsInput.value, 10) || 0;
-          stepsInput.value = cur + add;
-        };
-      });
     }
   }
 

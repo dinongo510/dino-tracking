@@ -90,8 +90,8 @@ test('HYROX: chèn chạy compromised trước mỗi trạm, không nhân đôi'
 });
 
 test('tóm tắt bài và quy tắc', () => {
-  assert.equal(itemSummary({ sets: 4, reps_min: 6, reps_max: 8, load_kg: 80, target_rpe: 8, rest_sec: 120 }), '4 × 6–8 · 80 kg · RPE 8 · nghỉ 2:00');
-  assert.equal(itemSummary({ sets: 1, distance_m: 5000, hr_zone: 2 }), '5 km · vùng tim 2');
+  assert.equal(itemSummary({ sets: 4, reps_min: 6, reps_max: 8, load_kg: 80, target_rpe: 8, rest_sec: 120 }), '4 × 6–8 · 80\u00a0kg · RPE 8 · nghỉ 2:00');
+  assert.equal(itemSummary({ sets: 1, distance_m: 5000, hr_zone: 2 }), '5\u00a0km · vùng tim 2');
   assert.equal(ruleKey({ type: 'dup', days: { 3: 'heavy' } }, 3), 'dup_heavy');
   assert.deepEqual(ruleFromKey('dup_light', 2), { type: 'dup', days: { 2: 'light' } });
   assert.equal(ruleKey(ruleFromKey('linear_pct', 1), 1), 'linear_pct');

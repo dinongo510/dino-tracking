@@ -830,6 +830,16 @@
   -webkit-backdrop-filter: none;
 }
 
+[data-skin="pixel"] .tour-card.is-collapsed {
+  padding: 4px 8px;
+}
+
+[data-skin="pixel"] .tour-card.is-collapsed .tour-collapse-btn,
+[data-skin="pixel"] .tour-card.is-collapsed .tour-card__actions .btn {
+  min-height: 32px !important;
+  padding: 2px 10px;
+}
+
 [data-skin="pixel"] .tour-hole-ring {
   border: 3px solid var(--px-yellow);
   box-shadow: none !important;

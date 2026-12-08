@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '../..');
 
-test('DINO-037c: 144 hình thành tựu (48 Neon tối, 48 .light, 48 Pixel) đều căn giữa: lệch tâm <= 3%, chênh lề <= 4%', () => {
+test('DINO-037c: 162 hình thành tựu (54 Neon tối, 54 .light, 54 Pixel) đều căn giữa: lệch tâm <= 3%, chênh lề <= 4%', () => {
   const pyCode = `
 import glob, json, os, numpy as np
 from PIL import Image
@@ -39,9 +39,9 @@ print(json.dumps(out))
   const pyBin = process.platform === 'win32' ? 'py' : 'python3';
   const raw = execFileSync(pyBin, ['-c', pyCode], { cwd: ROOT, encoding: 'utf-8' });
   const res = JSON.parse(raw.trim());
-  assert.equal(res.counts.neon_dark, 48);
-  assert.equal(res.counts.neon_light, 48);
-  assert.equal(res.counts.pixel, 48);
+  assert.equal(res.counts.neon_dark, 54);
+  assert.equal(res.counts.neon_light, 54);
+  assert.equal(res.counts.pixel, 54);
   assert.deepEqual(res.bad, [], `Có hình lệch tâm > 3% hoặc chênh lề > 4%: ${JSON.stringify(res.bad)}`);
   assert.ok(res.max_off <= 3.0, `max_off=${res.max_off}`);
   assert.ok(res.max_asym <= 4.0, `max_asym=${res.max_asym}`);
@@ -85,7 +85,7 @@ print(json.dumps({'count': len(ref), 'bad': bad, 'max_lum_diff': round(max_lum_d
   const pyBin = process.platform === 'win32' ? 'py' : 'python3';
   const raw = execFileSync(pyBin, ['-c', pyCode], { cwd: ROOT, encoding: 'utf-8' });
   const res = JSON.parse(raw.trim());
-  assert.equal(res.count, 57);
+  assert.equal(res.count, 63);
   assert.deepEqual(res.bad, [], `Phát hiện hình Neon tối mất glow > 3%: ${JSON.stringify(res.bad)}`);
   assert.ok(res.max_lum_diff <= 3.0, `max_lum_diff=${res.max_lum_diff}%`);
   assert.ok(res.max_px_diff <= 3.0, `max_px_diff=${res.max_px_diff}%`);

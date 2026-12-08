@@ -394,7 +394,7 @@ def main():
                         if sname == 'achievements' and mode == 'dark':
                             ach_px = pg.evaluate("() => [...document.querySelectorAll('#badgesGrid img')].filter(i => (i.getAttribute('src') || '').includes('/coach/img/ach/pixel/')).length")
                             mom_ach = pg.evaluate("() => document.documentElement.getAttribute('data-moment')")
-                            ok(f'[{eng}] Thành tựu skin pixel dùng đủ 48 hình pixel ({ach_px}, moment={mom_ach})', ach_px == 48 and mom_ach == 'arcade')
+                            ok(f'[{eng}] Thành tựu skin pixel dùng đủ 54 hình pixel ({ach_px}, moment={mom_ach})', ach_px == 54 and mom_ach == 'arcade')
                         if sname == 'log':
                             # Start rest timer & open tools sheet
                             done_btn = pg.locator('#log [data-done]').first

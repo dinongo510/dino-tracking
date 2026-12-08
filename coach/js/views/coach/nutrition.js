@@ -94,8 +94,8 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
     <h2>3. Nhật ký ăn 7 ngày ${adh != null ? `<span class="badge ${adh >= 80 ? 'badge--ok' : ''}">Tuân thủ ${adh}%</span>` : ''}</h2>
     <div class="card"><ul class="list">${days.map((d) => { const cs = checks.filter((c) => c.check_date === d); return `<li style="align-items:flex-start">
       <strong style="width:52px">${dm(d)}</strong>
-      <div style="flex:1">${N.slots.map((s) => { const c = cs.find((x) => x.slot_id === s.id); return `<div class="small" style="display:flex;gap:6px;align-items:center;margin:2px 0">
-        <span style="width:44px">${esc(s.name)}</span>${c ? `<span class="badge lvl--${c.level}">${LEVEL_ICON_MAP[c.level] ? icon(LEVEL_ICON_MAP[c.level], 12) + ' ' : ''}${LEVEL_VI[c.level]}</span>${c.note ? `<span class="muted">${esc(c.note)}</span>` : ''}
+      <div style="flex:1;min-width:0">${N.slots.map((s) => { const c = cs.find((x) => x.slot_id === s.id); return `<div class="small" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0">
+        <span style="min-width:56px;white-space:nowrap">${esc(s.name)}</span>${c ? `<span class="badge lvl--${c.level}">${LEVEL_ICON_MAP[c.level] ? icon(LEVEL_ICON_MAP[c.level], 12) + ' ' : ''}${LEVEL_VI[c.level]}</span>${c.note ? `<span class="muted">${esc(c.note)}</span>` : ''}
         ${c.photo_path && urls[c.photo_path] ? `<a href="${urls[c.photo_path]}" target="_blank"><img src="${urls[c.photo_path]}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px"></a>` : ''}` : '<span class="muted">—</span>'}</div>`; }).join('') || '<span class="small muted">Chưa có bữa.</span>'}
         ${(() => { const ex = extras.filter((e) => e.check_date === d); if (!ex.length) return '';
           const kc = ex.reduce((a, e) => a + Number(e.kcal || 0), 0);
