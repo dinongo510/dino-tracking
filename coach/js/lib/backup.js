@@ -130,7 +130,7 @@ export async function exportCoachBackupJson({ coachId = null, db = null, now = n
   return {
     app: 'DINOMET',
     version: BACKUP_VERSION,
-    sw_version: 'dcoach-v70',
+    sw_version: 'dcoach-v71',
     exported_at: now.toISOString(),
     coach_id: coachId,
     includes_binary_storage: false,

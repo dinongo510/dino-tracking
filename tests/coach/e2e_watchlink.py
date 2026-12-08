@@ -121,7 +121,26 @@ def run_target(p, name, fake):
         ok('7 Ngắt kết nối quay về Chưa kết nối', pg.inner_text('#watchStatusText') == 'Chưa kết nối')
         pg.click('#actCloseSheet')
 
-        ok('8 Không có JS pageerror hay asset 404', len(errs) == 0 and len(bad_res) == 0)
+        # 7. Sheet "Kết nối đồng hồ" 5 bước mở từ Hồ sơ & Trợ giúp & thông tin
+        login(pg, 'a1', '#/client/profile')
+        pg.wait_for_selector('#btnProfileWatch')
+        pg.click('#btnProfileWatch')
+        pg.wait_for_selector('#watchGuideOverlay')
+        g_txt = pg.inner_text('#watchGuideOverlay')
+        g_steps = pg.locator('#watchGuideOverlay [data-watch-step]').count()
+        g_svgs = pg.locator('#watchGuideOverlay [data-watch-step] svg').count()
+        g_rel = pg.get_attribute('#btnOpenIntervals', 'rel') or ''
+        ok('9 Sheet Kết nối đồng hồ từ Hồ sơ đủ 5 bước, SVG, link intervals.icu, Apple Watch, Zepp OS 5 & bảo mật API key',
+           g_steps == 5 and g_svgs == 5 and 'noopener' in g_rel and 'Apple Watch' in g_txt and 'OS' in g_txt and 'Athlete ID' in g_txt and 'API Key' in g_txt and 'chỉ đọc' in g_txt)
+        pg.click('#btnWatchGuideConnect')
+        pg.wait_for_selector('#watchLinkOverlay')
+        pg.click('#btnWatchClose')
+        pg.wait_for_selector('#btnProfileWatchGuide')
+        pg.click('#btnProfileWatchGuide')
+        pg.wait_for_selector('#watchGuideOverlay')
+        pg.click('#btnWatchGuideClose')
+
+        ok('10 Không có JS pageerror hay asset 404', len(errs) == 0 and len(bad_res) == 0)
         if errs: print(f'PageErrors [{name}]:', errs)
         if bad_res: print(f'BadResponses [{name}]:', bad_res)
     finally:

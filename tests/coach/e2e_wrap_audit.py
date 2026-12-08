@@ -221,7 +221,7 @@ AUDIT_JS = """(checkCenter) => {
     return lines;
   }
 
-  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay');
+  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #watchGuideOverlay, #watchLinkOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay');
   const rootEl = activeOverlay || document;
 
   const singleLineCandidates = rootEl.querySelectorAll(
@@ -602,6 +602,18 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                                 audit_screen('install_guide')
                                 if pg.locator('#btnInstallClose').count() > 0:
                                     pg.click('#btnInstallClose')
+                            if pg.locator('#btnProfileWatchGuide').count() > 0:
+                                pg.click('#btnProfileWatchGuide')
+                                settle(pg, '#watchGuideOverlay')
+                                audit_screen('watch_guide')
+                                if pg.locator('#btnWatchGuideConnect').count() > 0:
+                                    pg.click('#btnWatchGuideConnect')
+                                    settle(pg, '#watchLinkOverlay')
+                                    audit_screen('watch_connect')
+                                    if pg.locator('#btnWatchClose').count() > 0:
+                                        pg.click('#btnWatchClose')
+                                elif pg.locator('#btnWatchGuideClose').count() > 0:
+                                    pg.click('#btnWatchGuideClose')
                             if pg.locator('#btnProfileHelp').count() > 0:
                                 pg.click('#btnProfileHelp')
                                 settle(pg, '.tour-help-panel')

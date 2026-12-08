@@ -1,6 +1,6 @@
 import { render, $, esc, tabbar, icon, ringSvg, shortName, skeleton } from '../../ui.js';
 import { sb } from '../../supabaseClient.js';
-import { signOut } from '../../auth.js';
+import { handleLogoutClick } from '../../auth.js';
 import { go } from '../../router.js';
 import { loadIntake } from './intake.js';
 import { publishedSessions, loadSession, loadAdhocSessions } from '../../lib/planStore.js';
@@ -346,6 +346,6 @@ export async function clientHomeView({ profile }) {
     if (btn) btn.onclick = () => { setSelfMode(false); go('#/coach'); };
   } else {
     const btn = $('#out');
-    if (btn) btn.onclick = async () => { await signOut(); go('#/login'); };
+    if (btn) btn.onclick = () => handleLogoutClick(btn);
   }
 }

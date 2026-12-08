@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v70';
+const VERSION = 'dcoach-v71';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -27,7 +27,7 @@ const SHELL = [
   '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027
   '/coach/js/lib/attention.js', '/coach/js/lib/templates.js', '/coach/js/lib/summary.js', // DINO-028
   '/coach/js/views/shared/shareSheet.js', '/coach/js/lib/ics.js', '/coach/js/lib/calendarStore.js', '/coach/js/views/client/calendarSheet.js',
-  '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', // DINO-029 + 029b
+  '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', '/coach/js/lib/watchGuide.js', // DINO-029 + 029b + 040
   '/coach/js/lib/exercisePrefs.js', '/coach/js/views/client/library.js', // DINO-031
   '/coach/js/lib/tour.js', '/coach/js/lib/tourSteps.js', // DINO-035
   '/coach/js/lib/privacy.js', '/coach/js/lib/installGuide.js', '/coach/js/views/shared/privacy.js', // DINO-036

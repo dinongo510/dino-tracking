@@ -1,14 +1,30 @@
-// DINO-011b, DINO-018, DINO-021, DINO-030a — Màu giao diện (kể cả Trắng/Đen) & Chủ đề Sáng/Tối/Theo giờ/Hệ thống
+// DINO-011b, DINO-018, DINO-021, DINO-030a, DINO-040 — Màu giao diện liền mạch (Trắng → Cầu vồng → Đen) & Chủ đề
 export const HUE_KEY = 'dcoach_hue';
 export const MONO_KEY = 'dcoach_accent_mono';
+export const ACCENT_POS_KEY = 'dcoach_accent_pos';
 export const DEFAULT_HUE = 355; // Đỏ DINOMET
 export const RANGE_MIN = -30;
 export const RANGE_MAX = 389;
 export const PRESETS = [
-  ['Đỏ DINOMET', 355], ['Cam', 25], ['Hồng đỏ', 350],
-  ['Xanh lá', 142], ['Xanh dương', 217], ['Tím', 271],
+  ['Đỏ DINOMET', 355],
+  ['Vàng hổ phách', 38],
+  ['Xanh lá neon', 135],
+  ['Xanh ngọc neon', 175],
+  ['Tím neon', 275],
+  ['Hồng neon', 315],
 ];
 export const MONO_PRESETS = [['Trắng', 'white'], ['Đen', 'black']];
+// DINO-040: Thứ tự chấm chọn nhanh: Signature DINOMET -> Trắng -> Đen -> 5 màu từ bộ hình thành tựu Neon
+export const QUICK_SWATCHES = [
+  { name: 'Đỏ DINOMET', hue: 355, hex: '#f74554' },
+  { name: 'Trắng', mono: 'white', hex: '#ffffff' },
+  { name: 'Đen', mono: 'black', hex: '#18181b' },
+  { name: 'Vàng hổ phách', hue: 38, hex: '#f7b645' },
+  { name: 'Xanh lá neon', hue: 135, hex: '#45f772' },
+  { name: 'Xanh ngọc neon', hue: 175, hex: '#45f7e8' },
+  { name: 'Tím neon', hue: 275, hex: '#ad45f7' },
+  { name: 'Hồng neon', hue: 315, hex: '#f745cb' },
+];
 
 export const THEME_MODE_KEY = 'dcoach_theme_mode';
 export const THEME_MODES = [
@@ -20,19 +36,52 @@ export const THEME_MODES = [
 
 export const clampHue = (h) => ((Math.round(Number(h)) % 360) + 360) % 360;
 
-/** Đổi giá trị thanh kéo (-30..389) sang { mono, hue }: <0 = Trắng, >359 = Đen, 0..359 = hue. */
+/**
+ * Đổi giá trị thanh kéo (-30..389) sang nội suy HSL liên tục không có "khối":
+ * -30 = Trắng tinh (mono:'white'); -29..-1 = sáng dần từ Trắng sang Đỏ (s 0→92%, l 96→62%);
+ * 0..359 = dải màu đầy đủ (s 92%, l 62%);
+ * 360..388 = tối dần từ Đỏ/Hồng sang Đen (s 92→0%, l 62→12%); 389 = Đen (mono:'black').
+ */
 export function parseRangeValue(raw) {
-  const n = Math.round(Number(raw));
-  if (!Number.isFinite(n)) return { mono: '', hue: DEFAULT_HUE };
-  if (n < 0) return { mono: 'white', hue: null };
-  if (n > 359) return { mono: 'black', hue: null };
-  return { mono: '', hue: clampHue(n) };
+  const nRaw = Math.round(Number(raw));
+  if (!Number.isFinite(nRaw)) return { mono: '', hue: DEFAULT_HUE, s: 92, l: 62, pos: DEFAULT_HUE };
+  const n = Math.max(RANGE_MIN, Math.min(RANGE_MAX, nRaw));
+  if (n <= RANGE_MIN) return { mono: 'white', hue: null, s: 0, l: 96, pos: RANGE_MIN };
+  if (n < 0) {
+    const t = (n - RANGE_MIN) / (0 - RANGE_MIN);
+    return {
+      mono: '',
+      hue: 0,
+      s: Math.round(t * 92),
+      l: Math.round(96 - t * (96 - 62)),
+      pos: n,
+    };
+  }
+  if (n <= 359) {
+    const h = clampHue(n);
+    return { mono: '', hue: h, s: 92, l: 62, pos: h };
+  }
+  if (n < RANGE_MAX) {
+    const t = (n - 359) / (RANGE_MAX - 359);
+    return {
+      mono: '',
+      hue: 355,
+      s: Math.round(92 * (1 - t)),
+      l: Math.round(62 - t * (62 - 12)),
+      pos: n,
+    };
+  }
+  return { mono: 'black', hue: null, s: 0, l: 12, pos: RANGE_MAX };
 }
 
-/** Đổi trạng thái (hue, mono) về vị trí thanh kéo (-30..389). */
-export function toRangeValue(hue = DEFAULT_HUE, mono = '') {
-  if (mono === 'white') return -15;
-  if (mono === 'black') return 374;
+/** Đổi trạng thái (hue, mono, pos) về vị trí thanh kéo (-30..389). */
+export function toRangeValue(hue = DEFAULT_HUE, mono = '', pos = null) {
+  if (mono === 'white') return RANGE_MIN;
+  if (mono === 'black') return RANGE_MAX;
+  if (pos !== null && pos !== undefined && Number.isFinite(Number(pos))) {
+    const p = Math.round(Number(pos));
+    if (p > RANGE_MIN && p < RANGE_MAX) return p;
+  }
   return clampHue(hue);
 }
 
@@ -55,11 +104,30 @@ export function getHue() {
   }
 }
 
-export function getAccent() {
-  return { hue: getHue(), mono: getMono() };
+export function getAccentPos() {
+  try {
+    const raw = localStorage.getItem(ACCENT_POS_KEY);
+    if (raw === null || raw === '') return null;
+    const v = Math.round(Number(raw));
+    return Number.isFinite(v) ? Math.max(RANGE_MIN, Math.min(RANGE_MAX, v)) : null;
+  } catch {
+    return null;
+  }
 }
 
-function syncTintGradient(hue, mono) {
+export function getAccent() {
+  const mono = getMono();
+  const hue = getHue();
+  if (mono) return { hue, mono, s: 0, l: mono === 'white' ? 96 : 12, pos: toRangeValue(hue, mono) };
+  const savedPos = getAccentPos();
+  if (savedPos !== null && (savedPos < 0 || savedPos > 359)) {
+    const parsed = parseRangeValue(savedPos);
+    return { hue: parsed.hue ?? hue, mono: '', s: parsed.s, l: parsed.l, pos: savedPos };
+  }
+  return { hue, mono: '', s: 92, l: 62, pos: hue };
+}
+
+function syncTintGradient(hue, mono, sat = 92, light = 62) {
   if (typeof document === 'undefined') return;
   const stops = document.querySelectorAll('#tintGrad stop');
   if (stops.length < 2) return;
@@ -71,13 +139,14 @@ function syncTintGradient(hue, mono) {
     stops[0].setAttribute('stop-color', isLight ? '#16161a' : '#f4f4f5');
     stops[1].setAttribute('stop-color', isLight ? '#3f3f46' : '#a1a1aa');
   } else if (isLight) {
-    const t = computeLightAccentTokens(hue, mono);
+    const t = computeLightAccentTokens(hue, mono, sat, light);
     stops[0].setAttribute('stop-color', t.tint);
-    stops[1].setAttribute('stop-color', hslToHex((clampHue(hue) + 28) % 360, 92, t.inkL));
+    stops[1].setAttribute('stop-color', hslToHex((clampHue(hue) + 28) % 360, sat, t.inkL));
   } else {
     const h = clampHue(hue);
-    stops[0].setAttribute('stop-color', `hsl(${h} 92% 62%)`);
-    stops[1].setAttribute('stop-color', `hsl(${(h + 38) % 360} 92% 62%)`);
+    const safeL = Math.max(54, Math.min(92, light));
+    stops[0].setAttribute('stop-color', `hsl(${h} ${sat}% ${safeL}%)`);
+    stops[1].setAttribute('stop-color', `hsl(${(h + 38) % 360} ${sat}% ${safeL}%)`);
   }
 }
 
@@ -108,7 +177,7 @@ function blendOverHex(fgHex, alpha, bgHex) {
 }
 
 /** Tính bảng màu nhấn chế độ Sáng bảo đảm tương phản >= 4.5:1 cho chữ, viền & nút nhấn mọi sắc độ. */
-export function computeLightAccentTokens(hue, mono = '') {
+export function computeLightAccentTokens(hue, mono = '', sat = 92, baseL = 46) {
   if (mono === 'white') {
     return { l: '92%', inkL: 20, tint: '#16161a', brand: '#55555e', btn1: '#ffffff', btn2: '#f5f3f1', btnFg: '#16161a' };
   }
@@ -116,55 +185,69 @@ export function computeLightAccentTokens(hue, mono = '') {
     return { l: '16%', inkL: 16, tint: '#16161a', brand: '#18181b', btn1: '#18181b', btn2: '#27272a', btnFg: '#ffffff' };
   }
   const h = clampHue(hue);
-  const okBgSample = blendOverHex(hslToHex(h, 92, 46), 0.14, '#f0eeec');
-  let inkL = 46;
+  const s = Math.max(0, Math.min(100, Math.round(Number(sat) ?? 92)));
+  const bL = Math.max(12, Math.min(92, Math.round(Number(baseL) ?? 46)));
+  const okBgSample = blendOverHex(hslToHex(h, s, Math.min(54, bL)), 0.14, '#f0eeec');
+  let inkL = Math.min(46, bL);
   while (
-    inkL > 18 &&
-    (contrastRatio(hslToHex(h, 92, inkL), '#f0eeec') < 4.6 || contrastRatio(hslToHex(h, 92, inkL), okBgSample) < 4.6)
+    inkL > 14 &&
+    (contrastRatio(hslToHex(h, s, inkL), '#f0eeec') < 4.6 || contrastRatio(hslToHex(h, s, inkL), okBgSample) < 4.6)
   ) {
     inkL -= 2;
   }
-  const tint = hslToHex(h, 92, inkL);
+  const tint = hslToHex(h, s, inkL);
 
-  let btnL = 46;
+  let btnL = bL < 46 ? Math.max(14, bL) : 46;
   let btnFg = '#ffffff';
   let foundWhite = false;
-  for (let lTry = 46; lTry >= 36; lTry -= 2) {
-    const c1 = hslToHex(h, 92, lTry);
-    const c2 = hslToHex((h + 24) % 360, 92, Math.max(32, lTry - 2));
-    if (contrastRatio('#ffffff', c1) >= 4.5 && contrastRatio('#ffffff', c2) >= 4.5) {
-      btnL = lTry;
-      foundWhite = true;
-      break;
+  if (bL <= 66) {
+    for (let lTry = Math.min(46, btnL); lTry >= 14; lTry -= 2) {
+      const c1 = hslToHex(h, s, lTry);
+      const c2 = hslToHex((h + 24) % 360, s, Math.max(12, lTry - 2));
+      if (contrastRatio('#ffffff', c1) >= 4.5 && contrastRatio('#ffffff', c2) >= 4.5) {
+        btnL = lTry;
+        foundWhite = true;
+        break;
+      }
     }
   }
   if (!foundWhite) {
     btnFg = '#16161a';
-    btnL = 56;
-    for (let lTry = 54; lTry <= 64; lTry += 2) {
-      const c1 = hslToHex(h, 92, lTry);
-      const c2 = hslToHex((h + 24) % 360, 92, lTry);
+    btnL = Math.max(56, Math.min(90, bL));
+    for (let lTry = Math.max(54, btnL); lTry <= 92; lTry += 2) {
+      const c1 = hslToHex(h, s, lTry);
+      const c2 = hslToHex((h + 24) % 360, s, Math.min(92, lTry));
       if (contrastRatio('#16161a', c1) >= 5.0 && contrastRatio('#16161a', c2) >= 5.0) {
         btnL = lTry;
         break;
       }
     }
   }
-  const btn1 = hslToHex(h, 92, btnL);
-  const btn2 = hslToHex((h + 24) % 360, 92, foundWhite ? Math.max(32, btnL - 2) : btnL);
-  return { l: '46%', inkL, tint, brand: tint, btn1, btn2, btnFg };
+  const btn1 = hslToHex(h, s, btnL);
+  const btn2 = hslToHex((h + 24) % 360, s, foundWhite ? Math.max(12, btnL - 2) : Math.min(92, btnL));
+  return { l: `${bL}%`, inkL, tint, brand: tint, btn1, btn2, btnFg };
 }
 
 export function applyAccent(input) {
   let mono = '';
   let hue = getHue();
+  let sat = 92;
+  let light = 62;
+  let pos = null;
+
   if (typeof input === 'number' || typeof input === 'string') {
     const parsed = parseRangeValue(input);
     mono = parsed.mono;
     if (parsed.hue !== null) hue = parsed.hue;
+    sat = parsed.s ?? 92;
+    light = parsed.l ?? 62;
+    pos = parsed.pos ?? null;
   } else if (input && typeof input === 'object') {
     mono = input.mono === 'white' || input.mono === 'black' ? input.mono : '';
     if (input.hue !== undefined && input.hue !== null) hue = clampHue(input.hue);
+    sat = mono ? (mono === 'white' ? 0 : 0) : (input.s ?? 92);
+    light = mono ? (mono === 'white' ? 96 : 12) : (input.l ?? 62);
+    pos = input.pos ?? (mono ? toRangeValue(hue, mono) : clampHue(hue));
   }
   const cleanHue = clampHue(hue);
 
@@ -175,7 +258,7 @@ export function applyAccent(input) {
       for (const prop of ['--tint', '--brand', '--brand-ink', '--btn-grad', '--btn-fg']) {
         root.style.removeProperty(prop);
       }
-      return { hue: cleanHue, mono };
+      return { hue: cleanHue, mono, s: sat, l: light, pos };
     }
     const isLight = root.getAttribute('data-theme') === 'light';
     root.style.setProperty('--h', String(cleanHue));
@@ -189,17 +272,40 @@ export function applyAccent(input) {
       root.style.setProperty('--l', '16%');
     } else {
       root.removeAttribute('data-accent');
-      root.style.setProperty('--s', '92%');
-      root.style.setProperty('--l', isLight ? '46%' : '62%');
+      root.style.setProperty('--s', `${sat}%`);
+      const cssL = isLight ? (sat < 92 || light !== 62 ? Math.max(16, Math.min(86, light)) : 46) : light;
+      root.style.setProperty('--l', `${cssL}%`);
     }
 
     if (isLight && !mono) {
-      const t = computeLightAccentTokens(cleanHue, mono);
+      const t = computeLightAccentTokens(cleanHue, mono, sat, sat < 92 || light !== 62 ? light : 46);
       root.style.setProperty('--tint', t.tint);
       root.style.setProperty('--brand', t.brand);
       root.style.setProperty('--brand-ink', t.tint);
       root.style.setProperty('--btn-grad', `linear-gradient(135deg, ${t.btn1}, ${t.btn2})`);
       root.style.setProperty('--btn-fg', t.btnFg);
+    } else if (!isLight && !mono) {
+      root.style.removeProperty('--brand');
+      root.style.removeProperty('--btn-grad');
+      if (sat !== 92 || light !== 62) {
+        let tintL = Math.max(light + 12, 54);
+        while (tintL < 96 && contrastRatio(hslToHex(cleanHue, sat, tintL), '#121216') < 4.6) {
+          tintL += 2;
+        }
+        const darkTint = hslToHex(cleanHue, sat, Math.min(96, tintL));
+        const a1Hex = hslToHex(cleanHue, sat, light);
+        const fg = contrastRatio('#ffffff', a1Hex) >= 4.5 ? '#ffffff' : '#111114';
+        root.style.setProperty('--tint', darkTint);
+        root.style.setProperty('--brand-ink', darkTint);
+        root.style.setProperty('--btn-fg', fg);
+      } else {
+        const a1Hex = hslToHex(cleanHue, sat, light);
+        const fg = contrastRatio('#ffffff', a1Hex) >= 4.5 ? '#ffffff' : '#111114';
+        root.style.removeProperty('--tint');
+        root.style.removeProperty('--brand-ink');
+        if (fg !== '#ffffff') root.style.setProperty('--btn-fg', fg);
+        else root.style.removeProperty('--btn-fg');
+      }
     } else {
       root.style.removeProperty('--tint');
       root.style.removeProperty('--brand');
@@ -207,9 +313,9 @@ export function applyAccent(input) {
       root.style.removeProperty('--btn-grad');
       root.style.removeProperty('--btn-fg');
     }
-    syncTintGradient(cleanHue, mono);
+    syncTintGradient(cleanHue, mono, sat, isLight ? 46 : light);
   }
-  return { hue: cleanHue, mono };
+  return { hue: cleanHue, mono, s: sat, l: light, pos };
 }
 
 export function setAccent(input) {
@@ -219,6 +325,11 @@ export function setAccent(input) {
       localStorage.setItem(HUE_KEY, String(res.hue));
     }
     localStorage.setItem(MONO_KEY, res.mono);
+    if (!res.mono && res.pos !== null && (res.pos < 0 || res.pos > 359)) {
+      localStorage.setItem(ACCENT_POS_KEY, String(res.pos));
+    } else {
+      localStorage.removeItem(ACCENT_POS_KEY);
+    }
   } catch { /* private mode */ }
   return res;
 }
@@ -367,9 +478,10 @@ export function contrastRatio(hex1, hex2) {
 // ---------- UI Pickers ----------
 
 export function themePickerHtml(opts = {}) {
-  const { hue: h, mono } = getAccent();
+  const { hue: h, mono, pos, s, l } = getAccent();
   const mode = getThemeMode();
   const cls = opts?.flat ? 'menu-section' : 'card';
+  const isPureHue = !mono && s === 92 && l === 62;
   return `<div class="${cls}" id="themePick" data-tour="profile-theme">
     <div class="row row--between"><strong>Giao diện</strong><span class="small muted">Chỉ lưu trên máy này</span></div>
     
@@ -386,11 +498,18 @@ export function themePickerHtml(opts = {}) {
       <div class="row row--between"><strong>Màu sắc điểm nhấn</strong></div>
       <div class="px-only px-theme-note small muted" style="margin-top:4px">Phong cách Pixel dùng bảng màu riêng</div>
       <div class="row" data-tour="theme-accents" style="gap:10px;margin-top:10px;flex-wrap:wrap">
-        ${PRESETS.map(([n, v]) => `<button type="button" class="swatch" data-hue="${v}" aria-label="Màu ${n}" aria-pressed="${!mono && v === h}" style="background:linear-gradient(135deg,hsl(${v} 92% 62%),hsl(${v + 38} 92% 62%))"></button>`).join('')}
-        ${MONO_PRESETS.map(([n, k]) => `<button type="button" class="swatch" data-mono="${k}" aria-label="Màu ${n}" aria-pressed="${mono === k}"></button>`).join('')}
+        ${QUICK_SWATCHES.map((sw) => {
+          if (sw.mono) {
+            return `<button type="button" class="swatch" data-mono="${sw.mono}" aria-label="Màu ${sw.name}" aria-pressed="${mono === sw.mono}" style="background:${sw.hex}"></button>`;
+          }
+          const bg = sw.hue === DEFAULT_HUE
+            ? 'linear-gradient(135deg,#ff3b30,#ff9500)'
+            : `linear-gradient(135deg,${sw.hex},hsl(${(sw.hue + 32) % 360} 92% 62%))`;
+          return `<button type="button" class="swatch" data-hue="${sw.hue}" aria-label="Màu ${sw.name}" aria-pressed="${isPureHue && sw.hue === h}" style="background:${bg}"></button>`;
+        }).join('')}
       </div>
-      <label class="small muted" style="display:block;margin-top:10px">Kéo chọn màu (trái Trắng · phải\u00A0Đen)
-        <input type="range" class="hue-range" min="${RANGE_MIN}" max="${RANGE_MAX}" step="1" value="${toRangeValue(h, mono)}" aria-label="Sắc độ màu giao diện"></label>
+      <label class="small muted" style="display:block;margin-top:10px">Kéo chọn màu (Trắng → dải màu →\u00A0Đen)
+        <input type="range" class="hue-range" min="${RANGE_MIN}" max="${RANGE_MAX}" step="1" value="${toRangeValue(h, mono, pos)}" aria-label="Sắc độ màu giao diện"></label>
     </div>
   </div>`;
 }
@@ -409,11 +528,12 @@ export function bindThemePicker(root = document) {
     };
   });
 
-  // Xử lý chọn màu (hue hoặc Trắng/Đen)
+  // Xử lý chọn màu (dải liên tục HSL + chấm chọn nhanh)
   const range = box.querySelector('.hue-range');
   const swatches = box.querySelectorAll('.swatch');
-  const mark = ({ hue, mono }) => swatches.forEach((b) => {
-    const on = b.dataset.mono ? b.dataset.mono === mono : (!mono && Math.abs(Number(b.dataset.hue) - hue) < 3);
+  const mark = ({ hue, mono, s = 92, l = 62 }) => swatches.forEach((b) => {
+    const isPureHue = !mono && s === 92 && l === 62;
+    const on = b.dataset.mono ? b.dataset.mono === mono : (isPureHue && Math.abs(Number(b.dataset.hue) - hue) < 3);
     b.setAttribute('aria-pressed', String(on));
   });
 
@@ -425,8 +545,8 @@ export function bindThemePicker(root = document) {
     b.onclick = () => {
       const state = b.dataset.mono
         ? setAccent({ mono: b.dataset.mono })
-        : setAccent({ hue: Number(b.dataset.hue), mono: '' });
-      if (range) range.value = String(toRangeValue(state.hue, state.mono));
+        : setAccent({ hue: Number(b.dataset.hue), mono: '', s: 92, l: 62, pos: Number(b.dataset.hue) });
+      if (range) range.value = String(toRangeValue(state.hue, state.mono, state.pos));
       mark(state);
     };
   });

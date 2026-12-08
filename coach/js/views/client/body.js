@@ -1,6 +1,7 @@
 import { themePickerHtml, bindThemePicker } from '../../lib/theme.js';
 import { skinPickerHtml, bindSkinPicker, getSkin } from '../../lib/skin.js';
-import { render, $, esc, icon, toast, busy, openAudioCreditsSheet, openConnectWatchSheet, confirmModal } from '../../ui.js';
+import { render, $, esc, icon, toast, busy, openAudioCreditsSheet, openConnectWatchSheet, mountPushPanel, confirmModal } from '../../ui.js';
+import { handleLogoutClick } from '../../auth.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
@@ -9,7 +10,7 @@ import { STEPS, GOAL_VI, getVal } from '../../lib/intake.js';
 import { countDoneToursForRole, openHelpCenter } from '../../lib/tour.js';
 import { exportClientDataJson, triggerJsonDownload, sendDeleteAccountRequest, CONSENT_TEXT, getSavedConsentAt } from '../../lib/privacy.js';
 import { openInstallGuideSheet } from '../../lib/installGuide.js';
-import { getSubscriptionStatus, subscribe as pushSubscribe, unsubscribe as pushUnsubscribe, sendTestNotification, explainPushError } from '../../lib/push.js';
+import { openWatchGuideSheet } from '../../lib/watchGuide.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, autoName } from '../../lib/packages.js';
 import { todayISO } from '../../lib/plan.js';
@@ -168,7 +169,7 @@ export async function clientProfileView({ profile }) {
         </span>
         <span class="menu-row__chev">${icon('chevronRight', 16)}</span>
       </a>
-      <button type="button" class="menu-row" id="btnProfileWatch">
+      <button type="button" class="menu-row" id="btnProfileWatch" data-tour="profile-watch">
         <span class="menu-row__ico">${icon('timer', 18)}</span>
         <span class="menu-row__main">
           <span class="menu-row__title">Đồng hồ thể thao</span>
@@ -228,6 +229,11 @@ export async function clientProfileView({ profile }) {
         <span class="menu-row__right" id="profileHelpCount">đã xem ${helpStats.done}/${helpStats.total}</span>
         <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
       </button>
+      <button type="button" class="menu-row" id="btnProfileWatchGuide" data-tour="profile-watch-guide">
+        <span class="menu-row__ico">${icon('timer', 16)}</span>
+        <span class="menu-row__main"><span class="menu-row__title">Kết nối đồng hồ</span></span>
+        <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
+      </button>
       <button type="button" class="menu-row" id="btnProfileInstall">
         <span class="menu-row__ico">${icon('smartphone', 16)}</span>
         <span class="menu-row__main"><span class="menu-row__title">Cài app lên màn hình chính</span></span>
@@ -253,30 +259,32 @@ export async function clientProfileView({ profile }) {
         <span class="menu-row__chev">${icon('chevronRight', 16)}</span>
       </button>
     </div>
-    <p class="app-version-foot">DINOMET · v0.39 · dcoach-v70</p>
+    <p class="app-version-foot">DINOMET · v0.40 · dcoach-v71</p>
   `);
   bindThemePicker();
   bindSkinPicker();
   $('#btnPersonalInfo')?.addEventListener('click', openPersonalInfoSheet);
   $('#btnProfileInstall')?.addEventListener('click', () => openInstallGuideSheet({ auto: false }));
+  $('#btnProfileWatchGuide')?.addEventListener('click', () => {
+    openWatchGuideSheet({ onConnect: () => openConnectWatchSheet(profile, drawProfileWatch) });
+  });
   const sndChk = $('#chkProfileSound');
   if (sndChk) {
     sndChk.checked = soundOn();
     sndChk.onchange = () => { setSound(sndChk.checked); };
   }
-  $('#btnProfileSignOut')?.addEventListener('click', async () => {
-    try { await pushUnsubscribe(); } catch { /* */ }
-    const { signOut } = await import('../../auth.js');
-    await signOut();
-    location.hash = '#/login';
-  });
+  const btnSignOut = $('#btnProfileSignOut');
+  btnSignOut?.addEventListener('click', () => handleLogoutClick(btnSignOut, btnSignOut.querySelector('.menu-row__title')));
 
   const drawProfileWatch = async () => {
     const stEl = $('#profileWatchStatus');
     const subEl = $('#profileWatchSub');
     if (!stEl) return;
+    const btnW = $('#btnProfileWatch');
+    let curStatus = { linked: false };
     try {
       const st = await watch.getWatchStatus();
+      curStatus = st || { linked: false };
       if (st?.linked) {
         stEl.textContent = 'Đã kết nối';
         if (subEl) subEl.textContent = `Athlete ${st.athlete || ''} · ${Number(st.runs_imported || 0)} buổi chạy`;
@@ -284,13 +292,19 @@ export async function clientProfileView({ profile }) {
         stEl.textContent = 'Chưa kết nối';
         if (subEl) subEl.textContent = 'Intervals / Zepp / Garmin';
       }
-      const btnW = $('#btnProfileWatch');
-      if (btnW) {
-        btnW.onclick = async () => {
-          if (st?.linked) {
+    } catch {
+      stEl.textContent = 'Chưa kết nối';
+    }
+    if (btnW) {
+      btnW.onclick = () => {
+        openWatchGuideSheet({
+          linked: Boolean(curStatus?.linked),
+          athlete: curStatus?.athlete || '',
+          onConnect: () => openConnectWatchSheet(profile, drawProfileWatch),
+          onUnlink: async () => {
             const ok = await confirmModal({
               title: 'Ngắt kết nối đồng hồ?',
-              body: `Đang kết nối Athlete ${st.athlete || ''}. Ngắt kết nối sẽ dừng đồng bộ tự động (giữ nguyên các buổi chạy đã nhập).`,
+              body: `Đang kết nối Athlete ${curStatus?.athlete || ''}. Ngắt kết nối sẽ dừng đồng bộ tự động (giữ nguyên các buổi chạy đã nhập).`,
               confirmText: 'Ngắt kết nối',
               cancelText: 'Giữ lại',
               danger: true,
@@ -299,79 +313,27 @@ export async function clientProfileView({ profile }) {
             const res = await watch.unlinkWatch();
             toast(res?.ok ? 'Đã ngắt kết nối đồng hồ.' : (res?.error || 'Không ngắt được kết nối.'), res?.ok ? 'info' : 'error');
             drawProfileWatch();
-          } else {
-            openConnectWatchSheet(profile, drawProfileWatch);
-          }
-        };
-      }
-    } catch {
-      stEl.textContent = 'Chưa kết nối';
+          },
+        });
+      };
     }
   };
   drawProfileWatch();
 
-  const drawProfilePush = async () => {
-    const stEl = $('#profilePushState');
-    const bodyEl = $('#profilePushBody');
-    if (!stEl || !bodyEl) return;
-    const st = await getSubscriptionStatus();
-    if (st.iosNotInstalled) {
-      stEl.textContent = 'Cần cài ra MH chính';
-      bodyEl.innerHTML = `
-        <p class="small muted" style="margin:0">Trên iPhone (iOS 16.4+), bạn phải thêm DINOMET vào Màn hình chính từ Safari trước mới bật được thông báo đẩy.</p>
-        <button type="button" class="btn btn--ghost small btn--block" id="btnProfilePushGuide">Xem hướng dẫn cài app</button>`;
-      $('#btnProfilePushGuide')?.addEventListener('click', () => openInstallGuideSheet({ auto: false }));
-      return;
-    }
-    if (st.permission === 'denied') {
-      stEl.textContent = 'Đang bị chặn';
-      bodyEl.innerHTML = '<p class="small muted" style="margin:0">Quyền thông báo đang tắt trong Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo.</p>';
-      return;
-    }
-    if (!st.supported) {
-      stEl.textContent = 'Không hỗ trợ';
-      bodyEl.innerHTML = '<p class="small muted" style="margin:0">Trình duyệt này chưa hỗ trợ thông báo đẩy Web Push.</p>';
-      return;
-    }
-    stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
-    bodyEl.innerHTML = `
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="btnProfilePushToggle" style="flex:1">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>
-        ${st.subscribed ? '<button type="button" class="btn small btn--primary" id="btnProfilePushTest" style="flex:1">Gửi thông báo thử</button>' : ''}
-      </div>
-      <div id="profilePushMsg" class="small" hidden></div>`;
-    $('#btnProfilePushToggle')?.addEventListener('click', async (ev) => {
-      await busy(ev.currentTarget, async () => {
-        try {
-          if (st.subscribed) {
-            await pushUnsubscribe();
-            toast('Đã tắt thông báo.');
-          } else {
-            const r = await pushSubscribe();
-            if (r.ok) toast('Đã bật thông báo.');
-            else toast(explainPushError(r.reason), 'error');
-          }
-        } catch (err) {
-          toast(explainPushError(err?.reason || err?.message), 'error');
-        }
-        await drawProfilePush();
-      });
-    });
-    $('#btnProfilePushTest')?.addEventListener('click', async (ev) => {
-      const msgEl = $('#profilePushMsg');
-      await busy(ev.currentTarget, async () => {
-        const res = await sendTestNotification();
-        if (msgEl) {
-          msgEl.hidden = false;
-          msgEl.className = res.ok ? 'small' : 'small text-alert';
-          if (res.ok) msgEl.style.color = 'var(--ok)';
-          msgEl.textContent = res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error;
-        }
-        toast(res.ok ? 'Đã gửi thông báo thử.' : res.error, res.ok ? 'info' : 'error');
-      });
-    });
-  };
-  drawProfilePush();
+  mountPushPanel({
+    root: document,
+    stateEl: $('#profilePushState'),
+    bodyEl: $('#profilePushBody'),
+    prefsEl: null,
+    isCoach: false,
+    ids: {
+      toggle: 'btnProfilePushToggle',
+      test: 'btnProfilePushTest',
+      guide: 'btnProfilePushGuide',
+      retry: 'btnProfilePushRetry',
+      msg: 'profilePushMsg',
+    },
+  });
 
   $('#btnExportMyData')?.addEventListener('click', async (ev) => {
     await busy(ev.currentTarget, async () => {

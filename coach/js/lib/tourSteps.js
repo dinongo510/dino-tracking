@@ -436,11 +436,10 @@ export const CLIENT_TOURS = [
       {
         id: 'watch-link',
         route: '#/client/profile',
-        before: openAccountSheetForTour,
-        title: 'Kết nối Intervals đồng bộ chạy',
+        title: 'Hướng dẫn kết nối đồng hồ',
         points: [
-          { target: '[data-tour="account-watch"]', label: 'Mục đồng hồ thể thao', text: 'Mở trong menu Tài khoản góc trên bên phải.', optional: true },
-          { target: '[data-tour="account-watch-btn"]', label: 'Dán mã Intervals', text: 'Liên kết tài khoản để tự đồng bộ buổi chạy Zepp.', optional: true },
+          { target: '[data-tour="profile-watch"]', label: 'Mục đồng hồ thể thao', text: 'Mở hướng dẫn 5 bước và dán mã Intervals.' },
+          { target: '[data-tour="profile-watch-guide"]', label: 'Xem lại trong Trợ giúp', text: 'Mở lại hướng dẫn nối Garmin, Zepp, Apple Watch.', optional: true },
         ],
       },
       {

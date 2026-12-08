@@ -85,7 +85,11 @@ import { showIntro } from './lib/intro.js';
 import { syncMiniBar } from './lib/activeSession.js';
 import { shouldShowOnboarding, showOnboarding } from './views/client/onboarding.js';
 
-route('/', async () => { const s = await getSession(); const p = s ? await getProfile() : null; go(!s ? '#/login' : p?.role === 'coach' && selfMode() ? '#/client' : homeFor(p)); }, 'public');
+route('/', async () => {
+  const s = await getSession();
+  const p = s ? await getProfile().catch(() => null) : null;
+  go(!s || !p ? '#/login' : p.role === 'coach' && selfMode() ? '#/client' : homeFor(p));
+}, 'public');
 route('/login', loginView, 'public');
 route('/forgot', forgotView, 'public');
 route('/set-password', setPasswordView, 'public');
@@ -142,8 +146,9 @@ setClientGuard(async (profile) => {
     <h1>Gói tập đã hết hạn</h1>
     <p class="muted">${d ? `Gói của bạn hết hạn ngày ${d}. ` : ''}Liên hệ Coach để gia hạn — dữ liệu của bạn vẫn được giữ nguyên.</p>
     <button class="btn btn--block" id="lout" style="margin-top:12px">Đăng xuất</button></div>`);
-  const { signOut } = await import('./auth.js');
-  document.getElementById('lout').onclick = async () => { await signOut(); go('#/login'); };
+  const { handleLogoutClick } = await import('./auth.js');
+  const loutBtn = document.getElementById('lout');
+  loutBtn.onclick = () => handleLogoutClick(loutBtn);
   return true;
 });
 

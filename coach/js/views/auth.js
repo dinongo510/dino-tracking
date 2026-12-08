@@ -1,5 +1,5 @@
 import { render, $, esc, toast, busy, tabbar, icon } from '../ui.js';
-import { signIn, sendReset, setPassword, getProfile, homeFor, getSession } from '../auth.js';
+import { signIn, sendReset, setPassword, getProfile, homeFor, getSession, JUST_LOGGED_OUT_KEY } from '../auth.js';
 import { viError } from '../supabaseClient.js';
 import { go } from '../router.js';
 import { initDinometric } from '../lib/dinometric.js';
@@ -95,7 +95,15 @@ function renderResendLinkBlock({ title, desc }) {
 
 export async function loginView() {
   tabbar(null);
-  if (await getSession()) return go(homeFor(await getProfile()));
+  let justLoggedOut = false;
+  try {
+    justLoggedOut = sessionStorage.getItem(JUST_LOGGED_OUT_KEY) === '1';
+    if (justLoggedOut) sessionStorage.removeItem(JUST_LOGGED_OUT_KEY);
+  } catch { /* */ }
+  if (!justLoggedOut && await getSession()) {
+    const prof = await getProfile().catch(() => null);
+    if (prof) return go(homeFor(prof));
+  }
   if (dinometricHandle) {
     dinometricHandle.destroy();
     dinometricHandle = null;
