@@ -21,19 +21,33 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 
-test('DINO-030a Theme: chuyển đổi thanh kéo -30..389 <-> Trắng / Đen / hue', () => {
+test('DINO-030a / DINO-040 Theme: chuyển đổi thanh kéo -30..389 <-> Trắng / nội suy HSL / hue / Đen', () => {
   assert.equal(RANGE_MIN, -30);
   assert.equal(RANGE_MAX, 389);
-  assert.deepEqual(parseRangeValue(-30), { mono: 'white', hue: null });
-  assert.deepEqual(parseRangeValue(-1), { mono: 'white', hue: null });
-  assert.deepEqual(parseRangeValue(0), { mono: '', hue: 0 });
-  assert.deepEqual(parseRangeValue(359), { mono: '', hue: 359 });
-  assert.deepEqual(parseRangeValue(360), { mono: 'black', hue: null });
-  assert.deepEqual(parseRangeValue(389), { mono: 'black', hue: null });
+  const w = parseRangeValue(-30);
+  assert.equal(w.mono, 'white');
+  assert.equal(w.hue, null);
+  const midWhite = parseRangeValue(-15);
+  assert.equal(midWhite.mono, '');
+  assert.equal(midWhite.hue, 0);
+  assert.ok(midWhite.s > 0 && midWhite.s < 92 && midWhite.l > 62 && midWhite.l < 96);
+  const h0 = parseRangeValue(0);
+  assert.equal(h0.mono, '');
+  assert.equal(h0.hue, 0);
+  const h359 = parseRangeValue(359);
+  assert.equal(h359.mono, '');
+  assert.equal(h359.hue, 359);
+  const midDark = parseRangeValue(374);
+  assert.equal(midDark.mono, '');
+  assert.ok(midDark.s > 0 && midDark.s < 92 && midDark.l > 12 && midDark.l < 62);
+  const b = parseRangeValue(389);
+  assert.equal(b.mono, 'black');
+  assert.equal(b.hue, null);
 
-  assert.ok(toRangeValue(217, 'white') < 0);
-  assert.ok(toRangeValue(217, 'black') > 359);
+  assert.equal(toRangeValue(217, 'white'), RANGE_MIN);
+  assert.equal(toRangeValue(217, 'black'), RANGE_MAX);
   assert.equal(toRangeValue(217, ''), 217);
+  assert.equal(toRangeValue(0, '', -15), -15);
 });
 
 test('DINO-030a Theme: lưu & đọc lại dcoach_hue và dcoach_accent_mono', () => {

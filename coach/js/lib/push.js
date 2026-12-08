@@ -45,30 +45,88 @@ export function getPermissionState() {
   return Notification.permission;
 }
 
-async function getSwRegistration() {
-  if (typeof navigator === 'undefined' || !navigator.serviceWorker) return null;
-  try {
-    return await navigator.serviceWorker.ready;
-  } catch {
-    return null;
-  }
+const SW_TIMEOUT_SENTINEL = Symbol('sw-timeout');
+
+function raceTimeout(promise, ms, fallbackValue = SW_TIMEOUT_SENTINEL) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(fallbackValue), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
-export async function getSubscriptionStatus() {
-  if (isIosNotInstalled()) {
-    return { supported: isPushSupported(), iosNotInstalled: true, permission: getPermissionState(), subscribed: false, subscription: null };
+/**
+ * Lấy ServiceWorkerRegistration an toàn:
+ * - Chờ navigator.serviceWorker.ready tối đa timeoutMs (mặc định 3s).
+ * - Nếu treo: thử getRegistration('/coach/'), chưa có thì register('/coach/sw.js', { scope: '/coach/' }) tối đa registerTimeoutMs (5s).
+ */
+export async function getSwRegistration({
+  timeoutMs = 3000,
+  registerTimeoutMs = 5000,
+  sw = (typeof navigator !== 'undefined' ? navigator.serviceWorker : null),
+} = {}) {
+  if (!sw) return null;
+  try {
+    if (sw.ready) {
+      const readyReg = await raceTimeout(Promise.resolve(sw.ready).catch(() => null), timeoutMs);
+      if (readyReg && readyReg !== SW_TIMEOUT_SENTINEL) return readyReg;
+    }
+  } catch { /* thử đường dự phòng bên dưới */ }
+
+  try {
+    if (typeof sw.getRegistration === 'function') {
+      const existing = await raceTimeout(
+        Promise.resolve(sw.getRegistration('/coach/')).catch(() => null),
+        1200,
+        null,
+      );
+      if (existing) return existing;
+    }
+  } catch { /* */ }
+
+  try {
+    if (typeof sw.register === 'function') {
+      const reg = await raceTimeout(
+        Promise.resolve(sw.register('/coach/sw.js', { scope: '/coach/' })).catch(() => null),
+        registerTimeoutMs,
+        null,
+      );
+      if (reg) return reg;
+    }
+  } catch { /* */ }
+
+  return null;
+}
+
+export async function getSubscriptionStatus({
+  timeoutMs = 3000,
+  registerTimeoutMs = 5000,
+  sw = (typeof navigator !== 'undefined' ? navigator.serviceWorker : null),
+  supported = isPushSupported(),
+  iosNotInstalled = isIosNotInstalled(),
+  permission = getPermissionState(),
+} = {}) {
+  if (iosNotInstalled) {
+    return { supported, iosNotInstalled: true, permission, subscribed: false, subscription: null, swError: false };
   }
-  const supported = isPushSupported();
-  const permission = getPermissionState();
   if (!supported || permission === 'denied') {
-    return { supported, iosNotInstalled: false, permission, subscribed: false, subscription: null };
+    return { supported, iosNotInstalled: false, permission, subscribed: false, subscription: null, swError: false };
   }
   try {
-    const reg = await getSwRegistration();
-    const sub = await reg?.pushManager?.getSubscription();
-    return { supported, iosNotInstalled: false, permission, subscribed: !!sub, subscription: sub || null };
+    const reg = await getSwRegistration({ timeoutMs, registerTimeoutMs, sw });
+    if (!reg?.pushManager) {
+      return { supported, iosNotInstalled: false, permission, subscribed: false, subscription: null, swError: true };
+    }
+    const sub = await raceTimeout(
+      Promise.resolve(reg.pushManager.getSubscription()).catch(() => null),
+      2000,
+      null,
+    );
+    return { supported, iosNotInstalled: false, permission, subscribed: !!sub, subscription: sub || null, swError: false };
   } catch {
-    return { supported, iosNotInstalled: false, permission, subscribed: false, subscription: null };
+    return { supported, iosNotInstalled: false, permission, subscribed: false, subscription: null, swError: true };
   }
 }
 
@@ -199,9 +257,9 @@ export function explainPushError(reason) {
   if (reason === 'ios_not_installed') {
     return 'Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ trong Safari → Thêm vào MH chính, mở app từ biểu tượng ngoài màn hình rồi mới bật được thông báo.';
   }
-  if (reason === 'denied') return 'Bạn đã chặn quyền thông báo. Bật lại trong Cài đặt trình duyệt / Cài đặt iPhone → DINOMET → Thông báo.';
+  if (reason === 'denied') return 'Đã chặn quyền thông báo. iPhone: Cài đặt → Thông báo → DINOMET. Chrome: bấm biểu tượng ổ khóa cạnh thanh địa chỉ để cho phép.';
   if (reason === 'unsupported') return 'Thiết bị hoặc trình duyệt này chưa hỗ trợ thông báo đẩy Web Push.';
-  if (reason === 'no_sw') return 'Chưa sẵn sàng Service Worker cho thông báo. Tải lại trang rồi thử lại.';
+  if (reason === 'no_sw') return 'Chưa sẵn sàng Service Worker cho thông báo. Bấm Thử lại hoặc tải lại trang.';
   if (reason === 'unauthorized') return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
   if (reason === 'push_not_configured') return 'Máy chủ chưa cấu hình khóa thông báo đẩy (VAPID). Nhắn Coach Dino kiểm tra nhé.';
   if (reason === 'no_subscriptions') return 'Thiết bị chưa bật thông báo. Bấm Bật thông báo trước khi gửi thử.';

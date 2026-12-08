@@ -184,14 +184,17 @@ export async function openConnectWatchSheet(profile, onConnected = null) {
         <button type="button" class="btn btn--ghost small" id="btnWatchClose" aria-label="Đóng">${icon('close', 18)}</button>
       </div>
       <div class="tools-sheet__body stack" style="gap:12px">
-        <div class="card stack" style="margin:0;gap:6px">
-          <strong class="small">Hướng dẫn 3 bước:</strong>
+        <div class="card stack" style="margin:0;gap:8px">
+          <div class="row row--between" style="align-items:center;gap:8px">
+            <strong class="small">Hướng dẫn nhanh</strong>
+            <button type="button" class="btn btn--ghost small" id="btnWatchOpenGuide">Xem chi tiết 5 bước →</button>
+          </div>
           <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.5">
             <li>Tạo tài khoản miễn phí tại <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>.</li>
-            <li>Trong app Zepp (Amazfit): <strong>Hồ sơ → Liên kết tài khoản bên thứ 3 (3rd-party account linking) → Intervals.icu</strong> → đăng nhập. <span class="muted">(Garmin/Coros/Polar/Suunto: kết nối trong intervals.icu → Settings.)</span></li>
+            <li>Trong app Zepp (Amazfit): <strong>Hồ sơ → Liên kết tài khoản bên thứ 3 → Intervals.icu</strong>. <span class="muted">(Garmin/Coros/Polar/Suunto: nối trong intervals.icu → Settings; Apple Watch: qua HealthFit/RunGap.)</span></li>
             <li>Trên intervals.icu: <strong>Settings → Developer Settings</strong> → copy <strong>Athlete ID</strong> và <strong>API Key</strong> dán vào đây.</li>
           </ol>
-          <p class="small muted" style="margin:4px 0 0">Không liên kết qua Strava — dữ liệu Strava không chuyển được.</p>
+          <p class="small muted" style="margin:2px 0 0">Không liên kết qua Strava — dữ liệu Strava không chuyển được. API Key chỉ lưu phía máy chủ.</p>
         </div>
         <form id="watchConnectForm" class="card stack" style="margin:0;gap:10px" autocomplete="off">
           <label class="field">
@@ -229,6 +232,11 @@ export async function openConnectWatchSheet(profile, onConnected = null) {
   document.addEventListener('keydown', onKey);
   ov.querySelector('#btnWatchClose').onclick = () => closeOv(false);
   ov.onclick = (e) => { if (e.target === ov) closeOv(false); };
+  ov.querySelector('#btnWatchOpenGuide')?.addEventListener('click', async () => {
+    closeOv(false);
+    const { openWatchGuideSheet } = await import('./lib/watchGuide.js');
+    openWatchGuideSheet({ onConnect: () => openConnectWatchSheet(profile, onConnected) });
+  });
 
   const keyInp = ov.querySelector('#inpWatchKey');
   const toggleBtn = ov.querySelector('#btnWatchToggleKey');
@@ -269,6 +277,145 @@ export async function openConnectWatchSheet(profile, onConnected = null) {
       }
     }
   };
+}
+
+/** Hiển thị & điều khiển 5 trạng thái Thông báo đẩy dùng chung cho Hồ sơ & Tài khoản. */
+export function mountPushPanel({
+  root = document,
+  stateEl,
+  bodyEl,
+  prefsEl = null,
+  isCoach = false,
+  ids = {
+    toggle: 'btnPushToggle',
+    test: 'btnPushTest',
+    guide: 'btnPushInstallGuide',
+    retry: 'btnPushRetry',
+    msg: '',
+  },
+  onBeforeInstallGuide = null,
+} = {}) {
+  if (!stateEl || !bodyEl) return async () => {};
+  const draw = async () => {
+    const push = await import('./lib/push.js');
+    let st;
+    try {
+      st = await push.getSubscriptionStatus();
+    } catch {
+      st = { supported: false, iosNotInstalled: false, permission: 'default', subscribed: false, swError: true };
+    }
+    if (!stateEl.isConnected || !bodyEl.isConnected) return;
+
+    if (st.iosNotInstalled) {
+      stateEl.textContent = 'Chưa cài ra MH chính';
+      bodyEl.innerHTML = `
+        <p class="small muted" style="margin:0 0 8px">Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ → <strong>Thêm vào MH chính</strong> từ Safari trước khi bật thông báo đẩy.</p>
+        <button type="button" class="btn small btn--ghost btn--block" id="${ids.guide}">Hướng dẫn cài app</button>`;
+      bodyEl.querySelector(`#${ids.guide}`)?.addEventListener('click', async () => {
+        onBeforeInstallGuide?.();
+        const { openInstallGuideSheet } = await import('./lib/installGuide.js');
+        openInstallGuideSheet({ auto: false });
+      });
+      if (prefsEl) prefsEl.innerHTML = '';
+      return;
+    }
+
+    if (st.permission === 'denied') {
+      stateEl.textContent = 'Đang bị chặn';
+      bodyEl.innerHTML = `
+        <p class="small muted" style="margin:0 0 8px">${esc(push.explainPushError('denied'))}</p>
+        <button type="button" class="btn small btn--ghost btn--block" id="${ids.retry}">Thử lại</button>`;
+      bodyEl.querySelector(`#${ids.retry}`)?.addEventListener('click', () => draw());
+      if (prefsEl) prefsEl.innerHTML = '';
+      return;
+    }
+
+    if (!st.supported || st.swError) {
+      stateEl.textContent = st.swError ? 'Chưa sẵn sàng' : 'Không hỗ trợ';
+      const note = st.swError
+        ? 'Service Worker chưa sẵn sàng. Bấm Thử lại để kiểm tra hoặc tải lại\u00A0trang.'
+        : push.explainPushError('unsupported');
+      bodyEl.innerHTML = `
+        <p class="small muted" style="margin:0 0 8px">${esc(note)}</p>
+        <button type="button" class="btn small btn--ghost btn--block" id="${ids.retry}">Thử lại</button>`;
+      bodyEl.querySelector(`#${ids.retry}`)?.addEventListener('click', () => draw());
+      if (prefsEl) prefsEl.innerHTML = '';
+      return;
+    }
+
+    stateEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
+    bodyEl.innerHTML = `
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="${ids.toggle}" style="flex:1">${st.subscribed ? 'Tắt' : 'Bật thông báo'}</button>
+        ${st.subscribed ? `<button type="button" class="btn small btn--primary" id="${ids.test}" style="flex:1">Gửi thông báo thử</button>` : ''}
+      </div>
+      ${ids.msg ? `<div id="${ids.msg}" class="small" hidden></div>` : ''}`;
+
+    bodyEl.querySelector(`#${ids.toggle}`)?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      try {
+        if (st.subscribed) {
+          await push.unsubscribe();
+          toast('Đã tắt thông báo.');
+        } else {
+          const r = await push.subscribe();
+          if (r.ok) {
+            push.markPushPrompted();
+            toast('Đã bật thông báo.');
+          } else {
+            toast(push.explainPushError(r.reason), 'error');
+          }
+        }
+      } catch (err) {
+        toast(push.explainPushError(err?.reason) || err?.message || push.explainPushError('network'), 'error');
+      } finally {
+        await draw();
+      }
+    });
+
+    bodyEl.querySelector(`#${ids.test}`)?.addEventListener('click', async (ev) => {
+      const msgEl = ids.msg ? root.querySelector(`#${ids.msg}`) : null;
+      await busy(ev.currentTarget, async () => {
+        const res = await push.sendTestNotification();
+        if (msgEl) {
+          msgEl.hidden = false;
+          msgEl.className = res.ok ? 'small' : 'small text-alert';
+          if (res.ok) msgEl.style.color = 'var(--ok)';
+          msgEl.textContent = res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error;
+        }
+        toast(res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error, res.ok ? 'info' : 'error');
+      });
+    });
+
+    if (!prefsEl) return;
+    if (!st.subscribed) {
+      prefsEl.innerHTML = '';
+      return;
+    }
+    const prefs = await push.loadPrefs();
+    const rows = isCoach
+      ? [['client_activity', 'Tin nhắn khách & khách hoàn thành buổi / check-in']]
+      : [
+          ['coach_msg', 'Tin nhắn từ Coach'],
+          ['new_plan', 'Giáo án mới'],
+          ['workout_reminder', 'Nhắc buổi tập buổi sáng'],
+          ['checkin_reminder', 'Nhắc check-in Chủ nhật'],
+        ];
+    prefsEl.innerHTML = rows.map(([k, label]) => `
+      <label class="row row--between small" style="padding:4px 0;cursor:pointer">
+        <span>${esc(label)}</span>
+        <input type="checkbox" data-push-pref="${k}"${prefs[k] !== false ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--tint)">
+      </label>`).join('');
+    prefsEl.querySelectorAll('[data-push-pref]').forEach((chk) => {
+      chk.onchange = async () => {
+        try { await push.savePrefs({ [chk.dataset.pushPref]: chk.checked }); }
+        catch { toast('Không lưu được tùy chọn thông báo.', 'error'); }
+      };
+    });
+  };
+  draw();
+  return draw;
 }
 
 /** Sheet tài khoản dưới đáy (Account bottom sheet) */
@@ -341,6 +488,7 @@ export async function accountSheet(profile) {
       ${isCoach
         ? `<button type="button" class="menu-row" id="actCoachHelp"><span class="menu-row__ico">${icon('book', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Hướng dẫn sử dụng</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>`
         : `<button type="button" class="menu-row" id="actOnboarding"><span class="menu-row__ico">${icon('book', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Hướng dẫn sử dụng</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>`}
+      ${!isCoach ? `<button type="button" class="menu-row" id="actWatchGuide"><span class="menu-row__ico">${icon('timer', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Kết nối đồng hồ</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>` : ''}
       <button type="button" class="menu-row" id="actInstallGuide"><span class="menu-row__ico">${icon('smartphone', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Cài app lên màn hình chính</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
       <a class="menu-row" href="#/privacy" id="actPrivacy"><span class="menu-row__ico">${icon('shield', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Chính sách quyền riêng tư</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></a>
       <button type="button" class="menu-row" id="actAudioCredits"><span class="menu-row__ico">${icon('music', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Ghi công âm thanh &amp; font</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
@@ -350,7 +498,7 @@ export async function accountSheet(profile) {
       <button type="button" class="menu-row menu-row--danger" id="actSignOut"><span class="menu-row__ico">${icon('logOut', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Đăng xuất</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>
       <button type="button" class="menu-row" id="actCloseSheet"><span class="menu-row__ico">${icon('close', 18)}</span><span class="menu-row__main"><span class="menu-row__title muted">Đóng</span></span></button>
     </div>
-    <p class="app-version-foot" style="margin:6px 0 0">DINOMET · v0.39 · dcoach-v70</p>
+    <p class="app-version-foot" style="margin:6px 0 0">DINOMET · v0.40 · dcoach-v71</p>
   `;
   bindThemePicker(dlg);
   bindSkinPicker(dlg);
@@ -359,103 +507,22 @@ export async function accountSheet(profile) {
   const snd = $('#actSound'); snd.checked = sfx.soundOn();
   snd.onchange = () => { sfx.setSound(snd.checked); if (snd.checked) sfx.playSfx('ui-whoosh', { volume: 0.5 }); };
 
-  // DINO-025b: Web Push status & preferences
-  const push = await import('./lib/push.js');
-  const drawPushBox = async () => {
-    const st = await push.getSubscriptionStatus();
-    const stEl = $('#pushStatusText', dlg);
-    const actEl = $('#pushActionWrap', dlg);
-    const prefEl = $('#pushPrefsWrap', dlg);
-    if (!stEl || !actEl || !prefEl) return;
-
-    if (st.iosNotInstalled) {
-      stEl.textContent = 'Chưa cài ra MH chính';
-      actEl.innerHTML = `
-        <p class="small muted" style="margin:0 0 8px">Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ → <strong>Thêm vào MH chính</strong> từ Safari trước khi bật thông báo đẩy.</p>
-        <button type="button" class="btn small btn--ghost btn--block" id="btnPushInstallGuide">Xem hướng dẫn cài app</button>`;
-      $('#btnPushInstallGuide', dlg).onclick = async () => {
-        dlg.close();
-        const { openInstallGuideSheet } = await import('./lib/installGuide.js');
-        openInstallGuideSheet({ auto: false });
-      };
-      prefEl.innerHTML = '';
-      return;
-    }
-    if (st.permission === 'denied') {
-      stEl.textContent = 'Đang bị chặn';
-      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('denied'))}</p>`;
-      prefEl.innerHTML = '';
-      return;
-    }
-    if (!st.supported) {
-      stEl.textContent = 'Không hỗ trợ';
-      actEl.innerHTML = `<p class="small muted" style="margin:0">${esc(push.explainPushError('unsupported'))}</p>`;
-      prefEl.innerHTML = '';
-      return;
-    }
-
-    stEl.textContent = st.subscribed ? 'Đang bật' : 'Đang tắt';
-    actEl.innerHTML = `
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="btnPushToggle" style="flex:1">${st.subscribed ? 'Tắt thông báo' : 'Bật thông báo'}</button>
-        ${st.subscribed ? '<button type="button" class="btn small btn--primary" id="btnPushTest" style="flex:1">Gửi thông báo thử</button>' : ''}
-      </div>`;
-    $('#btnPushToggle', dlg).onclick = async () => {
-      const btn = $('#btnPushToggle', dlg);
-      btn.disabled = true;
-      try {
-        if (st.subscribed) {
-          await push.unsubscribe();
-          toast('Đã tắt thông báo.');
-        } else {
-          const r = await push.subscribe();
-          if (r.ok) {
-            push.markPushPrompted();
-            toast('Đã bật thông báo.');
-          } else {
-            toast(push.explainPushError(r.reason), 'error');
-          }
-        }
-      } catch (err) {
-        toast(err?.message || push.explainPushError('network'), 'error');
-      } finally {
-        await drawPushBox();
-      }
-    };
-    $('#btnPushTest', dlg)?.addEventListener('click', async (ev) => {
-      const btn = ev.currentTarget;
-      await busy(btn, async () => {
-        const res = await push.sendTestNotification();
-        toast(res.ok ? 'Đã gửi thông báo thử tới thiết bị này.' : res.error, res.ok ? 'info' : 'error');
-      });
-    });
-
-    if (!st.subscribed) {
-      prefEl.innerHTML = '';
-      return;
-    }
-    const prefs = await push.loadPrefs();
-    const rows = isCoach
-      ? [['client_activity', 'Tin nhắn khách & khách hoàn thành buổi / check-in']]
-      : [
-          ['coach_msg', 'Tin nhắn từ Coach'],
-          ['new_plan', 'Giáo án mới'],
-          ['workout_reminder', 'Nhắc buổi tập buổi sáng'],
-          ['checkin_reminder', 'Nhắc check-in Chủ nhật'],
-        ];
-    prefEl.innerHTML = rows.map(([k, label]) => `
-      <label class="row row--between small" style="padding:4px 0;cursor:pointer">
-        <span>${esc(label)}</span>
-        <input type="checkbox" data-push-pref="${k}"${prefs[k] !== false ? ' checked' : ''} style="width:18px;height:18px;accent-color:var(--tint)">
-      </label>`).join('');
-    prefEl.querySelectorAll('[data-push-pref]').forEach((chk) => {
-      chk.onchange = async () => {
-        try { await push.savePrefs({ [chk.dataset.pushPref]: chk.checked }); }
-        catch { toast('Không lưu được tùy chọn thông báo.', 'error'); }
-      };
-    });
-  };
-  drawPushBox();
+  // DINO-025b / DINO-040: Web Push status & preferences (5 trạng thái + timeout an toàn)
+  mountPushPanel({
+    root: dlg,
+    stateEl: $('#pushStatusText', dlg),
+    bodyEl: $('#pushActionWrap', dlg),
+    prefsEl: $('#pushPrefsWrap', dlg),
+    isCoach,
+    ids: {
+      toggle: 'btnPushToggle',
+      test: 'btnPushTest',
+      guide: 'btnPushInstallGuide',
+      retry: 'btnPushRetry',
+      msg: '',
+    },
+    onBeforeInstallGuide: () => dlg.close(),
+  });
 
   if (!isCoach) {
     const watch = await import('./lib/watchLink.js');
@@ -510,6 +577,13 @@ export async function accountSheet(profile) {
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
   if ($('#actAudioCredits')) $('#actAudioCredits').onclick = () => { dlg.close(); openAudioCreditsSheet(); };
   if ($('#actPrivacy')) $('#actPrivacy').onclick = () => dlg.close();
+  if ($('#actWatchGuide')) {
+    $('#actWatchGuide').onclick = async () => {
+      dlg.close();
+      const { openWatchGuideSheet } = await import('./lib/watchGuide.js');
+      openWatchGuideSheet({ onConnect: () => openConnectWatchSheet(profile, () => accountSheet(profile)) });
+    };
+  }
   if ($('#actInstallGuide')) {
     $('#actInstallGuide').onclick = async () => {
       dlg.close();
@@ -554,13 +628,13 @@ export async function accountSheet(profile) {
     };
   }
 
-  $('#actSignOut').onclick = async () => {
-    dlg.close();
-    try { await push.unsubscribe(); } catch { /* */ }
-    const { signOut } = await import('./auth.js');
-    await signOut();
-    location.hash = '#/login';
-  };
+  const signOutBtn = $('#actSignOut', dlg);
+  if (signOutBtn) {
+    signOutBtn.onclick = async () => {
+      const { handleLogoutClick } = await import('./auth.js');
+      await handleLogoutClick(signOutBtn, signOutBtn.querySelector('.menu-row__title'));
+    };
+  }
 
   if ($('#actBackCoach')) {
     $('#actBackCoach').onclick = async () => {

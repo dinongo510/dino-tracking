@@ -94,14 +94,18 @@ MOCK_PUSH_INIT = """
 """
 
 B = f'http://127.0.0.1:{PORT}/coach/'
-BROWSER = os.environ.get('DCOACH_BROWSER', 'chromium').lower()
+mode = 'chromium'
+if '--browser' in sys.argv:
+    mode = sys.argv[sys.argv.index('--browser') + 1].lower()
+TARGETS = ['chromium', 'webkit'] if mode == 'all' else [mode]
 errs = []
 
 try:
     with sync_playwright() as p:
+      for BROWSER in TARGETS:
         if BROWSER == 'webkit':
             b = p.webkit.launch(headless=True)
-            dev_opts = dict(p.devices['iPhone 13'])
+            dev_opts = {k: v for k, v in p.devices['iPhone 13'].items() if k != 'default_browser_type'}
         else:
             b = p.chromium.launch(headless=True)
             dev_opts = {'viewport': {'width': 390, 'height': 844}}
@@ -116,6 +120,7 @@ try:
             if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
             localStorage.setItem('dcoach_onboarded_v1', '1');
             sessionStorage.setItem('dcoach_intro_shown', '1');
+            sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now()));
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
         """)
         pg.add_init_script(MOCK_PUSH_INIT)
@@ -164,7 +169,7 @@ try:
         ok('5 Hoàn thành buổi → gọi push-notify(session_done) đúng 1 lần + hiện card gợi ý bật thông báo',
            len(sd_calls) == 1 and 'Bật thông báo' in pg.inner_text('#pushPromptCard'))
 
-        pg.click('#btnPushPromptClose')
+        pg.evaluate("() => { document.getElementById('achievementCelebrationModal')?.close?.(); document.getElementById('btnPushPromptClose')?.click?.(); }")
         pg.wait_for_selector('#pushPromptCard', state='detached', timeout=2000)
         prompted = pg.evaluate("localStorage.getItem('dcoach_push_prompted')")
         ok('6 Đóng card gợi ý → ẩn card & lưu localStorage dcoach_push_prompted=1', prompted == '1')
@@ -205,6 +210,7 @@ try:
             if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
             localStorage.setItem('dcoach_onboarded_v1', '1');
             sessionStorage.setItem('dcoach_intro_shown', '1');
+            sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now()));
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
             try {{ Object.defineProperty(navigator, 'standalone', {{ configurable: true, get: () => false }}); }} catch {{}}
         """)
@@ -214,10 +220,96 @@ try:
         pg_ios.wait_for_selector('#accountSheet[open] #pushBox', timeout=4000)
         pg_ios.wait_for_timeout(200)
         ios_txt = pg_ios.inner_text('#pushBox')
-        ok('9 iPhone chưa cài ra MH chính → hiện hướng dẫn Safari → Thêm vào MH chính',
-           'Thêm vào MH chính' in ios_txt and pg_ios.locator('#btnPushToggle').count() == 0)
+        ok(f'9 [{BROWSER}] iPhone chưa cài ra MH chính → hiện hướng dẫn Safari → Thêm vào MH chính + nút Hướng dẫn cài app',
+           'Thêm vào MH chính' in ios_txt and pg_ios.locator('#btnPushToggle').count() == 0 and pg_ios.locator('#btnPushInstallGuide').count() == 1)
+        ctx_ios.close()
 
-        ok('10 Không có lỗi JS runtime', len(errs) == 0)
+        # 6. DINO-040: serviceWorker.ready treo -> không kẹt "Đang kiểm tra…" quá 4s và luôn có nút (default / granted / denied / unsupported)
+        ctx_hang = b.new_context(**dev_opts)
+        ctx_hang.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
+        ctx_hang.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
+        pg_hang = ctx_hang.new_page()
+        pg_hang.on('pageerror', lambda e: errs.append('hang: ' + str(e)))
+        pg_hang.add_init_script(f"""
+          if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
+          localStorage.setItem('dcoach_onboarded_v1', '1');
+          sessionStorage.setItem('dcoach_intro_shown', '1');
+          sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
+          try {{ Object.defineProperty(navigator, 'standalone', {{ configurable: true, get: () => true }}); }} catch {{}}
+          const reg = {{
+            pushManager: {{
+              async getSubscription() {{
+                return sessionStorage.getItem('__hangSub') === '1' ? {{ endpoint: 'https://push.mock/1' }} : null;
+              }},
+              async subscribe() {{ return null; }},
+            }}
+          }};
+          try {{
+            Object.defineProperty(navigator, 'serviceWorker', {{
+              configurable: true,
+              value: {{
+                controller: null,
+                ready: new Promise(() => {{}}),
+                getRegistration: async () => null,
+                register: async () => reg,
+                addEventListener() {{}},
+                removeEventListener() {{}},
+              }}
+            }});
+          }} catch {{}}
+          if (sessionStorage.getItem('__noPush') === '1') {{
+            try {{ delete window.PushManager; }} catch {{}}
+            try {{ delete window.Notification; }} catch {{}}
+          }} else {{
+            window.PushManager = function() {{}};
+            window.Notification = {{
+              get permission() {{ return sessionStorage.getItem('__hangPerm') || 'default'; }},
+              async requestPermission() {{ return sessionStorage.getItem('__hangPerm') || 'default'; }}
+            }};
+          }}
+        """)
+        pg_hang.goto(B + '#/client/profile')
+        t0 = time.time()
+        pg_hang.wait_for_selector('#btnProfilePushToggle', timeout=4500)
+        elapsed_hang = time.time() - t0
+        st_default = pg_hang.inner_text('#profilePushState')
+        ok(f'11 [{BROWSER}] serviceWorker.ready treo (default) → thoát kẹt trong {elapsed_hang:.2f}s (< 4s) & hiện Bật thông báo',
+           elapsed_hang < 4.0 and st_default == 'Đang tắt' and 'Bật thông báo' in pg_hang.inner_text('#btnProfilePushToggle'))
+
+        # 6b. Quyền denied -> hiện hướng dẫn mở lại + nút Thử lại
+        pg_hang.evaluate("sessionStorage.setItem('__hangPerm', 'denied')")
+        pg_hang.reload()
+        pg_hang.wait_for_selector('#btnProfilePushRetry', timeout=4500)
+        denied_txt = pg_hang.inner_text('#profilePushCard')
+        ok(f'12 [{BROWSER}] Quyền denied → hiện Đang bị chặn + hướng dẫn iPhone/Chrome + nút Thử lại',
+           'Đang bị chặn' in denied_txt and 'DINOMET' in denied_txt and 'Thử lại' in pg_hang.inner_text('#btnProfilePushRetry'))
+
+        # 6c. Quyền granted + đã subscribe -> hiện Đang bật + Gửi thông báo thử + Tắt
+        pg_hang.evaluate("sessionStorage.setItem('__hangPerm', 'granted'); sessionStorage.setItem('__hangSub', '1');")
+        pg_hang.click('#btnProfilePushRetry')
+        pg_hang.wait_for_selector('#btnProfilePushTest', timeout=4500)
+        ok(f'13 [{BROWSER}] Quyền granted + subscribed → hiện Đang bật + Gửi thông báo thử + Tắt',
+           pg_hang.inner_text('#profilePushState') == 'Đang bật' and pg_hang.inner_text('#btnProfilePushToggle') == 'Tắt')
+
+        # 6d. Coach Account Sheet cũng thoát treo dưới 4s
+        pg_hang.evaluate("sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: 'c1'}}))")
+        pg_hang.goto(B + '#/coach')
+        pg_hang.wait_for_selector('#btnAvatar', timeout=4500)
+        pg_hang.click('#btnAvatar')
+        pg_hang.wait_for_selector('#accountSheet[open] #btnPushTest', timeout=4500)
+        ok(f'14 [{BROWSER}] Coach Account Sheet khi ready treo → hiện Đang bật + nút hành động',
+           pg_hang.inner_text('#pushStatusText') == 'Đang bật')
+
+        # 6e. Trình duyệt không hỗ trợ -> nói rõ + nút Thử lại
+        pg_hang.evaluate("sessionStorage.setItem('__noPush', '1'); sessionStorage.removeItem('__hangSub'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({user: {id: 'a1'}}));")
+        pg_hang.goto(B + '#/client/profile')
+        pg_hang.reload()
+        pg_hang.wait_for_selector('#btnProfilePushRetry', timeout=4500)
+        ok(f'15 [{BROWSER}] Không hỗ trợ Push → hiện Không hỗ trợ + nút Thử lại',
+           pg_hang.inner_text('#profilePushState') == 'Không hỗ trợ' and 'Thử lại' in pg_hang.inner_text('#btnProfilePushRetry'))
+        ctx_hang.close()
+
+        ok(f'10 [{BROWSER}] Không có lỗi JS runtime', len(errs) == 0)
         b.close()
 finally:
     srv.terminate()

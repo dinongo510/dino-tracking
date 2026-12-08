@@ -85,9 +85,9 @@ export async function resolve() {
   try {
     if (r.access !== 'public') {
       const session = await getSession();
-      if (!session) { topbar(null); return go('#/login'); }
-      const profile = await getProfile();
-      if (!profile) { topbar(null); return go('#/login'); }
+      if (!session) { topbar(null); if (location.hash !== '#/login') location.replace('#/login'); return go('#/login'); }
+      const profile = await getProfile().catch(() => null);
+      if (!profile) { topbar(null); if (location.hash !== '#/login') location.replace('#/login'); return go('#/login'); }
       if (r.access === 'coach' && profile.role !== 'coach') return go(homeFor(profile));
       if (r.access === 'client' && profile.role !== 'client' && !(profile.role === 'coach' && selfCheck())) return go(homeFor(profile));
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;

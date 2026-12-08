@@ -1,6 +1,6 @@
 import { render, $, esc, toast, busy, tabbar, fmtDate, icon, getInitials, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
-import { signOut, resendInviteEmail } from '../../auth.js';
+import { handleLogoutClick, resendInviteEmail } from '../../auth.js';
 import { PROD_APP_URL } from '../../config.js';
 import { go } from '../../router.js';
 import { groupData } from '../../lib/dashboardStore.js';
@@ -389,7 +389,7 @@ export async function coachHomeView({ profile }) {
       openResendInviteModal(cl, db);
     };
   });
-  $('#out').onclick = async () => { await signOut(); go('#/login'); };
+  $('#out').onclick = () => handleLogoutClick($('#out'));
   $('#self').onclick = () => { setSelfMode(true); go('#/client'); };
 
   const dlg = $('#dlg'), f = $('#f');
