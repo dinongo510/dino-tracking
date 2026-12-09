@@ -1151,3 +1151,33 @@
   letter-spacing: 0.06em;
   color: var(--z-tint);
 }
+
+/* DINO-041: Chuông thông báo + Banner cập nhật trên skin Pixel */
+[data-skin="pixel"] .bell-btn {
+  border: 2px solid var(--px-edge);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+[data-skin="pixel"] .bell-badge {
+  background: var(--px-red);
+  color: #FFF1E8;
+  box-shadow: 0 0 0 2px var(--solid);
+  font-family: var(--font);
+}
+[data-skin="pixel"] .notif-dot {
+  background: var(--px-red);
+}
+[data-skin="pixel"] .banner--update {
+  border-bottom: 2px solid var(--z-tint);
+  background: var(--surface);
+  color: var(--text);
+}
+[data-skin="pixel"] .banner-update-btn {
+  color: var(--z-tint);
+}
+[data-skin="pixel"] .whatsnew-item__ico {
+  border: 1.5px solid var(--px-line);
+  background: var(--surface-2);
+  color: var(--z-tint);
+}

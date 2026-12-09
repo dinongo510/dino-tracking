@@ -11,6 +11,8 @@ import { countDoneToursForRole, openHelpCenter } from '../../lib/tour.js';
 import { exportClientDataJson, triggerJsonDownload, sendDeleteAccountRequest, CONSENT_TEXT, getSavedConsentAt } from '../../lib/privacy.js';
 import { openInstallGuideSheet } from '../../lib/installGuide.js';
 import { openWatchGuideSheet } from '../../lib/watchGuide.js';
+import { formatVersionFoot, getCachedServerVersion, getVersionFooterText, manualCheckAndUpdate } from '../../lib/appUpdate.js';
+import { openWhatsNewSheet } from '../../lib/whatsNew.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, autoName } from '../../lib/packages.js';
 import { todayISO } from '../../lib/plan.js';
@@ -245,6 +247,16 @@ export async function clientProfileView({ profile }) {
         <span class="menu-row__right">NĐ 13/2023</span>
         <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
       </a>
+      <button type="button" class="menu-row" id="btnProfileWhatsNew">
+        <span class="menu-row__ico">${icon('star', 16)}</span>
+        <span class="menu-row__main"><span class="menu-row__title">Có gì mới</span></span>
+        <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
+      </button>
+      <button type="button" class="menu-row" id="btnProfileRefreshApp">
+        <span class="menu-row__ico">${icon('refresh', 16)}</span>
+        <span class="menu-row__main"><span class="menu-row__title">Làm mới app</span></span>
+        <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
+      </button>
       <button type="button" class="menu-row" id="btnAudioCredits" data-tour="profile-credits">
         <span class="menu-row__ico">${icon('music', 16)}</span>
         <span class="menu-row__main"><span class="menu-row__title">Ghi công âm thanh &amp; font</span></span>
@@ -259,7 +271,7 @@ export async function clientProfileView({ profile }) {
         <span class="menu-row__chev">${icon('chevronRight', 16)}</span>
       </button>
     </div>
-    <p class="app-version-foot">DINOMET · v0.40 · dcoach-v71</p>
+    <p class="app-version-foot" id="profileVersionFoot">${esc(formatVersionFoot(getCachedServerVersion()))}</p>
   `);
   bindThemePicker();
   bindSkinPicker();
@@ -411,6 +423,22 @@ export async function clientProfileView({ profile }) {
   window.addEventListener('dino:route-leave', () => window.removeEventListener('dino:tour-done', onTourDone), { once: true });
   const crBtn = $('#btnAudioCredits');
   if (crBtn) crBtn.onclick = () => openAudioCreditsSheet();
+  $('#btnProfileWhatsNew')?.addEventListener('click', () => {
+    openWhatsNewSheet({ role: profile.role === 'coach' ? 'coach' : 'client', showHistory: true, markSeen: true });
+  });
+  $('#btnProfileRefreshApp')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try {
+      await manualCheckAndUpdate();
+    } finally {
+      if (btn.isConnected) btn.disabled = false;
+    }
+  });
+  getVersionFooterText().then((txt) => {
+    const foot = $('#profileVersionFoot');
+    if (foot) foot.textContent = txt;
+  }).catch(() => {});
 
   const fileInput = $('#avatarFileInput');
   const btnChange = $('#btnChangeAvatar');

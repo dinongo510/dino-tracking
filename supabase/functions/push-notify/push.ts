@@ -1,9 +1,12 @@
-// DINO-025b — Shared Web Push helper (phải giống hệt giữa _shared/push.ts, push-notify/push.ts, push-cron/push.ts)
+// DINO-025b + DINO-041 — Shared Web Push & In-App Notification helper
+// (phải giống hệt giữa _shared/push.ts, push-notify/push.ts, push-cron/push.ts)
 import webpush from 'npm:web-push@3';
 
 export const PUSH_TTL_SEC = 12 * 3600;
 export const MAX_PAYLOAD_BYTES = 2048;
 export const MAX_BODY_CHARS = 100;
+export const NOTIFICATION_DEDUP_MS = 10 * 60 * 1000;
+export const NOTIFICATION_RETENTION_DAYS = 90;
 
 export const PREF_BY_KIND: Record<string, string> = {
   coach_msg: 'coach_msg',
@@ -11,6 +14,7 @@ export const PREF_BY_KIND: Record<string, string> = {
   morning: 'workout_reminder',
   checkin: 'checkin_reminder',
   client_msg: 'client_activity',
+  delete_request: 'client_activity',
   session_done: 'client_activity',
   checkin_sent: 'client_activity',
 };
@@ -56,11 +60,26 @@ export function truncateText(text: string, maxChars: number): string {
   return `${s.slice(0, maxChars - 1).trimEnd()}…`;
 }
 
+export function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
+}
+
+export function toHashRoute(url?: string): string {
+  const u = String(url || '').trim();
+  if (!u) return '#/client';
+  if (u.startsWith('#')) return u;
+  const idx = u.indexOf('#');
+  if (idx >= 0) return u.slice(idx);
+  return '#/client';
+}
+
 export interface PushPayloadInput {
   title: string;
   body: string;
   url?: string;
   tag?: string;
+  kind?: string;
+  refId?: string | null;
 }
 
 export function normalizePushUrl(url?: string): string {
@@ -78,6 +97,8 @@ export function buildPushPayload(input: PushPayloadInput): PushPayloadInput {
     url: normalizePushUrl(input.url),
     tag: String(input.tag || 'dinomet').slice(0, 64),
   };
+  if (input.kind) out.kind = String(input.kind).slice(0, 48);
+  if (input.refId && isUuid(input.refId)) out.refId = input.refId.trim();
   const enc = new TextEncoder();
   while (enc.encode(JSON.stringify(out)).length > MAX_PAYLOAD_BYTES && out.body.length > 10) {
     out.body = truncateText(out.body, Math.floor(out.body.length * 0.8));
@@ -122,19 +143,112 @@ export interface WebPushLike {
   ): Promise<unknown>;
 }
 
+/**
+ * Ghi 1 dòng vào public.notifications (kể cả khi user chưa bật push),
+ * chống trùng cùng kind + ref_id trong vòng 10 phút.
+ */
+export async function recordNotification(
+  service: ServiceClientLike,
+  input: {
+    userId: string;
+    kind: string;
+    title: string;
+    body?: string;
+    link?: string;
+    refId?: string | null;
+    nowMs?: number;
+  },
+): Promise<{ inserted: boolean; skipped?: string; error?: string }> {
+  const kind = String(input.kind || '').trim();
+  if (!input.userId || !kind || kind === 'test_push') {
+    return { inserted: false, skipped: 'ignored_kind' };
+  }
+  if (typeof service?.from !== 'function') {
+    return { inserted: false, skipped: 'no_client' };
+  }
+
+  const cleanRefId = isUuid(input.refId) ? String(input.refId).trim() : null;
+  const cleanTitle = truncateText(input.title || 'DINOMET', 120);
+  const cleanBody = truncateText(input.body || '', 500);
+  const cleanLink = toHashRoute(input.link);
+  const nowMs = Number.isFinite(input.nowMs) ? Number(input.nowMs) : Date.now();
+  const cutoffIso = new Date(nowMs - NOTIFICATION_DEDUP_MS).toISOString();
+
+  try {
+    let q = service
+      .from('notifications')
+      .select('id, created_at, ref_id, title')
+      .eq('user_id', input.userId)
+      .eq('kind', kind);
+    if (typeof q?.gte === 'function') q = q.gte('created_at', cutoffIso);
+    if (cleanRefId) {
+      if (typeof q?.eq === 'function') q = q.eq('ref_id', cleanRefId);
+    } else if (typeof q?.is === 'function') {
+      q = q.is('ref_id', null).eq('title', cleanTitle);
+    }
+    if (typeof q?.limit === 'function') q = q.limit(5);
+
+    const { data: existing, error: selErr } = await q;
+    if (selErr) {
+      return { inserted: false, error: selErr.code || 'check_failed' };
+    }
+    if (Array.isArray(existing)) {
+      const hit = existing.some((row: { created_at?: string; ref_id?: string | null; title?: string }) => {
+        if (row.created_at && row.created_at < cutoffIso) return false;
+        if (cleanRefId) return row.ref_id === cleanRefId;
+        return !row.ref_id && row.title === cleanTitle;
+      });
+      if (hit) return { inserted: false, skipped: 'dedup_10m' };
+    }
+
+    const { error: insErr } = await service.from('notifications').insert({
+      user_id: input.userId,
+      kind,
+      title: cleanTitle,
+      body: cleanBody,
+      link: cleanLink,
+      ref_id: cleanRefId,
+    });
+    if (insErr) {
+      return { inserted: false, error: insErr.code || 'insert_failed' };
+    }
+    return { inserted: true };
+  } catch {
+    return { inserted: false, error: 'unexpected' };
+  }
+}
+
 export async function sendToUser(
   service: ServiceClientLike,
   userId: string,
   kind: string,
   refKey: string,
   payloadInput: PushPayloadInput,
-  opts: { env?: VapidEnv; webpush?: WebPushLike } = {},
+  opts: {
+    env?: VapidEnv;
+    webpush?: WebPushLike;
+    skipNotification?: boolean;
+    notificationKind?: string;
+    notificationRefId?: string | null;
+    notificationLink?: string;
+  } = {},
 ): Promise<{
   ok: boolean;
   sent: number;
   skipped?: string;
   error?: string;
 }> {
+  if (!opts.skipNotification && kind !== 'test_push') {
+    await recordNotification(service, {
+      userId,
+      kind: opts.notificationKind || kind,
+      title: payloadInput.title,
+      body: payloadInput.body,
+      link: opts.notificationLink || payloadInput.url,
+      refId: opts.notificationRefId !== undefined ? opts.notificationRefId : refKey,
+    });
+  }
+
   const env = opts.env || (typeof Deno !== 'undefined' ? {
     VAPID_SUBJECT: Deno.env.get('VAPID_SUBJECT'),
     VAPID_PUBLIC_KEY: Deno.env.get('VAPID_PUBLIC_KEY'),
@@ -178,7 +292,13 @@ export async function sendToUser(
 
   const wp: WebPushLike = opts.webpush || webpush;
   wp.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
-  const payloadStr = JSON.stringify(buildPushPayload(payloadInput));
+  const payloadStr = JSON.stringify(buildPushPayload({
+    ...payloadInput,
+    kind: payloadInput.kind || opts.notificationKind || kind,
+    refId: payloadInput.refId !== undefined
+      ? payloadInput.refId
+      : (opts.notificationRefId !== undefined ? opts.notificationRefId : refKey),
+  }));
 
   let sent = 0;
   for (const s of subs) {

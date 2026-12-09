@@ -93,12 +93,12 @@ export async function resolve() {
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;
       topbar(profile);
       const out = await r.view({ params, profile });
-      window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path } }));
+      window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile } }));
       return out;
     }
     topbar(null);
     const out = await r.view({ params });
-    window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path } }));
+    window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile: null } }));
     return out;
   } catch (err) {
     console.error(err);

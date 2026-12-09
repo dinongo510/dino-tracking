@@ -1,0 +1,40 @@
+[
+  {
+    "version": "v72",
+    "date": "2026-12-09",
+    "title": "Có gì mới ở bản v72",
+    "audience": "client",
+    "items": [
+      { "icon": "bell", "text": "Thêm chuông thông báo ở góc trên giúp bạn không bỏ lỡ tin nhắn." },
+      { "icon": "refresh", "text": "Nút Làm mới app cập nhật bản mới nhanh, không mất buổi tập đang dở." },
+      { "icon": "star", "text": "Bật giao diện Pixel 8-bit cổ điển cùng âm thanh và nhạc nền mới." },
+      { "icon": "trophy", "text": "Ra mắt thành tựu Thần Ngẫu Hứng và Vua Đổi Bài theo từng cấp." },
+      { "icon": "timer", "text": "Hướng dẫn 5 bước kết nối đồng hồ Garmin, Amazfit và Apple Watch." },
+      { "icon": "book", "text": "Hướng dẫn mới và thông báo đẩy nhắc lịch tập mỗi ngày." }
+    ]
+  },
+  {
+    "version": "v72",
+    "date": "2026-12-09",
+    "title": "Có gì mới ở bản v72",
+    "audience": "coach",
+    "items": [
+      { "icon": "bell", "text": "Chuông thông báo báo ngay check-in, tin nhắn, buổi xong và cảnh báo AI." },
+      { "icon": "inbox", "text": "Gửi thông báo chung tới tất cả hoặc từng học viên ngay trong app." },
+      { "icon": "refresh", "text": "Nút Làm mới app giúp cập nhật bản mới nhanh chóng, không gián đoạn." },
+      { "icon": "star", "text": "Giao diện Pixel 8-bit, hướng dẫn tương tác mới và tóm tắt tuần AI." },
+      { "icon": "download", "text": "Sao lưu dữ liệu JSON đầy đủ và nhắc sao lưu mỗi Chủ nhật." }
+    ]
+  },
+  {
+    "version": "v71",
+    "date": "2026-12-08",
+    "title": "Cập nhật v71",
+    "audience": "all",
+    "items": [
+      { "icon": "logOut", "text": "Sửa lỗi đăng xuất bị kẹt trên iPhone và cải thiện độ ổn định." },
+      { "icon": "bell", "text": "Sửa thông báo đẩy kẹt Đang kiểm tra, luôn có nút thao tác rõ." },
+      { "icon": "timer", "text": "Thêm hướng dẫn kết nối đồng hồ và thanh chọn màu Neon liền mạch." }
+    ]
+  }
+]

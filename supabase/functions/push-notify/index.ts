@@ -1,4 +1,4 @@
-// DINO-025b — Supabase Edge Function: push-notify (verify_jwt mặc định)
+// DINO-025b + DINO-041 — Supabase Edge Function: push-notify (verify_jwt mặc định)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendToUser } from './push.ts';
 import { resolveNotification } from './logic.ts';
@@ -71,9 +71,21 @@ Deno.serve(async (req: Request) => {
     ref_key: `${kind}:${refId}:${crypto.randomUUID()}`,
   });
 
-  const res = await sendToUser(serviceClient, resolved.recipientId, kind, refId, resolved.payload);
-  if (!res.ok && res.error === 'push_not_configured') {
-    return json(503, { error: 'push_not_configured' });
+  const recipients = resolved.recipientIds?.length ? resolved.recipientIds : [resolved.recipientId];
+  let totalSent = 0;
+  let lastSkipped: string | null = null;
+  for (const uid of recipients) {
+    const res = await sendToUser(serviceClient, uid, kind, refId, resolved.payload, {
+      skipNotification: resolved.skipNotification,
+      notificationKind: resolved.notificationKind,
+      notificationRefId: resolved.notificationRefId,
+    });
+    if (!res.ok && res.error === 'push_not_configured' && recipients.length === 1) {
+      return json(503, { error: 'push_not_configured' });
+    }
+    totalSent += res.sent || 0;
+    if (res.skipped) lastSkipped = res.skipped;
   }
-  return json(200, { ok: true, sent: res.sent, skipped: res.skipped || null });
+
+  return json(200, { ok: true, sent: totalSent, skipped: totalSent > 0 ? null : lastSkipped });
 });

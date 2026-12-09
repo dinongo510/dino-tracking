@@ -1,4 +1,4 @@
-// Pure cron target builders (DINO-025b) — dễ unit test không cần gọi mạng
+// Pure cron target builders (DINO-025b + DINO-041) — dễ unit test không cần gọi mạng
 
 export interface SessionRow {
   id: string;
@@ -34,6 +34,7 @@ export interface CronTarget {
   userId: string;
   kind: 'morning' | 'checkin';
   refKey: string;
+  notificationRefId?: string | null;
   payload: { title: string; body: string; url: string; tag: string };
 }
 
@@ -65,6 +66,7 @@ export function buildMorningTargets(
       userId: clientId,
       kind: 'morning',
       refKey: todayVN,
+      notificationRefId: sess.id,
       payload: {
         title: 'Buổi tập hôm nay',
         body: `Hôm nay bạn có buổi ${titleText}. Lên đồ thôi!`,
@@ -90,6 +92,7 @@ export function buildCheckinTargets(
       userId: p.id,
       kind: 'checkin',
       refKey: isoWeekKey,
+      notificationRefId: null,
       payload: {
         title: 'Nhắc check-in cuối tuần',
         body: 'Chủ nhật rồi, gửi check-in tuần cho Coach Dino nhé',

@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v71';
+const VERSION = 'dcoach-v72';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -33,6 +33,7 @@ const SHELL = [
   '/coach/js/lib/privacy.js', '/coach/js/lib/installGuide.js', '/coach/js/views/shared/privacy.js', // DINO-036
   '/coach/js/lib/skin.js', '/coach/js/lib/pixelAudio.js', '/coach/js/lib/pixelArt.js', // DINO-037 + 037b
   '/coach/js/lib/backup.js', // DINO-039
+  '/coach/js/lib/notifications.js', '/coach/js/lib/appUpdate.js', '/coach/js/lib/whatsNew.js', '/coach/js/views/coach/broadcast.js', // DINO-041
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
   '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',
@@ -129,6 +130,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.pathname.startsWith('/coach/sfx/')) return;
+  // DINO-041: version.json luôn tải mạng (no-store); changelog.json ưu tiên mạng trước
+  if (url.pathname === '/coach/version.json') {
+    e.respondWith(fetch(new Request(e.request, { cache: 'no-store' })));
+    return;
+  }
+  if (url.pathname === '/coach/changelog.json') {
+    e.respondWith(
+      fetch(new Request(e.request, { cache: 'no-store' }))
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
   // Network-first cho HTML (luôn lấy bản mới khi có mạng), cache-first cho tài nguyên tĩnh
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).catch(() => caches.match('/coach').then((r) => r || caches.match('/coach/index.html'))));
@@ -140,6 +157,16 @@ self.addEventListener('fetch', (e) => {
       return res;
     }))
   );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  } else if (e.data && e.data.type === 'GET_VERSION') {
+    const msg = { type: 'SW_VERSION', version: VERSION };
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(msg);
+    else if (e.source && typeof e.source.postMessage === 'function') e.source.postMessage(msg);
+  }
 });
 
 // ---------- DINO-025b: Web Push ----------
@@ -154,17 +181,30 @@ self.addEventListener('push', (e) => {
     icon: '/coach/icons/logo-mark.png',
     badge: '/coach/icons/logo-mark.png',
     tag: String(payload.tag || 'dinomet'),
-    data: { url: String(payload.url || '/coach/#/client') },
+    data: {
+      url: String(payload.url || '/coach/#/client'),
+      kind: payload.kind ? String(payload.kind) : null,
+      refId: payload.refId ? String(payload.refId) : null,
+    },
   };
   e.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const targetUrl = String(e.notification.data?.url || '/coach/#/client');
-  const fullTarget = new URL(targetUrl, self.location.origin).href;
+  const data = e.notification.data || {};
+  const targetUrl = String(data.url || '/coach/#/client');
+  const notifKind = data.kind ? String(data.kind) : null;
+  const notifRefId = data.refId ? String(data.refId) : null;
+  let fullTarget = new URL(targetUrl, self.location.origin).href;
   const hashIdx = targetUrl.indexOf('#');
   const targetHash = hashIdx >= 0 ? targetUrl.slice(hashIdx) : '';
+  if (notifKind) {
+    const u = new URL(fullTarget);
+    u.searchParams.set('notif_kind', notifKind);
+    if (notifRefId) u.searchParams.set('notif_ref', notifRefId);
+    fullTarget = u.href;
+  }
 
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
@@ -172,7 +212,7 @@ self.addEventListener('notificationclick', (e) => {
         if (c.url && c.url.includes('/coach')) {
           if (typeof c.focus === 'function') await c.focus();
           if (targetHash && typeof c.postMessage === 'function') {
-            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash });
+            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash, kind: notifKind, refId: notifRefId });
           } else if (typeof c.navigate === 'function') {
             await c.navigate(fullTarget);
           }

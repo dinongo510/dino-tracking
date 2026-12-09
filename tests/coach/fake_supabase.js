@@ -3,7 +3,7 @@ const users={'coach@x.vn':'c1','a@x.vn':'a1'};
 const DB=JSON.parse(localStorage.getItem('fakedb')||'null')||{
  profiles:[{id:'c1',role:'coach',full_name:'Dino',coach_id:null,status:'active',created_at:'2026-11-01',avatar_path:null},
            {id:'a1',role:'client',full_name:'Khách A',phone:'090',coach_id:'c1',status:'active',created_at:'2026-11-20',avatar_path:null}],
- health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],ai_settings:[],ai_messages:[],ai_usage:[],ai_action_log:[],recipes:[],
+ health_intakes:[],measurements:[],progress_photos:[],inbody_scans:[],assessments:[],coach_notes:[],achievements:[],daily_steps:[],ai_settings:[],ai_messages:[],ai_usage:[],ai_action_log:[],recipes:[],notifications:[],coach_broadcasts:[],
  exercises:[{id:'e1',name_vi:'Lăn foam cơ khép',corrective_step:'inhibit',tags:['ohsa:knees_in']},{id:'e2',name_vi:'Đi ngang với band',corrective_step:'activate',tags:['ohsa:knees_in']},{id:'e3',name_vi:'Squat với band quanh gối',corrective_step:'integrate',tags:['ohsa:knees_in']}]};
 const persist=()=>localStorage.setItem('fakedb',JSON.stringify(DB));
 let n=0; const uid=()=>'id'+(++n)+Date.now();
@@ -14,7 +14,8 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='ai_summary_usage')return prof?.role==='coach'&&row.coach_id===me;
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
-  if(t==='push_subscriptions'||t==='push_prefs')return row.user_id===me;
+  if(t==='push_subscriptions'||t==='push_prefs'||t==='notifications')return row.user_id===me;
+  if(t==='coach_broadcasts')return prof?.role==='coach'&&row.coach_id===me;
   if(t==='calendar_feeds'||t==='client_exercise_prefs'){const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||(t==='client_exercise_prefs'&&prof?.role==='coach'&&c?.coach_id===me);}
   const c=DB.profiles.find(p=>p.id===row.client_id);return row.client_id===me||c?.coach_id===me;}
 function reloadDB(){const x=localStorage.getItem('fakedb');if(x){const d=JSON.parse(x);for(const k of Object.keys(d))DB[k]=d[k];}}
@@ -66,6 +67,12 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='push_subscriptions'&&op==='update') return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='notifications'&&op!=='select'){
+    if(op!=='update') return {data:null,error:{message:'new row violates row-level security policy'}};
+    const keys=Object.keys(payload||{});
+    if(keys.some(k=>k!=='read_at')) return {data:null,error:{message:'Chỉ được đánh dấu đã đọc'}};
+  }
+  if(t==='coach_broadcasts'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
   if(t==='calendar_feeds'&&op!=='select'){
     if(isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
@@ -246,5 +253,31 @@ export function createClient(){return{auth:{getSession:async()=>({data:{session:
  signOut:async()=>localStorage.removeItem(KEY),updateUser:async()=>({error:null}),
  resetPasswordForEmail:async(email,opts={})=>{reloadDB();DB._reset_calls||=[];DB._reset_calls.push({email,redirectTo:opts?.redirectTo||null,at:new Date().toISOString()});persist();return {error:null};},
  onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:Q,storage:storageApi,functions:functionsApi,
+ async rpc(name,args={}){
+   reloadDB();
+   const me=sess()?.user?.id;
+   const caller=DB.profiles.find(p=>p.id===me);
+   if(name==='send_coach_broadcast'){
+     if(!caller||caller.role!=='coach') return {data:null,error:{message:'Chỉ Coach mới được gửi thông báo chung'}};
+     const title=String(args.p_title||'').trim().slice(0,120);
+     const body=String(args.p_body||'').trim().slice(0,500);
+     if(!title||!body) return {data:null,error:{message:'Tiêu đề và nội dung không được để trống'}};
+     const reqIds=Array.isArray(args.p_client_ids)&&args.p_client_ids.length?args.p_client_ids:null;
+     const targets=DB.profiles.filter(p=>p.role==='client'&&p.coach_id===me&&(reqIds?reqIds.includes(p.id):p.status==='active')).map(p=>p.id);
+     if(!targets.length) return {data:null,error:{message:'Không có khách hàng hợp lệ để gửi'}};
+     DB.coach_broadcasts||=[]; DB.notifications||=[];
+     const bid=uid();
+     const nowIso=new Date().toISOString();
+     DB.coach_broadcasts.push({id:bid,coach_id:me,title,body,recipient_ids:targets,recipient_count:targets.length,created_at:nowIso});
+     for(const cid of targets){
+       const nrow={id:uid(),user_id:cid,kind:'coach_broadcast',title,body,link:'#/client',ref_id:bid,created_at:nowIso,read_at:null};
+       DB.notifications.push(nrow);
+       RT.postMessage({table:'notifications',row:nrow});
+     }
+     persist();
+     return {data:[{broadcast_id:bid,recipient_ids:targets,sent_count:targets.length}],error:null};
+   }
+   return {data:null,error:{message:`function ${name} not found`}};
+ },
  channel(){const ch={subs:[],on(type,cfg,cb){this.subs.push({table:cfg.table,filter:cfg.filter,cb});return this},subscribe(){this.subs.forEach(x=>subs.add(x));return this}};return ch;},
  removeChannel(ch){ch.subs.forEach(x=>subs.delete(x));}};}
