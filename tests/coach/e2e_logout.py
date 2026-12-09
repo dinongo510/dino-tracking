@@ -96,7 +96,7 @@ def run_target(p, name, fake_base, port):
           localStorage.setItem('dcoach_sound', 'off');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-08');
           localStorage.setItem('dcoach_onboarded_v1', '1');
-          localStorage.setItem('dcoach_seen_version', 'v72');
+          localStorage.setItem('dcoach_seen_version', 'v73');
           sessionStorage.setItem('dcoach_intro_shown', '1');
           window.__failSignOut = true;
         }""", DB)

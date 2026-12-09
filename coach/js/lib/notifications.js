@@ -1,4 +1,4 @@
-// DINO-041 — Trung tâm thông báo trong app (chuông + chấm đỏ + nhóm ngày + realtime/polling)
+// DINO-041 + DINO-042 — Trung tâm thông báo trong app (chuông + chấm đỏ + nhóm ngày + chi tiết trong sheet + push click)
 import { sb } from '../supabaseClient.js';
 import { esc, icon, toast } from '../ui.js';
 import { go } from '../router.js';
@@ -11,6 +11,15 @@ let activeUserId = null;
 let pollTimer = null;
 let rtChannel = null;
 let listenersBound = false;
+
+const COACH_SENT_KINDS = new Set([
+  'coach_msg',
+  'new_plan',
+  'plan_updated',
+  'new_nutrition',
+  'checkin_reply',
+  'coach_broadcast',
+]);
 
 // -------------------- Pure helpers (Node-testable) --------------------
 
@@ -84,6 +93,88 @@ export function formatRelativeTimeVi(iso, now = new Date()) {
   if (diffDays < 7) return `${Math.max(2, diffDays)} ngày trước`;
 
   return `${dayItem.slice(8, 10)}/${dayItem.slice(5, 7)}`;
+}
+
+export function formatFullTimeVi(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const vn = new Date(d.getTime() + 7 * 3600_000);
+  const hh = String(vn.getUTCHours()).padStart(2, '0');
+  const mi = String(vn.getUTCMinutes()).padStart(2, '0');
+  const dd = String(vn.getUTCDate()).padStart(2, '0');
+  const mm = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = vn.getUTCFullYear();
+  return `${hh}:${mi} · ${dd}/${mm}/${yyyy}`;
+}
+
+export function senderLabelForNotification(item = {}) {
+  return COACH_SENT_KINDS.has(String(item?.kind || '')) ? 'Coach Dino' : 'DINOMET';
+}
+
+export function actionForNotification(item = {}) {
+  const kind = String(item?.kind || '');
+  if (!kind || kind === 'coach_broadcast') return null;
+
+  const rawLink = String(item?.link || '').trim();
+  if (!rawLink) return null;
+  const hashLink = rawLink.startsWith('#') ? rawLink : (rawLink.includes('#') ? rawLink.slice(rawLink.indexOf('#')) : '');
+  const basePath = hashLink.split('?')[0];
+  if (!basePath || basePath === '#' || basePath === '#/' || basePath === '#/client' || basePath === '#/coach') {
+    return null;
+  }
+
+  let label = 'Mở trang liên quan';
+  if (kind === 'checkin' || kind === 'checkin_reply' || kind === 'checkin_sent') {
+    label = 'Mở check-in';
+  } else if (kind === 'new_nutrition') {
+    label = 'Xem thực đơn';
+  } else if (kind === 'new_plan' || kind === 'plan_updated') {
+    label = 'Xem giáo án';
+  } else if (kind === 'achievement') {
+    label = 'Xem thành tựu';
+  } else if (kind === 'session_done') {
+    label = 'Xem buổi tập';
+  } else if (kind === 'ai_flag' || kind === 'delete_request') {
+    label = 'Mở hồ sơ khách';
+  } else if (kind === 'alert') {
+    label = basePath.includes('/coach/review/') ? 'Xem buổi tập' : 'Mở Hộp việc';
+  } else if (kind === 'coach_msg') {
+    if (basePath.includes('/client/session/')) label = 'Mở buổi tập';
+    else if (basePath.includes('/client/checkin')) label = 'Mở check-in';
+    else if (basePath.includes('/client/plan')) label = 'Xem giáo án';
+    else label = 'Xem chi tiết';
+  } else if (kind === 'client_msg') {
+    if (basePath.includes('/coach/review/')) label = 'Xem buổi tập';
+    else if (basePath.includes('/coach/checkin/')) label = 'Mở check-in';
+    else if (basePath.includes('/coach/client/')) label = 'Mở hồ sơ khách';
+    else label = 'Mở trao đổi';
+  }
+
+  return { label, href: hashLink };
+}
+
+export function findNotificationForPush(items = [], { kind = null, refId = null, hash = null } = {}) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return null;
+  const cleanHash = hash ? String(hash).split('?')[0] : null;
+  if (kind && refId) {
+    const exact = list.find((r) => r.kind === kind && r.ref_id === refId);
+    if (exact) return exact;
+  }
+  if (kind) {
+    const byKind = list.find((r) => r.kind === kind && (!refId || !r.ref_id));
+    if (byKind) return byKind;
+  }
+  if (cleanHash && cleanHash !== '#/client' && cleanHash !== '#/coach') {
+    const byLink = list.find((r) => r.link && String(r.link).split('?')[0] === cleanHash);
+    if (byLink) return byLink;
+  }
+  if (kind) {
+    const anyKind = list.find((r) => r.kind === kind);
+    if (anyKind) return anyKind;
+  }
+  return null;
 }
 
 export function iconNameForKind(kind) {
@@ -217,32 +308,33 @@ export async function markAllNotificationsRead(userId = activeUserId) {
 }
 
 export async function markNotificationReadByPush({ userId = activeUserId, kind = null, refId = null, hash = null } = {}) {
-  if (!userId) return;
+  if (!userId) return null;
   try {
-    const db = await sb();
-    const { data, error } = await db
-      .from('notifications')
-      .select('id, kind, ref_id, link')
-      .eq('user_id', userId)
-      .is('read_at', null)
-      .order('created_at', { ascending: false })
-      .limit(30);
-    if (error || !Array.isArray(data) || !data.length) return;
-
-    const cleanHash = hash ? String(hash).split('?')[0] : null;
-    const matches = data.filter((row) => {
-      if (kind && refId && row.kind === kind && row.ref_id === refId) return true;
-      if (kind && row.kind === kind && (!refId || !row.ref_id)) return true;
-      if (cleanHash && row.link && String(row.link).split('?')[0] === cleanHash) return true;
-      return false;
-    });
-    if (!matches.length) return;
-    const nowIso = new Date().toISOString();
-    for (const m of matches) {
-      await db.from('notifications').update({ read_at: nowIso }).eq('id', m.id).eq('user_id', userId);
+    const items = await fetchNotifications(userId, 40);
+    const hit = findNotificationForPush(items, { kind, refId, hash });
+    if (!hit) return null;
+    if (!hit.read_at) {
+      const nowIso = new Date().toISOString();
+      const db = await sb();
+      await db.from('notifications').update({ read_at: nowIso }).eq('id', hit.id).eq('user_id', userId);
+      hit.read_at = nowIso;
+      setCachedUnreadCount(countUnreadNotifications(items));
     }
-    await refreshUnreadCount(userId);
-  } catch { /* không chặn điều hướng khi offline */ }
+    return hit;
+  } catch {
+    return null;
+  }
+}
+
+export async function openNotificationDetailFromPush(profile, { kind = null, refId = null, hash = null } = {}) {
+  if (!profile?.id) return false;
+  let initialItem = null;
+  try {
+    const items = await fetchNotifications(profile.id, 60);
+    initialItem = findNotificationForPush(items, { kind, refId, hash });
+  } catch { /* fallback mở danh sách */ }
+  await openNotificationsSheet(profile, { initialItem });
+  return Boolean(initialItem);
 }
 
 export async function initNotificationsWatcher(profile) {
@@ -311,9 +403,9 @@ export function stopNotificationsWatcher() {
   }
 }
 
-// -------------------- Sheet Thông báo (div overlay) --------------------
+// -------------------- Sheet Thông báo + Màn chi tiết (div overlay) --------------------
 
-export async function openNotificationsSheet(profile) {
+export async function openNotificationsSheet(profile, { initialItem = null } = {}) {
   if (typeof document === 'undefined' || !profile?.id) return;
   document.getElementById('notifSheetOverlay')?.remove();
 
@@ -328,24 +420,41 @@ export async function openNotificationsSheet(profile) {
   ov.setAttribute('aria-label', 'Thông báo');
 
   ov.innerHTML = `
-    <div class="tools-overlay__panel">
+    <div class="tools-overlay__panel notif-panel">
       <div class="sheet-handle"></div>
-      <div class="row row--between" style="flex:none;margin-bottom:8px;gap:8px">
-        <strong style="font-size:17px">Thông báo</strong>
-        <div class="row" style="gap:6px;flex:none">
-          <button type="button" class="btn btn--ghost small" id="btnNotifRefreshApp" style="min-height:34px;padding:0 10px;font-size:12px">
-            ${icon('refresh', 14)}
-            <span>Làm mới app</span>
-          </button>
-          <button type="button" class="btn btn--ghost small" id="btnNotifClose" aria-label="Đóng" style="min-height:34px;padding:0 8px">${icon('close', 18)}</button>
+      <div class="notif-viewport">
+        <div class="notif-stage" id="notifStage">
+          <section class="notif-pane" id="notifListPane" aria-label="Danh sách thông báo">
+            <div class="row row--between" style="flex:none;margin-bottom:8px;gap:8px">
+              <strong style="font-size:17px">Thông báo</strong>
+              <div class="row" style="gap:6px;flex:none">
+                <button type="button" class="btn btn--ghost small" id="btnNotifRefreshApp" style="min-height:34px;padding:0 10px;font-size:12px">
+                  ${icon('refresh', 14)}
+                  <span>Làm mới app</span>
+                </button>
+                <button type="button" class="btn btn--ghost small" id="btnNotifClose" aria-label="Đóng" style="min-height:34px;padding:0 8px">${icon('close', 18)}</button>
+              </div>
+            </div>
+            <div id="notifActionBar" class="row row--between" style="flex:none;margin-bottom:8px;min-height:28px" hidden>
+              <span id="notifUnreadSummary" class="small muted"></span>
+              <button type="button" class="btn btn--ghost small" id="btnNotifReadAll" style="min-height:32px;padding:0 10px;font-size:12px">Đánh dấu đã đọc hết</button>
+            </div>
+            <div class="tools-sheet__body stack" id="notifSheetBody" style="gap:10px">
+              <p class="small muted center" style="padding:24px 0">Đang tải thông báo…</p>
+            </div>
+          </section>
+
+          <section class="notif-pane" id="notifDetailPane" aria-label="Chi tiết thông báo">
+            <div class="row row--between" style="flex:none;margin-bottom:10px;gap:8px">
+              <button type="button" class="btn btn--ghost small" id="btnNotifBack" style="min-height:34px;padding:0 10px;gap:4px">
+                ${icon('arrowLeft', 16)}
+                <span>Quay lại</span>
+              </button>
+              <button type="button" class="btn btn--ghost small" id="btnNotifDetailClose" aria-label="Đóng" style="min-height:34px;padding:0 8px">${icon('close', 18)}</button>
+            </div>
+            <div class="tools-sheet__body stack" id="notifDetailWrap" style="gap:12px"></div>
+          </section>
         </div>
-      </div>
-      <div id="notifActionBar" class="row row--between" style="flex:none;margin-bottom:8px;min-height:28px" hidden>
-        <span id="notifUnreadSummary" class="small muted"></span>
-        <button type="button" class="btn btn--ghost small" id="btnNotifReadAll" style="min-height:32px;padding:0 10px;font-size:12px">Đánh dấu đã đọc hết</button>
-      </div>
-      <div class="tools-sheet__body stack" id="notifSheetBody" style="gap:10px">
-        <p class="small muted center" style="padding:24px 0">Đang tải thông báo…</p>
       </div>
     </div>`;
 
@@ -362,7 +471,11 @@ export async function openNotificationsSheet(profile) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   ov.querySelector('#btnNotifClose').onclick = close;
+  ov.querySelector('#btnNotifDetailClose').onclick = close;
   ov.onclick = (e) => { if (e.target === ov) close(); };
+
+  const stageEl = ov.querySelector('#notifStage');
+  const detailWrap = ov.querySelector('#notifDetailWrap');
 
   ov.querySelector('#btnNotifRefreshApp').onclick = async (ev) => {
     const btn = ev.currentTarget;
@@ -376,6 +489,51 @@ export async function openNotificationsSheet(profile) {
   };
 
   let items = [];
+
+  const showListPane = () => {
+    stageEl?.classList.remove('notif-stage--detail');
+  };
+
+  const openDetailPane = (item) => {
+    if (!item || !detailWrap || !stageEl) return;
+    if (!item.read_at) {
+      item.read_at = new Date().toISOString();
+      drawList();
+      markNotificationRead(item.id, profile.id).catch(() => {});
+    }
+    const sender = senderLabelForNotification(item);
+    const fullTime = formatFullTimeVi(item.created_at) || formatRelativeTimeVi(item.created_at);
+    const act = actionForNotification(item);
+
+    detailWrap.innerHTML = `
+      <div class="card card--hi stack notif-detail-card" id="notifDetailCard" style="margin:0;gap:12px">
+        <div class="row" style="gap:10px;align-items:center">
+          <span class="notif-detail__ico">${icon(iconNameForKind(item.kind), 20)}</span>
+          <div style="flex:1;min-width:0">
+            <div class="small" style="font-weight:700;color:var(--tint)">${esc(sender)}</div>
+            <div class="small muted">${esc(fullTime)}</div>
+          </div>
+        </div>
+        <h2 id="notifDetailTitle" style="margin:0;font-size:18px;line-height:1.35">${esc(item.title || 'Thông báo')}</h2>
+        <div id="notifDetailBody" class="notif-detail__body">${esc(item.body || 'Không có nội dung bổ sung.')}</div>
+        ${act ? `<button type="button" class="btn btn--primary btn--block" id="btnNotifDetailGo">${esc(act.label)} →</button>` : ''}
+      </div>`;
+
+    const goBtn = detailWrap.querySelector('#btnNotifDetailGo');
+    if (goBtn && act) {
+      goBtn.onclick = () => {
+        close();
+        go(act.href);
+      };
+    }
+
+    stageEl.classList.add('notif-stage--detail');
+  };
+
+  ov.querySelector('#btnNotifBack').onclick = () => {
+    showListPane();
+  };
+
   const drawList = () => {
     const bodyEl = ov.querySelector('#notifSheetBody');
     const barEl = ov.querySelector('#notifActionBar');
@@ -428,18 +586,10 @@ export async function openNotificationsSheet(profile) {
     `).join('');
 
     bodyEl.querySelectorAll('[data-notif-id]').forEach((rowBtn) => {
-      rowBtn.onclick = async () => {
+      rowBtn.onclick = () => {
         const id = rowBtn.dataset.notifId;
         const item = items.find((x) => x.id === id);
-        if (!item) return;
-        if (!item.read_at) {
-          item.read_at = new Date().toISOString();
-          setCachedUnreadCount(countUnreadNotifications(items));
-          markNotificationRead(item.id, profile.id).catch(() => {});
-        }
-        close();
-        const targetLink = item.link && String(item.link).startsWith('#') ? item.link : '#/client';
-        go(targetLink);
+        if (item) openDetailPane(item);
       };
     });
   };
@@ -460,7 +610,13 @@ export async function openNotificationsSheet(profile) {
 
   try {
     items = await fetchNotifications(profile.id, 60);
-    if (!closed) drawList();
+    if (!closed) {
+      drawList();
+      if (initialItem) {
+        const matched = items.find((x) => x.id === initialItem.id) || initialItem;
+        openDetailPane(matched);
+      }
+    }
   } catch {
     if (!closed) {
       const bodyEl = ov.querySelector('#notifSheetBody');

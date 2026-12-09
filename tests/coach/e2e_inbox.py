@@ -80,7 +80,7 @@ def run_target(p, name, fake_base, port):
           sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v72');
+          localStorage.setItem('dcoach_seen_version', 'v73');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-09');
           localStorage.setItem('dcoach_install_guide_seen', '1');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -105,12 +105,25 @@ def run_target(p, name, fake_base, port):
         ok('2 Sheet Thông báo nhóm đúng Hôm nay / Hôm qua / Trước đó và đánh dấu 2 dòng chưa đọc',
            has_today and has_yest and has_older and unread_rows_before == 2 and unread_dots_before == 2)
 
-        # 3. Bấm dòng thứ 2 (Check-in) -> mất chấm đỏ, badge còn 1, điều hướng tới #/client/checkin
+        # 3. Bấm dòng thứ 2 (Check-in) -> mở chi tiết ngay trong sheet (KHÔNG nhảy trang vội), mất chấm đỏ, badge còn 1, bấm Quay lại về list, mở lại bấm "Mở check-in" mới đi trang
         pg.locator('#notifSheetOverlay [data-notif-id="n2"]').click()
-        pg.wait_for_function("() => location.hash.startsWith('#/client/checkin')", timeout=4000)
+        pg.wait_for_selector('#notifStage.notif-stage--detail #notifDetailCard', timeout=4000)
         pg.wait_for_function("() => document.getElementById('bellBadge')?.textContent === '1'", timeout=4000)
-        ok('3 Bấm thông báo check-in -> đi tới #/client/checkin và giảm chấm đỏ còn 1',
-           pg.evaluate("location.hash.startsWith('#/client/checkin') && document.getElementById('bellBadge')?.textContent === '1'"))
+        stay_on_home = pg.evaluate("location.hash === '#/client'")
+        det_txt = pg.locator('#notifDetailCard').text_content()
+        has_go_btn = pg.locator('#btnNotifDetailGo').count() == 1 and 'Mở check-in' in pg.locator('#btnNotifDetailGo').text_content()
+        pg.click('#btnNotifBack')
+        pg.wait_for_function("() => !document.getElementById('notifStage')?.classList.contains('notif-stage--detail')", timeout=3000)
+        n2_dot_gone = pg.locator('#notifSheetOverlay [data-notif-id="n2"] .notif-dot').count() == 0
+        ok('3a Bấm thông báo mở trang chi tiết trong sheet, giữ nguyên màn, hiện nút Mở check-in & giảm chấm đỏ',
+           stay_on_home and 'trả lời check-in' in det_txt and 'Coach Dino' in det_txt and has_go_btn and n2_dot_gone)
+
+        pg.locator('#notifSheetOverlay [data-notif-id="n2"]').click()
+        pg.wait_for_selector('#btnNotifDetailGo', timeout=3000)
+        pg.click('#btnNotifDetailGo')
+        pg.wait_for_function("() => location.hash.startsWith('#/client/checkin')", timeout=4000)
+        ok('3b Bấm "Mở check-in" trong chi tiết -> điều hướng tới #/client/checkin',
+           pg.evaluate("location.hash.startsWith('#/client/checkin')"))
 
         # 4. Mở lại sheet -> bấm "Đánh dấu đã đọc hết" -> badge ẩn, hết chấm đỏ
         pg.click('#btnBell')
@@ -160,7 +173,7 @@ def run_target(p, name, fake_base, port):
            'Chưa có thông báo nào' in pg.locator('#notifEmptyState').text_content())
         pg.click('#btnNotifClose')
 
-        # 8. Coach bell + bấm thông báo đi đúng trang + gửi thông báo chung (1c)
+        # 8. Coach bell + bấm thông báo mở chi tiết rồi bấm nút đi đúng trang
         pg.evaluate("""d => {
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'c1' } }));
@@ -172,28 +185,34 @@ def run_target(p, name, fake_base, port):
         pg.click('#btnBell')
         pg.wait_for_selector('#notifSheetOverlay [data-notif-id="nc1"]', timeout=4000)
         pg.click('#notifSheetOverlay [data-notif-id="nc1"]')
+        pg.wait_for_selector('#notifStage.notif-stage--detail #btnNotifDetailGo', timeout=4000)
+        pg.click('#btnNotifDetailGo')
         pg.wait_for_function("() => location.hash === '#/coach/checkin/ci1'", timeout=4000)
         pg.wait_for_function("() => document.getElementById('bellBadge')?.textContent === '1'", timeout=4000)
-        ok('8 Coach: chuông đúng số, bấm thông báo check-in đi tới #/coach/checkin/ci1',
+        ok('8 Coach: chuông đúng số, bấm chi tiết rồi đi tới #/coach/checkin/ci1',
            pg.evaluate("location.hash === '#/coach/checkin/ci1' && document.getElementById('bellBadge')?.textContent === '1'"))
 
-        # 9. Coach gửi thông báo chung cho khách (chỉ chọn Khách A, kiểm tra lịch sử + Khách A thấy)
+        # 9. Coach gửi thông báo chung cho khách + bấm dòng lịch sử xem toàn văn & danh sách khách nhận
         pg.goto(base + '#/coach')
         pg.wait_for_selector('#btnCoachBroadcast', timeout=5000)
         pg.click('#btnCoachBroadcast')
         pg.wait_for_selector('#coachBroadcastOverlay #bcTitle', timeout=4000)
-        # Bỏ chọn Khách B (a2), chỉ giữ Khách A (a1)
         pg.locator('#bcClientList input[value="a2"]').uncheck()
         pg.fill('#bcTitle', 'Thông báo lịch nghỉ lễ')
-        pg.fill('#bcBody', 'Phòng tập nghỉ thứ Sáu, mọi người tập bù thứ Bảy nhé.')
+        pg.fill('#bcBody', 'Phòng tập nghỉ thứ Sáu.\nThứ Bảy tập bù lúc 8h sáng nhé.')
         pg.click('#btnBcSubmit')
         pg.wait_for_function("() => (document.getElementById('bcHistoryCard')?.textContent || '').includes('Thông báo lịch nghỉ lễ')", timeout=5000)
         hist_txt = pg.locator('#bcHistoryCard').text_content()
-        ok('9 Coach gửi thông báo chung & hiện ngay trong Lịch sử đã gửi',
-           'Thông báo lịch nghỉ lễ' in hist_txt and 'Đã gửi tới 1 khách' in hist_txt)
+        pg.locator('#bcHistoryCard [data-bc-id]').first.click()
+        pg.wait_for_selector('#bcStage.notif-stage--detail #bcDetailCard', timeout=4000)
+        bc_det_txt = pg.locator('#bcDetailCard').text_content()
+        bc_rec_txt = pg.locator('#bcDetailRecipients').text_content()
+        ok('9 Coach gửi thông báo chung & bấm dòng lịch sử xem toàn văn + tên khách nhận',
+           'Thông báo lịch nghỉ lễ' in hist_txt and 'Thứ Bảy tập bù' in bc_det_txt and 'Khách A' in bc_rec_txt and 'Khách B' not in bc_rec_txt)
+        pg.click('#btnBcBack')
         pg.click('#btnBcClose')
 
-        # Khách A đăng nhập lại -> thấy thông báo chung trong chuông; Khách B không thấy
+        # 10. Khách A mở broadcast trong chuông -> đọc đầy đủ KHÔNG có nút điều hướng; Khách B không bị gửi nhầm
         pg.evaluate("""() => {
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
         }""")
@@ -203,7 +222,21 @@ def run_target(p, name, fake_base, port):
         pg.click('#btnBell')
         pg.wait_for_selector('#notifSheetOverlay .notif-row', timeout=4000)
         notif_txt_a1 = pg.locator('#notifSheetBody').text_content()
-        pg.click('#btnNotifClose')
+        pg.locator('#notifSheetOverlay .notif-row', has_text='Thông báo lịch nghỉ lễ').click()
+        pg.wait_for_selector('#notifStage.notif-stage--detail #notifDetailCard', timeout=4000)
+        bc_client_txt = pg.locator('#notifDetailCard').text_content()
+        no_nav_btn_for_bc = pg.locator('#btnNotifDetailGo').count() == 0
+        ok('10a Khách A mở chi tiết broadcast thấy toàn văn + Coach Dino và KHÔNG có nút đi trang khác',
+           'Thứ Bảy tập bù' in bc_client_txt and 'Coach Dino' in bc_client_txt and no_nav_btn_for_bc)
+        pg.click('#btnNotifDetailClose')
+
+        # 10b. Giả lập bấm Web Push lúc mở app (?notif_kind=coach_broadcast) -> mở thẳng detail pane
+        pg.goto(base + '?notif_kind=coach_broadcast#/client')
+        pg.wait_for_selector('#notifSheetOverlay #notifStage.notif-stage--detail #notifDetailCard', timeout=6000)
+        push_detail_txt = pg.locator('#notifDetailCard').text_content()
+        ok('10b Bấm push notification mở thẳng trang chi tiết thông báo (không kẹt ở Home)',
+           'Thông báo lịch nghỉ lễ' in push_detail_txt and 'Thứ Bảy tập bù' in push_detail_txt)
+        pg.click('#btnNotifDetailClose')
 
         pg.evaluate("""() => {
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a2' } }));
@@ -212,10 +245,10 @@ def run_target(p, name, fake_base, port):
         pg.wait_for_selector('#btnBell', timeout=5000)
         pg.wait_for_timeout(300)
         a2_hidden = pg.evaluate("document.getElementById('bellBadge')?.hidden === true")
-        ok('10 Khách A nhận được thông báo chung của Coach, Khách B không bị gửi nhầm',
+        ok('11 Khách B không nhận nhầm thông báo chung',
            'Thông báo lịch nghỉ lễ' in notif_txt_a1 and a2_hidden)
 
-        ok('11 Không có lỗi JS phát sinh', len(errs) == 0)
+        ok('12 Không có lỗi JS phát sinh', len(errs) == 0)
         if errs:
             print('JS ERRORS:', errs)
     finally:

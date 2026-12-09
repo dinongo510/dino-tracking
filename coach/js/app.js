@@ -168,12 +168,14 @@ addEventListener('dino:route-done', (e) => {
   }
 });
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
-const handlePushRead = async ({ kind = null, refId = null, hash = null } = {}) => {
+const handlePushOpen = async ({ kind = null, refId = null, hash = null } = {}) => {
   try {
     const s = await getSession();
     if (!s?.user?.id) return;
-    const { markNotificationReadByPush } = await import('./lib/notifications.js');
-    await markNotificationReadByPush({ userId: s.user.id, kind, refId, hash });
+    const p = await getProfile().catch(() => null);
+    if (!p?.id) return;
+    const { openNotificationDetailFromPush } = await import('./lib/notifications.js');
+    await openNotificationDetailFromPush(p, { kind, refId, hash });
   } catch { /* */ }
 };
 if ('serviceWorker' in navigator) {
@@ -186,9 +188,8 @@ if ('serviceWorker' in navigator) {
     reloaded = true; location.reload();
   });
   navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data?.type === 'PUSH_NAVIGATE' && e.data.hash) {
-      handlePushRead({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash });
-      location.hash = e.data.hash;
+    if (e.data?.type === 'PUSH_NAVIGATE') {
+      handlePushOpen({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash || null });
     }
   });
   const isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
@@ -233,7 +234,7 @@ if ('serviceWorker' in navigator) {
         qNotif.delete('notif_ref');
         const cleanSearch = qNotif.toString();
         history.replaceState(null, '', location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + location.hash);
-        handlePushRead({ kind: nKind, refId: nRef, hash: location.hash });
+        handlePushOpen({ kind: nKind, refId: nRef, hash: location.hash });
       }
     } catch { /* */ }
     // DINO-035: Hướng dẫn từng bước tự động cho khách/coach mới sau khi intro xong

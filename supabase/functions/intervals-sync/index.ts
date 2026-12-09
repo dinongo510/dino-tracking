@@ -1,14 +1,25 @@
-// DINO-029b — Edge Function: intervals-sync (v2: số liệu đầy đủ, không làm tròn + split từng km)
+// DINO-029b + DINO-042 — Edge Function: intervals-sync (v2 + khóa bảo mật x-cron-secret / JWT user)
 // Kéo buổi chạy từ Intervals.icu (Zepp/Amazfit, Garmin… đã liên kết) về DINOMET thành buổi tự do đã hoàn thành.
-// Buổi đã nhập trong khoảng LOOKBACK_DAYS được LÀM MỚI số liệu (nếu Intervals cập nhật) thay vì bỏ qua.
-// Gọi bởi pg_cron mỗi 15 phút và bởi intervals-link sau khi khách kết nối.
+// 1. Có x-cron-secret hợp lệ -> đồng bộ tất cả (pg_cron).
+// 2. Có JWT người dùng hợp lệ -> chỉ đồng bộ của chính người đó (1 lần / 2 phút / người).
+// 3. Còn lại (anon key trơn) -> 401.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { authorizeIntervalsSync, isSyncRateLimited } from './auth.ts';
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 
 const RUN_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun']);
 const LOOKBACK_DAYS = 3;
 
 function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 function vnDate(d: Date): string {
   return new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -66,14 +77,59 @@ function buildSplits(streams: Array<{ type: string; data: number[] }>): Split[] 
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  if (!url || !serviceKey) return json(500, { error: 'server_misconfigured' });
+  if (!url || !anonKey || !serviceKey) return json(500, { error: 'server_misconfigured' });
   const svc = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const { data: links, error: linkErr } = await svc
-    .from('intervals_links').select('client_id, athlete_id, api_key').eq('enabled', true);
+  const authHeader = req.headers.get('Authorization') || '';
+  const cronSecret = String(req.headers.get('x-cron-secret') || '').trim();
+  const authRes = await authorizeIntervalsSync({
+    cronSecret,
+    authHeader,
+    async verifyCronSecret(pSecret) {
+      const { data, error } = await svc.rpc('verify_cron_secret', { p_secret: pSecret });
+      return !error && data === true;
+    },
+    async getUserByJwt(token) {
+      const userClient = createClient(url, anonKey, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+        auth: { persistSession: false },
+      });
+      const { data, error } = await userClient.auth.getUser(token);
+      if (error || !data?.user) return null;
+      return data.user;
+    },
+  });
+  if (!authRes.ok) return json(authRes.status, { error: authRes.error });
+
+  if (authRes.mode === 'user') {
+    const { data: recent } = await svc
+      .from('push_log')
+      .select('sent_at')
+      .eq('user_id', authRes.userId)
+      .eq('kind', 'intervals_sync_rate')
+      .order('sent_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (isSyncRateLimited(recent?.sent_at)) {
+      return json(429, { error: 'rate_limited' });
+    }
+    await svc.from('push_log').insert({
+      user_id: authRes.userId,
+      kind: 'intervals_sync_rate',
+      ref_key: `sync:${crypto.randomUUID()}`,
+    });
+  }
+
+  let linksQuery = svc.from('intervals_links').select('client_id, athlete_id, api_key').eq('enabled', true);
+  if (authRes.mode === 'user') {
+    linksQuery = linksQuery.eq('client_id', authRes.userId);
+  }
+  const { data: links, error: linkErr } = await linksQuery;
   if (linkErr) return json(500, { error: 'links_failed' });
 
   const { data: runEx } = await svc.from('exercises').select('id').eq('name_en', 'Easy Run').limit(1).maybeSingle();

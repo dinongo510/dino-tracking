@@ -1,11 +1,13 @@
-// DINO-025b + DINO-041 — Supabase Edge Function: push-cron (nhắc sáng 07:00 VN & check-in Chủ nhật 19:00 VN + dọn notifications > 90 ngày)
+// DINO-025b + DINO-041 + DINO-042 — Supabase Edge Function: push-cron
+// Yêu cầu header x-cron-secret hợp lệ (verify_cron_secret RPC). Không log giá trị header.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { NOTIFICATION_RETENTION_DAYS, sendToUser, vnDateISO, vnIsoWeekKey, vnMondayISO } from './push.ts';
 import { buildCheckinTargets, buildMorningTargets } from './logic.ts';
+import { authorizeCronRequest, extractCronSecret } from './auth.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -26,6 +28,16 @@ Deno.serve(async (req: Request) => {
     return json(500, { error: 'server_misconfigured' });
   }
 
+  const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const cronSecret = extractCronSecret(req.headers);
+  const authRes = await authorizeCronRequest(cronSecret, async (pSecret) => {
+    const { data, error } = await service.rpc('verify_cron_secret', { p_secret: pSecret });
+    return !error && data === true;
+  });
+  if (!authRes.ok) {
+    return json(authRes.status, { error: authRes.error });
+  }
+
   let body: { job?: unknown } = {};
   try { body = await req.json(); } catch { return json(400, { error: 'invalid_job' }); }
   const job = typeof body.job === 'string' ? body.job.trim() : '';
@@ -33,7 +45,6 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: 'invalid_job' });
   }
 
-  const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const now = new Date();
   let targets = [];
 

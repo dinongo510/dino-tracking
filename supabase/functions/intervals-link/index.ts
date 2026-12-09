@@ -84,9 +84,15 @@ Deno.serve(async (req: Request) => {
     }, { onConflict: 'client_id' });
     if (upErr) return json(500, { error: 'save_failed' });
 
-    // Kích đồng bộ ngay (không chờ kết quả)
+    // Kích đồng bộ ngay cho chính người dùng qua JWT (không dùng anon key trơn)
     const kick = fetch(`${url}/functions/v1/intervals-sync`, {
-      method: 'POST', headers: { Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' }, body: '{}',
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${m[1]}`,
+        apikey: anon,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
     }).catch(() => {});
     (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil?.(kick);
     return json(200, { linked: true, athlete: mask(athlete) });

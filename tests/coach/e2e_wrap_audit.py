@@ -122,6 +122,12 @@ def make_db():
             {'id': 'mm1', 'client_id': 'a1', 'context_type': 'session', 'context_id': 'today', 'author_id': 'c1', 'body': 'Chị Nguyễn Thị Phương Thảo nhớ khởi động kỹ khớp hông trước khi vào Romanian Deadlift with Dumbbells 102,5 kg nhé!', 'created_at': D(0) + 'T07:00:00Z'},
             {'id': 'mm2', 'client_id': 'a1', 'context_type': 'general', 'context_id': None, 'author_id': 'c1', 'body': 'Tuần này nhớ ăn đủ 1.250 kcal bữa sau tập và ngủ đủ 8 tiếng mỗi đêm để hồi phục.', 'created_at': D(0) + 'T07:30:00Z'},
         ],
+        'notifications': [
+            {'id': 'nf1', 'user_id': 'c1', 'kind': 'checkin_sent', 'title': 'Khách vừa check-in tuần', 'body': 'Nguyễn Thị Phương Thảo đã gửi số đo tuần mới.', 'link': '#/coach/checkin/ci1', 'ref_id': 'ci1', 'created_at': D(0) + 'T08:00:00Z', 'read_at': None},
+        ],
+        'coach_broadcasts': [
+            {'id': 'bc1', 'coach_id': 'c1', 'title': 'Nhắc lịch nghỉ lễ tuần tới', 'body': 'Thứ Sáu phòng tập nghỉ, thứ Bảy tập bù lúc 8h sáng nhé!', 'recipient_ids': ['a1'], 'recipient_count': 1, 'created_at': D(0) + 'T07:00:00Z'},
+        ],
     }
 
 AUDIT_JS = """(checkCenter) => {
@@ -221,7 +227,12 @@ AUDIT_JS = """(checkCenter) => {
     return lines;
   }
 
-  const activeOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #watchGuideOverlay, #watchLinkOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay');
+  const rawOverlay = document.querySelector('#sharePreviewOverlay, #wrappedOverlay, #toolsSheet, #swapSheet, #fsTimerOverlay, #accountSheet[open], #tourOverlay, .tour-help-overlay, #installGuideOverlay, #watchGuideOverlay, #watchLinkOverlay, #consentGateOverlay, #resendInviteOverlay, #deleteAccountOverlay, #notifSheetOverlay, #coachBroadcastOverlay');
+  let activeOverlay = rawOverlay;
+  if (rawOverlay && (rawOverlay.id === 'notifSheetOverlay' || rawOverlay.id === 'coachBroadcastOverlay')) {
+    const isDet = Boolean(rawOverlay.querySelector('.notif-stage--detail'));
+    activeOverlay = rawOverlay.querySelector(isDet ? (rawOverlay.id === 'notifSheetOverlay' ? '#notifDetailPane' : '#bcDetailPane') : (rawOverlay.id === 'notifSheetOverlay' ? '#notifListPane' : '#bcListPane')) || rawOverlay;
+  }
   const rootEl = activeOverlay || document;
 
   const singleLineCandidates = rootEl.querySelectorAll(
@@ -233,7 +244,7 @@ AUDIT_JS = """(checkCenter) => {
   for (const el of singleLineCandidates) {
     if (!isVisible(el)) continue;
     if (el.closest('[data-wrap-ok]')) continue;
-    if (el.classList.contains('skin-opt') || el.classList.contains('tour-help-tile') || el.classList.contains('rec-card') || el.classList.contains('mood-btn')) continue;
+    if (el.classList.contains('skin-opt') || el.classList.contains('tour-help-tile') || el.classList.contains('rec-card') || el.classList.contains('mood-btn') || el.classList.contains('notif-row')) continue;
     if (el.classList.contains('wrapped-title') && (el.textContent || '').trim().length > 26) continue;
     // Allow stacked exercise title H1/H2 only if long > 28 chars without orphan
     const sub = el.querySelector('.btn-sub, .px-btn-sub, .px-btn-tag, .menu-row__sub, .menu-row__right');
@@ -261,7 +272,7 @@ AUDIT_JS = """(checkCenter) => {
       issues.push({ kind: 'text_overflow', sel: selOf(el), text: (el.textContent || '').trim().slice(0, 60) });
     }
     // Check edge_touch: visible text inside button/chip/tab/seg-btn/badge/pill touching container edge
-    if (lines.length === 1 && el.matches('button, a.btn, .chip, .tab, .seg-btn, .badge, .pill') && !el.classList.contains('icon-btn')) {
+    if (lines.length === 1 && el.matches('button, a.btn, .chip, .tab, .seg-btn, .badge, .pill') && !el.classList.contains('icon-btn') && !el.classList.contains('bell-btn')) {
       const er = el.getBoundingClientRect();
       const l = lines[0];
       if (er.width >= 28 && er.height >= 20) {
@@ -440,7 +451,7 @@ def login(pg, base, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(base + '#/login')
     pg.evaluate(
-        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v72'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
+        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v73'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
         [uid, route_hash],
     )
     pg.reload()
@@ -663,6 +674,8 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                             settle(pg, 'main')
                             audit_screen('coach_home')
                             dismiss_popups()
+                            nav(pg, '#/coach')
+                            settle(pg, '#btnCoachBroadcast')
                             pg.click('#btnCoachBroadcast')
                             settle(pg, '#coachBroadcastOverlay #bcTitle')
                             audit_screen('coach_broadcast_sheet')
@@ -690,9 +703,22 @@ def run_audit(mode_arg, port, browser_arg, check_center):
 
                             dismiss_popups()
                             pg.click('#btnBell')
-                            settle(pg, '#notifSheetOverlay')
+                            settle(pg, '#notifSheetOverlay .notif-row')
                             audit_screen('notif_sheet')
-                            pg.click('#btnNotifClose')
+                            pg.click('#notifSheetOverlay .notif-row')
+                            settle(pg, '#notifStage.notif-stage--detail #notifDetailCard')
+                            audit_screen('notif_detail_pane')
+                            pg.click('#btnNotifDetailClose')
+
+                            dismiss_popups()
+                            nav(pg, '#/coach')
+                            settle(pg, '#btnCoachBroadcast')
+                            pg.click('#btnCoachBroadcast')
+                            settle(pg, '#bcHistoryCard [data-bc-id]')
+                            pg.click('#bcHistoryCard [data-bc-id]')
+                            settle(pg, '#bcStage.notif-stage--detail #bcDetailCard')
+                            audit_screen('bc_detail_pane')
+                            pg.click('#btnBcDetailClose')
 
                             dismiss_popups()
                             pg.evaluate("""async () => {
