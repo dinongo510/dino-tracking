@@ -172,7 +172,10 @@ export async function coachHomeView({ profile }) {
       </button>
       <div style="display:none"><button id="out">Đăng xuất</button></div>
     </div>
-    ${active ? '<div style="margin-bottom:10px"><button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai">Tóm tắt tất cả khách tuần này</button></div>' : ''}
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      ${active ? '<button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai">Tóm tắt tất cả khách tuần này</button>' : ''}
+      <button type="button" class="btn btn--ghost small" id="btnCoachBroadcast">${icon('bell', 15)} Gửi thông báo cho khách</button>
+    </div>
     <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
 
     <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
@@ -379,6 +382,11 @@ export async function coachHomeView({ profile }) {
     } finally {
       btn.disabled = false;
     }
+  });
+
+  $('#btnCoachBroadcast')?.addEventListener('click', async () => {
+    const { openCoachBroadcastSheet } = await import('./broadcast.js');
+    openCoachBroadcastSheet(profile);
   });
 
   $('#btnInvite').onclick = () => $('#dlgInvite').showModal();

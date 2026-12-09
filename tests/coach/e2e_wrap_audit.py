@@ -440,7 +440,7 @@ def login(pg, base, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(base + '#/login')
     pg.evaluate(
-        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
+        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v72'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
         [uid, route_hash],
     )
     pg.reload()
@@ -662,6 +662,11 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                             login(pg, base, 'c1', '#/coach')
                             settle(pg, 'main')
                             audit_screen('coach_home')
+                            dismiss_popups()
+                            pg.click('#btnCoachBroadcast')
+                            settle(pg, '#coachBroadcastOverlay #bcTitle')
+                            audit_screen('coach_broadcast_sheet')
+                            pg.click('#btnBcClose')
                             coach_screens = [
                                 ('coach_inbox', '#/coach/inbox', 'main'),
                                 ('coach_library', '#/coach/library', 'main'),
@@ -682,6 +687,21 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                                 audit_screen(sname)
                                 if sname == 'coach_client':
                                     maybe_shot('8_pixel_coach_client')
+
+                            dismiss_popups()
+                            pg.click('#btnBell')
+                            settle(pg, '#notifSheetOverlay')
+                            audit_screen('notif_sheet')
+                            pg.click('#btnNotifClose')
+
+                            dismiss_popups()
+                            pg.evaluate("""async () => {
+                              const { openWhatsNewSheet } = await import('/coach/js/lib/whatsNew.js');
+                              await openWhatsNewSheet({ role: 'coach', showHistory: true });
+                            }""")
+                            settle(pg, '#whatsNewOverlay')
+                            audit_screen('whats_new_sheet')
+                            pg.click('#btnWhatsNewDone')
 
                             dismiss_popups()
                             pg.click('#btnAvatar')

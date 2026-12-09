@@ -1,5 +1,6 @@
 // DINO-039 — Sao lưu toàn bộ dữ liệu Coach sang JSON & nhắc sao lưu Chủ nhật
 import { sb } from '../supabaseClient.js';
+import { getRunningSwVersion } from './appUpdate.js';
 
 export const LAST_BACKUP_KEY = 'dcoach_last_backup_at';
 export const BACKUP_VERSION = '0.39';
@@ -130,7 +131,7 @@ export async function exportCoachBackupJson({ coachId = null, db = null, now = n
   return {
     app: 'DINOMET',
     version: BACKUP_VERSION,
-    sw_version: 'dcoach-v71',
+    sw_version: getRunningSwVersion(),
     exported_at: now.toISOString(),
     coach_id: coachId,
     includes_binary_storage: false,

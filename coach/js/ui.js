@@ -100,6 +100,7 @@ const ICONS = {
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  refresh: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
 };
 export const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -135,15 +136,26 @@ export function topbar(profile) {
   const avatarContent = profile.avatar_url
     ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
     : esc(initials);
+  const cachedUnread = typeof window !== 'undefined' ? Math.max(0, Math.floor(Number(window.__dcoachUnreadCount) || 0)) : 0;
+  const badgeTxt = cachedUnread > 9 ? '9+' : (cachedUnread > 0 ? String(cachedUnread) : '');
   bar.innerHTML = `
     <div class="topbar-left">
       <img src="${artSrc('/coach/icons/logo-mark.png', currentTheme())}" data-neon-src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>
-    <button id="btnAvatar" data-tour="topbar-avatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
+    <div class="topbar-right">
+      <button id="btnBell" type="button" data-tour="topbar-bell" class="bell-btn" aria-label="${badgeTxt ? `Thông báo (${cachedUnread} chưa đọc)` : 'Thông báo'}">
+        ${icon('bell', 19)}
+        <span id="bellBadge" class="bell-badge"${badgeTxt ? '' : ' hidden'}>${esc(badgeTxt)}</span>
+      </button>
+      <button id="btnAvatar" data-tour="topbar-avatar" class="avatar-btn" aria-label="Tài khoản" style="padding:0;overflow:hidden">${avatarContent}</button>
+    </div>
   `;
   bar.hidden = false;
+  $('#btnBell').onclick = () => {
+    import('./lib/notifications.js').then(({ openNotificationsSheet }) => openNotificationsSheet(profile)).catch(() => {});
+  };
   $('#btnAvatar').onclick = () => accountSheet(profile);
 
   if (profile.avatar_path && !profile.avatar_url) {
@@ -422,10 +434,11 @@ export function mountPushPanel({
 export async function accountSheet(profile) {
   const dlg = $('#accountSheet');
   if (!dlg) return;
-  const [{ themePickerHtml, bindThemePicker }, { skinPickerHtml, bindSkinPicker }, backupLib] = await Promise.all([
+  const [{ themePickerHtml, bindThemePicker }, { skinPickerHtml, bindSkinPicker }, backupLib, appUpdateLib] = await Promise.all([
     import('./lib/theme.js'),
     import('./lib/skin.js'),
     import('./lib/backup.js'),
+    import('./lib/appUpdate.js'),
   ]);
   const isCoach = profile.role === 'coach';
   const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
@@ -448,6 +461,7 @@ export async function accountSheet(profile) {
     <div class="card menu-card" style="margin-bottom:12px">
       ${isCoach && inSelf ? `<button type="button" class="menu-row" id="actBackCoach"><span class="menu-row__ico">${icon('arrowLeft', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Về giao diện Coach</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${isCoach && !inSelf ? `<button type="button" class="menu-row" id="actSelfMode"><span class="menu-row__ico">${icon('dumbbell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Mở "Tập của tôi"</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
+      ${isCoach ? `<button type="button" class="menu-row" id="actCoachBroadcast"><span class="menu-row__ico">${icon('bell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Gửi thông báo cho khách</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${isCoach ? `<button type="button" class="menu-row" id="actCoachBackup"><span class="menu-row__ico">${icon('download', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Sao lưu dữ liệu (JSON)</span><span class="menu-row__sub" id="actBackupMeta">Lần sao lưu gần nhất: ${esc(lastBk)}</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${!isCoach ? `<a class="menu-row" href="#/client/profile" id="actProfile"><span class="menu-row__ico">${icon('user', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Xem Hồ sơ cá nhân</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></a>` : ''}
       ${(!isCoach || inSelf) ? `<a class="menu-row" href="#/client/library" id="actClientLib"><span class="menu-row__ico">${icon('book', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Kho bài tập cá nhân</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></a>` : ''}
@@ -491,6 +505,8 @@ export async function accountSheet(profile) {
       ${!isCoach ? `<button type="button" class="menu-row" id="actWatchGuide"><span class="menu-row__ico">${icon('timer', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Kết nối đồng hồ</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>` : ''}
       <button type="button" class="menu-row" id="actInstallGuide"><span class="menu-row__ico">${icon('smartphone', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Cài app lên màn hình chính</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
       <a class="menu-row" href="#/privacy" id="actPrivacy"><span class="menu-row__ico">${icon('shield', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Chính sách quyền riêng tư</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></a>
+      <button type="button" class="menu-row" id="actWhatsNew"><span class="menu-row__ico">${icon('star', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Có gì mới</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
+      <button type="button" class="menu-row" id="actRefreshApp"><span class="menu-row__ico">${icon('refresh', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Làm mới app</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
       <button type="button" class="menu-row" id="actAudioCredits"><span class="menu-row__ico">${icon('music', 16)}</span><span class="menu-row__main"><span class="menu-row__title">Ghi công âm thanh &amp; font</span></span><span class="menu-row__chev">${icon('chevronRight', 15)}</span></button>
     </div>
 
@@ -498,7 +514,7 @@ export async function accountSheet(profile) {
       <button type="button" class="menu-row menu-row--danger" id="actSignOut"><span class="menu-row__ico">${icon('logOut', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Đăng xuất</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>
       <button type="button" class="menu-row" id="actCloseSheet"><span class="menu-row__ico">${icon('close', 18)}</span><span class="menu-row__main"><span class="menu-row__title muted">Đóng</span></span></button>
     </div>
-    <p class="app-version-foot" style="margin:6px 0 0">DINOMET · v0.40 · dcoach-v71</p>
+    <p class="app-version-foot" id="accountVersionFoot" style="margin:6px 0 0">${esc(appUpdateLib.formatVersionFoot(appUpdateLib.getCachedServerVersion()))}</p>
   `;
   bindThemePicker(dlg);
   bindSkinPicker(dlg);
@@ -576,6 +592,35 @@ export async function accountSheet(profile) {
   if ($('#actClientLib')) $('#actClientLib').onclick = () => dlg.close();
   if ($('#actProfile')) $('#actProfile').onclick = () => dlg.close();
   if ($('#actAudioCredits')) $('#actAudioCredits').onclick = () => { dlg.close(); openAudioCreditsSheet(); };
+  if ($('#actWhatsNew')) {
+    $('#actWhatsNew').onclick = async () => {
+      dlg.close();
+      const { openWhatsNewSheet } = await import('./lib/whatsNew.js');
+      openWhatsNewSheet({ role: isCoach ? 'coach' : 'client', showHistory: true, markSeen: true });
+    };
+  }
+  if ($('#actRefreshApp')) {
+    $('#actRefreshApp').onclick = async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      try {
+        await appUpdateLib.manualCheckAndUpdate({ onBeforeReload: () => dlg.close() });
+      } finally {
+        if (btn.isConnected) btn.disabled = false;
+      }
+    };
+  }
+  if ($('#actCoachBroadcast')) {
+    $('#actCoachBroadcast').onclick = async () => {
+      dlg.close();
+      const { openCoachBroadcastSheet } = await import('./views/coach/broadcast.js');
+      openCoachBroadcastSheet(profile);
+    };
+  }
+  appUpdateLib.getVersionFooterText().then((txt) => {
+    const foot = $('#accountVersionFoot', dlg);
+    if (foot) foot.textContent = txt;
+  }).catch(() => {});
   if ($('#actPrivacy')) $('#actPrivacy').onclick = () => dlg.close();
   if ($('#actWatchGuide')) {
     $('#actWatchGuide').onclick = async () => {

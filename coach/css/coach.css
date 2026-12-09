@@ -2924,3 +2924,170 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   color: var(--muted);
   margin: 12px 0 6px;
 }
+
+/* ---------- DINO-041: Chuông thông báo + Banner cập nhật + Có gì mới ---------- */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.bell-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+[data-theme="light"] .bell-btn {
+  background: rgba(20, 20, 24, .05);
+  border-color: rgba(20, 20, 24, .12);
+}
+.bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--solid);
+  pointer-events: none;
+}
+.banner--update {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--solid);
+  color: var(--text);
+  border-bottom: 1px solid var(--tint);
+  font-size: 13px;
+}
+.banner-update-btn {
+  border: 0;
+  background: transparent;
+  color: var(--tint);
+  font: 700 13px var(--font);
+  padding: 2px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.notif-row {
+  align-items: flex-start;
+  padding: 11px 12px;
+  gap: 10px;
+}
+.notif-row__ico {
+  margin-top: 2px;
+}
+.notif-row__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.notif-row__title {
+  color: var(--text);
+  font-weight: 500;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notif-row--unread .notif-row__title {
+  font-weight: 700;
+}
+.notif-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b30;
+  flex: none;
+}
+.notif-row__body {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.notif-row__time {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+  margin-top: 2px;
+}
+.whatsnew-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.whatsnew-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.whatsnew-item__ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.whatsnew-item__txt {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text);
+  padding-top: 3px;
+}
+.bc-client-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+.bc-client-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.bc-client-item__name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

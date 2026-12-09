@@ -1,6 +1,6 @@
-// DINO-025b — Supabase Edge Function: push-cron (nhắc sáng 07:00 VN & check-in Chủ nhật 19:00 VN)
+// DINO-025b + DINO-041 — Supabase Edge Function: push-cron (nhắc sáng 07:00 VN & check-in Chủ nhật 19:00 VN + dọn notifications > 90 ngày)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { sendToUser, vnDateISO, vnIsoWeekKey, vnMondayISO } from './push.ts';
+import { NOTIFICATION_RETENTION_DAYS, sendToUser, vnDateISO, vnIsoWeekKey, vnMondayISO } from './push.ts';
 import { buildCheckinTargets, buildMorningTargets } from './logic.ts';
 
 const CORS_HEADERS: Record<string, string> = {
@@ -71,10 +71,18 @@ Deno.serve(async (req: Request) => {
     targets = buildCheckinTargets(weekKey, profRes.data || [], ciRes.data || []);
   }
 
+  // Dọn thông báo quá 90 ngày (dự phòng khi pg_cron không bật lịch riêng)
+  try {
+    const cutoff90d = new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * 86400 * 1000).toISOString();
+    await service.from('notifications').delete().lt('created_at', cutoff90d);
+  } catch { /* bỏ qua nếu chưa chạy migration 0029 */ }
+
   let sent = 0;
   let skipped = 0;
   for (const t of targets) {
-    const res = await sendToUser(service, t.userId, t.kind, t.refKey, t.payload);
+    const res = await sendToUser(service, t.userId, t.kind, t.refKey, t.payload, {
+      notificationRefId: t.notificationRefId ?? null,
+    });
     if (!res.ok && res.error === 'push_not_configured') {
       return json(503, { error: 'push_not_configured', sent, skipped });
     }

@@ -142,7 +142,8 @@ test('DINO-040 §3: watchGuide có đủ 5 bước (Intervals, Zepp OS 5, Apple 
   assert.match(fullText, /API Key/);
 
   const swSrc = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
-  assert.match(swSrc, /const VERSION = 'dcoach-v71'/);
+  const m = swSrc.match(/const VERSION = 'dcoach-v(\d+)'/);
+  assert.ok(m && Number(m[1]) >= 71, 'SW VERSION phải từ dcoach-v71 trở lên');
   assert.ok(swSrc.includes('/coach/js/lib/watchGuide.js'));
 });
 

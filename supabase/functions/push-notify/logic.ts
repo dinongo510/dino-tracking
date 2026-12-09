@@ -1,4 +1,4 @@
-// Pure logic xác định người nhận & nội dung push từ dữ liệu RLS (DINO-025b)
+// Pure logic xác định người nhận & nội dung push từ dữ liệu RLS (DINO-025b + DINO-041)
 
 export const ALLOWED_KINDS = new Set([
   'coach_msg',
@@ -6,6 +6,7 @@ export const ALLOWED_KINDS = new Set([
   'new_plan',
   'session_done',
   'checkin_sent',
+  'coach_broadcast',
   'test_push',
 ]);
 
@@ -50,6 +51,10 @@ export type UserClientLike = any;
 export interface ResolvedPush {
   ok: true;
   recipientId: string;
+  recipientIds?: string[];
+  notificationKind?: string;
+  notificationRefId?: string | null;
+  skipNotification?: boolean;
   payload: { title: string; body: string; url: string; tag: string };
 }
 
@@ -91,6 +96,7 @@ export async function resolveNotification(
     return {
       ok: true,
       recipientId: msg.client_id,
+      notificationRefId: msg.id,
       payload: {
         title: 'Coach Dino nhắn bạn',
         body: trimMsg(msg.body, 60) || 'Bạn có tin nhắn mới.',
@@ -118,15 +124,25 @@ export async function resolveNotification(
       return { ok: false, status: 403, error: 'forbidden' };
     }
     const clientShort = shortNameVi(clientProf.full_name);
+    const isDeleteReq = String(msg.body || '').startsWith('[Yêu cầu xóa tài khoản]');
     return {
       ok: true,
       recipientId: clientProf.coach_id,
-      payload: {
-        title: `${clientShort} vừa nhắn bạn`,
-        body: trimMsg(msg.body, 60) || 'Có tin nhắn mới từ học viên.',
-        url: coachUrlForMessage(msg.context_type, msg.context_id, msg.client_id),
-        tag: `client-msg-${msg.context_id || msg.id}`,
-      },
+      notificationKind: isDeleteReq ? 'delete_request' : 'client_msg',
+      notificationRefId: msg.id,
+      payload: isDeleteReq
+        ? {
+            title: `Yêu cầu xóa tài khoản`,
+            body: `${clientShort} vừa gửi yêu cầu xóa tài khoản và dữ liệu.`,
+            url: `/coach/#/coach/client/${msg.client_id}`,
+            tag: `delete-req-${msg.id}`,
+          }
+        : {
+            title: `${clientShort} vừa nhắn bạn`,
+            body: trimMsg(msg.body, 60) || 'Có tin nhắn mới từ học viên.',
+            url: coachUrlForMessage(msg.context_type, msg.context_id, msg.client_id),
+            tag: `client-msg-${msg.context_id || msg.id}`,
+          },
     };
   }
 
@@ -151,6 +167,7 @@ export async function resolveNotification(
     return {
       ok: true,
       recipientId: prog.client_id,
+      notificationRefId: prog.id,
       payload: {
         title: 'Giáo án mới từ Coach Dino',
         body: `Lịch tập "${trimMsg(prog.name, 40) || 'mới'}" đã sẵn sàng. Xem ngay!`,
@@ -181,6 +198,7 @@ export async function resolveNotification(
     return {
       ok: true,
       recipientId: clientProf.coach_id,
+      notificationRefId: fb.session_id,
       payload: {
         title: 'Hoàn thành buổi tập',
         body: `${clientShort} vừa hoàn thành ${sessTitle}`,
@@ -190,10 +208,36 @@ export async function resolveNotification(
     };
   }
 
+  if (kind === 'coach_broadcast') {
+    if (caller.role !== 'coach') return { ok: false, status: 403, error: 'forbidden' };
+    const { data: bc } = await userClient
+      .from('coach_broadcasts')
+      .select('id, coach_id, title, body, recipient_ids')
+      .eq('id', refId)
+      .maybeSingle();
+    if (!bc || bc.coach_id !== callerId || !Array.isArray(bc.recipient_ids) || !bc.recipient_ids.length) {
+      return { ok: false, status: 403, error: 'forbidden' };
+    }
+    return {
+      ok: true,
+      recipientId: bc.recipient_ids[0],
+      recipientIds: bc.recipient_ids,
+      skipNotification: true,
+      notificationRefId: bc.id,
+      payload: {
+        title: trimMsg(bc.title, 80) || 'Thông báo từ Coach Dino',
+        body: trimMsg(bc.body, 95) || 'Bạn có thông báo mới.',
+        url: '/coach/#/client',
+        tag: `coach-broadcast-${bc.id}`,
+      },
+    };
+  }
+
   if (kind === 'test_push') {
     return {
       ok: true,
       recipientId: callerId,
+      skipNotification: true,
       payload: {
         title: 'DINOMET — Thông báo thử',
         body: 'Thông báo đẩy đang hoạt động ổn định trên thiết bị này.',
@@ -224,6 +268,7 @@ export async function resolveNotification(
   return {
     ok: true,
     recipientId: clientProf.coach_id,
+    notificationRefId: ci.id,
     payload: {
       title: 'Check-in tuần mới',
       body: `${clientShort} vừa gửi check-in tuần mới`,

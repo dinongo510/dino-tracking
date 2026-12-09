@@ -83,6 +83,7 @@ import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
 import { syncMiniBar } from './lib/activeSession.js';
+import { initUpdateWatcher } from './lib/appUpdate.js';
 import { shouldShowOnboarding, showOnboarding } from './views/client/onboarding.js';
 
 route('/', async () => {
@@ -155,8 +156,26 @@ setClientGuard(async (profile) => {
 watchOnline();
 initArtTheme(); // DINO-022c: ảnh & logo theo Sáng/Tối
 initSfx();
-addEventListener('dino:route-done', syncMiniBar);
+initUpdateWatcher();
+addEventListener('dino:route-done', (e) => {
+  syncMiniBar();
+  const prof = e?.detail?.profile;
+  if (prof?.id) {
+    import('./lib/notifications.js').then((m) => m.initNotificationsWatcher(prof)).catch(() => {});
+    import('./lib/whatsNew.js').then((m) => m.maybeAutoShowWhatsNew({ profile: prof })).catch(() => {});
+  } else {
+    import('./lib/notifications.js').then((m) => m.stopNotificationsWatcher()).catch(() => {});
+  }
+});
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
+const handlePushRead = async ({ kind = null, refId = null, hash = null } = {}) => {
+  try {
+    const s = await getSession();
+    if (!s?.user?.id) return;
+    const { markNotificationReadByPush } = await import('./lib/notifications.js');
+    await markNotificationReadByPush({ userId: s.user.id, kind, refId, hash });
+  } catch { /* */ }
+};
 if ('serviceWorker' in navigator) {
   // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay
   // (không tải lại ở lần cài đầu tiên, khi trước đó chưa có service worker nào).
@@ -167,7 +186,10 @@ if ('serviceWorker' in navigator) {
     reloaded = true; location.reload();
   });
   navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data?.type === 'PUSH_NAVIGATE' && e.data.hash) location.hash = e.data.hash;
+    if (e.data?.type === 'PUSH_NAVIGATE' && e.data.hash) {
+      handlePushRead({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash });
+      location.hash = e.data.hash;
+    }
   });
   const isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
   if (!isLocalHttp || location.search.includes('sw=1')) {
@@ -201,6 +223,19 @@ if ('serviceWorker' in navigator) {
     }
     await start();
     syncMiniBar();
+    // Nếu app được mở lạnh từ click thông báo đẩy (?notif_kind=...&notif_ref=...), đánh dấu đã đọc
+    try {
+      const qNotif = new URLSearchParams(location.search);
+      const nKind = qNotif.get('notif_kind');
+      const nRef = qNotif.get('notif_ref');
+      if (nKind || nRef) {
+        qNotif.delete('notif_kind');
+        qNotif.delete('notif_ref');
+        const cleanSearch = qNotif.toString();
+        history.replaceState(null, '', location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + location.hash);
+        handlePushRead({ kind: nKind, refId: nRef, hash: location.hash });
+      }
+    } catch { /* */ }
     // DINO-035: Hướng dẫn từng bước tự động cho khách/coach mới sau khi intro xong
     const tryAutoTour = async () => {
       try {
