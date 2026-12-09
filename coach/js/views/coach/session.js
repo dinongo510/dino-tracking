@@ -139,7 +139,7 @@ export async function coachSessionView({ params }) {
     const t = e.target.closest('button'); if (!t) return;
     const { bi, ii } = where(t), b = cur.blocks[bi];
     if (t.dataset.bmv) { move(cur.blocks, bi, +t.dataset.bmv); }
-    else if (t.dataset.bdel !== undefined) { if (b.items.length && !confirm(`Xóa khối có ${b.items.length} bài?`)) return; cur.blocks.splice(bi, 1); }
+    else if (t.dataset.bdel !== undefined) { if (b.items.length && !(await confirmModal({ title: 'Xóa khối này?', body: `Khối có ${b.items.length} bài sẽ bị xóa khỏi buổi (chưa lưu thì bấm Hủy thay đổi để lấy lại).`, confirmText: 'Xóa', cancelText: 'Giữ lại' }))) return; cur.blocks.splice(bi, 1); }
     else if (t.dataset.imv) { move(b.items, ii, +t.dataset.imv); }
     else if (t.dataset.idel !== undefined) { b.items.splice(ii, 1); }
     else if (t.dataset.addi !== undefined) { return pickExercise(b, (id) => { b.items.push(blankItem(id)); }); }

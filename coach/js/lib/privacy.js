@@ -59,7 +59,7 @@ export function openLegacyConsentOverlay({ profile, onAccepted } = {}) {
           </label>
         </div>
         <div id="legacyConsentErr" class="small text-alert" hidden></div>
-        <button type="button" class="btn btn--primary btn--block" id="btnLegacyConsentOk">Đồng ý &amp; tiếp tục</button>
+        <button type="button" class="btn btn--primary btn--block sheet-cta" id="btnLegacyConsentOk">Đồng ý &amp; tiếp tục</button>
       </div>
     </div>`;
   document.body.appendChild(ov);

@@ -1,5 +1,5 @@
 // DINO-009 — Giáo án của 1 khách (Coach): chương trình → giai đoạn → lưới tuần × buổi
-import { render, $, esc, toast, busy, fmtDate } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, confirmDelete } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises, norm } from '../../lib/exercises.js';
@@ -67,7 +67,7 @@ export async function coachPlanView({ params, profile }) {
           <button class="btn small ${phase.status === 'draft' ? 'btn--primary' : ''}" id="pub">${phase.status === 'draft' ? 'Phát hành cho khách' : 'Thu hồi về nháp'}</button>
           <a class="btn small" href="#/phase/${phase.id}">Báo cáo giai đoạn</a>
           <button class="btn btn--ghost small" id="tplSave">Lưu thành mẫu</button>
-          ${phase.status === 'draft' ? '<button class="btn btn--ghost small" id="delPh">Xóa giai đoạn</button>' : ''}
+          ${phase.status === 'draft' ? '<button class="btn btn--ghost small btn--danger-ghost" id="delPh">Xóa giai đoạn</button>' : ''}
         </div>
       </div>
       ${Array.from({ length: phase.weeks }, (_, i) => i + 1).map((w) => {
@@ -256,8 +256,9 @@ export async function coachPlanView({ params, profile }) {
     });
   });
   $('#delPh')?.addEventListener('click', async (e) => {
-    if (!confirm(`Xóa giai đoạn "${phase.name}" và ${phase.sessions.length} buổi? Không hoàn tác được.`)) return;
-    await busy(e.currentTarget, async () => { try { await deletePhase(phase.id); toast('Đã xóa giai đoạn.'); reload(null); } catch (err) { toast(viError(err), 'error'); } });
+    const btn = e.currentTarget;
+    if (!(await confirmDelete(`giai đoạn "${phase.name}"`, `Xóa cả ${phase.sessions.length} buổi trong giai đoạn. Không hoàn tác được.`))) return;
+    await busy(btn, async () => { try { await deletePhase(phase.id); toast('Đã xóa giai đoạn.'); reload(null); } catch (err) { toast(viError(err), 'error'); } });
   });
 }
 

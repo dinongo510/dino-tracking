@@ -1,5 +1,18 @@
 [
   {
+    "version": "v74",
+    "date": "2026-12-09",
+    "title": "Có gì mới ở bản v74",
+    "audience": "all",
+    "items": [
+      { "icon": "check", "text": "Bấm xong hiệp là nghe tiếng, đếm nghỉ ngay, không phải chờ mạng." },
+      { "icon": "arrowLeft", "text": "Quay lại màn trước sẽ đứng đúng chỗ bạn đang xem dở." },
+      { "icon": "star", "text": "Bấm Yêu thích, chọn mức ăn có hiệu ứng xác nhận rõ ràng." },
+      { "icon": "shield", "text": "Mọi nút xóa đều hỏi lại trước, nút xóa có màu đỏ dễ nhận ra." },
+      { "icon": "smartphone", "text": "Nút chính trong các bảng luôn nằm ở đáy, dễ bấm bằng ngón cái." }
+    ]
+  },
+  {
     "version": "v73",
     "date": "2026-12-09",
     "title": "Có gì mới ở bản v73",

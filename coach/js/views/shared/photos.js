@@ -1,5 +1,5 @@
 // DINO-007 mục 2.4 — Ảnh tiến trình 3 góc + so sánh 2 mốc (khách và coach cùng dùng)
-import { $, esc, toast, busy, fmtDate } from '../../ui.js';
+import { $, esc, toast, busy, fmtDate, confirmDelete } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { uploadClientImage, signedUrls, removeImages } from '../../lib/files.js';
 
@@ -39,7 +39,7 @@ export async function renderPhotos(el, clientId, myId) {
     ${groups.map(([d, byAngle]) => `<div class="card"><div class="row row--between"><strong>${fmtDate(d)}</strong></div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">
       ${ANGLES.map(([k, l]) => { const r = byAngle[k]; return `<div><div class="small muted" style="margin-bottom:4px">${l}</div>${img(r && urls[r.storage_path], l)}
-        ${r && r.entered_by === myId ? `<button class="btn btn--ghost small" style="min-height:32px;width:100%;margin-top:4px" data-del="${r.id}">Xóa</button>` : ''}</div>`; }).join('')}
+        ${r && r.entered_by === myId ? `<button class="btn btn--ghost small btn--danger-ghost" style="min-height:32px;width:100%;margin-top:4px" data-del="${r.id}">Xóa</button>` : ''}</div>`; }).join('')}
       </div></div>`).join('')}`}
 
     <dialog id="dp"><form method="dialog">
@@ -65,6 +65,7 @@ export async function renderPhotos(el, clientId, myId) {
   // Xóa ảnh do chính mình tải lên
   el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
     const r = rows.find((x) => x.id === b.dataset.del);
+    if (!(await confirmDelete('ảnh này', 'Ảnh tiến độ sẽ bị xóa vĩnh viễn, không hoàn tác được.'))) return;
     await busy(b, async () => {
       try {
         await removeImages([r.storage_path]);

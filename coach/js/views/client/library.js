@@ -1,5 +1,5 @@
 // DINO-031 — Kho bài tập riêng cho khách: tìm Anh/Việt không dấu, lọc, yêu thích, tải từng trang 40 bài
-import { render, $, esc, toast, icon } from '../../ui.js';
+import { render, $, esc, toast, icon, pulseOk } from '../../ui.js';
 import { clientTabs } from './home.js';
 import {
   loadExercises, filterExercises, exName, norm,
@@ -120,14 +120,27 @@ export async function clientLibraryView({ profile }) {
     if (!btn) return;
     ev.preventDefault();
     const id = btn.dataset.libFav;
-    btn.disabled = true;
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    // DINO-043: đổi ngay trên màn (lạc quan), lưu chạy ngầm; lỗi thì trả lại như cũ
+    const wasFav = btn.getAttribute('aria-pressed') === 'true';
+    const paint = (fav) => {
+      btn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+      btn.style.color = fav ? 'var(--tint)' : 'var(--muted)';
+      btn.innerHTML = icon(fav ? 'starFill' : 'star', 16);
+      btn.classList.remove('icon-swap'); void btn.offsetWidth; btn.classList.add('icon-swap');
+    };
+    paint(!wasFav);
+    if (!wasFav) pulseOk(btn);
     try {
       const updated = await toggleFavorite(profile.id, id);
       toast(updated.favorite ? 'Đã thêm vào Yêu thích' : 'Đã bỏ Yêu thích');
       draw();
     } catch {
+      paint(wasFav);
       toast('Không lưu được trạng thái yêu thích lúc này.', 'error');
-      btn.disabled = false;
+    } finally {
+      btn.dataset.busy = '';
     }
   });
 

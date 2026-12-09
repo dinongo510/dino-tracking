@@ -3158,3 +3158,38 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- DINO-043: Đánh bóng trải nghiệm ---------- */
+/* Nút xoá: màu đỏ, tách khỏi nút chính */
+.btn--danger { background: #c8202f; background-image: none; border-color: #c8202f; color: #fff; font-weight: 700; }
+.btn--danger:hover { filter: brightness(1.08); }
+.btn--danger-ghost { color: var(--danger) !important; }
+.danger-zone { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); }
+
+/* Nhấp nháy xác nhận (Pulse to confirm) */
+@keyframes pulseOk {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--tint) 55%, transparent); }
+  35% { transform: scale(1.08); }
+  100% { transform: scale(1); box-shadow: 0 0 0 12px transparent; }
+}
+.pulse-ok { animation: pulseOk .55s cubic-bezier(.2, .8, .3, 1.2); }
+
+/* Đổi icon mượt (Crossfade icons) */
+@keyframes iconSwap { 0% { opacity: 0; filter: blur(3px); transform: scale(.7); } 100% { opacity: 1; filter: blur(0); transform: scale(1); } }
+.icon-swap svg { animation: iconSwap .22s ease-out; }
+
+/* Nút chính trong bảng trượt luôn ở đáy (Main button same spot) */
+.tools-sheet__body .sheet-cta,
+.tools-overlay__panel .sheet-cta {
+  position: sticky; bottom: 0; z-index: 3;
+  margin-top: 10px;
+  box-shadow: 0 -14px 18px -6px var(--solid);
+}
+
+/* Gợi ý vì sao nút đang khoá (Explain disabled buttons) */
+.btn-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); text-align: center; }
+.btn-hint[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ok, .icon-swap svg { animation: none !important; }
+}

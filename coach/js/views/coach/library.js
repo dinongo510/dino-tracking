@@ -74,7 +74,7 @@ export async function coachLibraryView() {
       <textarea id="it" rows="8" placeholder="Barbell Full Squat;Squat tạ đòn;https://youtu.be/xxxx;Siết core, gối theo mũi chân"></textarea>
       <div class="row" style="margin:8px 0"><button type="button" class="btn" id="ip">Xem trước</button></div>
       <div id="ipv" class="small"></div>
-      <div class="row" style="margin-top:8px"><button type="button" class="btn btn--ghost" data-close>Đóng</button><button class="btn btn--primary" id="isave" style="flex:1" disabled>Lưu</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn btn--ghost" data-close>Đóng</button><button class="btn btn--primary" id="isave" style="flex:1" disabled>Lưu</button></div><span class="btn-hint" id="isaveHint">Dán dữ liệu rồi bấm Xem trước — có dòng hợp lệ thì nút Lưu mới bật.</span>
     </form></dialog>`);
 
   const draw = () => {
@@ -146,7 +146,7 @@ export async function coachLibraryView() {
       <ul class="list" style="max-height:220px;overflow:auto">${parsed.map((r) => `<li style="display:block;min-height:0;padding:6px 0">
         <span class="badge ${r.error ? 'badge--danger' : r.match ? 'badge--ok' : 'badge--warn'}">${r.error ? 'Lỗi' : r.match ? 'Cập nhật' : 'Mới'}</span>
         ${esc(r.vi || r.match?.name_vi || '')} <span class="muted">${esc(r.en)}</span>${r.error ? ` — ${esc(r.error)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">Chưa có dòng nào.</p>';
-    $('#isave').disabled = !(upd + add);
+    $('#isave').disabled = !(upd + add); if ($('#isaveHint')) $('#isaveHint').hidden = !!(upd + add);
   };
   $('#if').addEventListener('submit', async (ev) => {
     ev.preventDefault();

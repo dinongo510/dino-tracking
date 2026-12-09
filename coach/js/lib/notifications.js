@@ -516,7 +516,7 @@ export async function openNotificationsSheet(profile, { initialItem = null } = {
         </div>
         <h2 id="notifDetailTitle" style="margin:0;font-size:18px;line-height:1.35">${esc(item.title || 'Thông báo')}</h2>
         <div id="notifDetailBody" class="notif-detail__body">${esc(item.body || 'Không có nội dung bổ sung.')}</div>
-        ${act ? `<button type="button" class="btn btn--primary btn--block" id="btnNotifDetailGo">${esc(act.label)} →</button>` : ''}
+        ${act ? `<button type="button" class="btn btn--primary btn--block sheet-cta" id="btnNotifDetailGo">${esc(act.label)} →</button>` : ''}
       </div>`;
 
     const goBtn = detailWrap.querySelector('#btnNotifDetailGo');

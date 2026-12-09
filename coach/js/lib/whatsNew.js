@@ -144,7 +144,7 @@ export async function openWhatsNewSheet({
             </ul>
           </div>
         `).join('')}
-        <button type="button" class="btn btn--primary btn--block" id="btnWhatsNewDone">Đã hiểu</button>
+        <button type="button" class="btn btn--primary btn--block sheet-cta" id="btnWhatsNewDone">Đã hiểu</button>
       </div>
     </div>`;
 

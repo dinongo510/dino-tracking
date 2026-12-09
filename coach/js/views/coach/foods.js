@@ -1,5 +1,5 @@
 // DINO-011 — Kho món (Coach): tìm, thêm/sửa/xóa, dán CSV có xem trước
-import { render, $, esc, toast, busy } from '../../ui.js';
+import { render, $, esc, toast, busy, confirmDelete } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { norm } from '../../lib/exercises.js';
@@ -28,7 +28,7 @@ export async function coachFoodsView() {
       <label class="field"><span>Nhóm</span><select name="food_group"><option value="">—</option>${Object.entries(GROUP_VI).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
       <div class="row" style="gap:6px">${[['kcal', 'Kcal'], ['protein_g', 'Đạm'], ['carb_g', 'Tinh bột'], ['fat_g', 'Béo']].map(([k, l]) => `<label class="field" style="flex:1"><span>${l}</span><input class="input" type="number" step="any" min="0" name="${k}" ${k === 'kcal' ? 'required' : ''}></label>`).join('')}</div>
       <label class="field"><span>Nguồn</span><input class="input" name="source" placeholder="TPTP VN / USDA / nhãn sản phẩm"></label>
-      <div class="row"><button type="button" class="btn btn--ghost" id="fdel" hidden>Xóa món</button><span style="flex:1"></span><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary">Lưu</button></div>
+      <div class="row"><button type="button" class="btn btn--ghost btn--danger-ghost" id="fdel" hidden>Xóa món</button><span style="flex:1"></span><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary">Lưu</button></div>
     </form></dialog>
 
     <dialog id="dcsv"><div class="stack" style="min-width:min(92vw,640px)">
@@ -36,7 +36,7 @@ export async function coachFoodsView() {
       <p class="small muted" style="margin:0">Mỗi dòng 1 món, cách nhau bằng dấu chấm phẩy (hoặc copy thẳng từ Excel/Google Sheets):<br><code>tên;khẩu phần;kcal;đạm;tinh bột;béo;nguồn</code> — ví dụ <code>Bún bò Huế;1 tô;480;25;60;14;quán TP.HCM</code>. Trùng tên sẽ cập nhật món cũ.</p>
       <textarea id="csvIn" rows="7" placeholder="Dán vào đây…"></textarea>
       <div id="csvPrev"></div>
-      <div class="row"><button class="btn btn--ghost" data-close>Đóng</button><span style="flex:1"></span><button class="btn" id="csvChk">Xem trước</button><button class="btn btn--primary" id="csvSave" disabled>Lưu</button></div>
+      <div class="row"><button class="btn btn--ghost" data-close>Đóng</button><span style="flex:1"></span><button class="btn" id="csvChk">Xem trước</button><button class="btn btn--primary" id="csvSave" disabled>Lưu</button></div><span class="btn-hint" id="csvSaveHint">Dán CSV rồi bấm Xem trước — có dòng hợp lệ thì nút Lưu mới bật.</span>
     </div></dialog></div>`);
 
   const draw = () => {
@@ -68,8 +68,9 @@ export async function coachFoodsView() {
     await busy(e.submitter, async () => { try { await saveFood(row); foods = await listFoods(); dfo.close(); draw(); toast('Đã lưu món.'); } catch (err) { toast(/duplicate|unique/i.test(err.message) ? 'Đã có món trùng tên.' : viError(err), 'error'); } });
   });
   $('#fdel').onclick = async (e) => {
-    if (!confirm(`Xóa "${editing.name_vi}"? Phương án ăn đang dùng món này sẽ hiện "(món đã xóa)".`)) return;
-    await busy(e.currentTarget, async () => { try { await deleteFood(editing.id); foods = await listFoods(); dfo.close(); draw(); toast('Đã xóa món.'); } catch (err) { toast(viError(err), 'error'); } });
+    const btn = e.currentTarget;
+    if (!(await confirmDelete(`"${editing.name_vi}"`, 'Phương án ăn đang dùng món này sẽ hiện "(món đã xóa)".'))) return;
+    await busy(btn, async () => { try { await deleteFood(editing.id); foods = await listFoods(); dfo.close(); draw(); toast('Đã xóa món.'); } catch (err) { toast(viError(err), 'error'); } });
   };
 
   // ---------- Dán CSV ----------
@@ -82,7 +83,7 @@ export async function coachFoodsView() {
       ${parsed.errors.length ? `<ul class="small" style="color:var(--danger)">${parsed.errors.map((er) => `<li>Dòng ${er.line}: ${esc(er.reason)} — <code>${esc(er.text.slice(0, 60))}</code></li>`).join('')}</ul>` : ''}
       <div style="max-height:220px;overflow:auto"><table class="small" style="width:100%"><tr class="muted"><th style="text-align:left">Tên</th><th>Khẩu phần</th><th>Kcal</th><th>P</th><th>C</th><th>F</th></tr>
       ${parsed.rows.map((r) => `<tr><td>${esc(r.name_vi)}${names.has(r.name_vi) ? ' <span class="badge">cập nhật</span>' : ''}</td><td>${esc(r.serving)}</td><td>${r.kcal}</td><td>${r.protein_g ?? ''}</td><td>${r.carb_g ?? ''}</td><td>${r.fat_g ?? ''}</td></tr>`).join('')}</table></div>`;
-    $('#csvSave').disabled = !parsed.rows.length;
+    $('#csvSave').disabled = !parsed.rows.length; if ($('#csvSaveHint')) $('#csvSaveHint').hidden = !!parsed.rows.length;
   };
   $('#csvSave').onclick = async (e) => {
     await busy(e.currentTarget, async () => {

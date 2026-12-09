@@ -11,7 +11,7 @@ import { dayTotals, pctOf } from '../../lib/recipes.js';
 import { openAddFood } from '../shared/addFood.js';
 import { getSkin } from '../../lib/skin.js';
 import { playSfx } from '../../lib/sfx.js';
-import { confirmModal } from '../../ui.js';
+import { confirmModal, pulseOk } from '../../ui.js';
 import { maybeRenderScreenHint } from '../../lib/tour.js';
 import '../../lib/tourSteps.js';
 
@@ -120,6 +120,7 @@ export async function clientEatView({ profile }) {
     const b = e.target.closest('[data-level]'); if (!b) return;
     const l = b.dataset.level;
     b.parentElement.querySelectorAll('[data-level]').forEach((x) => { const on = x === b; x.classList.remove('lvl--on', 'lvl--near', 'lvl--off'); if (on) x.classList.add('lvl--' + l); x.setAttribute('aria-pressed', String(on)); });
+    pulseOk(b);
     try { await save(b, { level: l }); } catch (err) { toast(viError(err), 'error'); }
   });
   $('#ev').addEventListener('change', async (e) => {
