@@ -23,7 +23,7 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Ngô Đức Anh","coach_i
 B='http://localhost:8776/coach/'
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v72');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v73');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 H=lambda pg: pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--h').trim()")
 try:
  with sync_playwright() as p:

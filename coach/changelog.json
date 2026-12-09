@@ -1,5 +1,17 @@
 [
   {
+    "version": "v73",
+    "date": "2026-12-09",
+    "title": "Có gì mới ở bản v73",
+    "audience": "all",
+    "items": [
+      { "icon": "bell", "text": "Bấm thông báo để đọc đầy đủ nội dung ngay trong bảng thông báo." },
+      { "icon": "arrowRight", "text": "Nút đi nhanh tới check-in, thực đơn hoặc giáo án khi có trang liên quan." },
+      { "icon": "inbox", "text": "Bấm vào thông báo đẩy trên điện thoại mở thẳng chi tiết tin nhắn." },
+      { "icon": "shield", "text": "Coach xem lại toàn văn và danh sách khách đã nhận thông báo chung." }
+    ]
+  },
+  {
     "version": "v72",
     "date": "2026-12-09",
     "title": "Có gì mới ở bản v72",

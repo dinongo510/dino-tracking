@@ -1176,7 +1176,8 @@
 [data-skin="pixel"] .banner-update-btn {
   color: var(--z-tint);
 }
-[data-skin="pixel"] .whatsnew-item__ico {
+[data-skin="pixel"] .whatsnew-item__ico,
+[data-skin="pixel"] .notif-detail__ico {
   border: 1.5px solid var(--px-line);
   background: var(--surface-2);
   color: var(--z-tint);

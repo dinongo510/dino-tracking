@@ -3021,13 +3021,80 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   flex: none;
 }
 .notif-row__body {
-  display: block;
-  font-size: 12.5px;
-  color: var(--muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.notif-panel {
+  overflow: hidden;
+}
+.notif-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+}
+.notif-stage {
+  display: flex;
+  flex: 0 0 200%;
+  width: 200%;
+  min-height: 0;
+  transition: transform .22s ease;
+  will-change: transform;
+}
+.notif-stage--detail {
+  transform: translateX(-50%);
+}
+.notif-pane {
+  width: 50%;
+  flex: 0 0 50%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.notif-stage:not(.notif-stage--detail) > #notifDetailPane,
+.notif-stage:not(.notif-stage--detail) > #bcDetailPane {
+  pointer-events: none;
+}
+.notif-stage--detail > #notifListPane,
+.notif-stage--detail > #bcListPane {
+  pointer-events: none;
+}
+.notif-detail__ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.notif-detail__body {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.bc-recipients-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notif-stage { transition: none; }
 }
 .notif-row__time {
   font-size: 11.5px;
