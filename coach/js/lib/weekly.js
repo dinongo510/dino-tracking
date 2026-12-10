@@ -114,7 +114,10 @@ export function computeWeeklySummary({
     : (feedback || []).filter((f) => f.completed).map((f) => f.session_id);
   const doneSet = resolvedDone instanceof Set ? resolvedDone : new Set(resolvedDone || []);
   const badgeMap = new Map(BADGES.map((b) => [b.code, b]));
-  const effTarget = target || (targets || []).find((t) => !t.effective_from || t.effective_from <= weekEnd) || targets?.[0] || null;
+  const effTarget = target || (targets || []).find((t) => {
+    const vf = t.valid_from || t.effective_from;
+    return !vf || vf <= weekEnd;
+  }) || targets?.[0] || null;
   const effTracked = tracked ?? trackedIds ?? [];
 
   const weekSessions = (sessions || []).filter((s) => !s.adhoc && inWeek(s.scheduled_on));

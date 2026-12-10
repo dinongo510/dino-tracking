@@ -94,7 +94,7 @@ export async function clientHomeView({ profile }) {
   const review = curPhase ? await getReview(curPhase.id).catch(() => null) : null;
   const showReport = curPhase && review?.status !== 'agreed' && reportOpen(curPhase, today, !!review);
   const allIds = [...new Set([...sessions.map((s) => s.id), ...adhocToday.map((s) => s.id)])];
-  const fbs = allIds.length ? must(await db.from('session_feedback').select('session_id, completed, duration_min').in('session_id', allIds)) : [];
+  const fbs = allIds.length ? must(await db.from('session_feedback').select('session_id, completed').in('session_id', allIds)) : [];
   const done = new Set(fbs.filter((f) => f.completed).map((f) => f.session_id));
   const nx = pickNext(sessions, done, today);
   const todayDone = collectTodayDone({ sessions, adhocToday, doneIds: done, feedback: fbs, today });
