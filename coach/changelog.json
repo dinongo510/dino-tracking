@@ -1,5 +1,16 @@
 [
   {
+    "version": "v79",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v79",
+    "audience": "all",
+    "items": [
+      { "icon": "video", "text": "Màn chào mới: clip logo DINOMET có nhạc." },
+      { "icon": "star", "text": "Màn đăng nhập mới với biểu đồ chuyển động nhẹ nhàng." },
+      { "icon": "shield", "text": "Sửa lỗi màn Chạm để vào hiện logo đầy đủ ngay từ đầu." }
+    ]
+  },
+  {
     "version": "v78",
     "date": "2026-12-10",
     "title": "Có gì mới ở bản v78",
