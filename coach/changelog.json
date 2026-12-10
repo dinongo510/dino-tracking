@@ -1,5 +1,17 @@
 [
   {
+    "version": "v75",
+    "date": "2026-12-10",
+    "title": "Có gì mới ở bản v75",
+    "audience": "all",
+    "items": [
+      { "icon": "home", "text": "Trang chủ gọn còn 6 khối, đẩy buổi cần tập tiếp theo lên đầu." },
+      { "icon": "check", "text": "Các buổi đã xong hôm nay gộp thành một dải gọn, bấm để xem lại." },
+      { "icon": "inbox", "text": "Check-in, tin nhắn và nhắc gói gom chung vào thẻ Việc cần bạn." },
+      { "icon": "star", "text": "Tổng kết tuần tự hiện khi mới, xem lại ở tab Tiến độ." }
+    ]
+  },
+  {
     "version": "v74",
     "date": "2026-12-09",
     "title": "Có gì mới ở bản v74",

@@ -14,8 +14,8 @@ import { openWatchGuideSheet } from '../../lib/watchGuide.js';
 import { formatVersionFoot, getCachedServerVersion, getVersionFooterText, manualCheckAndUpdate } from '../../lib/appUpdate.js';
 import { openWhatsNewSheet } from '../../lib/whatsNew.js';
 import { loadPackages } from '../../lib/packageStore.js';
-import { currentPackage, autoName } from '../../lib/packages.js';
-import { todayISO } from '../../lib/plan.js';
+import { currentPackage, pkgStatus, pkgLine, autoName } from '../../lib/packages.js';
+import { todayISO, mondayOf } from '../../lib/plan.js';
 import { soundOn, setSound } from '../../lib/sfx.js';
 import * as watch from '../../lib/watchLink.js';
 import '../../lib/tourSteps.js';
@@ -24,14 +24,48 @@ export async function clientBodyView({ profile }) {
   clientTabs();
   render(`
     <h1>Cơ thể &amp; Tiến độ</h1>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 10px">
       <a class="btn btn--primary" href="#/client/dash" id="btnClientDash" data-tour="body-dash-btn" style="flex:1 1 130px;text-align:center">Biểu đồ tiến độ →</a>
       <a class="btn" href="#/client/achievements" id="btnClientAchievements" data-tour="body-ach-btn" style="flex:1 1 130px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px">${icon('trophy', 16)} Thành tựu</a>
     </div>
+    <button type="button" class="card menu-row" id="btnBodyWrapped" style="margin:0 0 12px;width:100%">
+      <span class="menu-row__ico">${icon('star', 16)}</span>
+      <span class="menu-row__main"><span class="menu-row__title">Tổng kết tuần</span></span>
+      <span class="menu-row__right">Xem story</span>
+      <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
+    </button>
     <p class="muted small">Cân vào buổi sáng, sau khi đi vệ sinh, trước khi ăn. Đo vòng eo ngang rốn.</p>
     <div id="body" data-tour="body-entry"></div>
     <div id="photos" data-tour="body-photos"></div>
   `);
+  $('#btnBodyWrapped')?.addEventListener('click', async (ev) => {
+    await busy(ev.currentTarget, async () => {
+      try {
+        const [{ loadWeeklyBundle }, { loadExercises }, { targetWrappedWeek, computeWeeklySummary, vnNowParts }, { openWrappedStory }] = await Promise.all([
+          import('../../lib/dashboardStore.js'),
+          import('../../lib/exercises.js'),
+          import('../../lib/weekly.js'),
+          import('../shared/wrapped.js'),
+        ]);
+        const [bundle, exList] = await Promise.all([loadWeeklyBundle(profile.id), loadExercises()]);
+        const exById = new Map(exList.map((e) => [e.id, e]));
+        const now = new Date();
+        const tryWeeks = [targetWrappedWeek(now), mondayOf(vnNowParts(now).iso)];
+        let picked = null;
+        for (const ws of tryWeeks) {
+          const sum = computeWeeklySummary({ weekStart: ws, ...bundle, exById });
+          if (sum?.hasActivity) { picked = sum; break; }
+        }
+        if (picked) {
+          openWrappedStory({ summary: picked, fullName: profile.full_name, canShare: true, now });
+        } else {
+          toast('Chưa có dữ liệu buổi tập trong tuần gần đây.');
+        }
+      } catch {
+        toast('Không mở được Tổng kết tuần lúc này.', 'error');
+      }
+    });
+  });
   await renderBody($('#body'), profile.id, profile.id);
   await renderPhotos($('#photos'), profile.id, profile.id);
   const hasBodyData = Boolean($('#body ul.list li'));
@@ -60,7 +94,9 @@ export async function clientProfileView({ profile }) {
   ]);
   const today = todayISO();
   const curPkg = currentPackage(pk.packages, pk.usedById, today);
+  const pkgSt = curPkg ? pkgStatus(curPkg, pk.usedById[curPkg.id] || 0, today) : null;
   const pkgSummary = curPkg ? (curPkg.name || autoName(curPkg)) : 'Chưa có gói';
+  const pkgDetailLine = curPkg && pkgSt ? pkgLine(curPkg, pkgSt) : '';
   const goalSummary = GOAL_VI[h?.goal] || 'Chưa chốt mục tiêu';
   const showField = (f) => {
     let v = getVal({ ...h, profile }, f.key);
@@ -145,6 +181,13 @@ export async function clientProfileView({ profile }) {
     </div>
 
     <div class="card menu-card">
+      ${curPkg && pkgSt ? `<div class="menu-section row row--between" id="profilePkgCard" style="gap:10px;align-items:center">
+        <div style="min-width:0">
+          <div class="small muted">Gói: ${esc(pkgSummary)}</div>
+          <strong style="font-size:14.5px">${esc(pkgDetailLine)}</strong>
+        </div>
+        ${pkgSt.warn?.length ? `<span class="badge badge--warn">${esc(pkgSt.warn[0])}</span>` : ''}
+      </div>` : ''}
       <button type="button" class="menu-row" id="btnPersonalInfo">
         <span class="menu-row__ico">${icon('user', 18)}</span>
         <span class="menu-row__main">

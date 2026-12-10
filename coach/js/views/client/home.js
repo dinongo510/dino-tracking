@@ -19,6 +19,10 @@ import { loadExercises } from '../../lib/exercises.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
 import { isWrappedCardWindow, targetWrappedWeek, isWrappedSeen, computeWeeklySummary } from '../../lib/weekly.js';
 import { openWrappedStory } from '../shared/wrapped.js';
+import {
+  collectTodayDone, pickHomeHero, collectTodo,
+  isStandaloneDisplay, isInstallTipDismissed, dismissInstallTip, shouldShowInstallTip,
+} from '../../lib/homeLayout.js';
 
 import {
   shouldShowLegacyBanner, dismissLegacyBanner, startTour,
@@ -90,11 +94,15 @@ export async function clientHomeView({ profile }) {
   const review = curPhase ? await getReview(curPhase.id).catch(() => null) : null;
   const showReport = curPhase && review?.status !== 'agreed' && reportOpen(curPhase, today, !!review);
   const allIds = [...new Set([...sessions.map((s) => s.id), ...adhocToday.map((s) => s.id)])];
-  const fbs = allIds.length ? must(await db.from('session_feedback').select('session_id, completed').in('session_id', allIds)) : [];
+  const fbs = allIds.length ? must(await db.from('session_feedback').select('session_id, completed, duration_min').in('session_id', allIds)) : [];
   const done = new Set(fbs.filter((f) => f.completed).map((f) => f.session_id));
   const nx = pickNext(sessions, done, today);
-  const detail = nx.main ? await loadSession(nx.main.id).catch(() => null) : null;
-  const items = detail ? detail.session.blocks.flatMap((b) => b.items) : [];
+  const todayDone = collectTodayDone({ sessions, adhocToday, doneIds: done, feedback: fbs, today });
+  const hero = pickHomeHero({ sessions, adhocToday, doneIds: done, today, next: nx });
+  const detail = hero.session && !hero.isAdhoc ? await loadSession(hero.session.id).catch(() => null) : null;
+  const items = hero.isAdhoc
+    ? (hero.session?.blocks || []).flatMap((b) => b.items || [])
+    : (detail ? detail.session.blocks.flatMap((b) => b.items || []) : []);
   const exNames = items.length ? (await db.from('exercises').select('id, name_vi, name_en').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
   const exName = (id) => { const e = exNames.find((x) => x.id === id); return e?.name_en || e?.name_vi || ''; };
   const sets = items.reduce((n, i) => n + (i.sets || 1), 0);
@@ -110,13 +118,17 @@ export async function clientHomeView({ profile }) {
 
   const eatenToday = checks.filter((c) => c.check_date === today).length;
   const msgs = Object.values(unread).flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const todos = collectTodo({ ciWeek, lastReply, msgs, showReport, curPhase, review, pkgSt, lockState: lk, curPkg });
   const hour = new Date().getHours();
   const hi = hour < 11 ? 'Chào buổi sáng,' : hour < 18 ? 'Chào buổi chiều,' : 'Chào buổi tối,';
   const dm = (iso) => `${DAY_VI[(new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   const dateStr = `${DAY_VI[(new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7]} ${today.slice(8, 10)}/${today.slice(5, 7)}`;
-  const LABEL = { today: 'Buổi hôm nay', makeup: 'Tập bù', upcoming: 'Buổi kế tiếp' };
-  const when = !nx.main ? '' : nx.kind === 'today' ? 'hôm nay' : nx.kind === 'makeup' ? `lỡ ${dm(nx.main.scheduled_on)}` : dm(nx.main.scheduled_on);
-  const otherMissed = nx.missed.filter((s) => s.id !== nx.main?.id);
+  const LABEL = { today: 'Buổi hôm nay', makeup: 'Tập bù', adhoc: 'Buổi tự do hôm nay', upcoming: 'Buổi kế tiếp' };
+  const when = !hero.session ? ''
+    : hero.kind === 'today' ? 'hôm nay'
+    : hero.kind === 'adhoc' ? 'hôm nay'
+    : hero.kind === 'makeup' ? `lỡ ${dm(hero.session.scheduled_on)}`
+    : dm(hero.session.scheduled_on);
 
   let wrappedSummary = null;
   if (showWrapped) {
@@ -132,11 +144,87 @@ export async function clientHomeView({ profile }) {
     } catch (e) { console.warn('wrapped home summary', e); }
   }
   const wrappedSeen = wrappedSummary ? isWrappedSeen(wrappedSummary.weekStart) : false;
-
+  const showWrappedBanner = Boolean(wrappedSummary && !wrappedSeen);
   const showLegacyHelp = shouldShowLegacyBanner({ role: profile.role });
+  const showInstallTip = shouldShowInstallTip({ standalone: isStandaloneDisplay(), dismissed: isInstallTipDismissed() });
+
+  const renderHero = () => {
+    if (hero.kind === 'empty') {
+      const artFile = hero.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp';
+      const titleTxt = hero.doneToday
+        ? 'Hôm nay đã tập xong'
+        : hero.hasAnySessions
+          ? 'Chưa có buổi tập hôm nay'
+          : 'Coach đang soạn giáo án cho bạn';
+      const subTxt = hero.doneToday
+        ? 'Nghỉ ngơi tốt nhé hoặc bấm + Buổi tự do nếu muốn tập thêm.'
+        : 'Xem cả tuần ở tab <a href="#/client/plan">Lịch tập</a> hoặc bấm + Buổi tự do.';
+      return `<div class="card center hero-empty-compact" id="heroCard" data-tour="home-session-empty" data-tour-empty="1">
+        <div class="art-frame center" style="margin:0 auto 8px;width:48px;height:48px">
+          <img src="/coach/img/art/state/${artFile}" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+        </div>
+        <p style="margin:0 0 4px"><strong>${titleTxt}</strong></p>
+        <p class="muted small" style="margin:0">${subTxt}</p>
+      </div>`;
+    }
+
+    const s = hero.session;
+    const isAdhoc = hero.kind === 'adhoc';
+    const isMakeup = hero.kind === 'makeup';
+    const isUpcoming = hero.kind === 'upcoming';
+    const art = sessionTypeArt(s.session_type, isAdhoc, isMakeup);
+    const metaLeft = isAdhoc
+      ? (s.mode === 'pt' ? 'Tập với Coach' : 'Ngoài lịch')
+      : `Tuần ${s.week_no} · ${when}`;
+    const remAdhoc = hero.pendingAdhoc.length
+      ? `<p class="small muted" style="text-align:center;margin:8px 0 0"><a href="#/client/session/${hero.pendingAdhoc[0].id}">Còn ${hero.pendingAdhoc.length} buổi tự do chưa tập →</a></p>`
+      : '';
+    const remMissed = hero.kind === 'today' && hero.otherMissed.length
+      ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Lỡ buổi ${dm(hero.otherMissed[0].scheduled_on)}? <a href="#/client/session/${hero.otherMissed[0].id}">Tập bù "${esc(hero.otherMissed[0].title || 'buổi đó')}"</a></p>`
+      : '';
+    const makeupHint = isMakeup && !hero.hasTodaysScheduled && hero.doneToday
+      ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>'
+      : '';
+
+    return `<div class="card card--hi" id="heroCard" data-tour="home-session" style="margin-top:12px;padding:18px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="flex:1;min-width:0">
+          <div class="row row--between" style="gap:8px">
+            <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[hero.kind]}</span>
+            <span class="small muted">${esc(metaLeft)}</span>
+          </div>
+          <div style="font-size:21px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title || (isAdhoc ? 'Buổi tự do' : 'Buổi tập'))}</div>
+          ${items.length ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${esc(items.slice(0, 3).map((i) => exName(i.exercise_id)).filter(Boolean).join(' · '))}${items.length > 3 ? ` · +${items.length - 3} bài` : ''}</div>` : ''}
+        </div>
+        <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
+          <img src="${art}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+        </div>
+      </div>
+      <div class="row" style="gap:18px;margin:10px 0 14px">
+        ${sets > 0 ? `
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">~${Math.round(sets * 2.5 + items.length * 2)}</span><span class="small muted">phút</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${items.length}</span><span class="small muted">bài</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${sets}</span><span class="small muted">hiệp</span></div>
+        ` : `<div class="small muted">${items.length ? `${items.length} bài tập` : 'Sẵn sàng ghi buổi tập'}</div>`}
+        <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="badge">${esc(SESSION_TYPE_VI[s.session_type] || '')}</span>
+          ${s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : ''}
+        </div>
+      </div>
+      ${isAdhoc ? `
+        <div class="row" style="gap:8px">
+          <a class="btn btn--primary px-start-btn" href="#/client/session/${s.id}" style="flex:1;min-height:46px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span><span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span></a>
+          <a class="btn btn--ghost" href="#/client/adhoc/${s.id}/edit" style="min-height:46px">Sửa</a>
+        </div>
+      ` : `
+        <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${s.id}" style="min-height:48px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span>${!isUpcoming ? `<span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span>` : ''}</a>
+      `}
+      ${remAdhoc}${remMissed}${makeupHint}
+    </div>`;
+  };
 
   render(`
-    <div class="row row--between" style="margin-top:2px;margin-bottom:14px;align-items:flex-start">
+    <div class="row row--between" style="margin-top:2px;margin-bottom:12px;align-items:flex-start">
       <div>
         <div class="small muted" style="font-weight:600">${dateStr}</div>
         <h1 style="margin:2px 0 0">${hi} ${esc(shortName(profile.full_name))}</h1>
@@ -153,80 +241,44 @@ export async function clientHomeView({ profile }) {
         </div>
       </div>
     </div>` : ''}
-    ${wrappedSummary ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-bottom:12px">
+    ${showWrappedBanner ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-bottom:12px">
       <div class="row row--between" style="gap:12px;align-items:center">
-        <div class="art-frame" style="width:48px;height:48px;flex:none">
-          <img src="/coach/img/art/eq/huy-chuong.webp" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+        <div class="art-frame" style="width:44px;height:44px;flex:none">
+          <img src="/coach/img/art/eq/huy-chuong.webp" width="44" height="44" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
         </div>
         <div style="flex:1;min-width:0">
           <div class="row" style="gap:6px;align-items:center">
             <span style="font-size:12px;font-weight:700;color:var(--tint);text-transform:uppercase;letter-spacing:.04em">Tổng kết tuần ${esc(wrappedSummary.weekLabel)}</span>
-            ${wrappedSeen ? '' : '<span class="badge badge--hot" style="font-size:10px;padding:1px 6px">Mới</span>'}
+            <span class="badge badge--hot" style="font-size:10px;padding:1px 6px">Mới</span>
           </div>
-          <div style="font-weight:700;font-size:15px;margin-top:2px">${wrappedSummary.completedCount}${wrappedSummary.plannedCount ? `/${wrappedSummary.plannedCount}` : ''} buổi${wrappedSummary.totalVolumeKg > 0 ? ` · ${Math.round(wrappedSummary.totalVolumeKg).toLocaleString('vi-VN')} kg` : ''}${wrappedSummary.totalKm > 0 ? ` · ${(Math.round(wrappedSummary.totalKm * 100) / 100).toFixed(2).replace('.', ',')} km` : ''}</div>
+          <div style="font-weight:700;font-size:14.5px;margin-top:2px">${wrappedSummary.completedCount}${wrappedSummary.plannedCount ? `/${wrappedSummary.plannedCount}` : ''} buổi${wrappedSummary.totalVolumeKg > 0 ? ` · ${Math.round(wrappedSummary.totalVolumeKg).toLocaleString('vi-VN')} kg` : ''}${wrappedSummary.totalKm > 0 ? ` · ${(Math.round(wrappedSummary.totalKm * 100) / 100).toFixed(2).replace('.', ',')} km` : ''}</div>
         </div>
-        <button type="button" class="btn btn--primary small" id="btnOpenWrapped">${wrappedSeen ? 'Xem lại' : 'Mở story'}</button>
+        <button type="button" class="btn btn--primary small" id="btnOpenWrapped">Mở story</button>
       </div>
     </div>` : ''}
-    ${lk.graceLeft ? `<div class="card card--flag small" style="margin-top:12px">Gói tập đã hết hạn — app sẽ tạm khóa sau <strong>${lk.graceLeft} ngày</strong>. Liên hệ Coach để gia hạn.</div>` : ''}
 
-    ${adhocToday.length ? adhocToday.map((s) => `
-      <div class="card" style="margin-top:14px;padding:16px;border:1px solid var(--line)">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-          <div style="flex:1;min-width:0">
-            <div class="row row--between" style="margin-bottom:2px">
-              <span style="font-size:13px;font-weight:600;color:var(--tint)">Buổi tự do hôm nay</span>
-              ${done.has(s.id) ? `<span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập xong</span>` : s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : '<span class="badge">Ngoài lịch</span>'}
+    ${todayDone.count ? `<div class="card today-strip" id="todayDoneStrip" data-tour="home-today">
+      <button type="button" class="today-strip__btn" id="todayDoneToggle" aria-expanded="false" aria-controls="todayDoneList">
+        <span class="today-strip__ico">${icon('check', 14)}</span>
+        <span class="today-strip__txt">Hôm nay: đã xong ${todayDone.count} buổi</span>
+        <span class="today-strip__chev" aria-hidden="true">${icon('chevronDown', 16)}</span>
+      </button>
+      <div class="today-strip__list" id="todayDoneList" hidden>
+        ${todayDone.items.map((it) => `
+          <div class="today-strip__item">
+            <div style="flex:1;min-width:0">
+              <div class="today-strip__title">${esc(it.title)}</div>
+              <div class="small muted">${esc(SESSION_TYPE_VI[it.session_type] || 'Buổi tập')}${it.adhoc ? ' · Tự do' : ''}${it.durationMin ? ` · ${it.durationMin} phút` : ''}</div>
             </div>
-            <div style="font-size:20px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title || 'Buổi tự do')}</div>
-            <div class="small muted">${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+            <a class="today-strip__link" href="#/client/session/${it.id}">Xem lại phiếu tập</a>
           </div>
-          <div class="art-frame" style="width:48px;height:48px;flex-shrink:0">
-            <img src="${sessionTypeArt(s.session_type, true, false)}" width="48" height="48" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
-          </div>
-        </div>
-        <div class="row" style="gap:8px;margin-top:12px">
-          <a class="btn ${done.has(s.id) ? 'btn--ghost' : 'btn--primary'} small" href="#/client/session/${s.id}">${done.has(s.id) ? 'Xem lại phiếu tập' : 'Vào tập ngay →'}</a>
-          ${!done.has(s.id) ? `<a class="btn btn--ghost small" href="#/client/adhoc/${s.id}/edit">Sửa</a>` : ''}
-        </div>
+        `).join('')}
       </div>
-    `).join('') : ''}
+    </div>` : ''}
 
-    ${nx.main ? `<div class="card card--hi" data-tour="home-session" style="margin-top:14px;padding:18px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div style="flex:1;min-width:0">
-          <div class="row row--between">
-            <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[nx.kind]}</span>
-            <span class="small muted">Tuần ${nx.main.week_no} · ${when}</span>
-          </div>
-          <div style="font-size:22px;font-weight:700;letter-spacing:-.01em;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nx.main.title || 'Buổi tập')}</div>
-          ${items.length ? `<div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px">${esc(items.slice(0, 3).map((i) => exName(i.exercise_id)).filter(Boolean).join(' · '))}${items.length > 3 ? ` · +${items.length - 3} bài` : ''}</div>` : ''}
-        </div>
-        <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
-          <img src="${sessionTypeArt(nx.main.session_type, false, nx.kind === 'makeup')}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
-        </div>
-      </div>
-      <div class="row" style="gap:18px;margin:12px 0 14px">
-        <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">~${Math.round(sets * 2.5 + items.length * 2)}</span><span class="small muted">phút</span></div>
-        <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${items.length}</span><span class="small muted">bài</span></div>
-        <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${sets}</span><span class="small muted">hiệp</span></div>
-        <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="badge">${esc(SESSION_TYPE_VI[nx.main.session_type] || '')}</span>
-          ${nx.main.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : ''}
-        </div>
-      </div>
-      <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${nx.main.id}" style="min-height:48px;font-size:15px"><span class="btn-main">${nx.kind === 'upcoming' ? 'Xem trước buổi tập' : 'Bắt đầu tập'} →</span>${nx.kind !== 'upcoming' ? `<span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span>` : ''}</a>
-      ${nx.kind === 'today' && otherMissed.length ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Lỡ buổi ${dm(otherMissed[0].scheduled_on)}? <a href="#/client/session/${otherMissed[0].id}">Tập bù "${esc(otherMissed[0].title || 'buổi đó')}"</a></p>` : ''}
-      ${nx.kind === 'makeup' && nx.todays.length === 0 && nx.doneToday ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>' : ''}
-    </div>` : `<div class="card center" data-tour="home-session-empty" data-tour-empty="1" style="margin-top:14px;padding:24px 16px;text-align:center">
-      <div class="art-frame center" style="margin:0 auto 10px;width:72px;height:72px">
-        <img src="/coach/img/art/state/${nx.doneToday ? 'ngay-nghi.webp' : 'chua-co-lich.webp'}" width="72" height="72" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
-      </div>
-      <p style="margin:0 0 4px"><strong>${nx.doneToday ? 'Hôm nay đã tập xong' : sessions.length ? 'Chưa có buổi tập hôm nay' : 'Coach đang soạn giáo án cho bạn — sẽ hiện ở đây'}</strong></p>
-      <p class="muted small" style="margin:0">${nx.doneToday ? 'Nghỉ ngơi tốt nhé hoặc bấm nút nổi góc dưới để tập thêm buổi tự do.' : 'Xem cả tuần ở tab <a href="#/client/plan">Lịch tập</a>, hoặc bấm nút nổi góc dưới để tự tạo buổi tập.'}</p>
-    </div>`}
+    ${renderHero()}
 
-    <div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0">
+    <div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0">
       <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
         <div class="small muted" style="margin-bottom:6px">Tập 7 ngày</div>
         ${ringSvg(trainPct)}
@@ -245,77 +297,80 @@ export async function clientHomeView({ profile }) {
     ${slots.length ? (() => {
       const eatRatio = Math.min(100, Math.round((eatenToday / slots.length) * 100));
       const progLvl = eatRatio >= 80 ? 'high' : eatRatio >= 34 ? 'mid' : 'low';
-      return `<a class="card" href="#/client/eat" data-tour="home-eat" style="display:block">
+      return `<a class="card" id="eatTodayCard" href="#/client/eat" data-tour="home-eat" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}\u00A0kcal</strong>` : ''}</span></div>
       <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${eatRatio}%,var(--surface-2) ${eatRatio}%)"><span class="px-only px-seg-bar__fill" data-prog-lvl="${progLvl}" style="width:${eatRatio}%"></span></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}\u00A0bữa</strong> · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'chạm để check bữa tiếp\u00A0theo'}</div></a>`;
-    })() : `<a class="card" href="#/client/eat" data-tour="home-eat-empty" data-tour-empty="1" style="display:block">
+    })() : `<a class="card" id="eatTodayCard" href="#/client/eat" data-tour="home-eat-empty" data-tour-empty="1" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span><span class="badge">Chờ thực đơn</span></div>
       <div class="small muted" style="margin-top:6px">Chưa có bữa ăn — Coach sẽ giao thực đơn. Chạm để xem công thức hoặc ghi món ngoài bữa.</div></a>`}
 
-    ${curPkg && !pkgSt.ended ? `<div class="card row row--between" id="pkgcard" style="gap:10px"><span><span class="small muted" style="display:block">Gói: ${esc(curPkg.name || autoName(curPkg))}</span>
-      <strong>${esc(pkgLine(curPkg, pkgSt))}</strong></span>${pkgSt.warn.length ? `<span class="badge badge--warn">${esc(pkgSt.warn[0])}</span>` : ''}</div>` : ''}
-    ${ciWeek ? `<a class="card row" href="#/client/checkin?w=${ciWeek}" data-tour="home-checkin" style="gap:14px;align-items:center">
-      <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none">${icon('plan', 20)}</div>
-      <div style="flex:1;min-width:0">
-        <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Check-in tuần</span><span class="small muted">~1\u00A0phút</span></div>
-        <div style="font-weight:700;font-size:15px;margin-top:2px">Tuần\u00A0${ciWeek.slice(8, 10)}/${ciWeek.slice(5, 7)} của bạn thế nào?</div>
-        <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cân TB, giấc ngủ, stress, năng lượng — Coach dùng để chỉnh kế hoạch.</div>
-      </div>
-      <span style="color:var(--muted)">→</span></a>` : ''}
-    ${lastReply ? `<a class="card row" href="#/client/checkin?w=${lastReply.week_start}" style="gap:14px;align-items:center">
-      <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none;position:relative">${icon('inbox', 20)}<span class="dot-new" style="position:absolute;top:6px;right:6px"></span></div>
-      <div style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach đã trả lời check-in</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(lastReply.coach_reply)}</span></div>
-      <span style="color:var(--muted)">→</span></a>` : ''}
-    ${showReport ? `<a class="card" href="#/phase/${curPhase.id}" style="display:block"><span style="font-size:13px;font-weight:600;color:var(--tint)">Báo cáo giai đoạn</span>
-      <div style="font-weight:700;margin-top:4px">${esc(curPhase.name)} sắp kết thúc — xem kết quả &amp; góp ý</div>
-      <div class="small muted">${review?.coach_agreed_at ? 'Coach đã viết tóm tắt, chờ bạn đồng ý.' : 'Nhớ cập nhật cân, số đo và ảnh cuối giai đoạn.'}</div></a>` : ''}
-    ${msgs.length ? `<a class="card row" href="#/client/session/${msgs[0].context_id}" data-tour="home-coach-msg" style="gap:12px;align-items:center">
-      ${coach?.avatar_url
-        ? `<img src="${esc(coach.avatar_url)}" alt="Coach" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none">`
-        : `<span style="width:36px;height:36px;border-radius:50%;background:var(--surface-2);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(((coach?.full_name || 'Dino').trim().split(/\s+/).pop() || 'D')[0].toUpperCase())}</span>`}
-      <span style="flex:1;min-width:0"><span class="small muted" style="display:block">Coach nhắn</span><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(msgs[0].body)}</span></span>
-      <span class="badge badge--hot">${msgs.length}</span></a>` : ''}
+    ${todos.length ? `<div class="card menu-card todo-card" id="todoCard" data-tour="home-todo">
+      <div class="todo-card__head">Việc cần bạn</div>
+      ${todos.map((t) => `
+        <a class="menu-row todo-row${t.urgent ? ' todo-row--urgent' : ''}" href="${esc(t.href)}" data-todo-id="${esc(t.id)}">
+          <span class="menu-row__ico">${icon(t.icon, 17)}</span>
+          <span class="menu-row__main" style="min-width:0">
+            <span class="menu-row__title">${esc(t.title)}</span>
+            ${t.sub ? `<span class="menu-row__sub">${esc(t.sub)}</span>` : ''}
+          </span>
+          ${t.badge ? `<span class="badge badge--hot">${esc(t.badge)}</span>` : (t.isNew ? '<span class="dot-new" aria-label="Mới"></span>' : '')}
+          <span class="menu-row__chev">${icon('chevronRight', 15)}</span>
+        </a>
+      `).join('')}
+    </div>` : ''}
 
-    ${(aiCfg?.enabled || self) ? `<a class="card row" id="aiCoachCard" data-tour="home-ai" href="#/client/ai" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
-      <div class="art-frame" style="width:44px;height:44px;flex:none">
-        <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
-      </div>
-      <div style="flex:1;min-width:0">
-        <strong style="font-size:15px;color:var(--text)">AI Coach</strong>
-        <div class="small muted">Hỏi nhanh về giáo án, buổi tập, ăn uống</div>
-      </div>
-      <span style="color:var(--muted)">→</span>
-    </a>` : `<div class="card row" id="aiCoachEmpty" data-tour="home-ai-empty" data-tour-empty="1" style="gap:14px;align-items:center;margin-top:10px">
-      <div class="art-frame" style="width:44px;height:44px;flex:none">
-        <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="44" height="44" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain;opacity:.65" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
-      </div>
-      <div style="flex:1;min-width:0">
-        <strong style="font-size:15px;color:var(--text)">AI Coach</strong>
-        <div class="small muted">Chưa kích hoạt — Coach sẽ mở trợ lý AI cho bạn khi bắt đầu</div>
-      </div>
-    </div>`}
-
-    <a class="card row" href="#/tools" style="gap:14px;align-items:center;margin-top:10px;text-decoration:none">
-      <div class="art-frame" style="width:40px;height:40px;flex:none">
-        <img src="/coach/img/art/tool/tinh-ta.webp" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
-      </div>
-      <div style="flex:1;min-width:0">
-        <strong style="font-size:15px;color:var(--text)">Công cụ hỗ trợ</strong>
-        <div class="small muted">Pace ⇄ km/h, 1RM, đĩa tạ, quay\u00A0WOD</div>
-      </div>
-      <span style="color:var(--muted)">→</span>
-    </a>
-
-    <div class="card row row--between" style="gap:10px;align-items:center">
-      <p class="small muted" style="margin:0;flex:1">Mẹo: thêm DINOMET vào màn hình chính để mở nhanh như ứng dụng và nhận thông báo trên iPhone.</p>
-      <button type="button" class="btn btn--ghost small" id="btnHomeInstallGuide" style="flex:none">Cách cài</button>
+    <div class="home-quick-grid" id="homeQuickRow">
+      ${(aiCfg?.enabled || self) ? `<a class="card home-quick-tile" id="aiCoachCard" data-tour="home-ai" href="#/client/ai">
+        <div class="home-quick-tile__top">
+          <span class="art-frame home-quick-tile__art">
+            <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="32" height="32" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
+          </span>
+          <strong class="home-quick-tile__title">AI Coach</strong>
+        </div>
+        <div class="small muted home-quick-tile__sub">Hỏi giáo án, ăn uống</div>
+      </a>` : `<div class="card home-quick-tile is-muted" id="aiCoachEmpty" data-tour="home-ai-empty" data-tour-empty="1">
+        <div class="home-quick-tile__top">
+          <span class="art-frame home-quick-tile__art">
+            <img src="${artSrc('/coach/img/art/state/ai-coach.webp', currentTheme())}" width="32" height="32" alt="AI Coach" loading="lazy" style="width:100%;height:100%;object-fit:contain;opacity:.65" onerror="this.onerror=null;this.src='/coach/icons/logo-mark.png'">
+          </span>
+          <strong class="home-quick-tile__title">AI Coach</strong>
+        </div>
+        <div class="small muted home-quick-tile__sub">Chưa kích hoạt</div>
+      </div>`}
+      <a class="card home-quick-tile" id="toolsHomeCard" data-tour="home-tools" href="#/tools">
+        <div class="home-quick-tile__top">
+          <span class="art-frame home-quick-tile__art">
+            <img src="/coach/img/art/tool/tinh-ta.webp" width="32" height="32" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+          </span>
+          <strong class="home-quick-tile__title">Công cụ</strong>
+        </div>
+        <div class="small muted home-quick-tile__sub">Pace, 1RM, tạ, WOD</div>
+      </a>
     </div>
+
+    ${showInstallTip ? `<div class="card row row--between install-tip-bar" id="installTipCard">
+      <span class="small muted install-tip-bar__txt">Cài app lên màn hình chính</span>
+      <div class="row" style="gap:4px;flex:none">
+        <button type="button" class="btn btn--ghost small" id="btnHomeInstallGuide" style="min-height:32px;padding:0 8px">Cách cài</button>
+        <button type="button" class="btn btn--ghost small install-tip__close" id="btnDismissInstallTip" aria-label="Đóng mẹo cài app">${icon('close', 15)}</button>
+      </div>
+    </div>` : ''}
 
     <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" data-tour="home-fab" aria-label="Buổi tự do">+ Buổi tự do</a>
   `);
+  $('#todayDoneToggle')?.addEventListener('click', () => {
+    const strip = $('#todayDoneStrip');
+    const list = $('#todayDoneList');
+    const btn = $('#todayDoneToggle');
+    if (!strip || !list || !btn) return;
+    const open = list.hidden;
+    list.hidden = !open;
+    strip.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
   if (showLegacyHelp) {
     $('#btnLegacyTourLater')?.addEventListener('click', () => {
       dismissLegacyBanner();
@@ -327,14 +382,20 @@ export async function clientHomeView({ profile }) {
       startTour('client_app_tour');
     });
   }
-  if (wrappedSummary) {
+  if (showWrappedBanner) {
     $('#btnOpenWrapped')?.addEventListener('click', () => {
       openWrappedStory({ summary: wrappedSummary, fullName: profile.full_name, canShare: true, now });
     });
   }
   $('#btnHomeInstallGuide')?.addEventListener('click', async () => {
+    dismissInstallTip();
+    $('#installTipCard')?.remove();
     const { openInstallGuideSheet } = await import('../../lib/installGuide.js');
     openInstallGuideSheet({ auto: false });
+  });
+  $('#btnDismissInstallTip')?.addEventListener('click', () => {
+    dismissInstallTip();
+    $('#installTipCard')?.remove();
   });
   import('../../lib/privacy.js').then(({ needsLegacyConsent, openLegacyConsentOverlay }) => {
     if (needsLegacyConsent({ profile, intake })) {

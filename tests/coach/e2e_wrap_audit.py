@@ -42,11 +42,15 @@ def make_db():
         'phases': [
             {'id': 'ph1', 'client_id': 'a1', 'program_id': 'pr1', 'order_no': 1, 'name': 'Giai đoạn 1: Nền tảng sức mạnh', 'weeks': 4, 'start_date': MON.isoformat(), 'end_date': D(27), 'status': 'published'},
         ],
+        'phase_reviews': [
+            {'id': 'rv1', 'client_id': 'a1', 'phase_id': 'ph1', 'status': 'draft', 'summary': 'Tóm tắt'},
+        ],
         'sessions': [
             {'id': 'today', 'client_id': 'a1', 'phase_id': 'ph1', 'week_no': 1, 'day_no': T.weekday() + 1, 'scheduled_on': D(0), 'title': 'Thân dưới & Sức mạnh bùng nổ', 'session_type': 'strength', 'mode': 'online'},
             {'id': 'circuit', 'client_id': 'a1', 'phase_id': 'ph1', 'week_no': 1, 'day_no': ((T.weekday() + 1) % 7) + 1, 'scheduled_on': D(1), 'title': 'Circuit Điều hòa Tim mạch', 'session_type': 'conditioning', 'mode': 'online'},
             {'id': 'done1', 'client_id': 'a1', 'phase_id': 'ph1', 'week_no': 1, 'day_no': 1, 'scheduled_on': D(-2), 'title': 'Thân trên Sức mạnh & Bền cơ', 'session_type': 'strength', 'mode': 'online'},
             {'id': 'adhoc1', 'client_id': 'a1', 'phase_id': None, 'week_no': None, 'day_no': None, 'scheduled_on': D(-1), 'title': 'Buổi tập ngẫu hứng toàn thân', 'session_type': 'strength', 'adhoc': True, 'mode': 'self'},
+            {'id': 'adhoc_today_done', 'client_id': 'a1', 'phase_id': None, 'week_no': None, 'day_no': None, 'scheduled_on': D(0), 'title': 'Chạy phục hồi nhẹ 3 km', 'session_type': 'run', 'adhoc': True, 'mode': 'self'},
         ],
         'session_blocks': [
             {'id': 'b1', 'client_id': 'a1', 'session_id': 'today', 'order_no': 1, 'block_type': 'straight'},
@@ -73,6 +77,7 @@ def make_db():
         'session_feedback': [
             {'id': 'fb1', 'client_id': 'a1', 'session_id': 'done1', 'completed': True, 'duration_min': 65, 'session_rpe': 8, 'notes': 'Tập tốt mức 102,5 kg với Romanian Deadlift with Dumbbells, form ổn định.', 'coach_reviewed': False, 'created_at': D(-2) + 'T10:00:00Z'},
             {'id': 'fb2', 'client_id': 'a1', 'session_id': 'adhoc1', 'completed': True, 'duration_min': 35, 'session_rpe': 7.5, 'notes': 'Tự tập thêm buổi chiều nhẹ nhàng.', 'coach_reviewed': True, 'created_at': D(-1) + 'T17:45:00Z'},
+            {'id': 'fb3', 'client_id': 'a1', 'session_id': 'adhoc_today_done', 'completed': True, 'duration_min': 22, 'session_rpe': 6.5, 'notes': 'Chạy nhẹ.', 'coach_reviewed': True, 'created_at': D(0) + 'T06:30:00Z'},
         ],
         'measurements': [
             {'id': 'm1', 'client_id': 'a1', 'measured_on': D(-7), 'weight_kg': 103.4, 'waist_cm': 89.2},
@@ -116,7 +121,7 @@ def make_db():
             {'id': 'tl1', 'client_id': 'a1', 'exercise_id': 'ex1', 'order_no': 1},
         ],
         'packages': [
-            {'id': 'pk1', 'client_id': 'a1', 'name': 'Gói Hybrid Coaching 24 buổi', 'total_sessions': 24, 'start_date': MON.isoformat(), 'end_date': D(90), 'price_vnd': 10000000, 'paid_vnd': 10000000},
+            {'id': 'pk1', 'client_id': 'a1', 'name': 'Gói Hybrid Coaching 24 buổi', 'total_sessions': 24, 'start_date': MON.isoformat(), 'end_date': D(3), 'price_vnd': 10000000, 'paid_vnd': 10000000},
         ],
         'messages': [
             {'id': 'mm1', 'client_id': 'a1', 'context_type': 'session', 'context_id': 'today', 'author_id': 'c1', 'body': 'Chị Nguyễn Thị Phương Thảo nhớ khởi động kỹ khớp hông trước khi vào Romanian Deadlift with Dumbbells 102,5 kg nhé!', 'created_at': D(0) + 'T07:00:00Z'},
@@ -451,7 +456,7 @@ def login(pg, base, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(base + '#/login')
     pg.evaluate(
-        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v73'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
+        "([u, h]) => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v75'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); location.hash = h; }",
         [uid, route_hash],
     )
     pg.reload()
@@ -542,9 +547,35 @@ def run_audit(mode_arg, port, browser_arg, check_center):
                                         pg.screenshot(path=os.path.join(SHOTS_DIR, f'{shots_prefix}{sid}.png'))
                                         captured.add(shot_id)
 
+                            pg.evaluate("""dayPrev => {
+                              try {
+                                const db = JSON.parse(localStorage.getItem('fakedb') || '{}');
+                                if (db.weekly_checkins && db.weekly_checkins[0]) {
+                                  db.weekly_checkins[0].replied_at = dayPrev + 'T10:00:00Z';
+                                  localStorage.setItem('fakedb', JSON.stringify(db));
+                                }
+                              } catch {}
+                            }""", D(-1))
+                            pg.reload()
+                            settle(pg, '#heroCard')
+                            dismiss_popups()
                             pg.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
                             pg.wait_for_timeout(80)
                             audit_screen('home')
+                            if pg.locator('#todayDoneToggle').count() > 0:
+                                pg.click('#todayDoneToggle')
+                                pg.wait_for_selector('#todayDoneList:not([hidden])', timeout=3000)
+                                audit_screen('home_today_expanded')
+                                pg.click('#todayDoneToggle')
+                            pg.evaluate("""() => {
+                              try {
+                                const db = JSON.parse(localStorage.getItem('fakedb') || '{}');
+                                if (db.weekly_checkins && db.weekly_checkins[0]) {
+                                  delete db.weekly_checkins[0].replied_at;
+                                  localStorage.setItem('fakedb', JSON.stringify(db));
+                                }
+                              } catch {}
+                            }""")
                             pg.evaluate("() => window.scrollTo(0, 0)")
                             maybe_shot('1_neon_home')
                             maybe_shot('5_pixel_home')

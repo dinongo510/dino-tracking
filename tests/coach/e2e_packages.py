@@ -86,8 +86,8 @@ try:
   ok('15 lưu lại buổi PT không trừ lần 2', len([x for x in DB(co)['package_uses'] if x['session_id']=='spt'])==1)
   # 5. Khách A
   cl=ctx.new_page();cl.on('pageerror',lambda e:errs.append('client '+str(e)))
-  login(cl,A,'#/client');cl.wait_for_selector('#pkgcard')
-  ok('16 khách thấy gói: "3 buổi PT · còn 2/3 buổi"', '3 buổi PT' in cl.inner_text('#pkgcard') and 'còn 2/3 buổi' in cl.inner_text('#pkgcard'))
+  login(cl,A,'#/client/profile');cl.wait_for_selector('#profilePkgCard')
+  ok('16 khách thấy gói trong Hồ sơ: "3 buổi PT · còn 2/3 buổi"', '3 buổi PT' in cl.inner_text('#profilePkgCard') and 'còn 2/3 buổi' in cl.inner_text('#profilePkgCard'))
   cl.goto(B+'#/client/plan');cl.wait_for_selector('text=PT chân')
   ok('17 lịch tập khách: buổi PT ghi "Tập với Coach"', 'Tập với Coach' in cl.inner_text('main'))
   r=cl.evaluate("""async()=>{const m=await import('/coach/js/supabaseClient.js');const db=await m.sb();
@@ -120,7 +120,7 @@ try:
   co.goto(B+'#/client');co.wait_for_selector('#back');co.click('#back');co.wait_for_selector('#group li')
   co.goto(B+'#/');co.wait_for_selector('#group li')
   ok('25 "← Về Coach" → về bảng khách; mở lại app ở chế độ coach', co.url.endswith('#/coach'))
-  cl.goto(B+'#/client');cl.wait_for_selector('#pkgcard')
+  cl.goto(B+'#/client/profile');cl.wait_for_selector('#profilePkgCard')
   ok('26 không tràn ngang ở 390 px', all(x.evaluate("document.documentElement.scrollWidth<=innerWidth+1") for x in (co,cl,lk)))
   ok('27 không lỗi JavaScript', not errs)
   if errs: print(errs)

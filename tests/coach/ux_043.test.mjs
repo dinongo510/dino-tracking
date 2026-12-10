@@ -68,12 +68,12 @@ test('tick hiệp phản hồi trước khi chờ lưu mạng', () => {
   assert.ok(iPulse > 0 && iSfx > iPulse && iSave > iSfx, 'âm thanh + đếm nghỉ chạy trước khi await saveLog');
 });
 
-test('version.json, sw.js, appUpdate.js khớp phiên bản v74 và changelog có mục v74', () => {
+test('version.json, sw.js, appUpdate.js khớp nhau và changelog có mục v74', () => {
   const v = JSON.parse(read('coach/version.json'));
-  assert.equal(v.version, 'v74');
   assert.match(read('coach/sw.js'), new RegExp(`const VERSION = '${v.swVersion}'`));
   assert.match(read('coach/js/lib/appUpdate.js'), new RegExp(`RUNNING_VERSION = '${v.version}'`));
   const cl = JSON.parse(read('coach/changelog.json'));
-  assert.equal(cl[0].version, 'v74');
-  assert.ok(cl[0].items.every((it) => it.text.split(/\s+/).length <= 16));
+  const entry74 = cl.find((e) => e.version === 'v74');
+  assert.ok(entry74, 'changelog phải giữ mục v74');
+  assert.ok(entry74.items.every((it) => it.text.split(/\s+/).length <= 16));
 });
