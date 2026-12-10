@@ -296,7 +296,8 @@ export async function sendTestNotification() {
       if (reg?.showNotification) {
         await reg.showNotification('DINOMET — Thông báo thử', {
           body: 'Thông báo đẩy đã sẵn sàng trên thiết bị này.',
-          icon: '/coach/icons/logo-mark.png',
+          icon: '/coach/icons/icon-192.png',
+          badge: '/coach/icons/logo-mark.png',
         });
       }
     }

@@ -7,6 +7,7 @@ const ART_RE = /^(.*\/coach\/img\/art\/.+?)(\.light)?\.webp(\?.*)?$/;
 const LOGO_DARK = {
   '/coach/icons/logo-mark.png': '/coach/icons/logo-mark-dark.png',
   '/coach/icons/logo-wordmark.png': '/coach/icons/logo-wordmark-dark.png',
+  '/coach/icons/logo-full.png': '/coach/icons/logo-full-dark.png',
 };
 const LOGO_LIGHT = Object.fromEntries(Object.entries(LOGO_DARK).map(([a, b]) => [b, a]));
 

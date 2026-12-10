@@ -32,8 +32,8 @@ test('coach/manifest.json có tên DINOMET và 3 icons', () => {
   const mf = JSON.parse(fs.readFileSync(mfPath, 'utf-8'));
   assert.equal(mf.name, 'DINOMET');
   assert.equal(mf.short_name, 'DINOMET');
-  assert.equal(mf.theme_color, '#7a0c16');
-  assert.equal(mf.background_color, '#120306');
+  assert.equal(mf.theme_color, '#0B0B0E');
+  assert.equal(mf.background_color, '#0B0B0E');
   assert.equal(mf.icons.length, 3);
   const any192 = mf.icons.find((i) => i.sizes === '192x192' && i.purpose === 'any');
   const any512 = mf.icons.find((i) => i.sizes === '512x512' && i.purpose === 'any');

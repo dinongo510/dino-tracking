@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v75';
+const VERSION = 'dcoach-v76';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -43,7 +43,7 @@ const SHELL = [
   '/coach/icons/icon-192.png', '/coach/icons/icon-512.png',
   '/coach/icons/icon-maskable-512.png', '/coach/icons/apple-touch-icon.png', '/coach/icons/favicon-32.png',
   '/coach/icons/logo-mark.png', '/coach/icons/logo-wordmark.png', '/coach/icons/logo-full.png',
-  '/coach/icons/logo-mark-dark.png', '/coach/icons/logo-wordmark-dark.png',
+  '/coach/icons/logo-mark-dark.png', '/coach/icons/logo-wordmark-dark.png', '/coach/icons/logo-full-dark.png',
   // DINO-022 Gói hình ảnh nghệ thuật (57 webp)
   '/coach/img/art/ach/buoc-chan.webp', '/coach/img/art/ach/buoi-tap.webp', '/coach/img/art/ach/chay-bo.webp',
   '/coach/img/art/ach/check-bua.webp', '/coach/img/art/ach/check-in.webp', '/coach/img/art/ach/chuoi-lua.webp',
@@ -180,7 +180,7 @@ self.addEventListener('push', (e) => {
   const title = String(payload.title || 'DINOMET');
   const options = {
     body: String(payload.body || ''),
-    icon: '/coach/icons/logo-mark.png',
+    icon: '/coach/icons/icon-192.png',
     badge: '/coach/icons/logo-mark.png',
     tag: String(payload.tag || 'dinomet'),
     data: {
