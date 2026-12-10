@@ -766,7 +766,7 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
 #introSplash .intro-logo svg,
 #introSplash .intro-logo img { width: 96px; height: 88px; display: block; object-fit: contain; }
 #introSplash .intro-mark-m {
-  stroke-dasharray: 100; stroke-dashoffset: 78;
+  stroke-dasharray: 100; stroke-dashoffset: 74;
   animation: introDrawM .48s cubic-bezier(.65, 0, .35, 1) .30s forwards;
 }
 #introSplash .intro-mark-d {
@@ -805,7 +805,7 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
 #introSplash.intro-reduced .intro-ch,
 #introSplash.intro-reduced .intro-sub { opacity: 1; transform: none; animation: none; }
 @keyframes introFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes introDrawM { from { stroke-dashoffset: 78; } to { stroke-dashoffset: 0; } }
+@keyframes introDrawM { from { stroke-dashoffset: 74; } to { stroke-dashoffset: 0; } }
 @keyframes introDrawD { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes introLogoGlow { 0% { opacity: 0; transform: scale(.86); } 35% { opacity: .92; transform: scale(1.06); } 100% { opacity: .34; transform: scale(1); } }
 @keyframes introSheen { 0% { opacity: 0; transform: translateX(-110%); } 25% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; transform: translateX(110%); } }
