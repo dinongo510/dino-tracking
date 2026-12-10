@@ -1,5 +1,16 @@
 [
   {
+    "version": "v77",
+    "date": "2026-12-10",
+    "title": "Có gì mới ở bản v77",
+    "audience": "all",
+    "items": [
+      { "icon": "home", "text": "Sửa lỗi tab Hôm nay không hiện." },
+      { "icon": "check", "text": "Giữ nguyên danh sách buổi đã xong hôm nay khi tải trang." },
+      { "icon": "body", "text": "Sửa đồng bộ mục tiêu đạm tuần từ dữ liệu dinh dưỡng." }
+    ]
+  },
+  {
     "version": "v76",
     "date": "2026-12-10",
     "title": "Có gì mới ở bản v76",

@@ -26,7 +26,7 @@ export async function dashData(clientId) {
     q('weekly_checkins', 'week_start, created_at, coach_reply').order('week_start', { ascending: false }).limit(1).then(must).catch(() => []),
     q('achievements', 'code, earned_at').then(must).catch(() => []),
     q('daily_steps', 'day, steps').then(must).catch(() => []),
-    q('nutrition_targets', 'effective_from, protein_g').order('effective_from', { ascending: false }).then(must).catch(() => []),
+    q('nutrition_targets', 'valid_from, protein_g').order('valid_from', { ascending: false }).then(must).catch(() => []),
     q('run_imports', 'id, session_id, source, external_id, name, started_at, distance_m, moving_s, elapsed_s, avg_hr, max_hr, elev_gain_m, created_at').order('started_at', { ascending: false }).then(must).catch(() => []),
   ]);
   const pub = new Set(phases.filter((p) => p.status !== 'draft').map((p) => p.id));
@@ -54,7 +54,7 @@ export async function loadWeeklyBundle(clientId) {
     q('set_logs', 'block_item_id, exercise_id, reps, load_kg, distance_m, duration_sec, done, logged_at').then(must).catch(() => []),
     q('tracked_lifts', 'exercise_id, order_no').order('order_no').then(must).catch(() => []),
     q('achievements', 'code, earned_at').then(must).catch(() => []),
-    q('nutrition_targets', 'effective_from, protein_g').order('effective_from', { ascending: false }).then(must).catch(() => []),
+    q('nutrition_targets', 'valid_from, protein_g').order('valid_from', { ascending: false }).then(must).catch(() => []),
     q('meal_checks', 'check_date, level').then(must).catch(() => []),
     q('meal_slots', 'id').then(must).catch(() => []),
     q('daily_steps', 'day, steps').then(must).catch(() => []),

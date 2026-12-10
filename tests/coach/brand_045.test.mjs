@@ -74,19 +74,16 @@ test('DINO-045 §4: DINO_ICON_ROWS là lưới 24x24 gồm R/U/., dinoMarkSvg/Ur
   assert.deepEqual(pngSize, { width: 512, height: 512 });
 });
 
-test('DINO-045 §6 & §9: SW dcoach-v76, SHELL đủ file logo/icon và tồn tại, push icon-192 + badge logo-mark', () => {
+test('DINO-045 §6 & §9: SW >= dcoach-v76, SHELL đủ file logo/icon và tồn tại, push icon-192 + badge logo-mark', () => {
   const swText = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
-  assert.ok(swText.includes("const VERSION = 'dcoach-v76'"));
-  assert.equal(RUNNING_VERSION, 'v76');
-  assert.equal(RUNNING_SW_VERSION, 'dcoach-v76');
-  assert.equal(RUNNING_APP_VERSION, '0.45');
-
+  const mVer = swText.match(/const VERSION = 'dcoach-v(\d+)'/);
+  assert.ok(mVer && Number(mVer[1]) >= 76, 'SW VERSION phải từ dcoach-v76 trở lên');
   const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'coach/version.json'), 'utf8'));
-  assert.deepEqual({ version: ver.version, swVersion: ver.swVersion, appVersion: ver.appVersion }, {
-    version: 'v76',
-    swVersion: 'dcoach-v76',
-    appVersion: '0.45',
-  });
+  assert.equal(RUNNING_VERSION, ver.version);
+  assert.equal(RUNNING_SW_VERSION, ver.swVersion);
+  assert.equal(RUNNING_APP_VERSION, ver.appVersion);
+  assert.equal(`dcoach-${ver.version}`, ver.swVersion);
+  assert.ok(swText.includes(`const VERSION = '${ver.swVersion}'`));
 
   const shellMatch = swText.match(/const SHELL = \[([\s\S]*?)\];/);
   assert.ok(shellMatch);
