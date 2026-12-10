@@ -3,6 +3,7 @@ import { getSession, getProfile, homeFor } from './auth.js';
 import { viError } from './supabaseClient.js';
 import { render, esc, topbar, confirmModal } from './ui.js';
 import { applyZoneForPath } from './lib/skin.js';
+import { nextNav, createScrollStore, restoreScroll } from './lib/scrollMemory.js';
 
 const routes = []; // {pattern: RegExp, keys, view, access: 'public'|'auth'|'coach'|'client'}
 let clientGuard = null; // DINO-014: khóa app khách khi hết gói — trả true nếu đã chặn (tự vẽ màn hình khóa)
@@ -10,6 +11,13 @@ let selfCheck = () => false; // DINO-014: coach đang ở chế độ "Tập c�
 let leaveGuard = null; // DINO-020: xác nhận rời trang khi có dữ liệu chưa lưu
 let currentHash = typeof location !== 'undefined' ? (location.hash || '#/') : '#/';
 let isReverting = false;
+// DINO-043: giữ vị trí cuộn khi quay lại màn trước
+let navStack = [];
+let lastResolvedHash = null;
+const scrollStore = createScrollStore();
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+  try { history.scrollRestoration = 'manual'; } catch { /* */ }
+}
 
 export const setClientGuard = (fn) => { clientGuard = fn; };
 export const setSelfCheck = (fn) => { selfCheck = fn; };
@@ -72,6 +80,11 @@ export async function onHashChange() {
 
 export async function resolve() {
   currentHash = location.hash || '#/';
+  if (lastResolvedHash && typeof window !== 'undefined') scrollStore.save(lastResolvedHash, window.scrollY || 0);
+  const nav = nextNav(navStack, currentHash);
+  navStack = nav.stack;
+  const restoreY = nav.back ? scrollStore.get(currentHash) : null;
+  lastResolvedHash = currentHash;
   leaveGuard = null; // Đổi sang view mới thì reset guard của view cũ
   const path = (currentHash.replace(/^#/, '') || '/').split('?')[0];
   applyZoneForPath(path);
@@ -93,6 +106,7 @@ export async function resolve() {
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;
       topbar(profile);
       const out = await r.view({ params, profile });
+      if (restoreY) restoreScroll(restoreY);
       window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile } }));
       return out;
     }

@@ -1182,3 +1182,15 @@
   background: var(--surface-2);
   color: var(--z-tint);
 }
+
+/* DINO-044: Pixel nhẹ trên Trang chủ (hero giữ bóng khối, các khối phụ viền mảnh không bóng) */
+[data-skin="pixel"] .today-strip,
+[data-skin="pixel"] .todo-card,
+[data-skin="pixel"] .home-quick-tile,
+[data-skin="pixel"] .install-tip-bar {
+  border: 1.5px solid var(--px-line) !important;
+  box-shadow: none !important;
+}
+[data-skin="pixel"] .today-strip__link {
+  border: 1px solid var(--px-line);
+}

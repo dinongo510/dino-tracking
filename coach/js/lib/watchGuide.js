@@ -144,8 +144,8 @@ export function openWatchGuideSheet({
           </div>
         </div>
         ${typeof onConnect === 'function' && !linked
-          ? '<button type="button" class="btn btn--primary btn--block" id="btnWatchGuideConnect">Nhập Athlete ID &amp; API Key</button>'
-          : '<button type="button" class="btn btn--primary btn--block" id="btnWatchGuideDone">Đã hiểu</button>'}
+          ? '<button type="button" class="btn btn--primary btn--block sheet-cta" id="btnWatchGuideConnect">Nhập Athlete ID &amp; API Key</button>'
+          : '<button type="button" class="btn btn--primary btn--block sheet-cta" id="btnWatchGuideDone">Đã hiểu</button>'}
       </div>
     </div>`;
   document.body.appendChild(ov);

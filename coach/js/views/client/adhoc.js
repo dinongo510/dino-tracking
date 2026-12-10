@@ -1,5 +1,5 @@
 // DINO-017 — Màn tạo / sửa buổi tập ngoài lịch (khách & coach)
-import { render, $, esc, toast, busy, icon } from '../../ui.js';
+import { render, $, esc, toast, busy, icon, confirmDelete } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { coachTabs } from '../coach/home.js';
@@ -303,8 +303,9 @@ export async function clientAdhocView({ params, profile }) {
 
     // Xóa buổi
     $('#btnDelete')?.addEventListener('click', async (e) => {
-      if (!confirm('Bạn có chắc chắn muốn xóa buổi tập ngoài lịch này?')) return;
-      await busy(e.currentTarget, async () => {
+      const btn = e.currentTarget;
+      if (!(await confirmDelete('buổi tập này', 'Buổi tập ngoài lịch và các hiệp đã ghi sẽ bị xóa. Không hoàn tác được.'))) return;
+      await busy(btn, async () => {
         try {
           await deleteAdhocSession(session.id);
           toast('Đã xóa buổi tập ngoài lịch.');

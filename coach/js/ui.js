@@ -714,6 +714,20 @@ export function watchOnline() {
 }
 
 /** Modal xác nhận dùng chung DINOMET (thay thế window.confirm) */
+/** DINO-043: nhấp nháy xác nhận ngắn trên phần tử vừa bấm (tôn trọng giảm chuyển động). */
+export function pulseOk(el) {
+  if (!el || !el.classList) return;
+  el.classList.remove('pulse-ok');
+  void el.offsetWidth; // khởi động lại animation
+  el.classList.add('pulse-ok');
+  setTimeout(() => { try { el.classList.remove('pulse-ok'); } catch { /* */ } }, 650);
+}
+
+/** DINO-043: hỏi xác nhận trước khi xoá — nút đỏ, chữ rõ. */
+export function confirmDelete(what, detail = 'Không hoàn tác được.') {
+  return confirmModal({ title: `Xóa ${what}?`, body: detail, confirmText: 'Xóa', cancelText: 'Giữ lại', danger: true });
+}
+
 export function confirmModal({ title, body, confirmText = 'Thoát', cancelText = 'Ở lại', danger = true }) {
   return new Promise((resolve) => {
     let dlg = document.getElementById('confirmModal');
@@ -727,7 +741,7 @@ export function confirmModal({ title, body, confirmText = 'Thoát', cancelText =
       <p class="muted" style="margin:0 0 20px;font-size:14px;line-height:1.5">${esc(body)}</p>
       <div class="row" style="gap:10px;justify-content:flex-end">
         <button type="button" class="btn btn--ghost" id="dlgCancel" style="flex:1">${esc(cancelText)}</button>
-        <button type="button" class="btn ${danger ? 'btn--primary' : ''}" id="dlgConfirm" style="flex:1">${esc(confirmText)}</button>
+        <button type="button" class="btn ${danger ? 'btn--danger' : 'btn--primary'}" id="dlgConfirm" style="flex:1">${esc(confirmText)}</button>
       </div>
     `;
     let settled = false;
@@ -741,7 +755,12 @@ export function confirmModal({ title, body, confirmText = 'Thoát', cancelText =
     dlg.querySelector('#dlgConfirm').onclick = () => clean(true);
     dlg.oncancel = (e) => { e.preventDefault(); clean(false); };
     dlg.onclick = (e) => { if (e.target === dlg) clean(false); };
-    try { dlg.showModal(); } catch { clean(true); }
+    // DINO-043: nếu trình duyệt không mở được hộp thoại thì hỏi bằng confirm gốc — KHÔNG tự đồng ý (tránh xoá nhầm)
+    try { dlg.showModal(); } catch {
+      let ok = false;
+      try { ok = typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(`${title}\n\n${body}`) : false; } catch { ok = false; }
+      clean(ok);
+    }
   });
 }
 

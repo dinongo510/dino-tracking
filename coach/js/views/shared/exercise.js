@@ -1,5 +1,5 @@
 // DINO-008 / DINO-031 — Chi tiết bài tập (khách + coach): ảnh, nhóm cơ, cue, video, yêu thích, ghi chú & clip riêng của khách
-import { render, $, esc, toast, busy, icon } from '../../ui.js';
+import { render, $, esc, toast, busy, icon, confirmDelete } from '../../ui.js';
 import { loadExercises, exName, norm, CATEGORY_VI, MUSCLE_VI, EQUIP_VI, STEP_VI, vi } from '../../lib/exercises.js';
 import {
   loadPrefs, savePref, toggleFavorite, effectiveVideo, validateVideoUrl,
@@ -164,7 +164,9 @@ export async function exerciseView({ params, profile }) {
       const clrVid = $('#btnClearVideo');
       if (clrVid) {
         clrVid.onclick = async (ev) => {
-          await busy(ev.currentTarget, async () => {
+          const clrBtn = ev.currentTarget;
+          if (!(await confirmDelete('clip riêng', 'App sẽ quay về clip gốc của bài tập.'))) return;
+          await busy(clrBtn, async () => {
             try {
               const p = await savePref(profile.id, e.id, { video_url: null });
               prefs.set(e.id, p);

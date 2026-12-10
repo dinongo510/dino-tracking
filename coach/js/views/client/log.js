@@ -1,5 +1,5 @@
 // DINO-010 / DINO-015 — Phiếu buổi tập (Khách): ghi từng hiệp, readiness & khởi động, đồng hồ nghỉ / khối, hoàn thành buổi, chat với coach
-import { render, $, esc, toast, busy, icon, skeleton } from '../../ui.js';
+import { render, $, esc, toast, busy, icon, skeleton, pulseOk } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
@@ -1279,10 +1279,9 @@ export async function clientSessionView({ params, profile }) {
         swapped_from: sw ? sw.swapped_from : null,
         swap_reason: sw ? sw.swap_reason : null };
       btn.classList.toggle('btn--primary', done); tr.classList.toggle('row-done', done);
+      if (done) pulseOk(btn); // DINO-043: phản hồi ngay (Doherty < 400ms), lưu chạy ngầm
       saveDraft();
       persistActiveSession({}, tr);
-      try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
-      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); return; }
       if (done) {
         const itemBox = btn.closest('[data-item]');
         const allDoneBtns = itemBox ? [...itemBox.querySelectorAll('[data-done]')] : [];
@@ -1301,6 +1300,8 @@ export async function clientSessionView({ params, profile }) {
         }
         if (it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
       }
+      try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
+      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); }
       return;
     }
     const fsBtn = e.target.closest('[data-fs-timer]');

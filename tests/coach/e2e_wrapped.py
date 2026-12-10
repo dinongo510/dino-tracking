@@ -85,7 +85,9 @@ def login(pg, uid, h):
       sessionStorage.clear();
       sessionStorage.setItem('dcoach_intro_shown', '1');
       localStorage.setItem('dcoach_onboarded_v1', '1');
+      localStorage.setItem('dcoach_seen_version', 'v75');
       localStorage.setItem('dcoach_sound', 'off');
+      sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now()));
       sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } }));
     }""", uid)
     pg.goto('http://localhost:8781/coach/' + h)
@@ -140,7 +142,7 @@ def run_target(p, name, fake, save_shots=False):
         # Chạm nửa phải để qua slide 2, 3, 4, 5
         box = pg.locator('.wrapped-stage').bounding_box()
         pg.mouse.click(box['x'] + box['width'] * 0.8, box['y'] + box['height'] * 0.5)
-        pg.wait_for_timeout(420)
+        pg.wait_for_timeout(750)
         s2_txt = pg.inner_text('#wrappedOverlay .wrapped-slide.is-active')
         ok('2b Slide 2 hiện khớp 1.200 kg và 6,50 km', '1.200 kg' in s2_txt and '6,50 km' in s2_txt)
         if save_shots:

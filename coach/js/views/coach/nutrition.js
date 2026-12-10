@@ -1,5 +1,5 @@
 // DINO-011 — Dinh dưỡng của 1 khách (Coach): mục tiêu → thực đơn theo bữa → nhật ký ăn
-import { render, $, esc, toast, busy, fmtDate, icon } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, icon, confirmDelete } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { norm } from '../../lib/exercises.js';
@@ -150,8 +150,8 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
   $('#nv').addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const { slot, t } = slotOf(b);
-    if (b.dataset.delopt) { if (!confirm('Xóa phương án này?')) return; try { await deleteOption(b.dataset.delopt); reload(); } catch (err) { toast(viError(err), 'error'); } }
-    else if (b.hasAttribute('data-delslot')) { if (!confirm(`Xóa bữa "${slot.name}" và ${slot.options.length} phương án?`)) return; try { await deleteSlot(slot.id); reload(); } catch (err) { toast(viError(err), 'error'); } }
+    if (b.dataset.delopt) { if (!(await confirmDelete('phương án này'))) return; try { await deleteOption(b.dataset.delopt); reload(); } catch (err) { toast(viError(err), 'error'); } }
+    else if (b.hasAttribute('data-delslot')) { if (!(await confirmDelete(`bữa "${slot.name}"`, `Xóa cả ${slot.options.length} phương án của bữa. Không hoàn tác được.`))) return; try { await deleteSlot(slot.id); reload(); } catch (err) { toast(viError(err), 'error'); } }
     else if (b.hasAttribute('data-suggest')) {
       const box = b.closest('[data-slot]').querySelector('[data-sug]'), g = suggestOptions(N.foods, t);
       box.innerHTML = g.length ? `<ul class="list" style="margin-top:6px">${g.map((x, i) => `<li><div style="flex:1"><strong>${esc(x.label)}</strong><div class="small">${itemsText(x.items)}</div><div class="small muted">${totText(x.tot)}</div></div>

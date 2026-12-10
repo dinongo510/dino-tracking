@@ -80,7 +80,7 @@ def run_target(p, name, fake_base, port):
           sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v73');
+          localStorage.setItem('dcoach_seen_version', 'v75');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-09');
           localStorage.setItem('dcoach_install_guide_seen', '1');
           sessionStorage.setItem('dcoach_intro_shown', '1');

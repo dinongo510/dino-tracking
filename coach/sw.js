@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v73';
+const VERSION = 'dcoach-v75';
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -34,6 +34,8 @@ const SHELL = [
   '/coach/js/lib/skin.js', '/coach/js/lib/pixelAudio.js', '/coach/js/lib/pixelArt.js', // DINO-037 + 037b
   '/coach/js/lib/backup.js', // DINO-039
   '/coach/js/lib/notifications.js', '/coach/js/lib/appUpdate.js', '/coach/js/lib/whatsNew.js', '/coach/js/views/coach/broadcast.js', // DINO-041
+  '/coach/js/lib/scrollMemory.js', // DINO-043
+  '/coach/js/lib/homeLayout.js', // DINO-044
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
   '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',

@@ -165,7 +165,7 @@ export async function openCoachBroadcastSheet(profile) {
           <textarea class="input" id="bcBody" name="body" rows="3" maxlength="500" placeholder="Nhập lời nhắn ngắn gửi tới học viên…" required></textarea>
         </label>
         <div id="bcErr" class="small text-alert" hidden></div>
-        <button type="submit" class="btn btn--primary btn--block" id="btnBcSubmit"${selectable.length ? '' : ' disabled'}>Gửi thông báo</button>
+        <button type="submit" class="btn btn--primary btn--block sheet-cta" id="btnBcSubmit"${selectable.length ? '' : ' disabled'}>Gửi thông báo</button>${selectable.length ? '' : '<span class="btn-hint">Chưa có khách đang hoạt động để gửi.</span>'}
       </form>
 
       <div>

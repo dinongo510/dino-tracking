@@ -103,7 +103,7 @@ export function openInstallGuideSheet({ auto = false } = {}) {
             </ol>
           </div>
         </div>
-        <button type="button" class="btn btn--primary btn--block" id="btnInstallDone">Đã hiểu</button>
+        <button type="button" class="btn btn--primary btn--block sheet-cta" id="btnInstallDone">Đã hiểu</button>
       </div>
     </div>`;
   document.body.appendChild(ov);

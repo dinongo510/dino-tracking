@@ -1,5 +1,5 @@
 // DINO-010 + DINO-028 — Chat (khách ↔ coach) + Nút "Mẫu" tin nhắn nhanh + Sheet quản lý mẫu
-import { esc, toast, icon } from '../../ui.js';
+import { esc, toast, icon, confirmDelete } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { listMessages, sendMessage, markRead, watchMessages } from '../../lib/logStore.js';
 import { notifyEvent } from '../../lib/push.js';
@@ -131,6 +131,7 @@ function openTemplateSheet({ coachId, templateVars = {}, onPick }) {
       });
       bodyEl.querySelectorAll('[data-tpl-del]').forEach((b) => {
         b.onclick = async () => {
+          if (!(await confirmDelete('mẫu tin nhắn này'))) return;
           try {
             await deleteTemplate(b.dataset.tplDel);
             templates = templates.filter((x) => x.id !== b.dataset.tplDel);
