@@ -16,6 +16,8 @@ export const SFX_FILES = [
   'badge-prs', 'badge-muscle-gain', 'badge-weight-loss', 'badge-meal-streak', 'badge-checkin-streak',
   // ui-* (thao tác giao diện)
   'ui-intro', 'ui-whoosh', 'ui-dice',
+  // DINO-050: âm Neon đồng bộ màn chào (bass trap/cinematic, tự tổng hợp)
+  'ui-set-done', 'ui-ex-done', 'ui-rest-end', 'ui-session-done', 'ui-pr', 'ui-tap',
   // timer-* (đồng hồ circuit toàn màn hình)
   'timer-beep', 'timer-beep-hi', 'timer-whistle', 'timer-bell',
 ];

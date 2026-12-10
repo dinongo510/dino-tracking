@@ -3397,3 +3397,53 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   min-height: 32px;
   padding: 0 6px;
 }
+
+/* ---------- DINO-048: màn ghi buổi tập dùng trong phòng gym (nút to, bấm 1 tay) ---------- */
+#log .set-tr__main { grid-template-columns: 18px 46px minmax(0, 1fr) 52px 52px; gap: 4px; }
+#log .set-in-reps, #log .kg-step-in, #log .set-rpe { min-height: 48px; font-size: 20px; }
+#log .set-rpe { font-size: 17px; }
+#log .kg-step-btn { flex-basis: 38px; min-width: 38px; min-height: 48px; font-size: 22px; }
+#log .kg-step-in { min-width: 56px; font-size: 19px; }
+#log .btn.set-done-btn, #log .btn.small.set-done-btn { min-width: 52px; min-height: 48px; border-radius: 12px; }
+#log .set-done-btn svg { width: 20px; height: 20px; }
+#log .set-copy-btn { min-height: 44px; }
+#log tr.set-tr { transition: transform .12s ease-out; }
+.rd-quick { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.rd-quick .btn { min-height: 52px; font-size: 16px; }
+.pain-chip { position: relative; cursor: pointer; min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px; }
+.pain-chip input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pain-chip:has(input:checked) { border-color: var(--danger, #e5484d); color: var(--danger, #e5484d); background: color-mix(in srgb, var(--danger, #e5484d) 14%, transparent); font-weight: 600; }
+.pain-chip:focus-within { outline: 2px solid var(--tint); outline-offset: 2px; }
+.rpe-pick { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.rpe-pick__b { min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
+.rpe-pick__b.is-on { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 0 16px -4px var(--glow); }
+.rpe-pick__legend { display: flex; justify-content: space-between; margin-top: 4px; }
+.restbar { padding-left: 10px; }
+.restbar__ring { flex: none; transform: rotate(-90deg); }
+.restbar__ring-bg { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 4; }
+.restbar__ring-fg { fill: none; stroke: var(--tint); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+[data-theme="light"] .restbar__ring-bg { stroke: rgba(0,0,0,.1); }
+.restbar .btn { min-height: 44px; }
+
+/* ---------- DINO-050: ăn mừng PR "cú cắn" ---------- */
+.pr-bite { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(5,5,7,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: prIn .18s ease-out both; cursor: pointer; }
+.pr-bite--out { animation: prOut .25s ease-in both; }
+.pr-bite__glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(230,20,36,.55), rgba(230,20,36,0) 65%); animation: prGlow 1.2s ease-out both; pointer-events: none; }
+.pr-bite__mark { position: relative; overflow: visible; filter: drop-shadow(0 0 18px rgba(255,30,45,.7)); animation: prShake .32s .26s both; }
+.pr-bite__up, .pr-bite__lo { transform-origin: 95.05px 50.05px; transform-box: view-box; }
+.pr-bite__up { animation: prJawUp .5s cubic-bezier(.55,0,.9,.4) both; }
+.pr-bite__lo { animation: prJawLo .5s cubic-bezier(.55,0,.9,.4) both; }
+.pr-bite__title { position: relative; font-weight: 800; font-size: 26px; letter-spacing: .14em; color: #fff; text-shadow: 0 0 18px rgba(255,30,45,.8); animation: prText .35s .3s both; }
+.pr-bite__detail { position: relative; font-size: 15px; color: #d6d6de; text-align: center; padding: 0 24px; animation: prText .35s .4s both; }
+@keyframes prIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes prOut { to { opacity: 0; } }
+@keyframes prJawUp { 0% { transform: rotate(16deg); } 70% { transform: rotate(18deg); } 100% { transform: rotate(0); } }
+@keyframes prJawLo { 0% { transform: rotate(-16deg); } 70% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
+@keyframes prShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(3px,-2px); } 75% { transform: translate(-2px,1px); } }
+@keyframes prGlow { 0% { opacity: 0; transform: scale(.6); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: .55; transform: scale(1); } }
+@keyframes prText { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pr-bite, .pr-bite__glow, .pr-bite__mark, .pr-bite__up, .pr-bite__lo, .pr-bite__title, .pr-bite__detail { animation: none !important; }
+  .restbar__ring-fg { transition: none; }
+}
+#log .btn.small { min-height: 44px; }

@@ -64,7 +64,8 @@ test('DINO-047 §1: reduced-motion không tạo <video>; skin Pixel vẫn dùng 
 
 test('DINO-047 §2 & §3: SW dcoach-v79 precache poster jpg, KHÔNG precache mp4, giữ dcoach-media-v1 & bỏ qua Range', () => {
   const swText = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
-  assert.ok(swText.includes("const VERSION = 'dcoach-v79'"));
+  const verNow = JSON.parse(fs.readFileSync(path.join(ROOT, 'coach/version.json'), 'utf8'));
+  assert.ok(swText.includes(`const VERSION = '${verNow.swVersion}'`));
 
   const shellMatch = swText.match(/const SHELL = \[([\s\S]*?)\];/);
   assert.ok(shellMatch);
@@ -78,9 +79,6 @@ test('DINO-047 §2 & §3: SW dcoach-v79 precache poster jpg, KHÔNG precache mp4
   assert.match(swText, /RUNTIME_CACHES[\s\S]*'dcoach-media-v1'/);
 
   const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'coach/version.json'), 'utf8'));
-  assert.deepEqual({ version: ver.version, swVersion: ver.swVersion, appVersion: ver.appVersion }, {
-    version: 'v79',
-    swVersion: 'dcoach-v79',
-    appVersion: '0.47',
-  });
+  assert.ok(Number(ver.version.slice(1)) >= 79, 'version >= v79');
+  assert.equal(ver.swVersion, `dcoach-${ver.version}`);
 });

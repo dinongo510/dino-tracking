@@ -1283,11 +1283,29 @@ export async function startTour(tourOrId, opts = {}) {
 
 // -------------------- Section C: Per-screen non-blocking hints --------------------
 
+export const HINT_SEEN_PREFIX = 'dcoach_hint_seen_';
+export const HINT_DAY_KEY = 'dcoach_hint_day';
+const todayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+/** DINO-049: băng "Xem hướng dẫn màn này?" chỉ hiện lần đầu mỗi màn, tối đa 1 lần/ngày toàn app, không ở màn ghi buổi. */
+export function screenHintAllowed(screen, store = defaultStorage(), now = new Date()) {
+  if (!screen || /log|session/i.test(screen)) return false;
+  try {
+    if (store?.getItem(HINT_SEEN_PREFIX + screen)) return false;
+    if (store?.getItem(HINT_DAY_KEY) === todayKey(now)) return false;
+  } catch { /* */ }
+  return true;
+}
+export function markScreenHintShown(screen, store = defaultStorage(), now = new Date()) {
+  try { store?.setItem(HINT_SEEN_PREFIX + screen, '1'); store?.setItem(HINT_DAY_KEY, todayKey(now)); } catch { /* */ }
+}
+
 export function maybeRenderScreenHint(containerEl, { screen, tourId, position = 'prepend', hasContent = true } = {}) {
   if (typeof document === 'undefined' || !containerEl || !screen || !tourId) return false;
   if (isTourActive() || hasRunningTimer(document)) return false;
   if (isScreenHintDismissed(screen) || isTourDone(tourId)) return false;
   if (containerEl.querySelector(`.tour-hint-card[data-hint-screen="${screen}"]`)) return false;
+  if (!screenHintAllowed(screen)) return false; // DINO-049: mỗi màn chỉ hỏi 1 lần, cả app tối đa 1 lần/ngày, không hỏi ở màn ghi buổi
+  markScreenHintShown(screen);
 
   const card = document.createElement('div');
   card.className = 'card tour-hint-card no-print';

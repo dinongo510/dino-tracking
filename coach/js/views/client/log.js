@@ -24,6 +24,9 @@ import { readinessScore, readinessLevel, adjustment, LEVEL_LABEL_VI } from '../.
 import { warmupPlan } from '../../lib/prehab.js';
 import { setLeaveGuard, resolve as rerender } from '../../router.js';
 import { playSfx, eqSound, soundOn, setSound, stopAllSfx } from '../../lib/sfx.js';
+import { haptic } from '../../lib/haptics.js';
+import { keepAwake, releaseAwake } from '../../lib/wakeLock.js';
+import { showPrBite, isPR } from '../../lib/prBite.js';
 import { getSkin, pixelLabel } from '../../lib/skin.js';
 import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
@@ -97,6 +100,7 @@ function hideRestBar() { clearInterval(restTick); restTick = null; document.getE
 addEventListener('dino:route-leave', (e) => {
   if (!e?.detail?.path?.startsWith('/client/session/')) {
     clearInterval(blockTick); blockTick = null; hideRestBar();
+    releaseAwake();
     toolsOpenHandler = null;
     closeToolsSheet();
     stopFsMusic();
@@ -115,12 +119,16 @@ export function stopRest(keepEndsAt = false) {
 }
 
 function beep() {
-  try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
+  haptic('warning');
   if (!soundOn()) return;
   if (getSkin() === 'pixel') {
     playSfx('timer-rest-end', { volume: 0.85 });
     return;
   }
+  // DINO-050: Neon dùng âm bass ui-rest-end; không phát được thì quay về tiếng bíp tổng hợp
+  playSfx('ui-rest-end', { volume: 0.9 }).then((ok) => { if (!ok) oscBeep(); });
+}
+function oscBeep() {
   try {
     const a = new (window.AudioContext || window.webkitAudioContext)();
     if (a.state === 'suspended') a.resume();
@@ -145,7 +153,7 @@ export async function clientSessionView({ params, profile }) {
   if (coachPT) coachTabs(); else clientTabs();
   if (phase && phase.status === 'draft') { render('<div class="card"><p>Buổi tập này chưa được phát hành.</p><a href="#/client/plan">← Lịch tập</a></div>'); return; }
   render(skeleton('session'));
-  await flushPending();
+  const flushP = flushPending().catch(() => 0); // DINO-048: không chờ đồng bộ mới vẽ (loadLogs đã gộp hàng chờ)
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
   const [logs, fb, aOhsa, historyByEx, runImport, prefs] = await Promise.all([
@@ -245,8 +253,12 @@ export async function clientSessionView({ params, profile }) {
       return `
         <div class="card" id="rdCard" data-tour="log-readiness" style="border:1.5px solid var(--tint)">
           <div class="row row--between"><strong style="font-size:15px;color:var(--tint)">Sẵn sàng chưa?</strong><button type="button" class="btn btn--ghost small" id="rdSkip">Bỏ qua</button></div>
-          <p class="small muted" style="margin:4px 0 10px">Trả lời nhanh 4 câu để app gợi ý điều chỉnh cường độ & bài khởi động phù hợp thể trạng hôm nay.</p>
-          <div class="stack" style="gap:10px" id="rdQuestions">
+          <p class="small muted" style="margin:4px 0 10px">Hôm nay bạn thấy sao? Bình thường thì bấm "Ổn, vào tập". Muốn app gợi ý cường độ & khởi động sát hơn thì chấm chi tiết.</p>
+          <div class="rd-quick" id="rdQuick">
+            <button type="button" class="btn btn--primary rd-quick__ok" id="rdOk">Ổn, vào tập</button>
+            <button type="button" class="btn btn--ghost rd-quick__more" id="rdMore">Chấm chi tiết</button>
+          </div>
+          <div class="stack" style="gap:10px;display:none" id="rdQuestions">
             <div>
               <div class="row row--between small"><span>Giấc ngủ đêm qua</span><strong id="v_sleep">3</strong></div>
               <div class="row" style="gap:4px;margin-top:4px" data-score-row="sleep">
@@ -278,7 +290,7 @@ export async function clientSessionView({ params, profile }) {
             <div style="margin-top:4px">
               <div class="small" style="margin-bottom:4px">Có vùng đau nào không? (nếu có, chọn bên\u00A0dưới):</div>
               <div class="row" style="flex-wrap:wrap;gap:6px">
-                ${PAIN_AREAS.map((a) => `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-rd-pain="${esc(a)}"> ${esc(a)}</label>`).join('')}
+                ${PAIN_AREAS.map((a) => `<label class="badge pain-chip"><input type="checkbox" data-rd-pain="${esc(a)}"> ${esc(a)}</label>`).join('')}
               </div>
             </div>
             <button type="button" class="btn btn--primary" id="rdDone" style="margin-top:8px">Xong</button>
@@ -373,9 +385,11 @@ export async function clientSessionView({ params, profile }) {
     <h2>Kết thúc buổi</h2>
     <form id="fin" class="card stack" data-tour="log-finish-form">
       <label class="field"><span>Cả buổi nặng cỡ nào? (RPE 1–10)</span>
-        <select name="rpe">${['', ...Array.from({ length: 19 }, (_, i) => String(1 + i * 0.5))].map((v) => `<option value="${v}"${finRpe != null && Number(v) === Number(finRpe) && v !== '' ? ' selected' : ''}>${v || '— chọn —'}</option>`).join('')}</select></label>
+        <input type="hidden" name="rpe" value="${esc(finRpe ?? '')}">
+        <div class="rpe-pick" role="group" aria-label="RPE cả buổi">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" class="rpe-pick__b${finRpe !== '' && Math.round(Number(finRpe)) === v ? ' is-on' : ''}" data-fin-rpe="${v}" aria-pressed="${finRpe !== '' && Math.round(Number(finRpe)) === v}">${v}</button>`).join('')}</div>
+        <div class="rpe-pick__legend small muted"><span>1 rất nhẹ</span><span>10 tối đa</span></div></label>
       <div class="field"><span>Có đau / khó chịu chỗ nào không?</span>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${PAIN_AREAS.map((a) => { const p = finPainList.find((x) => x.area === a); return `<label class="badge" style="cursor:pointer;padding:6px 10px"><input type="checkbox" data-pain="${esc(a)}"${p ? ' checked' : ''}> ${esc(a)}
+        <div class="row" style="flex-wrap:wrap;gap:6px">${PAIN_AREAS.map((a) => { const p = finPainList.find((x) => x.area === a); return `<label class="badge pain-chip"><input type="checkbox" data-pain="${esc(a)}"${p ? ' checked' : ''}> ${esc(a)}
           <select data-lvl="${esc(a)}" ${p ? '' : 'hidden'}>${[1, 2, 3, 4, 5].map((n) => `<option${p?.level === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`; }).join('')}</div>
         <span class="small muted">Mức đau 1 (nhẹ) – 5 (rất đau). Có đau thì Coach sẽ liên hệ.</span></div>
       <label class="field"><span>Ghi chú cho Coach</span><textarea name="note" rows="2">${esc(finNote)}</textarea></label>
@@ -849,7 +863,6 @@ export async function clientSessionView({ params, profile }) {
     tr.style.transform = '';
     if (dx >= 60) {
       e.stopPropagation();
-      try { navigator.vibrate?.(15); } catch { /* */ }
       tr.querySelector('[data-done]')?.click();
     }
   });
@@ -1040,6 +1053,8 @@ export async function clientSessionView({ params, profile }) {
 
   const sync = () => { const n = pendingCount(), el = $('#sync'); if (!el) return; el.style.display = n ? '' : 'none'; el.textContent = `Chưa đồng bộ ${n} hiệp`; };
   sync();
+  flushP.then(() => sync());
+  if (!fb?.completed) keepAwake(); // DINO-048: giữ màn hình sáng trong lúc ghi buổi
   const onOnline = async () => {
     await flushPending();
     sync();
@@ -1087,6 +1102,18 @@ export async function clientSessionView({ params, profile }) {
       };
     }
 
+    const qBox = $('#rdQuestions', box), quick = $('#rdQuick', box);
+    const moreBtn = $('#rdMore', box);
+    if (moreBtn && qBox) moreBtn.onclick = () => { qBox.style.display = ''; if (quick) quick.style.display = 'none'; };
+    const okBtn = $('#rdOk', box);
+    if (okBtn) {
+      okBtn.onclick = () => {
+        Object.assign(rdScores, { sleep: 4, soreness: 2, stress: 2, energy: 4 }); // "Ổn" = ngủ tốt, ít mỏi, ít stress, đủ năng lượng (mức Xanh)
+        box.querySelectorAll('[data-rd-pain]:checked').forEach((c) => { c.checked = false; });
+        haptic('light');
+        $('#rdDone', box)?.click();
+      };
+    }
     const doneBtn = $('#rdDone', box);
     if (doneBtn) {
       doneBtn.onclick = async () => {
@@ -1165,6 +1192,12 @@ export async function clientSessionView({ params, profile }) {
     const pc = tr.querySelector('[data-pace]');
     if (pc) pc.textContent = pace(Number(tr.querySelector('[data-k=distance_m]').value), fromClock(tr.querySelector('[data-k=duration]').value)) || '';
     saveDraft();
+  });
+  $('#fin').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fin-rpe]'); if (!b) return;
+    const f = $('#fin'); f.rpe.value = b.dataset.finRpe;
+    f.querySelectorAll('[data-fin-rpe]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
+    haptic('light'); saveDraft();
   });
   $('#fin').addEventListener('input', () => saveDraft());
   $('#fin').addEventListener('change', () => saveDraft());
@@ -1280,6 +1313,7 @@ export async function clientSessionView({ params, profile }) {
         swap_reason: sw ? sw.swap_reason : null };
       btn.classList.toggle('btn--primary', done); tr.classList.toggle('row-done', done);
       if (done) pulseOk(btn); // DINO-043: phản hồi ngay (Doherty < 400ms), lưu chạy ngầm
+      if (done) haptic('light');
       saveDraft();
       persistActiveSession({}, tr);
       if (done) {
@@ -1287,12 +1321,25 @@ export async function clientSessionView({ params, profile }) {
         const allDoneBtns = itemBox ? [...itemBox.querySelectorAll('[data-done]')] : [];
         const exDone = allDoneBtns.length > 0 && allDoneBtns.every((b) => b.classList.contains('btn--primary'));
         let sfxName = exDone ? 'ui-ex-done' : 'ui-set-done';
-        if (getSkin() === 'pixel' && row.load_kg && row.reps) {
+        if (row.load_kg && row.reps) {
           const prevHist = historyByEx?.get(row.exercise_id) || [];
           const prevMax = prevHist.reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), 0);
-          if (prevMax > 0 && (e1rm(row.load_kg, row.reps) || 0) > prevMax) sfxName = 'ui-pr';
+          if (isPR(e1rm(row.load_kg, row.reps) || 0, prevMax)) {
+            sfxName = 'ui-pr';
+            haptic('success');
+            if (getSkin() !== 'pixel') showPrBite({ title: 'KỶ LỤC MỚI', detail: `${exName(exById.get(row.exercise_id)) || 'Bài tập'} · ${fmtKgVi(row.load_kg)} kg x ${row.reps}` });
+          }
         }
         playSfx(sfxName, { volume: 0.75 });
+        // DINO-048: tự cuộn tới hiệp kế tiếp chưa xong (giữ trong tầm ngón cái)
+        const nextOpen = [...document.querySelectorAll('#log tr[data-set]')].find((x) => x !== tr && !x.querySelector('[data-done]')?.classList.contains('btn--primary') && (tr.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+        if (nextOpen) {
+          const r = nextOpen.getBoundingClientRect(), vh = window.innerHeight || 800;
+          if (r.top > vh * 0.62 || r.top < 80) {
+            const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            try { window.scrollBy({ top: r.top - vh * 0.42, behavior: reduce ? 'auto' : 'smooth' }); } catch { /* */ }
+          }
+        }
         const nextTr = tr.nextElementSibling;
         const nextLoad = nextTr?.querySelector('[data-k="load_kg"]');
         if (nextLoad && nextLoad.value.trim() === '') {
@@ -1335,15 +1382,19 @@ export async function clientSessionView({ params, profile }) {
     const leftInit = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
     persistActiveSession({ restEndsAt: endAt });
     document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="restbar">
+      <svg class="restbar__ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="restbar__ring-bg"/><circle cx="22" cy="22" r="19" class="restbar__ring-fg" id="rring" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
       <span class="restbar__t">${esc(title)}</span><strong id="rleft" class="restbar__clock num">${toClock(leftInit)}</strong><span style="flex:1"></span>
       <button class="btn small" id="rsound" title="Bật/tắt âm thanh" aria-label="Bật/tắt âm thanh" style="display:inline-flex;align-items:center;justify-content:center">${soundOn() ? icon('bell', 16) : icon('bellOff', 16)}</button>
       <button class="btn small" id="rplus">+15s</button><button class="btn small" id="rskip">Bỏ qua</button></div>`);
     $('#rsound').onclick = () => { setSound(!soundOn()); $('#rsound').innerHTML = soundOn() ? icon('bell', 16) : icon('bellOff', 16); };
-    $('#rplus').onclick = () => { endAt += 15000; persistActiveSession({ restEndsAt: endAt }); paint(); };
+    let totalMs = Math.max(1000, endAt - Date.now());
+    $('#rplus').onclick = () => { endAt += 15000; totalMs += 15000; persistActiveSession({ restEndsAt: endAt }); paint(); };
     $('#rskip').onclick = () => stopRest(false);
     const paint = () => {
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       const el = document.getElementById('rleft'); if (el) el.textContent = toClock(left);
+      const ring = document.getElementById('rring');
+      if (ring) ring.setAttribute('stroke-dashoffset', String(Math.min(100, Math.max(0, 100 - ((endAt - Date.now()) / totalMs) * 100))));
       if (left <= 0) { beep(); stopRest(false); }
     };
     restTick = setInterval(paint, 250);
@@ -1665,6 +1716,9 @@ export async function clientSessionView({ params, profile }) {
         clearActiveSession();
         syncMiniBar();
         setLeaveGuard(null);
+        releaseAwake();
+        haptic('success');
+        if (!fb?.completed && getSkin() !== 'pixel') playSfx('ui-session-done', { volume: 0.9 });
         stopRest(false); stopFsMusic(); fsTimerCleanup?.(true); clearInterval(blockTick); blockTick = null; // DINO-022d / DINO-026: xong buổi → tắt mọi đồng hồ
         if (coachPT) {
           const msg = await deductForSession(s);
