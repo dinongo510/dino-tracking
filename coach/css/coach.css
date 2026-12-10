@@ -3447,3 +3447,13 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   .restbar__ring-fg { transition: none; }
 }
 #log .btn.small { min-height: 44px; }
+
+/* ---------- DINO-049: ảnh cũ của màn trong lúc tải (mở tức thì) ---------- */
+#app.is-snapshot > * { pointer-events: none; }
+#app.is-snapshot { opacity: .92; transition: opacity .15s; }
+#app.is-snapshot::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 60; background: linear-gradient(90deg, transparent, var(--tint), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: snapBar 1s linear infinite; }
+@keyframes snapBar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { #app.is-snapshot::before { animation: none; background: var(--tint); opacity: .5; } }
+#app.route-enter { animation: routeEnter .18s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes routeEnter { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #app.route-enter { animation: none; } }

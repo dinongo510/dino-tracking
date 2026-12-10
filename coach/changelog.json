@@ -7,7 +7,8 @@
     "items": [
       { "icon": "dumbbell", "text": "Màn ghi buổi tập mới: nút to, bấm \"Ổn, vào tập\" là bắt đầu." },
       { "icon": "timer", "text": "Đồng hồ nghỉ dạng vòng, giữ màn hình sáng khi tập." },
-      { "icon": "trophy", "text": "Phá kỷ lục có màn ăn mừng riêng, âm thanh mới, rung phản hồi." }
+      { "icon": "trophy", "text": "Phá kỷ lục có màn ăn mừng riêng, âm thanh mới, rung phản hồi." },
+      { "icon": "refresh", "text": "Mở app và chuyển màn nhanh hơn, ít hỏi hướng dẫn hơn." }
     ]
   },
   {
