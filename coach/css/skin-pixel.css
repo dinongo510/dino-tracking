@@ -1106,22 +1106,85 @@
   color: #FFEC27;
 }
 
-/* Màn Intro Arcade Pixel */
+/* Màn Intro Arcade Pixel (DINO-046: quét từng ô 24x24 từ trái sang phải + chữ từng ký tự) */
 [data-skin="pixel"] #introSplash {
   background-color: #0F1530;
   color: #FFF1E8;
+}
+
+[data-skin="pixel"] #introSplash .intro-bottom-glow {
+  display: none;
+}
+
+[data-skin="pixel"] #introSplash .intro-glow {
+  background: radial-gradient(circle, rgba(255, 0, 77, .42) 0%, rgba(126, 37, 83, .24) 48%, transparent 72%);
+  animation: introPxGlow .45s steps(2, end) 1.18s forwards;
+}
+
+[data-skin="pixel"] #introSplash .intro-sheen {
+  display: none;
+}
+
+[data-skin="pixel"] #introSplash .intro-logo {
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-skin="pixel"] #introSplash .intro-px-svg {
+  width: 88px;
+  height: 88px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+[data-skin="pixel"] #introSplash .intro-px-cell {
+  opacity: 0;
+  animation: introPxStep 1ms steps(1, end) var(--d, 300ms) forwards;
+}
+
+[data-skin="pixel"] #introSplash .intro-px-cell--static,
+[data-skin="pixel"] #introSplash.intro-reduced .intro-px-cell {
+  opacity: 1;
+  animation: none;
 }
 
 [data-skin="pixel"] #introSplash .intro-word {
   font-family: var(--font-px);
   color: #FFEC27;
   text-shadow: 3px 3px 0 #FF004D;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+}
+
+[data-skin="pixel"] #introSplash .intro-ch {
+  opacity: 0;
+  transform: none;
+  animation: introPxStep 1ms steps(1, end) calc(1300ms + var(--i) * 90ms) forwards;
 }
 
 [data-skin="pixel"] #introSplash .intro-sub {
   font-family: var(--font-px);
   font-size: 10px;
   color: #00D5C9;
+  opacity: 0;
+  transform: none;
+  animation: introPxStep 1ms steps(1, end) 1950ms forwards;
+}
+
+[data-skin="pixel"] .auth-bg {
+  display: none !important;
+}
+
+@keyframes introPxStep {
+  to { opacity: 1; }
+}
+
+@keyframes introPxGlow {
+  0% { opacity: 0; }
+  50% { opacity: .9; }
+  100% { opacity: .28; }
 }
 
 /* DINO-039: Menu dòng gọn trên skin Pixel */

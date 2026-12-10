@@ -2,16 +2,76 @@ import { render, $, esc, toast, busy, tabbar, icon } from '../ui.js';
 import { signIn, sendReset, setPassword, getProfile, homeFor, getSession, JUST_LOGGED_OUT_KEY } from '../auth.js';
 import { viError } from '../supabaseClient.js';
 import { go } from '../router.js';
-import { initDinometric } from '../lib/dinometric.js';
 import { artSrc, currentTheme } from '../lib/art.js';
+import { DINOMET_MARK_CLIP, DINOMET_MARK_PATHS, DINOMET_MARK_VIEWBOX } from '../lib/intro.js';
 
-let dinometricHandle = null;
-addEventListener('hashchange', () => {
-  if (dinometricHandle) {
-    dinometricHandle.destroy();
-    dinometricHandle = null;
+// DINO-046: Chỗ chờ video nền thật cho màn đăng nhập (null = dùng đồ họa SVG biểu đồ sống)
+export const LOGIN_BG_VIDEO = null;
+
+const CHART_LINE_1 = 'M0 220 L55 185 L90 202 L150 128 L190 168 L255 95 L295 148 L355 178 L400 220 L455 185 L490 202 L550 128 L590 168 L655 95 L695 148 L755 178 L800 220';
+const CHART_LINE_2 = 'M0 240 L65 210 L110 226 L175 158 L220 196 L290 134 L340 182 L400 240 L465 210 L510 226 L575 158 L620 196 L690 134 L740 182 L800 240';
+const CHART_LINE_3 = 'M0 190 L80 148 L125 172 L200 110 L250 146 L320 124 L365 156 L400 190 L480 148 L525 172 L600 110 L650 146 L720 124 L765 156 L800 190';
+
+export function authWatermarkSvg() {
+  return `<svg viewBox="${DINOMET_MARK_VIEWBOX}" aria-hidden="true">
+    <defs><clipPath id="authWmClip"><rect x="${DINOMET_MARK_CLIP.x}" y="${DINOMET_MARK_CLIP.y}" width="${DINOMET_MARK_CLIP.width}" height="${DINOMET_MARK_CLIP.height}"/></clipPath></defs>
+    <g clip-path="url(#authWmClip)" fill="none" stroke="currentColor" stroke-width="10.2" stroke-miterlimit="20">
+      <path d="${DINOMET_MARK_PATHS.d}"/>
+      <path d="${DINOMET_MARK_PATHS.m}"/>
+    </g>
+  </svg>`;
+}
+
+export function authBgHtml({ videoSrc = LOGIN_BG_VIDEO } = {}) {
+  if (videoSrc) {
+    return `<div class="auth-bg auth-bg--video" id="authBg" aria-hidden="true">
+      <video class="auth-bg__video" src="${esc(videoSrc)}" muted playsinline loop autoplay></video>
+      <div class="auth-bg__scrim"></div>
+    </div>`;
   }
-});
+  return `<div class="auth-bg" id="authBg" aria-hidden="true">
+    <div class="auth-bg__glow"></div>
+    <div class="auth-bg__wm">${authWatermarkSvg()}</div>
+    <div class="auth-bg__chart-wrap">
+      <svg class="auth-bg__chart" viewBox="0 0 800 280" preserveAspectRatio="none">
+        <path class="auth-chart-ln auth-chart-ln--3" d="${CHART_LINE_3}"/>
+        <path class="auth-chart-ln auth-chart-ln--2" d="${CHART_LINE_2}"/>
+        <path class="auth-chart-ln auth-chart-ln--1" d="${CHART_LINE_1}"/>
+        <path class="auth-chart-dot" pathLength="100" d="${CHART_LINE_1}"/>
+      </svg>
+    </div>
+  </div>`;
+}
+
+let authBgCleanup = null;
+function destroyAuthBg() {
+  if (authBgCleanup) {
+    authBgCleanup();
+    authBgCleanup = null;
+  }
+}
+
+function bindAuthBgLifecycle() {
+  destroyAuthBg();
+  if (typeof document === 'undefined') return;
+  const sync = () => {
+    const el = document.getElementById('authBg');
+    if (!el) return;
+    el.classList.toggle('is-paused', Boolean(document.hidden));
+    const vid = el.querySelector('video');
+    if (vid) {
+      if (document.hidden) vid.pause?.();
+      else vid.play?.().catch?.(() => {});
+    }
+  };
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  authBgCleanup = () => document.removeEventListener('visibilitychange', sync);
+}
+
+if (typeof addEventListener === 'function') {
+  addEventListener('hashchange', destroyAuthBg);
+}
 
 function pwFieldHtml({ name, label, autocomplete, minlength = 0 }) {
   return `
@@ -43,26 +103,30 @@ function bindPwToggles(root = document) {
 
 function renderResendLinkBlock({ title, desc }) {
   render(`
-    <div class="center" style="padding-bottom:16px">
-      <img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px">
-    </div>
-    <div class="card card--flag" id="linkErrorCard">
-      <h1 style="margin:0 0 8px;font-size:20px">${esc(title)}</h1>
-      <p class="muted" style="margin:0 0 14px">${esc(desc)}</p>
-      <form id="resendLinkForm" class="stack" style="gap:10px" novalidate>
-        <label class="field" style="margin:0">
-          <span>Email của bạn</span>
-          <input class="input" id="resendEmail" name="email" type="email" autocomplete="email" placeholder="ten@email.com" required>
-        </label>
-        <div id="resendStatus" class="small" hidden></div>
-        <button type="submit" class="btn btn--primary btn--block" id="btnResendLink">Gửi lại link</button>
-      </form>
-      <div class="row" style="gap:8px;margin-top:10px">
-        <a class="btn btn--ghost btn--block small" href="#/login">← Quay lại đăng nhập</a>
+    ${authBgHtml()}
+    <div style="position:relative;z-index:1">
+      <div class="center" style="padding-bottom:16px">
+        <img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px">
       </div>
+      <div class="card card--flag" id="linkErrorCard">
+        <h1 style="margin:0 0 8px;font-size:20px">${esc(title)}</h1>
+        <p class="muted" style="margin:0 0 14px">${esc(desc)}</p>
+        <form id="resendLinkForm" class="stack" style="gap:10px" novalidate>
+          <label class="field" style="margin:0">
+            <span>Email của bạn</span>
+            <input class="input" id="resendEmail" name="email" type="email" autocomplete="email" placeholder="ten@email.com" required>
+          </label>
+          <div id="resendStatus" class="small" hidden></div>
+          <button type="submit" class="btn btn--primary btn--block" id="btnResendLink">Gửi lại link</button>
+        </form>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <a class="btn btn--ghost btn--block small" href="#/login">← Quay lại đăng nhập</a>
+        </div>
+      </div>
+      <p class="center small muted" style="margin-top:12px"><a href="#/privacy">Chính sách quyền riêng tư</a></p>
     </div>
-    <p class="center small muted" style="margin-top:12px"><a href="#/privacy">Chính sách quyền riêng tư</a></p>
   `);
+  bindAuthBgLifecycle();
   const form = $('#resendLinkForm');
   const statusEl = $('#resendStatus');
   form?.addEventListener('submit', async (e) => {
@@ -104,12 +168,8 @@ export async function loginView() {
     const prof = await getProfile().catch(() => null);
     if (prof) return go(homeFor(prof));
   }
-  if (dinometricHandle) {
-    dinometricHandle.destroy();
-    dinometricHandle = null;
-  }
   render(`
-    <canvas id="dinometricBg" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.75"></canvas>
+    ${authBgHtml()}
     <div style="position:relative;z-index:1">
       <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Đăng nhập để xem kế hoạch của bạn</p></div>
       <form id="f" class="card" novalidate>
@@ -123,9 +183,8 @@ export async function loginView() {
       <p class="center small muted" style="padding:0"><a href="#/privacy" id="loginPrivacyLink">Chính sách quyền riêng tư</a></p>
     </div>`);
 
+  bindAuthBgLifecycle();
   bindPwToggles(document);
-  const cvs = document.getElementById('dinometricBg');
-  if (cvs) dinometricHandle = initDinometric(cvs);
   $('#f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = $('#loginErr');
@@ -164,13 +223,17 @@ export async function loginView() {
 export async function forgotView() {
   tabbar(null);
   render(`
-    <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Nhập email, hệ thống sẽ gửi link đặt lại mật khẩu.</p></div>
-    <form id="f" class="card" novalidate>
-      <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
-      <div id="forgotStatus" class="small" hidden style="margin-bottom:8px"></div>
-      <button class="btn btn--primary btn--block">Gửi link</button>
-    </form>
-    <p class="small"><a href="#/login">← Quay lại đăng nhập</a></p>`);
+    ${authBgHtml()}
+    <div style="position:relative;z-index:1">
+      <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Nhập email, hệ thống sẽ gửi link đặt lại mật khẩu.</p></div>
+      <form id="f" class="card" novalidate>
+        <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" required></label>
+        <div id="forgotStatus" class="small" hidden style="margin-bottom:8px"></div>
+        <button class="btn btn--primary btn--block">Gửi link</button>
+      </form>
+      <p class="small"><a href="#/login">← Quay lại đăng nhập</a></p>
+    </div>`);
+  bindAuthBgLifecycle();
   $('#f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const st = $('#forgotStatus');
@@ -224,13 +287,17 @@ export async function setPasswordView() {
     return;
   }
   render(`
-    <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Tạo mật khẩu cho những lần đăng nhập sau.</p></div>
-    <form id="f" class="card" novalidate>
-      ${pwFieldHtml({ name: 'p1', label: 'Mật khẩu mới (ít nhất 8 ký tự)', autocomplete: 'new-password', minlength: 8 })}
-      ${pwFieldHtml({ name: 'p2', label: 'Nhập lại mật khẩu', autocomplete: 'new-password', minlength: 8 })}
-      <div id="setPwErr" class="small text-alert" hidden style="margin-bottom:8px"></div>
-      <button class="btn btn--primary btn--block">Lưu và vào app</button>
-    </form>`);
+    ${authBgHtml()}
+    <div style="position:relative;z-index:1">
+      <div class="center" style="padding-bottom:16px"><img src="${artSrc('/coach/icons/logo-full.png', currentTheme())}" data-neon-src="/coach/icons/logo-full.png" alt="DINOMET" style="width:196px;height:auto;display:block;margin:0 auto 10px"><p class="muted">Tạo mật khẩu cho những lần đăng nhập sau.</p></div>
+      <form id="f" class="card" novalidate>
+        ${pwFieldHtml({ name: 'p1', label: 'Mật khẩu mới (ít nhất 8 ký tự)', autocomplete: 'new-password', minlength: 8 })}
+        ${pwFieldHtml({ name: 'p2', label: 'Nhập lại mật khẩu', autocomplete: 'new-password', minlength: 8 })}
+        <div id="setPwErr" class="small text-alert" hidden style="margin-bottom:8px"></div>
+        <button class="btn btn--primary btn--block">Lưu và vào app</button>
+      </form>
+    </div>`);
+  bindAuthBgLifecycle();
   bindPwToggles(document);
   $('#f').addEventListener('submit', async (e) => {
     e.preventDefault();

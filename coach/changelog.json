@@ -1,5 +1,16 @@
 [
   {
+    "version": "v78",
+    "date": "2026-12-10",
+    "title": "Có gì mới ở bản v78",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "text": "Màn chào và màn đăng nhập mới theo logo DINOMET." },
+      { "icon": "body", "text": "Nền đăng nhập có đường biểu đồ động và hỗ trợ chế độ Sáng." },
+      { "icon": "smartphone", "text": "Giao diện Pixel có hiệu ứng quét logo từng ô 8-bit cổ điển." }
+    ]
+  },
+  {
     "version": "v77",
     "date": "2026-12-10",
     "title": "Có gì mới ở bản v77",

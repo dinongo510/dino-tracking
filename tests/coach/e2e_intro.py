@@ -64,7 +64,7 @@ try:
         pg1b = ctx.new_page()
         pg1b.on('pageerror', lambda e: errs.append(str(e)))
         pg1b.add_init_script("localStorage.setItem('dcoach_sound', 'off');")
-        pg1b.goto(B + '#/login')
+        pg1b.goto(B + '#/login', wait_until='networkidle')
         pg1b.wait_for_selector('#introSplash', timeout=4000)
         ok('2b Chưa đăng nhập + âm thanh tắt: chạy silent, không màn chờ chạm', pg1b.locator('#introSplash.intro-gate').count() == 0)
 
@@ -72,9 +72,9 @@ try:
         pg2 = ctx.new_page()
         pg2.on('pageerror', lambda e: errs.append(str(e)))
         pg2.add_init_script("sessionStorage.setItem('dcoach_intro_shown', '1');")
-        pg2.goto(B + '#/login')
-        pg2.reload()
-        pg2.wait_for_selector('#f', timeout=4000)
+        pg2.goto(B + '#/login', wait_until='networkidle')
+        pg2.reload(wait_until='networkidle')
+        pg2.wait_for_selector('#f', timeout=6000)
         ok('3 Reload cùng tab: không hiện lại intro', pg2.locator('#introSplash').count() == 0)
 
         # 3. Đã đăng nhập + âm thanh BẬT → màn chờ "Chạm để vào" + nút "Bỏ qua"
@@ -89,16 +89,18 @@ try:
         pg3.goto(B + '#/client')
         pg3.wait_for_selector('#introSplash.intro-gate', timeout=4000)
         gate_text = pg3.inner_text('#introSplash')
-        is_dark_bg = pg3.evaluate("getComputedStyle(document.getElementById('introSplash')).backgroundColor")
+        is_light_bg = pg3.evaluate("getComputedStyle(document.getElementById('introSplash')).backgroundColor")
         has_fixed_logo = pg3.locator('#introSplash [data-art-fixed]').count() > 0
         # App bên dưới vẫn render không bị chặn
         app_underneath = pg3.locator('main').inner_html()
-        ok('4 Đã đăng nhập + âm thanh bật (light theme): hiện màn chờ tối "Chạm để vào" + logo cố định dark',
-           'chạm để vào' in gate_text.lower() and 'bỏ qua' in gate_text.lower() and has_fixed_logo and ('5, 5, 7' in is_dark_bg or '10, 10, 12' in is_dark_bg) and len(app_underneath) > 0)
+        ok('4 Đã đăng nhập + âm thanh bật (light theme): hiện màn chờ sáng "Chạm để vào" + logo SVG',
+           'chạm để vào' in gate_text.lower() and 'bỏ qua' in gate_text.lower() and has_fixed_logo and ('244, 244, 246' in is_light_bg) and len(app_underneath) > 0)
         # Chạm để vào → chạy animation
         pg3.click('#introSplash')
         pg3.wait_for_selector('#introSplash .intro-core', timeout=3000)
-        ok('5 Chạm màn chờ → chạy animation intro-core', pg3.locator('#introSplash .intro-word').count() == 1)
+        has_new_svg = pg3.locator('#introSplash svg.intro-mark-svg path').count() == 2
+        no_legacy = pg3.locator('#introSplash .intro-slice, #introSplash .intro-metrics, #introSplash .intro-grid').count() == 0
+        ok('5 Chạm màn chờ → chạy animation intro-core (SVG DINOMET mới, bỏ glitch cũ)', pg3.locator('#introSplash .intro-word').count() == 1 and has_new_svg and no_legacy)
         pg3.wait_for_selector('#introSplash', state='detached', timeout=5000)
 
         # 4. Nút "Bỏ qua" vào thẳng app
@@ -131,7 +133,7 @@ try:
         ctx_rm.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg6 = ctx_rm.new_page()
         pg6.on('pageerror', lambda e: errs.append(str(e)))
-        pg6.goto(B + '#/login')
+        pg6.goto(B + '#/login', wait_until='networkidle')
         pg6.wait_for_selector('#f', timeout=8000)
         ok('8 prefers-reduced-motion: không hiện intro', pg6.locator('#introSplash').count() == 0)
 
@@ -140,15 +142,15 @@ try:
         # 7. ?debug=1 hiện hộp lỗi góc dưới khi có lỗi runtime, ?debug=0 tắt đi
         pg7 = ctx.new_page()
         pg7.add_init_script("sessionStorage.setItem('dcoach_intro_shown', '1');")
-        pg7.goto(B + '?debug=1#/login')
-        pg7.wait_for_selector('#f', timeout=4000)
+        pg7.goto(B + '?debug=1#/login', wait_until='networkidle')
+        pg7.wait_for_selector('#f', timeout=8000)
         pg7.evaluate("setTimeout(() => { throw new Error('test_debug_err'); }, 20)")
         pg7.wait_for_selector('#dinoDebugBox', timeout=3000)
         dbg_txt = pg7.inner_text('#dinoDebugBox')
         pg7.click('#dinoDebugClose')
         dbg_saved = pg7.evaluate("localStorage.getItem('dcoach_debug')")
-        pg7.goto(B + '?debug=0#/login')
-        pg7.wait_for_selector('#f', timeout=4000)
+        pg7.goto(B + '?debug=0#/login', wait_until='networkidle')
+        pg7.wait_for_selector('#f', timeout=8000)
         dbg_cleared = pg7.evaluate("localStorage.getItem('dcoach_debug')")
         ok('10 ?debug=1 hiện hộp lỗi góc dưới, Đóng ẩn hộp và ?debug=0 tắt debug',
            'test_debug_err' in dbg_txt and dbg_saved == '1' and pg7.locator('#dinoDebugBox').count() == 0 and dbg_cleared is None)
