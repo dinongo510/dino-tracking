@@ -1,5 +1,16 @@
 [
   {
+    "version": "v76",
+    "date": "2026-12-10",
+    "title": "Có gì mới ở bản v76",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "text": "Logo mới DINOMET trên biểu tượng app, màn chào và giao diện Pixel." },
+      { "icon": "smartphone", "text": "Trên iPhone, nếu icon chưa đổi, xóa app khỏi màn hình chính." },
+      { "icon": "refresh", "text": "Sau đó thêm lại vào màn hình chính vì iOS giữ icon cũ." }
+    ]
+  },
+  {
     "version": "v75",
     "date": "2026-12-10",
     "title": "Có gì mới ở bản v75",

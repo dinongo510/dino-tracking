@@ -52,33 +52,41 @@ export const PX_PALETTE = {
   E: '#008751', // xanh rừng đậm
 };
 
-// Biểu tượng Khủng long / chữ D 16x16 cho logo DINOMET pixel
+// Logo D–M pixel 24x24
 export const DINO_ICON_ROWS = [
-  '......NNNNNN....',
-  '.....NGGGGGGN...',
-  '....NGGGGNWWGN..',
-  '....NGGGGNNNGN..',
-  '....NGGGGGGGGN..',
-  '...NYGGGGNNNN...',
-  '..NYGGGGGGGGGN..',
-  '..NGGGGGGGNNN...',
-  '.NYGGGGGGGN.....',
-  '.NGGGGGGYYGN....',
-  '..NGGGGGYYNN....',
-  '...NGGGGGGN.....',
-  '...NGGNNNGN.....',
-  '...NGN..NGN.....',
-  '..NYYN..NYYN....',
-  '..NNNN..NNNN....',
+  '........................',
+  '.RRRRRRRRRRRRRR.........',
+  '..RRRRRRRRRRRRRRRR......',
+  '..RRUUUUUUUUUUUURRR.....',
+  '...RR............URR....',
+  '...RRR.............RR...',
+  '....RRU.............RR..',
+  '.....RU.R...........RRU.',
+  '......URRU....RR.....RR.',
+  '.......RRR....RRR....RRU',
+  '......RRRRU..RRRRU...RRU',
+  '......RRURR..RRURR...RRU',
+  '.....RRUURRURRUURRU..RRU',
+  '.....RRU..RRRRU..RR..RRU',
+  '....RRUU..RRRUU..RUU.RRU',
+  '....RRU....RUU....U.RRUU',
+  '...RRUU....RU.......RRU.',
+  '..RRRU..RR..U......RRUU.',
+  '..RRUU..RRU.......RRUU..',
+  '.RRUU..RRUU.....RRRUU...',
+  '.RRU...RRRRRRRRRRRUU....',
+  'RRUU..RRRRRRRRRUUUU.....',
+  '.UU....UUUUUUUUU........',
+  '........................',
 ];
 
 export function dinoMarkSvg({ size = 28 } = {}) {
-  return gridToSvg(DINO_ICON_ROWS, PX_PALETTE, { w: 16, h: 16 })
+  return gridToSvg(DINO_ICON_ROWS, PX_PALETTE, { w: 24, h: 24 })
     .replace('<svg ', `<svg width="${size}" height="${size}" class="px-logo-mark" aria-hidden="true" `);
 }
 
 export function dinoMarkUri() {
-  return spriteUri('dino_mark', DINO_ICON_ROWS, PX_PALETTE);
+  return spriteUri('dino_mark', DINO_ICON_ROWS, PX_PALETTE, { w: 24, h: 24 });
 }
 
 // Phông chữ pixel 5x7 cho DINOMET trong SVG logo ngang
@@ -92,36 +100,37 @@ const LETTERS_5X7 = {
   T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
 };
 
-/** Tạo SVG logo ngang đầy đủ (icon khủng long 16x16 + chữ DINOMET vàng viền xanh than bóng đỏ). */
+/** Tạo SVG logo ngang đầy đủ (icon D–M 24x24 + chữ DINOMET vàng viền xanh than bóng đỏ). */
 export function buildFullPixelLogoSvg() {
   const markRects = [];
-  for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
       const f = PX_PALETTE[DINO_ICON_ROWS[y][x]];
       if (f) markRects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${f}"/>`);
     }
   }
   const word = 'DINOMET';
-  const startX = 20;
-  const startY = 4;
+  const scale = 2;
+  const startX = 28;
+  const startY = 5;
   const shadowRects = [];
   const outlineRects = [];
   const fillRects = [];
   word.split('').forEach((ch, idx) => {
     const g = LETTERS_5X7[ch];
-    const ox = startX + idx * 7;
+    const ox = startX + idx * 7 * scale;
     for (let y = 0; y < 7; y++) {
       for (let x = 0; x < 5; x++) {
         if (g[y][x] !== '1') continue;
-        const px = ox + x;
-        const py = startY + y;
-        shadowRects.push(`<rect x="${px + 1}" y="${py + 2}" width="1" height="1" fill="#FF004D"/>`);
-        outlineRects.push(`<rect x="${px - 1}" y="${py}" width="3" height="1" fill="#1D2B53"/><rect x="${px}" y="${py - 1}" width="1" height="3" fill="#1D2B53"/>`);
-        fillRects.push(`<rect x="${px}" y="${py}" width="1" height="1" fill="${y < 2 ? '#FFF1E8' : '#FFEC27'}"/>`);
+        const px = ox + x * scale;
+        const py = startY + y * scale;
+        shadowRects.push(`<rect x="${px + 2}" y="${py + 3}" width="${scale}" height="${scale}" fill="#FF004D"/>`);
+        outlineRects.push(`<rect x="${px - 1}" y="${py}" width="${scale + 2}" height="${scale}" fill="#1D2B53"/><rect x="${px}" y="${py - 1}" width="${scale}" height="${scale + 2}" fill="#1D2B53"/>`);
+        fillRects.push(`<rect x="${px}" y="${py}" width="${scale}" height="${scale}" fill="${y < 2 ? '#FFF1E8' : '#FFEC27'}"/>`);
       }
     }
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 16" shape-rendering="crispEdges">${markRects.join('')}${shadowRects.join('')}${outlineRects.join('')}${fillRects.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 24" shape-rendering="crispEdges">${markRects.join('')}${shadowRects.join('')}${outlineRects.join('')}${fillRects.join('')}</svg>`;
 }
 
 // Tập icon 16x16 pixel đa màu theo từng mục tiêu / khu vực

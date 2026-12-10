@@ -21,7 +21,7 @@ test('artSrc: chế độ Sáng → .light.webp, Tối → bản gốc; logo đ�
   assert.equal(artSrc('https://x.app/coach/img/art/tier/1-ca-phe.webp', 'light'), 'https://x.app/coach/img/art/tier/1-ca-phe.light.webp');
   assert.equal(artSrc('/coach/icons/logo-mark.png', 'light'), '/coach/icons/logo-mark-dark.png');
   assert.equal(artSrc('/coach/icons/logo-mark-dark.png', 'dark'), '/coach/icons/logo-mark.png');
-  assert.equal(artSrc('/coach/icons/logo-full.png', 'light'), '/coach/icons/logo-full.png');
+  assert.equal(artSrc('/coach/icons/logo-full.png', 'light'), '/coach/icons/logo-full-dark.png');
   assert.equal(artSrc('https://cdn/x.jpg', 'light'), 'https://cdn/x.jpg');
 });
 

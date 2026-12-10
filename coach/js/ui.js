@@ -140,7 +140,7 @@ export function topbar(profile) {
   const badgeTxt = cachedUnread > 9 ? '9+' : (cachedUnread > 0 ? String(cachedUnread) : '');
   bar.innerHTML = `
     <div class="topbar-left">
-      <img src="${artSrc('/coach/icons/logo-mark.png', currentTheme())}" data-neon-src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;flex:none;vertical-align:middle">
+      <img src="${artSrc('/coach/icons/logo-mark.png', currentTheme())}" data-neon-src="/coach/icons/logo-mark.png" alt="DINOMET" style="width:26px;height:26px;object-fit:contain;flex:none;vertical-align:middle">
       <span class="topbar-brand">DINOMET</span>
       ${isCoach ? `<span class="badge small" style="padding:2px 7px;font-size:11px;font-weight:700">${inSelf ? 'Tập' : 'Coach'}</span>` : ''}
     </div>

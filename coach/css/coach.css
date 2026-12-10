@@ -302,7 +302,6 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
 }
 [data-theme="light"] body::before { opacity: .04; }
 [data-theme="light"] body::after { opacity: .03; }
-[data-theme="light"] img[src="/coach/icons/logo-full.png"] { filter: brightness(0); }
 
 /* Header dính, tab dưới, overlay/sheet & đồng hồ toàn màn hình: nền trắng mờ kính + fallback nền đặc */
 [data-theme="light"] .topbar {
