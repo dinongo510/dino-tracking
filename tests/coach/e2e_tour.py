@@ -302,6 +302,7 @@ def run_suite(engine_name, capture_shots=False):
         # 3. Skip giữa chừng -> reload không tự bật lại
         pg.evaluate("() => { localStorage.removeItem('dcoach_tour_done_client_app_tour'); localStorage.removeItem('dcoach_onboarded_v1'); }")
         pg.goto(B + '#/client')
+        pg.wait_for_load_state('networkidle')
         pg.reload()
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
         pg.click('#tourSkip')
@@ -317,11 +318,12 @@ def run_suite(engine_name, capture_shots=False):
             sessionStorage.clear();
             sessionStorage.setItem('dcoach_intro_shown', '1');
             localStorage.setItem('dcoach_onboarded_v1', '1');
-            localStorage.setItem('dcoach_seen_version', 'v75');
+            localStorage.setItem('dcoach_seen_version', 'v80');
             localStorage.setItem('fakedb', JSON.stringify(d));
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'a1' } }));
         }""", RICH_DB)
         pg.goto(B + '#/client')
+        pg.wait_for_load_state('networkidle')
         pg.reload()
         pg.wait_for_selector('#tourLegacyCard', timeout=5000)
         pg.click('#btnLegacyTourLater')
@@ -341,6 +343,7 @@ def run_suite(engine_name, capture_shots=False):
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: 'a1' } }));
         }""", EMPTY_DB)
         pg.goto(B + '#/client')
+        pg.wait_for_load_state('networkidle')
         pg.reload()
         pg.wait_for_selector('#tourCard:not([hidden])', timeout=6000)
         cnt_empty = 0
@@ -478,7 +481,7 @@ def run_suite(engine_name, capture_shots=False):
                     ('coach', 'c1', ['coach_app_tour', 'coach_client_manage', 'coach_library_food']),
                 ]:
                     pg_a.goto(B + '#/login')
-                    pg_a.evaluate("([d,u,sk])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_skin',sk);localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v75');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}));}", [audit_db, uid_a, sk])
+                    pg_a.evaluate("([d,u,sk])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_skin',sk);localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v80');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}));}", [audit_db, uid_a, sk])
                     pg_a.goto(B + ('#/coach' if role_a == 'coach' else '#/client'))
                     pg_a.wait_for_selector('main', timeout=5000)
                     for tid in tour_ids:
@@ -526,7 +529,8 @@ def run_suite(engine_name, capture_shots=False):
         pg_s.emulate_media(reduced_motion='reduce')
         for state_label, db_payload in [('a_empty', EMPTY_DB), ('b_no_logs', state_b)]:
             pg_s.goto(B + '#/login')
-            pg_s.evaluate("([d])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v75');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:'a1'}}));}", [db_payload])
+            pg_s.wait_for_selector('#f, main', timeout=5000)
+            pg_s.evaluate("([d])=>{document.getElementById('introSplash')?.remove();localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v80');sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(Date.now()));sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:'a1'}}));}", [db_payload])
             # Kiểm tra gợi ý màn Ăn mang nhãn empty ở trạng thái (a)
             if state_label == 'a_empty':
                 pg_s.goto(B + '#/client/eat')

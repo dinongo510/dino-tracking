@@ -107,7 +107,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v75');
+          localStorage.setItem('dcoach_seen_version', 'v80');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -192,7 +192,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v75');
+          localStorage.setItem('dcoach_seen_version', 'v80');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -231,10 +231,11 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v75');
+          localStorage.setItem('dcoach_seen_version', 'v80');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-06');
           sessionStorage.setItem('dcoach_intro_shown', '1');
+          sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now()));
         }""", w_db)
         pg_w.goto(base + '#/client')
         pg_w.wait_for_selector('#wrappedCard', timeout=5000)

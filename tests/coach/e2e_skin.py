@@ -226,7 +226,7 @@ def login(pg, base, uid, route_hash):
     if not pg.url.startswith('http'):
         pg.goto(base + '#/login')
     pg.evaluate(
-        "u => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v75'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }",
+        "u => { document.getElementById('introSplash')?.remove(); sessionStorage.clear(); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('dcoach_ach_checked_at', String(Date.now())); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v80'); localStorage.setItem('dcoach_tour_legacy_seen_v1', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }",
         uid,
     )
     pg.goto(base + route_hash)
@@ -431,6 +431,9 @@ def main():
                             settle(pg, '#log')
 
                 # Circuit fullscreen timer
+                if eng == 'webkit':
+                    pg.reload()
+                    settle(pg, 'main')
                 pg.goto(base + '#/client/session/circuit')
                 settle(pg, '[data-fs-timer]')
                 pg.click('[data-fs-timer]')
@@ -441,6 +444,11 @@ def main():
                 pg.click('[data-fs-close]')
 
                 # Tour grouped step with numbered pins
+                if eng == 'webkit':
+                    pg.close()
+                    pg = ctx.new_page()
+                    pg.on('pageerror', lambda e: errs.append(str(e)))
+                    login(pg, base, 'a1', '#/client')
                 pg.goto(base + '#/client')
                 settle(pg, 'main .card--hi')
                 pg.evaluate("""async () => {
