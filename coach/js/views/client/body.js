@@ -5,6 +5,8 @@ import { handleLogoutClick } from '../../auth.js';
 import { renderBody } from '../shared/body.js';
 import { renderPhotos } from '../shared/photos.js';
 import { clientTabs } from './home.js';
+import { hapticsOn, setHaptics, haptic } from '../../lib/haptics.js';
+import { wakeLockPref, setWakeLockPref } from '../../lib/wakeLock.js';
 import { loadIntake } from './intake.js';
 import { STEPS, GOAL_VI, getVal } from '../../lib/intake.js';
 import { countDoneToursForRole, openHelpCenter } from '../../lib/tour.js';
@@ -237,6 +239,22 @@ export async function clientProfileView({ profile }) {
         </span>
         <input type="checkbox" id="chkProfileSound" style="width:22px;height:22px;accent-color:var(--tint);flex:none">
       </label>
+      <label class="menu-row" style="cursor:pointer">
+        <span class="menu-row__ico">${icon('lightning', 18)}</span>
+        <span class="menu-row__main">
+          <span class="menu-row__title">Rung phản hồi</span>
+          <span class="menu-row__sub">Rung nhẹ khi xong hiệp, hết giờ nghỉ, phá kỷ lục</span>
+        </span>
+        <input type="checkbox" id="chkProfileHaptics" style="width:22px;height:22px;accent-color:var(--tint);flex:none">
+      </label>
+      <label class="menu-row" style="cursor:pointer">
+        <span class="menu-row__ico">${icon('smartphone', 18)}</span>
+        <span class="menu-row__main">
+          <span class="menu-row__title">Giữ màn hình sáng khi tập</span>
+          <span class="menu-row__sub">Không tự tắt màn hình trong lúc ghi buổi tập</span>
+        </span>
+        <input type="checkbox" id="chkProfileWake" style="width:22px;height:22px;accent-color:var(--tint);flex:none">
+      </label>
       <div class="menu-section stack" id="profilePushCard" style="gap:8px">
         <div class="row row--between" style="align-items:center">
           <strong style="display:inline-flex;align-items:center;gap:8px;font-size:14.5px">${icon('bell', 17)} Thông báo đẩy</strong>
@@ -327,6 +345,11 @@ export async function clientProfileView({ profile }) {
   if (sndChk) {
     sndChk.checked = soundOn();
     sndChk.onchange = () => { setSound(sndChk.checked); };
+  }
+  const hapChk = $('#chkProfileHaptics');
+  if (hapChk) { hapChk.checked = hapticsOn(); hapChk.onchange = () => { setHaptics(hapChk.checked); if (hapChk.checked) haptic('medium'); }; }
+  const wakeChk = $('#chkProfileWake');
+  if (wakeChk) { wakeChk.checked = wakeLockPref(); wakeChk.onchange = () => setWakeLockPref(wakeChk.checked);
   }
   const btnSignOut = $('#btnProfileSignOut');
   btnSignOut?.addEventListener('click', () => handleLogoutClick(btnSignOut, btnSignOut.querySelector('.menu-row__title')));

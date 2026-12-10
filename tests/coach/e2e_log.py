@@ -35,7 +35,7 @@ B='http://localhost:8774/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v75');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v80');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   br=os.environ.get('DCOACH_BROWSER','chromium').lower()
@@ -157,7 +157,7 @@ try:
   m=[x for x in DB(cl)['messages'] if x['client_id']==A]
   ok('15 tin của khách đã được coach đánh dấu đọc', all(x['read_at'] for x in m if x['author_id']==A))
   # 7. Hoàn thành buổi có đau
-  cl.select_option('#fin [name=rpe]','8');cl.check('[data-pain="Gối trái"]');cl.select_option('[data-lvl="Gối trái"]','3');cl.fill('#fin [name=note]','Gối trái hơi nhói')
+  cl.click('#fin [data-fin-rpe="8"]');cl.click('#fin label.pain-chip:has-text("Gối trái")');cl.select_option('#fin [data-lvl="Gối trái"]','3');cl.fill('#fin [name=note]','Gối trái hơi nhói')
   cl.click('#fin .btn--primary');cl.wait_for_selector('#workoutCelebration',timeout=5000)
   d=DB(cl);fb=[f for f in d['session_feedback'] if f['session_id']=='s1'][0]
   ok('16 hoàn thành: ở lại trang hiện chúc mừng, completed, RPE 8, đau Gối trái 3', '#/client/session/s1' in cl.url and cl.locator('#workoutCelebration').is_visible() and fb['completed'] and fb['session_rpe']==8 and fb['pain']==[{'area':'Gối trái','level':3}])
@@ -199,6 +199,8 @@ try:
   b.close()
 except Exception as e:
   print('EXC',str(e)[:400])
+  R.append('FAIL uncaught_exception')
 finally:
   srv.terminate()
 print('\n'.join(R));print(f"{sum(r.startswith('PASS') for r in R)}/{len(R)} PASS")
+sys.exit(0 if R and all(r.startswith('PASS') for r in R) else 1)

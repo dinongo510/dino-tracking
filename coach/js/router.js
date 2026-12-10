@@ -4,6 +4,7 @@ import { viError } from './supabaseClient.js';
 import { render, esc, topbar, confirmModal } from './ui.js';
 import { applyZoneForPath } from './lib/skin.js';
 import { nextNav, createScrollStore, restoreScroll } from './lib/scrollMemory.js';
+import { showSnapshot, endSnapshot, saveSnapshot, isSnapRoute } from './lib/viewSnapshot.js';
 
 const routes = []; // {pattern: RegExp, keys, view, access: 'public'|'auth'|'coach'|'client'}
 let clientGuard = null; // DINO-014: khóa app khách khi hết gói — trả true nếu đã chặn (tự vẽ màn hình khóa)
@@ -41,6 +42,14 @@ export async function checkLeaveGuard() {
     return true;
   }
   return false;
+}
+
+// DINO-049: hiệu ứng vào màn nhẹ (mờ + trượt 10px, 180ms), chỉ transform/opacity
+function routeEnter() {
+  if (typeof document === 'undefined') return;
+  const app = document.getElementById('app'); if (!app) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  app.classList.remove('route-enter'); void app.offsetWidth; app.classList.add('route-enter');
 }
 
 export function route(path, view, access = 'auth') {
@@ -105,9 +114,16 @@ export async function resolve() {
       if (r.access === 'client' && profile.role !== 'client' && !(profile.role === 'coach' && selfCheck())) return go(homeFor(profile));
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;
       topbar(profile);
+      if (!restoreY) showSnapshot(profile.id, path); // DINO-049: hiện ngay ảnh cũ trong lúc tải
+      routeEnter();
       const out = await r.view({ params, profile });
+      endSnapshot();
       if (restoreY) restoreScroll(restoreY);
       window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile } }));
+      if (isSnapRoute(path)) {
+        const myHash = currentHash;
+        setTimeout(() => { if (currentHash === myHash) saveSnapshot(profile.id, path, document.getElementById('app')?.innerHTML || ''); }, 900);
+      }
       return out;
     }
     topbar(null);
@@ -115,6 +131,7 @@ export async function resolve() {
     window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile: null } }));
     return out;
   } catch (err) {
+    endSnapshot();
     console.error(err);
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const friendly = offline

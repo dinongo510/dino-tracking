@@ -78,3 +78,8 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 |---|---|---|---|
 | **VT323** (hỗ trợ tiếng Việt) | Peter Hull | `vt323-vietnamese.woff2`, `vt323-latin-ext.woff2`, `vt323-latin.woff2` | SIL Open Font License 1.1 (`coach/fonts/VT323-OFL.txt`) |
 | **Press Start 2P** (ASCII số & nhãn game) | CodeMan38 | `press-start-2p-latin.woff2`, `press-start-2p-latin-ext.woff2` | SIL Open Font License 1.1 (`coach/fonts/PressStart2P-OFL.txt`) |
+
+
+## DINO-050 — Âm giao diện Neon
+- ui-set-done, ui-ex-done, ui-rest-end, ui-session-done, ui-tap: tự tổng hợp bằng code (Claude) cho DINOMET, không dùng mẫu của bên thứ ba.
+- ui-pr: tổng hợp bằng code + trích đoạn ngắn "Dinosaur monster roar" (Mixkit #1976, Mixkit Free License — dùng thương mại, không cần ghi nguồn).

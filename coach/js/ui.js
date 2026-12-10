@@ -1,4 +1,5 @@
 // Tiện ích giao diện dùng chung DINOMET
+import { snapshotActive, endSnapshot } from './lib/viewSnapshot.js';
 import { artSrc, currentTheme } from './lib/art.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -12,7 +13,14 @@ export const keepUnits = (text) => String(text ?? '')
   .replace(/(\d+(?:[.,/]\d+)?)\s+(kg|km|kcal|g|phút|bước|%|giây|buổi|tuần|ngày|vòng|hiệp|m|cm|rep|lít|bữa|lần|chặng|bao|chiếc|con)\b/gi, '$1\u00A0$2')
   .replace(/\b(Tuần|Tháng|Cấp|Hiệp|Vòng|Mức)\s+(\d)/gi, '$1\u00A0$2');
 
-export function render(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
+export function render(html) {
+  // DINO-049: đang hiện ảnh cũ của màn (mở tức thì) thì bỏ qua skeleton, chỉ thay khi có nội dung thật
+  if (snapshotActive()) {
+    if (typeof html === 'string' && /aria-busy="true"/.test(html) && html.length < 6000) return;
+    endSnapshot();
+  }
+  $('#app').innerHTML = html; window.scrollTo(0, 0);
+}
 
 let toastTimer;
 export function toast(msg, type = 'info') {

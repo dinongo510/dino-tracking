@@ -25,7 +25,7 @@ const SESSION_LOCAL_KEYS = new Set([
   'dcoach_last_backup_at',
   'dcoach_backup_notified_on',
 ]);
-const SESSION_LOCAL_PREFIXES = ['dcoach_auth', 'dcoach_draft_', 'dcoach_rd_', 'dcoach_wrapped_seen_'];
+const SESSION_LOCAL_PREFIXES = ['dcoach_auth', 'dcoach_draft_', 'dcoach_rd_', 'dcoach_wrapped_seen_', 'dcoach_snap_'];
 const SESSION_TAB_KEYS = new Set([
   'fake_tab_auth',
   'dcoach_minibar_hidden',

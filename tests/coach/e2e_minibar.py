@@ -63,6 +63,7 @@ try:
         pg.add_init_script(f"""
             if (!localStorage.getItem('fakedb')) localStorage.setItem('fakedb', {repr(json.dumps(db))});
             localStorage.setItem('dcoach_onboarded_v1', '1');
+            localStorage.setItem('dcoach_seen_version', 'v80');
             sessionStorage.setItem('dcoach_intro_shown', '1');
             sessionStorage.setItem('fake_tab_auth', JSON.stringify({{user: {{id: '{A}'}}}}));
         """)

@@ -722,98 +722,140 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
 .ex-name strong { overflow: hidden; text-overflow: ellipsis; }
 .ex-en { font-size: 12px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- DINO-025a: màn mở đầu DINOMETRIC 2,8s ---------- */
+/* ---------- DINO-025a / DINO-046 / DINO-047: màn mở đầu DINOMET (Neon dùng video, luôn nền tối) ---------- */
 #introSplash {
-  position: fixed; inset: 0; z-index: 9999; background: #050507; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; transition: opacity .35s ease, transform .35s ease; color: #fff; user-select: none;
+  position: fixed; inset: 0; z-index: 9999; background: #0B0B0E; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; transition: opacity .35s ease; color: #FFFFFF; user-select: none;
 }
-#introSplash.intro-out { opacity: 0; transform: scale(.94); pointer-events: none; }
-#introSplash.intro-shake { animation: introShake .12s linear 1; }
-#introSplash .intro-grid {
-  position: absolute; inset: -40% -20% 0; transform: perspective(500px) rotateX(62deg); transform-origin: 50% 100%;
-  background-image: linear-gradient(rgba(255,70,40,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,70,40,.22) 1px, transparent 1px);
-  background-size: 44px 44px; animation: introGrid 2.4s linear forwards; opacity: .55;
-  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 75%); mask-image: linear-gradient(to top, #000 10%, transparent 75%);
+#introSplash.intro-out { opacity: 0; pointer-events: none; }
+#introSplash .intro-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #0B0B0E; display: block;
 }
-#introSplash .intro-grid--idle { animation: none; opacity: .28; }
-#introSplash .intro-scan {
-  position: absolute; left: 0; right: 0; height: 3px; top: 0;
-  background: linear-gradient(90deg, transparent, #ff3b30 30%, #ff9500 70%, transparent);
-  box-shadow: 0 0 20px 5px rgba(255,80,30,.6); animation: introScan .5s cubic-bezier(.5,.05,.4,1) 0s forwards;
+#introSplash .intro-video--waiting { opacity: 0; pointer-events: none; }
+#introSplash .intro-poster-stage {
+  position: absolute; inset: 0; overflow: hidden; background: #0B0B0E; display: flex; align-items: center; justify-content: center;
+}
+#introSplash .intro-poster-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+#introSplash .intro-poster-stage--breathe .intro-poster-img {
+  animation: introPosterBreathe 2.4s ease-in-out infinite;
+}
+#introSplash .intro-poster-glow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 50% 45%, rgba(225, 28, 42, .28) 0%, transparent 58%);
+  animation: introPosterGlow 2.4s ease-in-out infinite;
+}
+#introSplash .intro-tap-overlay {
+  position: absolute; left: 0; right: 0; bottom: max(12vh, 72px); z-index: 2; text-align: center; pointer-events: none;
 }
 #introSplash .intro-skip {
-  position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 2;
-  color: rgba(255,255,255,.78); border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.06);
+  position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 3;
+  color: rgba(255,255,255,.88); border-color: rgba(255,255,255,.26); background: rgba(11,11,14,.55);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 #introSplash .intro-gate-core { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-#introSplash .intro-logo--breathe { animation: introBreathe 2.2s ease-in-out infinite; opacity: .82; }
+#introSplash .intro-logo--breathe { animation: introBreathe 2.2s ease-in-out infinite; opacity: .88; }
 #introSplash .intro-tap-hint {
-  font: 700 14px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: .16em; text-transform: uppercase;
-  color: rgba(255,255,255,.88); animation: introBlink 1.5s ease-in-out infinite;
+  font: 700 14px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: .18em; text-transform: uppercase;
+  color: #FFFFFF; text-shadow: 0 2px 12px rgba(0, 0, 0, .65); animation: introBlink 1.5s ease-in-out infinite;
 }
 #introSplash .intro-core { position: relative; text-align: center; padding: 0 16px; }
 #introSplash .intro-logo-wrap { position: relative; width: 96px; height: 88px; margin: 0 auto; }
-#introSplash .intro-flash {
-  position: absolute; inset: -34px; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle, rgba(255,140,60,.85) 0%, rgba(255,59,48,.35) 45%, transparent 72%);
-  animation: introFlash .55s ease-out 1.15s forwards;
+#introSplash .intro-glow {
+  position: absolute; inset: -42px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(225, 28, 42, .52) 0%, rgba(180, 14, 24, .22) 44%, transparent 72%);
 }
-#introSplash .intro-ring {
-  position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,90,45,.85); opacity: 0; pointer-events: none;
-}
-#introSplash .intro-ring--1 { animation: introRing .65s cubic-bezier(.1,.8,.2,1) 1.18s forwards; }
-#introSplash .intro-ring--2 { border-color: rgba(255,165,50,.7); animation: introRing .75s cubic-bezier(.1,.8,.2,1) 1.28s forwards; }
 #introSplash .intro-logo {
-  position: relative; width: 96px; height: 88px; margin: 0 auto;
-  animation: introSlam .32s cubic-bezier(.2,.95,.25,1) 1.12s both;
-  filter: drop-shadow(0 0 16px rgba(255,59,48,.75));
+  position: relative; width: 96px; height: 88px; margin: 0 auto; overflow: hidden; border-radius: 14px;
 }
+#introSplash .intro-logo svg,
 #introSplash .intro-logo img { width: 96px; height: 88px; display: block; object-fit: contain; }
-#introSplash.intro-running .intro-slice { position: absolute; inset: 0; }
-#introSplash.intro-running .intro-slice--r {
-  clip-path: inset(0 0 66% 0); filter: drop-shadow(-3px 0 0 rgba(255,45,85,.85));
-  animation: introGlitchR .7s steps(4, end) .48s both;
-}
-#introSplash.intro-running .intro-slice--g {
-  clip-path: inset(33% 0 33% 0); filter: drop-shadow(3px 0 0 rgba(0,229,255,.75));
-  animation: introGlitchG .7s steps(4, end) .48s both;
-}
-#introSplash.intro-running .intro-slice--b {
-  clip-path: inset(66% 0 0 0);
-  animation: introGlitchB .7s steps(4, end) .48s both;
-}
 #introSplash .intro-word {
-  margin-top: 16px; font: 800 30px/1 'Be Vietnam Pro', sans-serif; letter-spacing: .24em; padding-left: .24em;
-  display: inline-flex; justify-content: center; gap: 2px; color: #fff;
+  margin-top: 18px; font: 800 30px/1 'Be Vietnam Pro', sans-serif; letter-spacing: .24em; padding-left: .24em;
+  display: inline-flex; justify-content: center; gap: 1px; color: currentColor;
 }
-#introSplash .intro-ch {
-  display: inline-block; opacity: 0; filter: blur(6px); transform: translateY(14px);
-  animation: introChar .36s cubic-bezier(.2,.9,.3,1) calc(1.3s + var(--i) * 60ms) forwards;
-}
+#introSplash .intro-ch { display: inline-block; }
 #introSplash .intro-sub {
-  margin: 8px auto 0; font: 600 11px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: .22em; padding-left: .22em;
-  color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; max-width: 0;
-  animation: introType .75s steps(22, end) 1.45s forwards;
+  margin: 10px auto 0; font: 600 11px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: .22em; padding-left: .22em;
+  color: rgba(255, 255, 255, .56);
 }
-#introSplash .intro-metrics { display: flex; gap: 18px; justify-content: center; margin-top: 22px; animation: introFade .35s ease 1.28s both; }
-#introSplash .intro-metrics span { display: flex; flex-direction: column; align-items: center; min-width: 44px; }
-#introSplash .intro-metrics b { font: 700 22px/1 'Barlow Condensed', sans-serif; color: #ff5a3c; text-shadow: 0 0 10px rgba(255,80,40,.6); }
-#introSplash .intro-metrics i { font: 600 10px/1.6 'Be Vietnam Pro', sans-serif; font-style: normal; letter-spacing: .14em; color: rgba(255,255,255,.5); }
-@keyframes introGrid { from { background-position: 0 0; } to { background-position: 0 88px; } }
-@keyframes introScan { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
-@keyframes introGlitchR { 0% { opacity: 0; transform: translateX(-18px); } 35% { opacity: .9; transform: translateX(10px); } 70% { transform: translateX(-5px); } 100% { opacity: 1; transform: translateX(0); filter: none; } }
-@keyframes introGlitchG { 0% { opacity: 0; transform: translateX(18px); } 35% { opacity: .9; transform: translateX(-11px); } 70% { transform: translateX(4px); } 100% { opacity: 1; transform: translateX(0); filter: none; } }
-@keyframes introGlitchB { 0% { opacity: 0; transform: translateX(-12px); } 40% { opacity: .9; transform: translateX(8px); } 75% { transform: translateX(-3px); } 100% { opacity: 1; transform: translateX(0); } }
-@keyframes introSlam { 0% { transform: scale(.86); } 40% { transform: scale(1.35); } 75% { transform: scale(.95); } 100% { transform: scale(1); } }
-@keyframes introRing { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(2.8); opacity: 0; } }
-@keyframes introFlash { 0% { opacity: 0; transform: scale(.6); } 25% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.6); } }
-@keyframes introShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -2px); } 75% { transform: translate(-2px, -1px); } }
-@keyframes introChar { 0% { opacity: 0; filter: blur(6px); transform: translateY(14px); } 100% { opacity: 1; filter: blur(0); transform: translateY(0); } }
-@keyframes introType { from { max-width: 0; } to { max-width: 340px; } }
-@keyframes introFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes introBreathe { 0%, 100% { transform: scale(.97); opacity: .7; } 50% { transform: scale(1.04); opacity: 1; } }
-@keyframes introBlink { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #introSplash { display: none; } }
+#introSplash.intro-reduced .intro-core,
+#introSplash .intro-core--reduced { animation: introFadeIn .4s ease both; }
+#introSplash.intro-reduced .intro-glow { display: none; }
+#introSplash.intro-reduced .intro-ch,
+#introSplash.intro-reduced .intro-sub { opacity: 1; transform: none; animation: none; }
+@keyframes introFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes introPosterBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+@keyframes introPosterGlow { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+@keyframes introBreathe { 0%, 100% { transform: scale(.97); opacity: .72; } 50% { transform: scale(1.04); opacity: 1; } }
+@keyframes introBlink { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #introSplash .intro-poster-stage--breathe .intro-poster-img,
+  #introSplash .intro-poster-glow,
+  #introSplash .intro-tap-hint { animation: none !important; }
+  #introSplash .intro-core { animation: introFadeIn .4s ease both; }
+  #introSplash .intro-glow { display: none !important; }
+  #introSplash .intro-ch,
+  #introSplash .intro-sub,
+  #introSplash .intro-px-cell { opacity: 1 !important; transform: none !important; animation: none !important; }
+}
+
+/* ---------- DINO-046: nền màn đăng nhập / quên MK / đặt MK ---------- */
+.auth-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background: #0B0B0E; color: #FFFFFF;
+}
+[data-theme="light"] .auth-bg { background: #F4F4F6; color: #141417; }
+.auth-bg__glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 90% 45% at 50% 105%, rgba(215, 22, 34, .28) 0%, rgba(160, 12, 22, .10) 48%, transparent 78%);
+}
+[data-theme="light"] .auth-bg__glow {
+  background: radial-gradient(ellipse 90% 45% at 50% 105%, rgba(215, 22, 34, .11) 0%, rgba(215, 22, 34, .04) 50%, transparent 78%);
+}
+.auth-bg__wm {
+  position: absolute; top: -44px; right: -54px; width: 300px; height: auto; opacity: .035;
+}
+.auth-bg__wm svg { display: block; width: 100%; height: auto; }
+.auth-bg__chart-wrap {
+  position: absolute; left: 0; top: 50%; width: 200%; height: 50%;
+  will-change: transform; animation: authChartDrift 26s linear infinite;
+}
+.auth-bg__chart { display: block; width: 100%; height: 100%; }
+.auth-chart-ln { fill: none; stroke-linejoin: miter; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.auth-chart-ln--1 { stroke: rgba(255, 69, 84, .14); stroke-width: 1.4; }
+.auth-chart-ln--2 { stroke: rgba(255, 255, 255, .10); stroke-width: 1.1; }
+.auth-chart-ln--3 { stroke: rgba(255, 69, 84, .07); stroke-width: 1; }
+[data-theme="light"] .auth-chart-ln--1 { stroke: rgba(20, 20, 23, .10); }
+[data-theme="light"] .auth-chart-ln--2 { stroke: rgba(20, 20, 23, .07); }
+[data-theme="light"] .auth-chart-ln--3 { stroke: rgba(20, 20, 23, .06); }
+.auth-chart-dot {
+  fill: none; stroke: rgba(255, 118, 126, .62); stroke-width: 4.5; stroke-linecap: round;
+  vector-effect: non-scaling-stroke; stroke-dasharray: 0.15 99.85; stroke-dashoffset: 100;
+  animation: authDotTravel 26s linear infinite;
+}
+[data-theme="light"] .auth-chart-dot { stroke: rgba(20, 20, 23, .36); }
+.auth-bg.is-paused .auth-bg__chart-wrap,
+.auth-bg.is-paused .auth-chart-dot { animation-play-state: paused !important; }
+.auth-bg--video .auth-bg__video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.auth-bg--video .auth-bg__scrim {
+  position: absolute; inset: 0; background: rgba(11, 11, 14, .70);
+}
+@keyframes authChartDrift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes authDotTravel {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg__chart-wrap,
+  .auth-chart-dot { animation: none !important; }
+}
 
 /* ---------- DINO-022d: thanh đồng hồ nghỉ (đúng màu cả 2 chế độ) ---------- */
 .restbar {
@@ -3355,3 +3397,63 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   min-height: 32px;
   padding: 0 6px;
 }
+
+/* ---------- DINO-048: màn ghi buổi tập dùng trong phòng gym (nút to, bấm 1 tay) ---------- */
+#log .set-tr__main { grid-template-columns: 18px 46px minmax(0, 1fr) 52px 52px; gap: 4px; }
+#log .set-in-reps, #log .kg-step-in, #log .set-rpe { min-height: 48px; font-size: 20px; }
+#log .set-rpe { font-size: 17px; }
+#log .kg-step-btn { flex-basis: 38px; min-width: 38px; min-height: 48px; font-size: 22px; }
+#log .kg-step-in { min-width: 56px; font-size: 19px; }
+#log .btn.set-done-btn, #log .btn.small.set-done-btn { min-width: 52px; min-height: 48px; border-radius: 12px; }
+#log .set-done-btn svg { width: 20px; height: 20px; }
+#log .set-copy-btn { min-height: 44px; }
+#log tr.set-tr { transition: transform .12s ease-out; }
+.rd-quick { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.rd-quick .btn { min-height: 52px; font-size: 16px; }
+.pain-chip { position: relative; cursor: pointer; min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px; }
+.pain-chip input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pain-chip:has(input:checked) { border-color: var(--danger, #e5484d); color: var(--danger, #e5484d); background: color-mix(in srgb, var(--danger, #e5484d) 14%, transparent); font-weight: 600; }
+.pain-chip:focus-within { outline: 2px solid var(--tint); outline-offset: 2px; }
+.rpe-pick { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.rpe-pick__b { min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
+.rpe-pick__b.is-on { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 0 16px -4px var(--glow); }
+.rpe-pick__legend { display: flex; justify-content: space-between; margin-top: 4px; }
+.restbar { padding-left: 10px; }
+.restbar__ring { flex: none; transform: rotate(-90deg); }
+.restbar__ring-bg { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 4; }
+.restbar__ring-fg { fill: none; stroke: var(--tint); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+[data-theme="light"] .restbar__ring-bg { stroke: rgba(0,0,0,.1); }
+.restbar .btn { min-height: 44px; }
+
+/* ---------- DINO-050: ăn mừng PR "cú cắn" ---------- */
+.pr-bite { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(5,5,7,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: prIn .18s ease-out both; cursor: pointer; }
+.pr-bite--out { animation: prOut .25s ease-in both; }
+.pr-bite__glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(230,20,36,.55), rgba(230,20,36,0) 65%); animation: prGlow 1.2s ease-out both; pointer-events: none; }
+.pr-bite__mark { position: relative; overflow: visible; filter: drop-shadow(0 0 18px rgba(255,30,45,.7)); animation: prShake .32s .26s both; }
+.pr-bite__up, .pr-bite__lo { transform-origin: 95.05px 50.05px; transform-box: view-box; }
+.pr-bite__up { animation: prJawUp .5s cubic-bezier(.55,0,.9,.4) both; }
+.pr-bite__lo { animation: prJawLo .5s cubic-bezier(.55,0,.9,.4) both; }
+.pr-bite__title { position: relative; font-weight: 800; font-size: 26px; letter-spacing: .14em; color: #fff; text-shadow: 0 0 18px rgba(255,30,45,.8); animation: prText .35s .3s both; }
+.pr-bite__detail { position: relative; font-size: 15px; color: #d6d6de; text-align: center; padding: 0 24px; animation: prText .35s .4s both; }
+@keyframes prIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes prOut { to { opacity: 0; } }
+@keyframes prJawUp { 0% { transform: rotate(16deg); } 70% { transform: rotate(18deg); } 100% { transform: rotate(0); } }
+@keyframes prJawLo { 0% { transform: rotate(-16deg); } 70% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
+@keyframes prShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(3px,-2px); } 75% { transform: translate(-2px,1px); } }
+@keyframes prGlow { 0% { opacity: 0; transform: scale(.6); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: .55; transform: scale(1); } }
+@keyframes prText { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pr-bite, .pr-bite__glow, .pr-bite__mark, .pr-bite__up, .pr-bite__lo, .pr-bite__title, .pr-bite__detail { animation: none !important; }
+  .restbar__ring-fg { transition: none; }
+}
+#log .btn.small { min-height: 44px; }
+
+/* ---------- DINO-049: ảnh cũ của màn trong lúc tải (mở tức thì) ---------- */
+#app.is-snapshot > * { pointer-events: none; }
+#app.is-snapshot { opacity: .92; transition: opacity .15s; }
+#app.is-snapshot::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 60; background: linear-gradient(90deg, transparent, var(--tint), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: snapBar 1s linear infinite; }
+@keyframes snapBar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { #app.is-snapshot::before { animation: none; background: var(--tint); opacity: .5; } }
+#app.route-enter { animation: routeEnter .18s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes routeEnter { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #app.route-enter { animation: none; } }

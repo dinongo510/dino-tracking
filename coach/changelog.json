@@ -1,5 +1,39 @@
 [
   {
+    "version": "v80",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v80",
+    "audience": "all",
+    "items": [
+      { "icon": "dumbbell", "text": "Màn ghi buổi tập mới: nút to, bấm \"Ổn, vào tập\" là bắt đầu." },
+      { "icon": "timer", "text": "Đồng hồ nghỉ dạng vòng, giữ màn hình sáng khi tập." },
+      { "icon": "trophy", "text": "Phá kỷ lục có màn ăn mừng riêng, âm thanh mới, rung phản hồi." },
+      { "icon": "refresh", "text": "Mở app và chuyển màn nhanh hơn, ít hỏi hướng dẫn hơn." }
+    ]
+  },
+  {
+    "version": "v79",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v79",
+    "audience": "all",
+    "items": [
+      { "icon": "video", "text": "Màn chào mới: clip logo DINOMET có nhạc." },
+      { "icon": "star", "text": "Màn đăng nhập mới với biểu đồ chuyển động nhẹ nhàng." },
+      { "icon": "shield", "text": "Sửa lỗi màn Chạm để vào hiện logo đầy đủ ngay từ đầu." }
+    ]
+  },
+  {
+    "version": "v78",
+    "date": "2026-12-10",
+    "title": "Có gì mới ở bản v78",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "text": "Màn chào và màn đăng nhập mới theo logo DINOMET." },
+      { "icon": "body", "text": "Nền đăng nhập có đường biểu đồ động và hỗ trợ chế độ Sáng." },
+      { "icon": "smartphone", "text": "Giao diện Pixel có hiệu ứng quét logo từng ô 8-bit cổ điển." }
+    ]
+  },
+  {
     "version": "v77",
     "date": "2026-12-10",
     "title": "Có gì mới ở bản v77",

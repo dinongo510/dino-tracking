@@ -1,6 +1,7 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v77';
+const VERSION = 'dcoach-v80';
+const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/fonts-pixel.css',
@@ -19,6 +20,7 @@ const SHELL = [
   '/coach/js/lib/tools.js', '/coach/js/lib/wods.js', '/coach/js/views/shared/tools.js', '/coach/js/lib/bodymap.js',
   '/coach/js/lib/equivalents.js', '/coach/js/lib/achievements.js', '/coach/js/views/shared/achievements.js',
   '/coach/js/lib/art.js', '/coach/js/lib/sfx.js', '/coach/js/lib/intro.js', // DINO-022c
+  '/coach/js/lib/haptics.js', '/coach/js/lib/wakeLock.js', '/coach/js/lib/prBite.js', '/coach/js/lib/viewSnapshot.js', // DINO-048/049/050
   '/coach/js/lib/recipes.js', '/coach/js/lib/recipeStore.js', '/coach/js/views/shared/recipes.js', '/coach/js/views/shared/addFood.js', // DINO-023
   '/coach/js/lib/aiCoach.js', '/coach/js/views/client/ai.js', '/coach/js/views/shared/aiActions.js', // DINO-024 + DINO-032
   '/coach/js/lib/activeSession.js', // DINO-025a
@@ -37,6 +39,7 @@ const SHELL = [
   '/coach/js/lib/scrollMemory.js', // DINO-043
   '/coach/js/lib/homeLayout.js', // DINO-044
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
+  '/coach/media/dinomet-intro-poster.jpg',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
   '/coach/fonts/press-start-2p-latin.woff2', '/coach/fonts/press-start-2p-latin-ext.woff2',
   '/coach/fonts/VT323-OFL.txt', '/coach/fonts/PressStart2P-OFL.txt',
@@ -111,7 +114,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('dcoach-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('dcoach-') && k !== VERSION && !RUNTIME_CACHES.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -120,6 +123,19 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.pathname.includes('/functions/')) return; // KHÔNG cache request tới Edge Functions
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/coach')) return;
+  // DINO-047: /coach/media/ cache-first runtime vào dcoach-media-v1 (không xóa khi đổi SW); Range đi thẳng network cho Safari/iOS.
+  if (url.pathname.startsWith('/coach/media/')) {
+    if (e.request.headers.has('range')) return;
+    e.respondWith(
+      caches.open('dcoach-media-v1').then((cache) =>
+        cache.match(e.request).then((hit) => hit || caches.match(e.request).then((shellHit) => shellHit || fetch(e.request).then((res) => {
+          if (res.ok && res.status === 200) cache.put(e.request, res.clone());
+          return res;
+        })))
+      )
+    );
+    return;
+  }
   // DINO-022c / DINO-030b: nhạc KHÔNG precache trong SHELL; Safari cần Range request (pass-through), non-Range runtime cache vào dcoach-music-v1.
   if (url.pathname.startsWith('/coach/sfx/music/')) {
     if (e.request.headers.has('range')) return;
