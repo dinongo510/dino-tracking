@@ -1,6 +1,8 @@
 # DINO-009 — Chạy từ gốc repo: python tests/coach/e2e_plan.py
 import subprocess,time,json,os,sys,datetime
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_confirm import AUTO_CONFIRM_JS
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))
 FAKE=os.environ.get('DCOACH_FAKE') or os.path.join(HERE,'fake_supabase.js')
 srv=subprocess.Popen([sys.executable,'-m','http.server','8773','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -31,6 +33,7 @@ def login(pg,uid,hash):
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  pg.add_init_script(AUTO_CONFIRM_JS)
   dlg=[];pg.on('dialog',lambda d:(dlg.append(d.message),d.accept(d.default_value) if d.type=='prompt' else d.accept()))
   pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   pg.goto(B);pg.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
@@ -78,10 +81,10 @@ try:
   mine2=[i for i in d['block_items'] if any(b['id']==i['block_id'] and b['session_id']==w1['id'] for b in d['session_blocks'])]
   ok('14 xóa 1 bài: còn 4, id khác giữ nguyên', len(mine2)==4 and old_item['id'] in [i['id'] for i in mine2])
   # 5. Sinh lại tuần 2–4 (ghi đè) → tuần 2 có khối corrective
-  pg.goto(B+'#/coach/client/a1/plan');pg.wait_for_selector('#gen');dlg.clear();pg.click('#gen');pg.wait_for_selector('text=tuần cuối deload')
+  pg.goto(B+'#/coach/client/a1/plan');pg.wait_for_selector('#gen');dlg.clear();pg.evaluate('window.__dlgLog=[]');pg.click('#gen');pg.wait_for_selector('text=tuần cuối deload')
   d=D(pg);w2=[s for s in d['sessions'] if s['week_no']==2 and s['day_no']==tday]
   nb=len([b for b in d['session_blocks'] if b['session_id']==w2[0]['id']]) if w2 else 0
-  ok(f'15 sinh lại tuần 2–4: có hỏi ghi đè, tuần 2 có {nb} khối', len(dlg)==2 and len(d['sessions'])==8 and nb==3)
+  ok(f'15 sinh lại tuần 2–4: có hỏi ghi đè, tuần 2 có {nb} khối', pg.evaluate('window.__dlgLog.length')==2 and len(d['sessions'])==8 and nb==3)
   # 6. Chép tuần
   pg.click('[data-copy="3"]');pg.wait_for_selector('text=Đã chép tuần 2 sang tuần 3');d=D(pg)
   ok('16 chép tuần 2 → 3 (vẫn 8 buổi, ngày tuần 3 đúng)', len(d['sessions'])==8 and all(s['scheduled_on']==(monday+datetime.timedelta(days=14+s['day_no']-1)).isoformat() for s in d['sessions'] if s['week_no']==3))

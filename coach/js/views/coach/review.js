@@ -1,5 +1,6 @@
 // DINO-010 — Coach xem phiếu buổi tập: mục tiêu vs thực tế, khối lượng, e1RM, gợi ý tăng tải, "Đã xem", chat
 import { render, $, esc, toast, busy } from '../../ui.js';
+import { prePainAreas } from '../../lib/painSafety.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises } from '../../lib/exercises.js';
@@ -33,6 +34,7 @@ export async function coachReviewView({ params, profile }) {
   const rdIcon = `<span class="rd-dot rd-dot--${rd?.level || 'green'}"></span>`;
   const swappedList = Object.values(logs).flat().filter((l) => l.swapped_from);
   const hasPainSwap = swappedList.some((l) => l.swap_reason === 'Đau/khó chịu' || l.swap_reason === 'pain');
+  const tip = (fb?.completed || anyLog) && prePainAreas(fb).length > 0; // DINO-051
 
   render(`<div id="rv">
     <p class="small"><a href="#/coach/inbox">← Hộp việc</a> · ${phase ? `<a href="#/coach/client/${s.client_id}/plan?phase=${phase.id}">Giáo án</a>` : `<a href="#/coach/client/${s.client_id}/plan">Giáo án</a>`} · <a href="#/coach/session/${s.id}">Sửa buổi này</a></p>
@@ -42,7 +44,8 @@ export async function coachReviewView({ params, profile }) {
       <span class="small muted">· ${use ? `đã trừ gói ngày ${dm(use.used_on)}` : 'chưa trừ gói'}</span></span>
       <a class="btn btn--primary small" href="#/client/session/${s.id}">${fb?.completed ? 'Sửa kết quả' : 'Ghi kết quả buổi PT →'}</a></div>` : ''}
 
-    <div class="card ${fb?.pain?.length || hasPainSwap ? 'card--flag' : ''}">
+    <div class="card ${fb?.pain?.length || hasPainSwap || tip ? 'card--flag' : ''}">
+      ${tip ? `<p class="pain-flag" id="rvTrainInPain"><span class="badge badge--hot">Tập khi đang đau</span> Khách báo đau ở ${esc(prePainAreas(fb).join(', '))} trước buổi nhưng vẫn tập. Nên hỏi lại mức đau và điều chỉnh bài.</p>` : ''}
       ${fb?.completed ? `<div class="row row--between"><strong>Khách đã hoàn thành</strong>
           ${fb.coach_reviewed ? '<span class="badge badge--ok">Đã xem</span>' : '<button class="btn btn--primary small" id="seen">Đã xem</button>'}</div>`
         : `<div class="row row--between"><p class="muted" style="margin:0">${anyLog ? 'Khách đang ghi dở, chưa bấm hoàn thành.' : 'Khách chưa ghi buổi này.'}</p>

@@ -3457,3 +3457,8 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 #app.route-enter { animation: routeEnter .18s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes routeEnter { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #app.route-enter { animation: none; } }
+
+/* DINO-051: cờ tập khi đang đau */
+.pain-flag{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--text)}
+.pain-flag .badge{margin-right:6px}
+.pain-safety{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.45;color:var(--text);background:color-mix(in srgb,var(--danger) 12%,transparent);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent)}

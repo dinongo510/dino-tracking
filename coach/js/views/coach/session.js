@@ -70,7 +70,12 @@ export async function coachSessionView({ params }) {
   $('#sy').onchange = (e) => { cur.session_type = e.target.value; mark(); };
   $('#sm').onchange = (e) => { cur.mode = e.target.value; mark(); };
   $('#sd').onchange = (e) => { cur.day_no = +e.target.value; cur.scheduled_on = sessionDate(phase.start_date, cur.week_no, cur.day_no); mark(); drawBlocks(); };
-  $('#back').onclick = (e) => { if (dirty && !confirm('Buổi chưa được lưu. Bỏ thay đổi?')) e.preventDefault(); };
+  $('#back').onclick = async (e) => {
+    if (!dirty) return;
+    e.preventDefault();
+    const href = e.currentTarget.getAttribute('href');
+    if (await confirmModal({ title: 'Bỏ thay đổi?', body: 'Buổi này chưa được lưu. Rời đi sẽ mất các thay đổi.', confirmText: 'Bỏ thay đổi', cancelText: 'Ở lại' })) { dirty = false; location.hash = href; }
+  };
 
   // ---------- Vẽ khối & bài ----------
   function drawBlocks() {

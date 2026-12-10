@@ -1,5 +1,16 @@
 [
   {
+    "version": "v81",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v81",
+    "audience": "all",
+    "items": [
+      { "icon": "shield", "text": "Báo đau trước buổi, app nhắc cách tập an toàn." },
+      { "icon": "bell", "text": "Coach thấy ngay khi khách tập lúc đang đau." },
+      { "icon": "check", "text": "Hộp hỏi xác nhận phía coach đồng bộ giao diện app." }
+    ]
+  },
+  {
     "version": "v80",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v80",
