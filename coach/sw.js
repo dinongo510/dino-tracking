@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v80';
+const VERSION = 'dcoach-v82';
 const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
@@ -20,7 +20,7 @@ const SHELL = [
   '/coach/js/lib/tools.js', '/coach/js/lib/wods.js', '/coach/js/views/shared/tools.js', '/coach/js/lib/bodymap.js',
   '/coach/js/lib/equivalents.js', '/coach/js/lib/achievements.js', '/coach/js/views/shared/achievements.js',
   '/coach/js/lib/art.js', '/coach/js/lib/sfx.js', '/coach/js/lib/intro.js', // DINO-022c
-  '/coach/js/lib/haptics.js', '/coach/js/lib/wakeLock.js', '/coach/js/lib/prBite.js', '/coach/js/lib/viewSnapshot.js', // DINO-048/049/050
+  '/coach/js/lib/haptics.js', '/coach/js/lib/wakeLock.js', '/coach/js/lib/prBite.js', '/coach/js/lib/viewSnapshot.js', '/coach/js/lib/painSafety.js', // DINO-048/049/050/051
   '/coach/js/lib/recipes.js', '/coach/js/lib/recipeStore.js', '/coach/js/views/shared/recipes.js', '/coach/js/views/shared/addFood.js', // DINO-023
   '/coach/js/lib/aiCoach.js', '/coach/js/views/client/ai.js', '/coach/js/views/shared/aiActions.js', // DINO-024 + DINO-032
   '/coach/js/lib/activeSession.js', // DINO-025a

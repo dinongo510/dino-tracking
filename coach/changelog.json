@@ -1,5 +1,27 @@
 [
   {
+    "version": "v82",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v82",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "text": "Màu app mới: đỏ crimson và bạc, hợp logo mới." },
+      { "icon": "video", "text": "Màn chào gọn hơn, logo nhỏ và tối hơn." },
+      { "icon": "check", "text": "Sửa logo và chữ DINOMET ở màn chào Pixel." }
+    ]
+  },
+  {
+    "version": "v81",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v81",
+    "audience": "all",
+    "items": [
+      { "icon": "shield", "text": "Báo đau trước buổi, app nhắc cách tập an toàn." },
+      { "icon": "bell", "text": "Coach thấy ngay khi khách tập lúc đang đau." },
+      { "icon": "check", "text": "Hộp hỏi xác nhận phía coach đồng bộ giao diện app." }
+    ]
+  },
+  {
     "version": "v80",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v80",

@@ -1,6 +1,6 @@
 // DINO-012 — Báo cáo giai đoạn (Coach + Khách): đầu–cuối, ảnh 2 mốc, buổi tập, top tăng 1RM, km, tuân thủ ăn,
 // tóm tắt Coach + nhận xét Khách → hai bên "Đồng ý" → Coach "Tạo giai đoạn tiếp"
-import { render, $, esc, toast, busy, fmtDate } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, confirmModal } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from '../coach/home.js';
 import { clientTabs } from '../client/home.js';
@@ -89,8 +89,9 @@ export async function phaseReportView({ params, profile }) {
     });
   });
   $('#next')?.addEventListener('click', async (e) => {
-    if (!confirm('Tạo giai đoạn tiếp: chép tuần 1 của giai đoạn này, sinh các tuần sau theo quy tắc tăng tải, để ở bản nháp. Tiếp tục?')) return;
-    await busy(e.currentTarget, async () => {
+    const btn = e.currentTarget;
+    if (!(await confirmModal({ title: 'Tạo giai đoạn tiếp?', body: 'Chép tuần 1 của giai đoạn này, sinh các tuần sau theo quy tắc tăng tải. Giai đoạn mới để ở bản nháp.', confirmText: 'Tạo giai đoạn', cancelText: 'Hủy', danger: false }))) return;
+    await busy(btn, async () => {
       try { const ph = await createNextPhase(phase.client_id, phase); toast('Đã tạo giai đoạn mới (nháp).'); location.hash = `#/coach/client/${phase.client_id}/plan?phase=${ph.id}`; }
       catch (err) { toast(viError(err), 'error'); }
     });

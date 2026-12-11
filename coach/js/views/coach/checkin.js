@@ -1,5 +1,5 @@
 // DINO-012 — Coach xem + trả lời check-in tuần; đề xuất kcal (kcalAdjustment) → "Áp dụng" tạo mục tiêu mới
-import { render, $, esc, toast, busy, fmtDate } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, confirmModal } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { addDays, todayISO } from '../../lib/plan.js';
@@ -65,8 +65,9 @@ export async function coachCheckinView({ params, profile }) {
   </div>`);
 
   $('#apply')?.addEventListener('click', async (e) => {
-    if (!confirm(`Đổi mục tiêu thành ${prop.next.kcal} kcal từ hôm nay? Khách thấy ngay ở tab Ăn.`)) return;
-    await busy(e.currentTarget, async () => {
+    const btn = e.currentTarget;
+    if (!(await confirmModal({ title: `Đổi mục tiêu thành ${prop.next.kcal} kcal?`, body: 'Áp dụng từ hôm nay. Khách thấy ngay ở tab Ăn.', confirmText: 'Đổi mục tiêu', cancelText: 'Để sau', danger: false }))) return;
+    await busy(btn, async () => {
       try {
         await approveTarget({ client_id: ci.client_id, valid_from: todayISO(), formula: snap.target.formula, bmr: snap.target.bmr, tdee: snap.target.tdee, ...prop.next });
         toast('Đã áp dụng mục tiêu mới.'); coachCheckinView({ params, profile });

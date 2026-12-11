@@ -16,7 +16,7 @@ export const PRESETS = [
 export const MONO_PRESETS = [['Trắng', 'white'], ['Đen', 'black']];
 // DINO-040: Thứ tự chấm chọn nhanh: Signature DINOMET -> Trắng -> Đen -> 5 màu từ bộ hình thành tựu Neon
 export const QUICK_SWATCHES = [
-  { name: 'Đỏ DINOMET', hue: 355, hex: '#f74554' },
+  { name: 'Đỏ DINOMET', hue: 355, hex: '#E5293D' },
   { name: 'Trắng', mono: 'white', hex: '#ffffff' },
   { name: 'Đen', mono: 'black', hex: '#18181b' },
   { name: 'Vàng hổ phách', hue: 38, hex: '#f7b645' },
@@ -271,7 +271,9 @@ export function applyAccent(input) {
       root.style.setProperty('--s', '0%');
       root.style.setProperty('--l', '16%');
     } else {
-      root.removeAttribute('data-accent');
+      // DINO-052: Đỏ DINOMET mặc định dùng bộ màu "đỏ crimson + bạc chrome" theo logo mới (không còn cam)
+      if (cleanHue === DEFAULT_HUE && sat === 92 && light === 62) root.setAttribute('data-accent', 'dinomet');
+      else root.removeAttribute('data-accent');
       root.style.setProperty('--s', `${sat}%`);
       const cssL = isLight ? (sat < 92 || light !== 62 ? Math.max(16, Math.min(86, light)) : 46) : light;
       root.style.setProperty('--l', `${cssL}%`);
@@ -282,7 +284,9 @@ export function applyAccent(input) {
       root.style.setProperty('--tint', t.tint);
       root.style.setProperty('--brand', t.brand);
       root.style.setProperty('--brand-ink', t.tint);
-      root.style.setProperty('--btn-grad', `linear-gradient(135deg, ${t.btn1}, ${t.btn2})`);
+      // DINO-052: Đỏ DINOMET ở nền sáng: nút crimson → đỏ rượu (không pha cam)
+      const dino = root.getAttribute('data-accent') === 'dinomet';
+      root.style.setProperty('--btn-grad', dino ? 'linear-gradient(135deg, #C8172B, #7A1020)' : `linear-gradient(135deg, ${t.btn1}, ${t.btn2})`);
       root.style.setProperty('--btn-fg', t.btnFg);
     } else if (!isLight && !mono) {
       root.style.removeProperty('--brand');

@@ -1,5 +1,5 @@
 // DINO-009 — Giáo án của 1 khách (Coach): chương trình → giai đoạn → lưới tuần × buổi
-import { render, $, esc, toast, busy, fmtDate, confirmDelete } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, confirmDelete, confirmModal } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises, norm } from '../../lib/exercises.js';
@@ -174,7 +174,7 @@ export async function coachPlanView({ params, profile }) {
       try {
         if (editingPhase) {
           const over = editingPhase.sessions.filter((s) => s.week_no > v.weeks);
-          if (over.length && !confirm(`Giảm còn ${v.weeks} tuần sẽ xóa ${over.length} buổi ở các tuần sau. Tiếp tục?`)) return;
+          if (over.length && !(await confirmModal({ title: `Giảm còn ${v.weeks} tuần?`, body: `Sẽ xóa ${over.length} buổi ở các tuần sau. Không hoàn tác được.`, confirmText: 'Xóa và lưu', cancelText: 'Giữ lại' }))) return;
           if (over.length) await deleteSessions(over.map((s) => s.id));
           await updatePhase(editingPhase, v); dph.close(); toast('Đã lưu giai đoạn.'); reload(editingPhase.id);
         } else {
@@ -204,7 +204,7 @@ export async function coachPlanView({ params, profile }) {
     const w = +b.dataset.copy;
     const src = phase.sessions.filter((s) => s.week_no === w - 1), dst = phase.sessions.filter((s) => s.week_no === w);
     if (!src.length) return toast(`Tuần ${w - 1} chưa có buổi.`, 'error');
-    if (dst.length && !confirm(`Tuần ${w} đã có ${dst.length} buổi. Ghi đè bằng bản chép của tuần ${w - 1}?`)) return;
+    if (dst.length && !(await confirmModal({ title: `Ghi đè tuần ${w}?`, body: `Tuần ${w} đã có ${dst.length} buổi. Các buổi này sẽ bị thay bằng bản chép của tuần ${w - 1}.`, confirmText: 'Ghi đè', cancelText: 'Giữ lại' }))) return;
     await busy(b, async () => {
       try {
         await deleteSessions(dst.map((s) => s.id));
@@ -219,9 +219,10 @@ export async function coachPlanView({ params, profile }) {
     const w1 = phase.sessions.filter((s) => s.week_no === 1);
     if (!w1.length) return toast('Soạn tuần 1 trước.', 'error');
     const later = phase.sessions.filter((s) => s.week_no > 1);
-    const deload = confirm(`Sinh tuần 2–${phase.weeks} theo quy tắc tăng tải của từng bài.\n\nBấm OK: tuần ${phase.weeks} là tuần deload (giảm 40% số hiệp, RPE −2).\nBấm Hủy: không deload.`);
-    if (later.length && !confirm(`Đang có ${later.length} buổi ở tuần 2–${phase.weeks}. Ghi đè toàn bộ?`)) return;
-    await busy(e.currentTarget, async () => {
+    const btn = e.currentTarget;
+    const deload = await confirmModal({ title: `Sinh tuần 2–${phase.weeks}`, body: `Tăng tải theo quy tắc của từng bài. Tuần ${phase.weeks} có làm tuần deload không? (giảm 40% số hiệp, RPE −2)`, confirmText: 'Có deload', cancelText: 'Không deload', danger: false });
+    if (later.length && !(await confirmModal({ title: 'Ghi đè toàn bộ?', body: `Đang có ${later.length} buổi ở tuần 2–${phase.weeks}. Các buổi này sẽ bị thay.`, confirmText: 'Ghi đè', cancelText: 'Hủy' }))) return;
+    await busy(btn, async () => {
       try {
         await deleteSessions(later.map((s) => s.id));
         await insertSessions(clientId, phase, generateWeeks(w1, phase.weeks, { deload, phaseStart: phase.start_date }));
@@ -234,8 +235,9 @@ export async function coachPlanView({ params, profile }) {
   $('#pub')?.addEventListener('click', async (e) => {
     const toPub = phase.status === 'draft';
     if (toPub && !phase.sessions.length) return toast('Giai đoạn chưa có buổi nào.', 'error');
-    if (!toPub && !confirm('Thu hồi: khách sẽ không thấy giai đoạn này nữa. Tiếp tục?')) return;
-    await busy(e.currentTarget, async () => {
+    const pubBtn = e.currentTarget;
+    if (!toPub && !(await confirmModal({ title: 'Thu hồi giai đoạn?', body: 'Khách sẽ không thấy giai đoạn này nữa cho tới khi phát hành lại.', confirmText: 'Thu hồi', cancelText: 'Giữ lại' }))) return;
+    await busy(pubBtn, async () => {
       try { await setPhaseStatus(phase, program, toPub ? 'published' : 'draft'); if (toPub) notifyEvent('new_plan', program.id); toast(toPub ? 'Đã phát hành — khách thấy lịch tập.' : 'Đã thu hồi.'); reload(phase.id); }
       catch (err) { toast(viError(err), 'error'); }
     });

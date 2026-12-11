@@ -3457,3 +3457,62 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 #app.route-enter { animation: routeEnter .18s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes routeEnter { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #app.route-enter { animation: none; } }
+
+/* DINO-051: cờ tập khi đang đau */
+.pain-flag{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--text)}
+.pain-flag .badge{margin-right:6px}
+.pain-safety{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.45;color:var(--text);background:color-mix(in srgb,var(--danger) 12%,transparent);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent)}
+
+/* DINO-052: bộ màu DINOMET theo logo mới — đỏ crimson + bạc chrome trên nền graphite (bỏ cam) */
+[data-accent="dinomet"] {
+  --a1: #E5293D;
+  --a2: #C9CCD3;
+  --a3: #8F1526;
+  --tint: #FF6F7C;
+  --grad: linear-gradient(135deg, #E5293D, #8F1526);
+  --glow: rgba(229, 41, 61, .5);
+  --warn: #E8B04B;
+  --bg: #0A0A0C;
+}
+[data-accent="dinomet"] body::after { background: #6B0F1C; opacity: .28; }
+[data-theme="light"][data-accent="dinomet"] {
+  --a1: #C8172B;
+  --a2: #6E727B;
+  --a3: #7A1020;
+  --grad: linear-gradient(135deg, #C8172B, #7A1020);
+  --glow: rgba(200, 23, 43, .35);
+  --warn: #8a4200;
+  --bg: #f5f3f1;
+}
+[data-theme="light"][data-accent="dinomet"] body::after { background: #6E727B; opacity: .03; }
+
+/* DINO-052: intro Neon — video nhỏ lại ~12%, tap_gate logo nhỏ nhiều và tối hơn, viền mờ hoà vào nền */
+:root:not([data-skin="pixel"]) #introSplash,
+:root:not([data-skin="pixel"]) #introSplash .intro-video,
+:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage { background: #040405; }
+:root:not([data-skin="pixel"]) #introSplash .intro-video {
+  transform: scale(.9); transform-origin: 50% 46%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+  transform: scale(.9);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img {
+  width: 100%; height: 100%; object-fit: cover;
+  filter: brightness(.62) saturate(.92) contrast(1.05);
+  -webkit-mask-image: radial-gradient(ellipse 60% 52% at 50% 46%, #000 52%, transparent 96%);
+  mask-image: radial-gradient(ellipse 60% 52% at 50% 46%, #000 52%, transparent 96%);
+  animation: introGateBreathe 2.6s ease-in-out infinite;
+}
+:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-glow { opacity: .22; animation: none; }
+@keyframes introGateBreathe { 0%, 100% { transform: scale(.56); } 50% { transform: scale(.575); } }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img { animation: none !important; transform: scale(.56); }
+}

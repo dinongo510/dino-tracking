@@ -1,9 +1,11 @@
 # DINO-014 — Chạy từ gốc repo: python tests/coach/e2e_packages.py
 import subprocess,time,os,sys,datetime,re
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_confirm import AUTO_CONFIRM_JS
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))
 FAKE=os.environ.get('DCOACH_FAKE') or os.path.join(HERE,'fake_supabase.js')
-srv=subprocess.Popen([sys.executable,'-m','http.server','8779','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+srv=subprocess.Popen([sys.executable,'-m','http.server','8779','--bind','127.0.0.1','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 fake=open(FAKE,encoding='utf-8').read();R=[]
 def ok(n,c):R.append(('PASS' if c else 'FAIL')+' '+n)
 T=datetime.date.today();D=lambda n:(T+datetime.timedelta(days=n)).isoformat();MON=(T-datetime.timedelta(days=T.weekday())).isoformat()
@@ -27,17 +29,19 @@ db={"profiles":[prof('c1','Ngô Đức Anh',role='coach'),prof(A,'Khách A','off
              {"id":"pL","client_id":L,"name":None,"total_sessions":None,"start_date":D(-40),"end_date":D(-5),"price_vnd":None,"paid_vnd":0,"status":"active","created_at":D(-40)},
              {"id":"pG","client_id":G,"name":None,"total_sessions":None,"start_date":D(-32),"end_date":D(-2),"price_vnd":1500000,"paid_vnd":1500000,"status":"active","created_at":D(-32)}],
  "package_uses":[]}
-B='http://localhost:8779/coach/'
+B='http://127.0.0.1:8779/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v81');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch();ctx=b.new_context(viewport={'width':390,'height':844});errs=[]
+  br=os.environ.get('DCOACH_BROWSER','chromium').lower()
+  b=p.webkit.launch() if br=='webkit' else p.chromium.launch()
+  ctx=b.new_context(**(p.devices['iPhone 13'] if br=='webkit' else {'viewport':{'width':390,'height':844}}));errs=[]
   ctx.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   ctx.route('**/fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
-  co=ctx.new_page();co.on('pageerror',lambda e:errs.append('coach '+str(e)));co.on('dialog',lambda d:d.accept())
+  co=ctx.new_page();co.add_init_script(AUTO_CONFIRM_JS);co.on('pageerror',lambda e:errs.append('coach '+str(e)));co.on('dialog',lambda d:d.accept())
   co.goto(B);co.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
   # 1. Bảng tổng nhóm
   login(co,'c1','#/coach');co.wait_for_selector('#group li')
@@ -77,7 +81,7 @@ try:
   ok('12 coach mở được phiếu buổi PT (không bị chuyển về trang xem)', '/client/session/spt' in co.url and 'bạn ghi kết quả cho Khách A' in co.inner_text('main') and co.inner_text('.tabbar [aria-current=page]')=='Khách')
   for n in (1,2): co.click(f'[data-item=i1] tr[data-set="{n}"] [data-done]')
   co.wait_for_function("document.querySelectorAll('[data-item=i1] [data-done].btn--primary').length===2")
-  co.select_option('#fin [name=rpe]','8');co.click('#fin .btn--primary');co.wait_for_selector('text=Đã lưu và trừ 1 buổi')
+  co.click('#fin [data-fin-rpe="8"]');co.click('#fin .btn--primary');co.wait_for_selector('text=Đã lưu và trừ 1 buổi')
   msg=co.inner_text('.toast');co.wait_for_selector('text=đã trừ gói ngày')
   d=DB(co);u=[x for x in d['package_uses'] if x['session_id']=='spt'];fb=[x for x in d['session_feedback'] if x['session_id']=='spt'][0]
   ok(f'13 hoàn thành buổi PT → trừ 1 buổi gói 3 buổi ({msg})', len(u)==1 and u[0]['package_id']=='pA' and 'còn 2/3 buổi' in msg and fb['completed'] and fb['coach_reviewed'])
@@ -130,3 +134,4 @@ except Exception as ex_:
 finally:
   srv.terminate()
 print('\n'.join(R)); print(f"{sum(r.startswith('PASS') for r in R)}/{len(R)} PASS")
+sys.exit(0 if R and all(r.startswith('PASS') for r in R) else 1)

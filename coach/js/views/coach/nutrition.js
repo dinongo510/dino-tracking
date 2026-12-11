@@ -1,5 +1,5 @@
 // DINO-011 — Dinh dưỡng của 1 khách (Coach): mục tiêu → thực đơn theo bữa → nhật ký ăn
-import { render, $, esc, toast, busy, fmtDate, icon, confirmDelete } from '../../ui.js';
+import { render, $, esc, toast, busy, fmtDate, icon, confirmDelete, confirmModal } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { norm } from '../../lib/exercises.js';
@@ -121,7 +121,7 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
     const row = { client_id: clientId, valid_from: today, formula: sug.formula || null, bmr: sug.bmr || null, tdee: sug.tdee || null,
       kcal: +tf.kcal.value, protein_g: +tf.protein_g.value, carb_g: +tf.carb_g.value, fat_g: +tf.fat_g.value };
     const diff = row.kcal - (row.protein_g * 4 + row.carb_g * 4 + row.fat_g * 9);
-    if (Math.abs(diff) > 50 && !confirm(`Kcal (${row.kcal}) lệch ${Math.round(diff)} so với tổng macro. Vẫn duyệt?`)) return;
+    if (Math.abs(diff) > 50 && !(await confirmModal({ title: 'Kcal lệch so với macro', body: `Kcal (${row.kcal}) lệch ${Math.round(diff)} so với tổng macro. Vẫn duyệt?`, confirmText: 'Vẫn duyệt', cancelText: 'Sửa lại', danger: false }))) return;
     await busy(e.submitter, async () => { try { await approveTarget(row); toast('Đã duyệt mục tiêu — khách thấy ngay ở tab Ăn.'); reload(); } catch (err) { toast(viError(err), 'error'); } });
   });
   if (!cur) return;
@@ -133,9 +133,10 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
   $('#dpApply').addEventListener('click', async (e) => {
     const dp = T.days.find((d) => d.id === $('#dpSel').value);
     if (!dp) return toast('Chọn một thực đơn mẫu trước.', 'error');
-    if (N.slots.length && !confirm(`Thay toàn bộ ${N.slots.length} bữa hiện tại bằng "${dp.name}" (nhân theo ${cur.kcal} kcal)?`)) return;
+    const applyBtn = e.currentTarget;
+    if (N.slots.length && !(await confirmModal({ title: 'Thay thực đơn?', body: `Thay toàn bộ ${N.slots.length} bữa hiện tại bằng "${dp.name}" (nhân theo ${cur.kcal} kcal).`, confirmText: 'Thay thực đơn', cancelText: 'Giữ lại' }))) return;
     const plan = applyDayPlan(dp, new Map(T.meals.map((m) => [m.id, m])), cur.kcal);
-    await busy(e.currentTarget, async () => { try { await replacePlan(clientId, N.slots, plan, foodById); toast(`Đã áp "${dp.name}" × ${(cur.kcal / dp.kcal).toFixed(2).replace('.', ',')}.`); reload(); } catch (err) { toast(viError(err), 'error'); } });
+    await busy(applyBtn, async () => { try { await replacePlan(clientId, N.slots, plan, foodById); toast(`Đã áp "${dp.name}" × ${(cur.kcal / dp.kcal).toFixed(2).replace('.', ',')}.`); reload(); } catch (err) { toast(viError(err), 'error'); } });
   });
 
   const slotOf = (el) => { const id = el.closest('[data-slot]')?.dataset.slot; const i = N.slots.findIndex((s) => s.id === id); return { slot: N.slots[i], t: st[i] }; };

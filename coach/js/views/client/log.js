@@ -223,6 +223,7 @@ export async function clientSessionView({ params, profile }) {
           </div>
           <p style="margin:6px 0 3px"><strong>Gợi ý:</strong> ${esc(adjustment(readiness.level))}</p>
           <div class="small muted">Ngủ ${readiness.sleep}/5 · Mỏi ${readiness.soreness}/5 · Stress ${readiness.stress}/5 · Năng lượng ${readiness.energy}/5${readiness.pain?.length ? ' · <span style="color:var(--danger)">Đau: ' + esc(readiness.pain.join(', ')) + '</span>' : ''}</div>
+          ${readiness.pain?.length ? `<p class="pain-safety" id="painSafety">Bạn đang đau ở ${esc(readiness.pain.join(', '))}. Bài nào làm đau tăng thì dừng ngay, bấm đổi bài và chọn "Đau/khó chịu". Coach sẽ được báo.</p>` : ''}
         </div>
         ${!hasCorrectiveBlock ? `
         <div class="card" id="warmupCard" style="margin-top:10px">

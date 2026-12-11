@@ -98,8 +98,8 @@ try:
         bg_col = pg3.evaluate("getComputedStyle(document.getElementById('introSplash')).backgroundColor")
         has_fixed_poster = pg3.locator('#introSplash .intro-poster-img[data-art-fixed]').count() == 1
         app_underneath = pg3.locator('main').inner_html()
-        ok('4 Đã đăng nhập + âm thanh bật (light theme): màn chờ luôn tối (#0B0B0E) + poster đầy đủ',
-           'chạm để vào' in gate_text.lower() and 'bỏ qua' in gate_text.lower() and has_fixed_poster and ('11, 11, 14' in bg_col) and len(app_underneath) > 0)
+        ok('4 Đã đăng nhập + âm thanh bật (light theme): màn chờ luôn tối (#040405, DINO-052) + poster đầy đủ',
+           'chạm để vào' in gate_text.lower() and 'bỏ qua' in gate_text.lower() and has_fixed_poster and ('4, 4, 5' in bg_col) and len(app_underneath) > 0)
         pg3.click('#introSplash')
         pg3.wait_for_selector('#introSplash.intro-running #introVideo', timeout=4000)
         ok('5 Chạm màn chờ → chạy video intro', pg3.locator('#introSplash #introVideo').count() == 1)
@@ -165,7 +165,7 @@ try:
         pg_px.goto(B + '#/login')
         pg_px.wait_for_selector('#introSplash.intro-running .intro-px-svg', timeout=4000)
         has_px = pg_px.locator('#introSplash .intro-px-svg').count() == 1 and pg_px.locator('#introSplash video').count() == 0
-        ok('12 Skin Pixel: giữ intro pixel 24x24, không dùng video', has_px)
+        ok('12 Skin Pixel: giữ intro pixel (lưới 34x32 DINO-052), không dùng video', has_px)
         pg_px.wait_for_selector('#introSplash', state='detached', timeout=5000)
         pg_px.close()
 

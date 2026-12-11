@@ -4,11 +4,13 @@ import { adherenceRange } from './nutrition.js';
 import { currentPackage, pkgStatus, lockState } from './packages.js';
 import { computeRolling7Weight } from './charts.js';
 import { vnDateISO } from './weekly.js';
+import { trainedInPain, trainInPainReason } from './painSafety.js';
 
 export const SNOOZE_KEY = 'dcoach_attn_snooze';
 export const SNOOZE_MS = 7 * 86400 * 1000;
 
 export const SEVERITY_SCORE = {
+  train_in_pain: 102,
   pain: 100,
   unreplied_msg: 95,
   missed: 90,
@@ -22,6 +24,7 @@ export const SEVERITY_SCORE = {
 };
 
 export const RULE_LABEL_VI = {
+  train_in_pain: 'Tập khi đang đau',
   pain: 'Báo đau',
   unreplied_msg: 'Tin chưa trả lời',
   missed: 'Bỏ buổi',
@@ -35,6 +38,7 @@ export const RULE_LABEL_VI = {
 };
 
 export const RULE_LEVEL = {
+  train_in_pain: 'high',
   pain: 'high',
   unreplied_msg: 'high',
   missed: 'high',
@@ -48,6 +52,7 @@ export const RULE_LEVEL = {
 };
 
 export const RULE_TEMPLATE_SLUG = {
+  train_in_pain: 'pain',
   pain: 'pain',
   missed: 'missed',
   no_checkin: 'checkin',
@@ -165,6 +170,28 @@ export function computeAttentionItems({
         alertId: al.id,
         templateKey: RULE_TEMPLATE_SLUG[rule] || null,
       });
+    }
+
+    // 1b. DINO-051: báo đau TRƯỚC buổi nhưng vẫn tập (7 ngày gần nhất)
+    {
+      const tip = cfbs
+        .filter((f) => f.created_at && vnDateISO(f.created_at) >= from7 && trainedInPain(f, clogs))
+        .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+      if (tip) {
+        pushItem({
+          clientId: cid,
+          clientName: c.full_name || 'Khách',
+          avatarPath: c.avatar_path || null,
+          rule: 'train_in_pain',
+          level: RULE_LEVEL.train_in_pain,
+          score: SEVERITY_SCORE.train_in_pain,
+          label: RULE_LABEL_VI.train_in_pain,
+          reason: trainInPainReason(tip),
+          actionKind: 'review',
+          sessionId: tip.session_id || null,
+          templateKey: 'pain',
+        });
+      }
     }
 
     // 2. Báo đau trong buổi tập gần nhất (nếu chưa có open alert pain)

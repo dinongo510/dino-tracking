@@ -1132,16 +1132,24 @@
   justify-content: center;
 }
 
-[data-skin="pixel"] #introSplash .intro-px-svg {
-  width: 88px;
-  height: 88px;
+[data-skin="pixel"] #introSplash .intro-logo-wrap,
+[data-skin="pixel"] #introSplash .intro-logo {
+  width: 104px;
+  height: 98px;
+  overflow: visible;
+}
+
+[data-skin="pixel"] #introSplash .intro-px-svg,
+[data-skin="pixel"] #introSplash .intro-logo svg.intro-px-svg {
+  width: 104px;
+  height: 98px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 [data-skin="pixel"] #introSplash .intro-px-cell {
   opacity: 0;
-  animation: introPxStep 1ms steps(1, end) var(--d, 300ms) forwards;
+  animation: introPxStep 1ms steps(1, start) var(--d, 300ms) forwards;
 }
 
 [data-skin="pixel"] #introSplash .intro-px-cell--static,
@@ -1161,7 +1169,7 @@
 [data-skin="pixel"] #introSplash .intro-ch {
   opacity: 0;
   transform: none;
-  animation: introPxStep 1ms steps(1, end) calc(1300ms + var(--i) * 90ms) forwards;
+  animation: introPxStep 1ms steps(1, start) calc(1300ms + var(--i) * 90ms) forwards;
 }
 
 [data-skin="pixel"] #introSplash .intro-sub {
@@ -1170,7 +1178,7 @@
   color: #00D5C9;
   opacity: 0;
   transform: none;
-  animation: introPxStep 1ms steps(1, end) 1950ms forwards;
+  animation: introPxStep 1ms steps(1, start) 1950ms forwards;
 }
 
 [data-skin="pixel"] .auth-bg {
@@ -1178,6 +1186,7 @@
 }
 
 @keyframes introPxStep {
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 
