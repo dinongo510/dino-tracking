@@ -1,6 +1,6 @@
 // DINO-054 — Giao diện máy tính: phím tắt + đánh số tab ở thanh bên.
-// Chỉ chạy khi màn hình rộng ≥ 1024px và dùng chuột; điện thoại không bị ảnh hưởng.
-export const DESKTOP_MQ = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+// Chỉ chạy khi màn hình rộng ≥ 1024px (máy tính, kể cả màn cảm ứng); điện thoại không bị ảnh hưởng.
+export const DESKTOP_MQ = '(min-width: 1024px)';
 
 export function isDesktop(win = typeof window !== 'undefined' ? window : null) {
   try { return !!win?.matchMedia?.(DESKTOP_MQ).matches; } catch { return false; }

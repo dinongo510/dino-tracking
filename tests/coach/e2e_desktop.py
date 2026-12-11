@@ -120,6 +120,13 @@ def run_target(p, name, fake_base, port):
         ok(f'12 máy tính 1100: thanh bên + 1 cột (column-count={cols})', pg.evaluate(tab_box)['w'] == 236 and str(cols) == 'auto')
         ctx.close()
 
+        # ---- Máy tính màn cảm ứng 1280 (Legion Go / Surface): vẫn giao diện máy tính ----
+        ctx = new_ctx(viewport={'width': 1280, 'height': 800}, has_touch=True)
+        pg = open_as(ctx, 'a1', '#/client')
+        b = pg.evaluate(tab_box)
+        ok(f'12b máy tính cảm ứng 1280: vẫn thanh bên trái {b}', b['x'] == 0 and b['w'] == 236)
+        ctx.close()
+
         # ---- Điện thoại / máy tính bảng: KHÔNG đổi ----
         for label, kw in [('điện thoại 390', {'viewport': {'width': 390, 'height': 844}, 'has_touch': True}),
                           ('máy tính bảng 768', {'viewport': {'width': 768, 'height': 1024}, 'has_touch': True})]:

@@ -1,11 +1,12 @@
 /* =====================================================================
    DINO-054 — Giao diện máy tính (desktop)
-   Chỉ áp dụng khi: màn hình rộng ≥ 1024px VÀ dùng chuột (hover + pointer fine).
-   File được nạp bằng <link media="..."> nên điện thoại / máy tính bảng cảm ứng
-   KHÔNG đọc file này → giao diện điện thoại giữ nguyên tuyệt đối.
+   Chỉ áp dụng khi màn hình rộng ≥ 1024px (máy tính, kể cả máy tính cảm ứng
+   như Legion Go / Surface). Điện thoại không bao giờ rộng tới 1024px.
+   File được nạp bằng <link media="..."> nên điện thoại KHÔNG đọc file này
+   → giao diện điện thoại giữ nguyên tuyệt đối.
    Mọi luật đều nằm trong @media bên dưới (chốt chặn thứ 2).
    ===================================================================== */
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1024px) {
   :root {
     --dk-side: 236px;
     --dk-main: 920px;
@@ -74,11 +75,18 @@
   .fab { position: fixed; right: 32px; bottom: 28px; margin: 0; z-index: 12; }
   .fab-space { display: none; }
 
-  /* Chuột: con trỏ & hover rõ ràng */
-  a.card:hover, .menu-row:hover, .list > li:has(> a):hover { background-color: rgba(255, 255, 255, .03); }
-  a.card { transition: transform .15s ease, box-shadow .15s ease; }
-  a.card:hover { transform: translateY(-1px); box-shadow: 0 10px 26px -14px var(--glow), inset 0 1px 0 rgba(255,255,255,.06); }
-  .btn:hover { filter: brightness(1.08); }
+  /* Thanh cuộn mảnh, tối (Windows mặc định là thanh trắng to) */
+  * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+  :root[data-theme="light"] * { scrollbar-color: rgba(20, 20, 24, .22) transparent; }
+  .client-status-chips { flex-wrap: wrap; overflow: visible; }
+
+  /* Chuột: con trỏ & hover rõ ràng (chỉ khi có chuột/touchpad) */
+  @media (hover: hover) {
+    a.card:hover, .menu-row:hover, .list > li:has(> a):hover { background-color: rgba(255, 255, 255, .03); }
+    a.card { transition: transform .15s ease, box-shadow .15s ease; }
+    a.card:hover { transform: translateY(-1px); box-shadow: 0 10px 26px -14px var(--glow), inset 0 1px 0 rgba(255,255,255,.06); }
+    .btn:hover { filter: brightness(1.08); }
+  }
   .seg-btn, .chip, .badge[role="button"], summary { cursor: pointer; }
 
   @media (min-width: 1200px) {

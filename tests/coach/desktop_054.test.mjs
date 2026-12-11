@@ -7,8 +7,8 @@ import { DESKTOP_MQ, isDesktop, isTypingTarget, shortcutFor } from '../../coach/
 const css = readFileSync('coach/css/desktop.css', 'utf8');
 const html = readFileSync('coach/index.html', 'utf8');
 
-test('desktop.css chỉ nạp khi màn rộng + chuột (link media)', () => {
-  assert.equal(DESKTOP_MQ, '(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+test('desktop.css chỉ nạp khi màn rộng ≥ 1024px, không phụ thuộc chuột (máy tính cảm ứng vẫn có)', () => {
+  assert.equal(DESKTOP_MQ, '(min-width: 1024px)');
   assert.ok(html.includes(`<link rel="stylesheet" href="/coach/css/desktop.css" media="${DESKTOP_MQ}">`));
   // nạp sau coach.css và skin-pixel.css để thắng cùng độ ưu tiên
   assert.ok(html.indexOf('desktop.css') > html.indexOf('skin-pixel.css'));
