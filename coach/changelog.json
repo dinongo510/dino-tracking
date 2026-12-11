@@ -5,9 +5,10 @@
     "title": "Có gì mới ở bản v83",
     "audience": "all",
     "items": [
-      { "icon": "smartphone", "text": "Có giao diện riêng cho máy tính, thanh menu bên trái." },
-      { "icon": "star", "text": "Màn rộng: trang chủ, tiến độ chia 2 cột." },
-      { "icon": "check", "text": "Phím 1–6 đổi tab, phím / để tìm kiếm." }
+      { "icon": "smartphone", "text": "Máy tính có giao diện riêng, menu bên trái." },
+      { "icon": "users", "text": "Coach: bảng khách có lọc, xem nhanh bên phải." },
+      { "icon": "inbox", "text": "Hộp việc chia đôi, xem xong tự sang việc kế." },
+      { "icon": "check", "text": "Phím 1–6 đổi tab, / tìm, J/K chuyển việc." }
     ]
   },
   {

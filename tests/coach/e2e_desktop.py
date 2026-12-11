@@ -29,6 +29,11 @@ DB = {
     'coach_broadcasts': [],
 }
 
+# Dữ liệu cho coach: 1 buổi vừa xong chưa xem (để Hộp việc có việc)
+DB_COACH = json.loads(json.dumps(DB))
+DB_COACH['sessions'] = [{'id': 's1', 'client_id': 'a1', 'phase_id': 'ph1', 'title': 'Full body A', 'day_no': 1, 'week_no': 1, 'scheduled_on': (TODAY - datetime.timedelta(days=1)).isoformat(), 'adhoc': False}]
+DB_COACH['session_feedback'] = [{'session_id': 's1', 'client_id': 'a1', 'completed': True, 'session_rpe': 8, 'pain': [], 'coach_reviewed': False, 'created_at': (TODAY - datetime.timedelta(days=1)).isoformat() + 'T10:00:00Z'}]
+
 SEED = """d => {
   localStorage.clear(); sessionStorage.clear();
   localStorage.setItem('fakedb', JSON.stringify(d.db));
@@ -60,7 +65,7 @@ def run_target(p, name, fake_base, port):
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(base + '#/login')
-        pg.evaluate(SEED, {'db': DB, 'uid': uid, 'ver': VER})
+        pg.evaluate(SEED, {'db': DB_COACH if uid == 'c1' else DB, 'uid': uid, 'ver': VER})
         pg.goto(base + hash_)
         pg.reload()
         pg.wait_for_selector('#tabbar:not([hidden]) a', timeout=8000)
@@ -111,6 +116,22 @@ def run_target(p, name, fake_base, port):
         pg = open_as(ctx, 'c1', '#/coach')
         b = pg.evaluate(tab_box)
         ok(f'11 coach máy tính: thanh bên trái {b}', b['x'] == 0 and b['w'] == 236)
+        pg.wait_for_selector('#deskHome', timeout=6000)
+        ok('18 coach máy tính: bàn làm việc có bảng khách + khung phải', pg.locator('#dkBody [data-dk-id]').count() >= 1 and pg.locator('#dkPanel .dk-p-name').count() == 1)
+        pg.click('[data-dk-view="all"]')
+        pg.wait_for_timeout(200)
+        pg.keyboard.press('e')
+        pg.wait_for_timeout(300)
+        ok('19 phím E: khách chuyển sang nhóm "Đã xem tuần này"', pg.locator('#dkBody .dk-group').count() == 1 and pg.locator('#dkBody .dk-row.is-seen').count() == 1)
+        pg.keyboard.press('e')
+        pg.wait_for_timeout(200)
+        pg.evaluate("location.hash = '#/coach/inbox'")
+        pg.wait_for_function("location.hash.startsWith('#/coach/review/')", timeout=8000)
+        pg.wait_for_selector('#deskInboxAside .dki-item', timeout=8000)
+        ok('20 Hộp việc máy tính: tự mở việc đầu tiên + cột danh sách bên trái', pg.evaluate("document.body.classList.contains('dk-inbox') && !!document.querySelector('#deskInboxAside .dki-item.is-sel')"))
+        pg.evaluate("location.hash = '#/coach'")
+        pg.wait_for_selector('#deskHome', timeout=6000)
+        ok('21 rời Hộp việc: gỡ cột danh sách', pg.evaluate("!document.getElementById('deskInboxAside') && !document.body.classList.contains('dk-inbox')"))
         ctx.close()
 
         # ---- Máy tính hẹp 1100: vẫn thanh bên nhưng 1 cột ----
@@ -140,6 +161,13 @@ def run_target(p, name, fake_base, port):
             pg.keyboard.press('2')
             pg.wait_for_timeout(500)
             ok(f'16 {label}: phím 2 không đổi tab', pg.evaluate('location.hash') == '#/client')
+            pg.close()
+            pg = open_as(ctx, 'c1', '#/coach')
+            pg.wait_for_selector('#group', timeout=6000)
+            ok(f'22 {label}: coach vẫn danh sách thẻ, không có bàn làm việc', pg.locator('#deskHome').count() == 0)
+            pg.evaluate("location.hash = '#/coach/inbox'")
+            pg.wait_for_timeout(1500)
+            ok(f'23 {label}: Hộp việc vẫn dạng danh sách, không chia đôi', pg.evaluate("location.hash") == '#/coach/inbox' and not pg.evaluate("!!document.getElementById('deskInboxAside')"))
             ctx.close()
         ok('17 0 lỗi JS: ' + str(errs[:3]), not errs)
     finally:
