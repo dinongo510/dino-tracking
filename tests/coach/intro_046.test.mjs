@@ -17,7 +17,7 @@ import { LOGIN_BG_VIDEO, authBgHtml } from '../../coach/js/views/auth.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-test('DINO-046 §1: Pixel intro dùng 24x24 DINO_ICON_ROWS & không còn class glitch cũ', () => {
+test('DINO-046 §1 (cập nhật DINO-052): Pixel intro dùng lưới 34x32 DINO_INTRO_ROWS & không còn class glitch cũ', () => {
   const srcSvg = fs.readFileSync(path.join(ROOT, 'coach/icons/source/dinomet-mark.svg'), 'utf8');
   assert.ok(srcSvg.includes(DINOMET_MARK_PATHS.d), 'Path D phải khớp dinomet-mark.svg');
   assert.ok(srcSvg.includes(DINOMET_MARK_PATHS.m), 'Path M phải khớp dinomet-mark.svg');
@@ -29,7 +29,7 @@ test('DINO-046 §1: Pixel intro dùng 24x24 DINO_ICON_ROWS & không còn class g
   for (const oldCls of ['intro-slice', 'intro-metrics', 'intro-grid', 'intro-scan', 'intro-ring', 'intro-shake']) {
     assert.ok(!stagePixel.includes(oldCls), `Không còn class cũ ${oldCls}`);
   }
-  assert.ok(buildPixelIntroMarkSvg({ animated: true }).includes('viewBox="0 0 24 24"'));
+  assert.ok(buildPixelIntroMarkSvg({ animated: true }).includes('viewBox="0 0 34 32"'));
 });
 
 test('DINO-046 §1: có nhánh prefers-reduced-motion trong intro.js & coach.css và giữ nguyên skip/silent/tap_gate', () => {

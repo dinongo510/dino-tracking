@@ -80,6 +80,42 @@ export const DINO_ICON_ROWS = [
   '........................',
 ];
 
+// DINO-052: logo pixel lớn cho màn intro/tap-gate, quét từ logo vector (32x30) + bóng 1px
+export const DINO_INTRO_ROWS = [
+  '..................................',
+  '..................................',
+  '..RRRRRRRRRRRRRRRRRRR.............',
+  '..RRRRRRRRRRRRRRRRRRRRRR..........',
+  '...RRRRRRRRRRRRRRRRRRRRRRR........',
+  '...RRRRRRRRRRRRRRRRRRRRRRRR.......',
+  '....RRRRUUUUUUUUUUUUUUURRRRR......',
+  '....RRRRU...............RRRRR.....',
+  '.....RRRR................URRRR....',
+  '......RRRU.................RRRR...',
+  '......RRRR...........R.....RRRRU..',
+  '.......RRUURR.......RRU.....RRRR..',
+  '........UURRRR......RRR.....RRRRU.',
+  '..........RRRRU....RRRRU.....RRRU.',
+  '.........RRRRRR....RRRRR.....RRRU.',
+  '.........RRRRRRU..RRRRRRR....RRRU.',
+  '........RRRRRRRR..RRRRRRRU...RRRR.',
+  '........RRRUURRRURRRRURRRR...RRRUU',
+  '.......RRRRU.RRRRRRRUURRRRU..RRRU.',
+  '.......RRRUU..RRRRRRU..RRRR..RRRU.',
+  '......RRRRU...RRRRRUU...RUUU.RRRU.',
+  '.....RRRRUU....RRRRU.....U..RRRRU.',
+  '.....RRRRU.....RRRUU........RRRUU.',
+  '....RRRRUU......RUU........RRRRU..',
+  '....RRRRU...RR...U........RRRRUU..',
+  '...RRRRUU..RRRR..........RRRRRU...',
+  '...RRRUU...RRRUU.......RRRRRRUU...',
+  '..RRRRU...RRRRU......RRRRRRRUU....',
+  '..RRRUU..RRRRRRRRRRRRRRRRRUUU.....',
+  '.RRRRU...RRRRRRRRRRRRRRRRUU.......',
+  '.RRRUU..RRRRRRRRRRRRRRUUUU........',
+  '..UUU....UUUUUUUUUUUUUU...........',
+];
+
 export function dinoMarkSvg({ size = 28 } = {}) {
   return gridToSvg(DINO_ICON_ROWS, PX_PALETTE, { w: 24, h: 24 })
     .replace('<svg ', `<svg width="${size}" height="${size}" class="px-logo-mark" aria-hidden="true" `);

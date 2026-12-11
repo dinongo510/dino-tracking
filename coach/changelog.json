@@ -1,5 +1,16 @@
 [
   {
+    "version": "v82",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v82",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "text": "Màu app mới: đỏ crimson và bạc, hợp logo mới." },
+      { "icon": "video", "text": "Màn chào gọn hơn, logo nhỏ và tối hơn." },
+      { "icon": "check", "text": "Sửa logo và chữ DINOMET ở màn chào Pixel." }
+    ]
+  },
+  {
     "version": "v81",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v81",

@@ -7,7 +7,7 @@
 
 import { playSfx, soundOn } from './sfx.js';
 import { getSkin } from './skin.js';
-import { DINO_ICON_ROWS, PX_PALETTE, dinoMarkUri } from './pixelArt.js';
+import { DINO_INTRO_ROWS, PX_PALETTE } from './pixelArt.js';
 
 export const INTRO_KEY = 'dcoach_intro_shown';
 const LEGACY_DAY_KEY = 'dcoach_intro_day';
@@ -73,8 +73,8 @@ export function buildIntroMarkSvg({
 
 export function buildPixelIntroMarkSvg({ animated = true } = {}) {
   const rects = [];
-  const rows = DINO_ICON_ROWS;
-  const cols = rows[0]?.length || 24;
+  const rows = DINO_INTRO_ROWS; // DINO-052: lưới 34x32 quét từ logo vector, đủ nét M + D
+  const cols = rows[0]?.length || 34;
   for (let y = 0; y < rows.length; y++) {
     const row = rows[y];
     for (let x = 0; x < row.length; x++) {
@@ -86,11 +86,12 @@ export function buildPixelIntroMarkSvg({ animated = true } = {}) {
       rects.push(`<rect${cls} x="${x}" y="${y}" width="1" height="1" fill="${fill}"${style}/>`);
     }
   }
-  return `<svg class="intro-px-svg" viewBox="0 0 ${cols} ${rows.length}" width="88" height="88" shape-rendering="crispEdges" role="img" aria-label="DINOMET" data-art-fixed>${rects.join('')}</svg>`;
+  return `<svg class="intro-px-svg" viewBox="0 0 ${cols} ${rows.length}" width="104" height="98" shape-rendering="crispEdges" role="img" aria-label="DINOMET" data-art-fixed>${rects.join('')}</svg>`;
 }
 
 export function buildIntroPosterHtml({ breathe = false } = {}) {
-  const cls = breathe ? 'intro-poster-stage intro-poster-stage--breathe' : 'intro-poster-stage intro-poster-stage--static';
+  // DINO-052: breathe = tap_gate (logo nhỏ + tối); static = poster giữ lại khi giảm chuyển động
+  const cls = breathe ? 'intro-poster-stage intro-poster-stage--breathe intro-poster-stage--gate' : 'intro-poster-stage intro-poster-stage--static';
   return `
     <div class="${cls}" aria-hidden="true">
       ${breathe ? '<div class="intro-poster-glow"></div>' : ''}
@@ -103,7 +104,7 @@ export function buildIntroGateHtml({ skin = getSkin() } = {}) {
     return `
       <button type="button" class="btn btn--ghost small intro-skip" id="introSkip">Bỏ qua</button>
       <div class="intro-gate-core">
-        <div class="intro-logo intro-logo--breathe"><img src="${dinoMarkUri()}" alt="DINOMET" data-art-fixed width="88" height="88"></div>
+        <div class="intro-logo intro-logo--breathe">${buildPixelIntroMarkSvg({ animated: false })}</div>
         <div class="intro-tap-hint">Chạm để vào</div>
       </div>`;
   }
