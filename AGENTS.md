@@ -8,7 +8,7 @@
 ## 1. Product Context & Identity
 
 - **Platform Identity:** DINO is a **Training Tracking Platform**.
-- **Origin:** DINO began as a personal Hybrid Training Tracking application.
+- **Origin:** DINO began as a personal Hybrid Training Tracking application. That personal app (root index.html, js/, css/) was removed on 2026-12-11; the root URL now redirects to /coach/ and root sw.js only unregisters itself.
 - **Role of Hybrid:** The **BFS Hybrid 2-Week Rotation** is currently a **prebuilt training program / preset** inside DINO. It is **NOT** the definition of the entire DINO application.
 - **Future Direction:** Long-term roadmap items (exercise library, custom programs, AI coach, coach/client workflows, social features) are **PRODUCT DIRECTION ONLY** and do **NOT** authorize unapproved implementation.
 
