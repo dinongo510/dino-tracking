@@ -1,9 +1,11 @@
 # DINO-011 — Chạy từ gốc repo: python tests/coach/e2e_nutrition.py
 import subprocess,time,json,os,sys,datetime,base64,tempfile
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_confirm import AUTO_CONFIRM_JS
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))
 FAKE=os.environ.get('DCOACH_FAKE') or os.path.join(HERE,'fake_supabase.js')
-srv=subprocess.Popen([sys.executable,'-m','http.server','8775','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+srv=subprocess.Popen([sys.executable,'-m','http.server','8775','--bind','127.0.0.1','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 fake=open(FAKE,encoding='utf-8').read();R=[]
 def ok(n,c):R.append(('PASS' if c else 'FAIL')+' '+n)
 TODAY=datetime.date.today().isoformat()
@@ -23,18 +25,20 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Dino","coach_id":None,"st
    {"id":"h2","client_id":"b1","updated_at":"2026-11-25","parq":{},"lifestyle":{},"diet":{}}],
  "measurements":[{"id":"me1","client_id":"a1","measured_on":"2026-11-20","weight_kg":80,"created_at":"2026-11-20"}],
  "foods":foods,"meal_templates":mt,"day_plan_templates":dp,"exercises":[]}
-B='http://localhost:8775/coach/'
+B='http://127.0.0.1:8775/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v81');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 png=os.path.join(tempfile.gettempdir(),'meal.png')
 open(png,'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8DwnwEJMDGgAQBVhQH/7bh3xgAAAABJRU5ErkJggg=='))
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':900});errs=[]
+  br=os.environ.get('DCOACH_BROWSER','chromium').lower()
+  b=p.webkit.launch() if br=='webkit' else p.chromium.launch()
+  ctx=b.new_context(**(p.devices['iPhone 13'] if br=='webkit' else {'viewport':{'width':1280,'height':900}}));errs=[]
   ctx.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
-  co=ctx.new_page();co.on('pageerror',lambda e:errs.append('coach: '+str(e)));co.on('dialog',lambda d:d.accept())
+  co=ctx.new_page();co.add_init_script(AUTO_CONFIRM_JS);co.on('pageerror',lambda e:errs.append('coach: '+str(e)));co.on('dialog',lambda d:d.accept())
   co.goto(B);co.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
   # 1. Mục tiêu
   login(co,'c1','#/coach/client/a1');co.wait_for_selector('[data-client-tab="nutrition"]');co.click('[data-client-tab="nutrition"]');co.wait_for_selector('#tf')
@@ -101,7 +105,8 @@ try:
   cl.fill('[data-slot] >> nth=3 >> [data-note]','Ăn thêm 1 ly trà sữa');cl.dispatch_event('[data-slot] >> nth=3 >> [data-note]','change');cl.wait_for_selector('text=Đã lưu ghi chú.')
   ok('19 ghi chú lưu', [c for c in DB(cl)['meal_checks'] if c['slot_id']==sl[3]['id']][0]['note']=='Ăn thêm 1 ly trà sữa')
   cl.reload();cl.wait_for_selector('[data-slot] >> nth=3')
-  ok('20 tuân thủ 7 ngày = (1+0,5+1+0)/(4×7) = 9%', 'Tuân thủ 7 ngày' in cl.inner_text('main') and '9%' in cl.inner_text('main'))
+  main_eat = cl.inner_text('main').replace('\u00a0', ' ')
+  ok('20 tuân thủ 7 ngày = (1+0,5+1+0)/(4×7) = 9%', 'Tuân thủ 7 ngày' in main_eat and '9%' in main_eat)
   cl.click('text=← Hôm trước');cl.wait_for_selector('text=Hôm sau →')
   ok('21 xem ngày hôm trước: chưa có check', cl.locator('[data-level][aria-pressed="true"]').count()==0)
   # 8. Coach xem nhật ký
@@ -109,7 +114,7 @@ try:
   t=co.inner_text('main')
   ok('22 coach: nhật ký hôm nay đủ mức + ảnh + ghi chú, tuân thủ 9%', 'Tuân thủ 9%' in t and t.count('Gần đúng')>=1 and 'Ăn thêm 1 ly trà sữa' in t and co.locator('img[src^="data:image"]').count()==1)
   # 9. Bảo mật
-  bb=ctx.new_page();login(bb,'b1','#/client/eat');bb.wait_for_selector('text=Chưa có thực đơn')
+  bb=ctx.new_page();login(bb,'b1','#/client/eat');bb.wait_for_selector('text=Chưa có bữa ăn')
   r=bb.evaluate("""async(p)=>{const m=await import('/coach/js/supabaseClient.js');const db=await m.sb();
      const a=await db.from('meal_checks').select('*').eq('client_id','a1');
      const u=await db.storage.from('progress').createSignedUrls([p],60);
@@ -125,3 +130,4 @@ except Exception as e:
 finally:
   srv.terminate()
 print('\n'.join(R));print(f"{sum(r.startswith('PASS') for r in R)}/{len(R)} PASS")
+sys.exit(0 if R and all(r.startswith('PASS') for r in R) else 1)

@@ -29,7 +29,7 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Dino","coach_id":None,"st
 B='http://localhost:8773/coach/'
 D=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
-    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1')}",uid); pg.goto('about:blank'); pg.goto(B+hash)
+    pg.evaluate("u=>{localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:u}}));localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v81');sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1')}",uid); pg.goto('about:blank'); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -54,8 +54,8 @@ try:
   ok('5 bài thiếu trong thư viện bị bỏ + báo', not any(i['exercise_id'] is None for i in it) and pg.locator('text=không tìm thấy trong thư viện').count()>=1)
   ok('6 nháp: badge "khách chưa thấy"', pg.locator('text=Nháp — khách chưa thấy').count()==1)
   # 3. Khách chưa thấy nháp
-  login(pg,'a1','#/client/plan');pg.wait_for_selector('text=Chưa có lịch tập')
-  ok('7 khách: giai đoạn nháp không hiện', pg.locator('text=Chưa có lịch tập').count()==1)
+  login(pg,'a1','#/client/plan');pg.wait_for_selector('text=Coach đang soạn giáo án cho bạn')
+  ok('7 khách: giai đoạn nháp không hiện', pg.locator('text=Coach đang soạn giáo án cho bạn').count()==1)
   # 4. Soạn buổi tuần 1: sửa tải, thêm corrective từ OHSA, thêm HYROX + compromised
   login(pg,'c1',f'#/coach/client/a1/plan');pg.wait_for_selector('a[href^="#/coach/session/"]')
   w1=[s for s in ss if s['week_no']==1 and s['day_no']==tday][0]

@@ -2,12 +2,14 @@
 import subprocess, time, os, sys, datetime
 
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_confirm import AUTO_CONFIRM_JS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
 
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8780', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8780', '--bind', '127.0.0.1', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 
 fake = open(FAKE, encoding='utf-8').read()
@@ -80,19 +82,21 @@ DB = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg, uid, hash_path):
     if not pg.url.startswith('http'):
         pg.goto(B + '#/login')
-    pg.evaluate("u => { localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: u } })); localStorage.setItem('dcoach_onboarded_v1', '1'); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
+    pg.evaluate("u => { localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: u } })); localStorage.setItem('dcoach_onboarded_v1', '1'); localStorage.setItem('dcoach_seen_version', 'v81'); sessionStorage.setItem('dcoach_intro_shown', '1'); sessionStorage.setItem('fake_tab_auth', JSON.stringify({ user: { id: u } })); }", uid)
     pg.goto('about:blank')
     pg.goto(B + hash_path)
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch()
-        ctx = b.new_context(viewport={'width': 390, 'height': 844})
+        br = os.environ.get('DCOACH_BROWSER', 'chromium').lower()
+        b = p.webkit.launch() if br == 'webkit' else p.chromium.launch()
+        ctx = b.new_context(**(p.devices['iPhone 13'] if br == 'webkit' else {'viewport': {'width': 390, 'height': 844}}))
         errs = []
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
         ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
 
         co = ctx.new_page()
+        co.add_init_script(AUTO_CONFIRM_JS)
         co.on('pageerror', lambda e: errs.append('page error: ' + str(e)))
         co.on('dialog', lambda d: d.accept())
 
@@ -106,6 +110,8 @@ try:
 
         # 2. Chọn 4 điểm → lưu đúng JSON, completed vẫn false
         # sleep: 2, soreness: 4, stress: 4, energy: 2 (readiness score: 25 -> red)
+        co.click('#rdMore')
+        co.wait_for_selector('[data-score-row="sleep"] [data-val="2"]')
         co.click('[data-score-row="sleep"] [data-val="2"]')
         co.click('[data-score-row="soreness"] [data-val="4"]')
         co.click('[data-score-row="stress"] [data-val="4"]')
@@ -145,6 +151,8 @@ try:
         # 6. Buổi có khối corrective → ẩn thẻ khởi động
         co.goto(B + '#/client/session/s2')
         co.wait_for_selector('#rdCard')
+        co.click('#rdMore')
+        co.wait_for_selector('#rdDone')
         co.click('#rdDone')
         co.wait_for_selector('#rdSummaryCard')
         ok('6 buổi có khối corrective → ẩn thẻ khởi động', len(co.query_selector_all('#warmupCard')) == 0)
@@ -161,7 +169,7 @@ try:
         co.goto(B + '#/client/session/s1')
         co.wait_for_selector('#rdSummaryCard')
         co.click('[data-done]')
-        co.select_option('#fin [name=rpe]', '8')
+        co.click('#fin [data-fin-rpe="8"]')
         co.click('#fin button.btn--primary')
         co.wait_for_selector('text=Tuyệt vời! Đã hoàn thành buổi tập.')
         time.sleep(1.2)

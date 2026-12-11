@@ -1,9 +1,11 @@
 # DINO-013 — Chạy từ gốc repo: python tests/coach/e2e_dash.py
 import subprocess,time,os,sys,datetime,zipfile,io,re
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_confirm import AUTO_CONFIRM_JS
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))
 FAKE=os.environ.get('DCOACH_FAKE') or os.path.join(HERE,'fake_supabase.js')
-srv=subprocess.Popen([sys.executable,'-m','http.server','8778','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+srv=subprocess.Popen([sys.executable,'-m','http.server','8778','--bind','127.0.0.1','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 fake=open(FAKE,encoding='utf-8').read();R=[]
 def ok(n,c):R.append(('PASS' if c else 'FAIL')+' '+n)
 T=datetime.date.today();D=lambda n:(T+datetime.timedelta(days=n)).isoformat()
@@ -47,18 +49,21 @@ db={"profiles":[{"id":"c1","role":"coach","full_name":"Ngô Đức Anh","coach_i
  "alerts":[{"id":"al1","client_id":A,"kind":"pain","ref_key":"x","message":"Khách báo đau: Gối trái (3/5)","created_at":D(-1),"resolved_at":None}],
  "weekly_checkins":[{"id":"w1","client_id":B_,"week_start":M(-1),"created_at":D(-6)+"T10:00:00","coach_reply":"ok"}],
  "coach_notes":[{"id":"n1","client_id":A,"body":"Ghi chú nội bộ, có dấu phẩy, \"ngoặc\""}]}
-B='http://localhost:8778/coach/'
+B='http://127.0.0.1:8778/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v81');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 vals=lambda pg,chart,s=0: pg.eval_on_selector_all(f'[data-chart="{chart}"] [data-s="{s}"]','els=>els.map(e=>[e.dataset.x,Number(e.dataset.v)])')
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch();ctx=b.new_context(viewport={'width':390,'height':844},accept_downloads=True);errs=[]
+  br=os.environ.get('DCOACH_BROWSER','chromium').lower()
+  b=p.webkit.launch() if br=='webkit' else p.chromium.launch()
+  ctx_opts=dict(p.devices['iPhone 13'],accept_downloads=True) if br=='webkit' else {'viewport':{'width':390,'height':844},'accept_downloads':True}
+  ctx=b.new_context(**ctx_opts);errs=[]
   ctx.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=fake))
   ctx.route('**/fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=''))
-  co=ctx.new_page();co.on('pageerror',lambda e:errs.append('coach '+str(e)));co.on('dialog',lambda d:d.accept())
+  co=ctx.new_page();co.add_init_script(AUTO_CONFIRM_JS);co.on('pageerror',lambda e:errs.append('coach '+str(e)));co.on('dialog',lambda d:d.accept())
   co.goto(B);co.evaluate("d=>{localStorage.clear();localStorage.setItem('fakedb',JSON.stringify(d))}",db)
   # 1. Bảng tổng nhóm
   login(co,'c1','#/coach');co.wait_for_selector('#group li')
@@ -137,3 +142,4 @@ except Exception as ex_:
 finally:
   srv.terminate()
 print('\n'.join(R)); print(f"{sum(r.startswith('PASS') for r in R)}/{len(R)} PASS")
+sys.exit(0 if R and all(r.startswith('PASS') for r in R) else 1)
