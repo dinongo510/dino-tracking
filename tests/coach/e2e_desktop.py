@@ -1,0 +1,169 @@
+# DINO-054 — E2E giao diện máy tính + chốt chặn giao diện điện thoại
+# Chạy: python tests/coach/e2e_desktop.py [--browser chromium|webkit|all]
+import datetime
+import json
+import os
+import subprocess
+import sys
+import time
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
+FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
+VER = json.load(open(os.path.join(ROOT, 'coach', 'version.json'), encoding='utf-8'))['version']
+
+TODAY = datetime.date.today()
+MON = TODAY - datetime.timedelta(days=TODAY.weekday())
+DB = {
+    'profiles': [
+        {'id': 'c1', 'role': 'coach', 'full_name': 'Ngô Đức Anh', 'coach_id': None, 'status': 'active', 'created_at': '2026-10-01'},
+        {'id': 'a1', 'role': 'client', 'full_name': 'Khách A', 'coach_id': 'c1', 'status': 'active', 'created_at': '2026-11-01'},
+    ],
+    'health_intakes': [{'id': 'h1', 'client_id': 'a1', 'updated_at': '2026-11-20', 'parq': {}, 'lifestyle': {}, 'diet': {}}],
+    'exercises': [{'id': 'sq', 'name_vi': 'Squat', 'category': 'strength', 'tags': [], 'image_urls': []}],
+    'programs': [{'id': 'pr1', 'client_id': 'a1', 'name': 'P', 'model': 'linear', 'status': 'published', 'start_date': MON.isoformat()}],
+    'phases': [{'id': 'ph1', 'client_id': 'a1', 'program_id': 'pr1', 'order_no': 1, 'name': 'G1', 'weeks': 4, 'start_date': MON.isoformat(), 'end_date': (TODAY + datetime.timedelta(days=28)).isoformat(), 'status': 'published'}],
+    'sessions': [],
+    'notifications': [],
+    'coach_broadcasts': [],
+}
+
+SEED = """d => {
+  localStorage.clear(); sessionStorage.clear();
+  localStorage.setItem('fakedb', JSON.stringify(d.db));
+  localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: d.uid } }));
+  localStorage.setItem('dcoach_seen_version', d.ver);
+  localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-11');
+  localStorage.setItem('dcoach_tour_done_coach_app_tour', '2026-12-11');
+  localStorage.setItem('dcoach_install_guide_seen', '1');
+  sessionStorage.setItem('dcoach_intro_shown', '1');
+}"""
+
+
+def run_target(p, name, fake_base, port):
+    R = []
+    ok = lambda label, cond: R.append(('PASS' if cond else 'FAIL') + f' [{name}] ' + label)
+    base = f'http://127.0.0.1:{port}/coach/'
+    browser = p.webkit.launch() if name == 'webkit' else p.chromium.launch()
+    errs = []
+
+    def new_ctx(**kw):
+        ctx = browser.new_context(**kw)
+        ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake_base))
+        ctx.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
+        ctx.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+        ctx.add_init_script("try { sessionStorage.setItem('dcoach_intro_shown', '1'); } catch (e) {}")
+        return ctx
+
+    def open_as(ctx, uid, hash_):
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(base + '#/login')
+        pg.evaluate(SEED, {'db': DB, 'uid': uid, 'ver': VER})
+        pg.goto(base + hash_)
+        pg.reload()
+        pg.wait_for_selector('#tabbar:not([hidden]) a', timeout=8000)
+        pg.wait_for_timeout(700)
+        return pg
+
+    tab_box = "() => { const r = document.getElementById('tabbar').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }"
+    try:
+        # ---- Máy tính 1440x900 ----
+        ctx = new_ctx(viewport={'width': 1440, 'height': 900})
+        pg = open_as(ctx, 'a1', '#/client')
+        b = pg.evaluate(tab_box)
+        ok(f'1 máy tính: thanh tab thành thanh bên trái {b}', b['x'] == 0 and b['y'] == 0 and b['w'] == 236 and b['h'] >= 880)
+        ok('2 máy tính: html.is-desktop + tab có số phím tắt', pg.evaluate("document.documentElement.classList.contains('is-desktop') && document.querySelector('#tabbar a[data-dk-key=\"2\"]') !== null"))
+        ok('3 máy tính: chữ DINOMET ở thanh trên ẩn (đã có ở thanh bên)', pg.evaluate("getComputedStyle(document.querySelector('.topbar-brand')).display") == 'none')
+        cols = pg.evaluate("getComputedStyle(document.querySelector('main')).columnCount")
+        ok(f'4 máy tính ≥1200: trang chủ khách 2 cột (column-count={cols})', str(cols) == '2')
+        pg.keyboard.press('2')
+        pg.wait_for_timeout(600)
+        ok('5 phím 2 → Lịch tập', pg.evaluate('location.hash').startswith('#/client/plan'))
+        pg.keyboard.press('1')
+        pg.wait_for_timeout(600)
+        ok('6 phím 1 → Hôm nay', pg.evaluate('location.hash') == '#/client')
+        pg.evaluate("location.hash = '#/client/library'")
+        pg.wait_for_timeout(900)
+        has_search = pg.evaluate("!!document.querySelector('#app input[type=\"search\"], #app input[placeholder*=\"Tìm\"], #app input[placeholder*=\"tìm\"]')")
+        if has_search:
+            pg.keyboard.press('/')
+            pg.wait_for_timeout(200)
+            ok('7 phím / → ô tìm kiếm', pg.evaluate("document.activeElement && document.activeElement.tagName === 'INPUT'"))
+            pg.keyboard.type('3')
+            pg.wait_for_timeout(400)
+            ok('8 đang gõ trong ô tìm: phím 3 không đổi tab', pg.evaluate('location.hash').startswith('#/client/library'))
+        else:
+            ok('7 thư viện có ô tìm kiếm', False)
+        pg.evaluate("location.hash = '#/client'")
+        pg.wait_for_timeout(800)
+        pg.click('#btnAvatar')
+        pg.wait_for_timeout(500)
+        top = pg.evaluate("(() => { const d = document.getElementById('accountSheet'); return d && d.open ? Math.round(d.getBoundingClientRect().top) : -1; })()")
+        ok(f'9 hộp tài khoản ở giữa màn (top={top})', top > 40)
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(300)
+        pg.keyboard.press('3')
+        pg.wait_for_timeout(600)
+        ok('10 đóng hộp xong phím 3 → Ăn', pg.evaluate('location.hash').startswith('#/client/eat'))
+        pg.close()
+        pg = open_as(ctx, 'c1', '#/coach')
+        b = pg.evaluate(tab_box)
+        ok(f'11 coach máy tính: thanh bên trái {b}', b['x'] == 0 and b['w'] == 236)
+        ctx.close()
+
+        # ---- Máy tính hẹp 1100: vẫn thanh bên nhưng 1 cột ----
+        ctx = new_ctx(viewport={'width': 1100, 'height': 800})
+        pg = open_as(ctx, 'a1', '#/client')
+        cols = pg.evaluate("getComputedStyle(document.querySelector('main')).columnCount")
+        ok(f'12 máy tính 1100: thanh bên + 1 cột (column-count={cols})', pg.evaluate(tab_box)['w'] == 236 and str(cols) == 'auto')
+        ctx.close()
+
+        # ---- Điện thoại / máy tính bảng: KHÔNG đổi ----
+        for label, kw in [('điện thoại 390', {'viewport': {'width': 390, 'height': 844}, 'has_touch': True}),
+                          ('máy tính bảng 768', {'viewport': {'width': 768, 'height': 1024}, 'has_touch': True})]:
+            ctx = new_ctx(**kw)
+            pg = open_as(ctx, 'a1', '#/client')
+            b = pg.evaluate(tab_box)
+            vw = kw['viewport']['width']
+            ok(f'13 {label}: thanh tab vẫn nổi ở đáy {b}', b['y'] > kw['viewport']['height'] - 100 and b['w'] < vw)
+            ok(f'14 {label}: desktop.css không áp dụng', pg.evaluate("[...document.styleSheets].filter(s => (s.href||'').includes('desktop.css')).every(s => !matchMedia(s.media.mediaText).matches)"))
+            ok(f'15 {label}: không có is-desktop, không số phím tắt', pg.evaluate("!document.documentElement.classList.contains('is-desktop') && !document.querySelector('#tabbar a[data-dk-key]')"))
+            pg.keyboard.press('2')
+            pg.wait_for_timeout(500)
+            ok(f'16 {label}: phím 2 không đổi tab', pg.evaluate('location.hash') == '#/client')
+            ctx.close()
+        ok('17 0 lỗi JS: ' + str(errs[:3]), not errs)
+    finally:
+        browser.close()
+    return R
+
+
+def main():
+    mode = 'all'
+    if '--browser' in sys.argv:
+        mode = sys.argv[sys.argv.index('--browser') + 1].lower()
+    targets = ['chromium', 'webkit'] if mode == 'all' else [mode]
+    port = 8797
+    srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1', '-d', ROOT],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    fake_base = open(FAKE, encoding='utf-8').read()
+    results = []
+    try:
+        with sync_playwright() as p:
+            for t in targets:
+                results.extend(run_target(p, t, fake_base, port))
+    finally:
+        srv.terminate()
+    for r in results:
+        print(r)
+    fails = [r for r in results if r.startswith('FAIL')]
+    print(f'\nTONG: {len(results) - len(fails)}/{len(results)} PASS')
+    if fails:
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

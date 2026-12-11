@@ -1,0 +1,145 @@
+/* =====================================================================
+   DINO-054 — Giao diện máy tính (desktop)
+   Chỉ áp dụng khi: màn hình rộng ≥ 1024px VÀ dùng chuột (hover + pointer fine).
+   File được nạp bằng <link media="..."> nên điện thoại / máy tính bảng cảm ứng
+   KHÔNG đọc file này → giao diện điện thoại giữ nguyên tuyệt đối.
+   Mọi luật đều nằm trong @media bên dưới (chốt chặn thứ 2).
+   ===================================================================== */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --dk-side: 236px;
+    --dk-main: 920px;
+    --dk-wide: 1200px;
+  }
+
+  /* ---------- Khung: thanh bên trái + nội dung ---------- */
+  body:has(#tabbar:not([hidden])) { padding-left: var(--dk-side); }
+  body::before { left: calc(var(--dk-side) - 160px); }
+
+  :root .tabbar {
+    left: 0; top: 0; bottom: 0; right: auto; transform: none;
+    width: var(--dk-side); height: auto; border-radius: 0;
+    flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+    padding: 76px 14px 20px; border: 0; border-right: 1px solid var(--line);
+    background: rgba(10, 10, 13, .78);
+    box-shadow: none; z-index: 16; overflow-y: auto;
+  }
+  :root .tabbar::before {
+    content: "DINOMET"; position: absolute; left: 18px; top: 18px; height: 36px;
+    padding-left: 44px; display: flex; align-items: center;
+    background: url(/coach/icons/logo-mark.png) left center / 34px 34px no-repeat;
+    font: 700 17px var(--font); letter-spacing: .1em; color: var(--text);
+  }
+  :root .tabbar a {
+    flex: none; height: 44px; flex-direction: row; justify-content: flex-start; gap: 12px;
+    padding: 0 14px; border-radius: 12px; font-size: 14px; border: 1.5px solid transparent;
+  }
+  :root .tabbar a .tab-label { font-size: 14px; font-weight: 600; max-width: none; }
+  :root .tabbar a svg { width: 20px; height: 20px; }
+  :root .tabbar a:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+  :root .tabbar a[aria-current="page"] {
+    color: var(--text);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--a1) 22%, transparent), color-mix(in srgb, var(--a1) 4%, transparent)) padding-box,
+                linear-gradient(var(--solid), var(--solid)) padding-box, var(--grad) border-box;
+  }
+  :root .tabbar a[aria-current="page"] svg { animation: none; }
+  :root .tabbar .tab-badge { position: static; margin-left: auto; }
+  :root .tabbar .tab-dot::after { top: 50%; right: 14px; transform: translateY(-50%); }
+  :root .tabbar a[data-dk-key]::after {
+    content: attr(data-dk-key); margin-left: auto; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 6px; border: 1px solid var(--line); color: var(--muted);
+    font: 600 11px/18px var(--font); text-align: center; opacity: 0; transition: opacity .15s;
+  }
+  :root .tabbar:hover a[data-dk-key]::after { opacity: .8; }
+  :root .tabbar a.tab-dot[data-dk-key]::after { content: attr(data-dk-key); }
+
+  /* Thanh trên: trải theo vùng nội dung, bỏ chữ thương hiệu (đã có ở thanh bên) */
+  .topbar { max-width: none; height: 60px; padding: 0 32px; }
+  body:has(#tabbar:not([hidden])) .topbar-left img,
+  body:has(#tabbar:not([hidden])) .topbar-brand { display: none; }
+  .banner { padding-left: 32px; padding-right: 32px; }
+
+  /* Vùng nội dung: rộng vừa đọc; màn tổng quan được rộng hơn */
+  main { max-width: calc(var(--dk-main) + 64px); padding: 20px 32px 64px; }
+  main:has(.fab) { padding-bottom: 64px; }
+  h1 { font-size: 28px; }
+
+  /* Hộp thoại đáy → hộp giữa màn hình */
+  dialog.sheet { margin: auto; border-radius: 20px; border-bottom: 1px solid var(--line);
+    max-width: 600px; padding-bottom: 24px; box-shadow: 0 30px 70px rgba(0, 0, 0, .6); }
+  .sheet-handle { display: none; }
+  .toast { bottom: 28px; left: calc(50% + var(--dk-side) / 2); }
+
+  /* Nút nổi "+ buổi ngoài lịch": góc phải dưới */
+  .fab { position: fixed; right: 32px; bottom: 28px; margin: 0; z-index: 12; }
+  .fab-space { display: none; }
+
+  /* Chuột: con trỏ & hover rõ ràng */
+  a.card:hover, .menu-row:hover, .list > li:has(> a):hover { background-color: rgba(255, 255, 255, .03); }
+  a.card { transition: transform .15s ease, box-shadow .15s ease; }
+  a.card:hover { transform: translateY(-1px); box-shadow: 0 10px 26px -14px var(--glow), inset 0 1px 0 rgba(255,255,255,.06); }
+  .btn:hover { filter: brightness(1.08); }
+  .seg-btn, .chip, .badge[role="button"], summary { cursor: pointer; }
+
+  @media (min-width: 1200px) {
+  /* ---------- Trang chủ khách: 2 cột ---------- */
+    main:has(> #heroCard) { max-width: calc(var(--dk-wide) + 64px); columns: 2; column-gap: 20px; }
+    main:has(> #heroCard) > * { break-inside: avoid; }
+    main:has(> #heroCard) > :first-child,
+    main:has(> #heroCard) > #todayDoneStrip,
+    main:has(> #heroCard) > #installTipCard { column-span: all; }
+    main:has(> #heroCard) > #heroCard { margin-top: 0; }
+  }
+
+  /* ---------- Trang chủ coach: danh sách khách dạng lưới ---------- */
+  main:has(#coachAttentionCard) { max-width: calc(var(--dk-wide) + 64px); }
+  #group { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 4px 20px; }
+  #group > li { border-bottom: 0; border-radius: 12px; padding: 12px; }
+  #group > li:hover { background: rgba(255, 255, 255, .03); }
+  #attnHomeList { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 12px; }
+
+  /* ---------- Hồ sơ khách (coach): tab tổng quan 2 cột ---------- */
+  main:has(#clientTabPanel) { max-width: calc(var(--dk-wide) + 64px); }
+  @media (min-width: 1200px) {
+    #clientTabPanel:has(> :nth-child(3)) { columns: 2; column-gap: 20px; }
+    #clientTabPanel:has(> :nth-child(3)) > * { break-inside: avoid; }
+    #clientTabPanel:has(> :nth-child(3)) > #quickActionsGrid { column-span: all; }
+  }
+  .client-tabs-sticky { top: 60px; }
+
+  /* ---------- Tiến độ / dashboard: biểu đồ 2 cột ---------- */
+  main:has(#charts), main:has(#muscleHeatmapCard) { max-width: calc(var(--dk-wide) + 64px); }
+  main .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (min-width: 1200px) {
+    #charts { columns: 2; column-gap: 20px; }
+    #charts > * { break-inside: avoid; }
+    #charts > h2 { break-after: avoid; margin-top: 0; padding-top: 8px; }
+    #charts > #pastWeeksCard { column-span: all; }
+  }
+
+  /* ---------- Hộp việc / xem buổi: rộng vừa phải ---------- */
+  @media (min-width: 1200px) {
+    #rv:has(#chat) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 24px; align-items: start; }
+    #rv:has(#chat) > * { grid-column: 1; }
+    #rv:has(#chat) > #chat { grid-column: 2; grid-row: 1 / span 30; position: sticky; top: 76px; }
+    #rv:has(#chat) > #chat > h2 { margin-top: 8px; }
+    main:has(#rv #chat) { max-width: calc(var(--dk-wide) + 64px); }
+  }
+
+  /* ---------- Màn ghi buổi / soạn buổi: hẹp vừa tay, ô số không kéo dài ---------- */
+  main:has(#log) { max-width: 840px; }
+
+  /* ---------- Màn ghi buổi: thanh nghỉ không che thanh bên ---------- */
+  .restbar, .minibar { left: calc(50% + var(--dk-side) / 2); bottom: 28px; }
+
+  /* ---------- Skin Pixel: thanh bên vuông vức ---------- */
+  :root[data-skin="pixel"] .tabbar { background: var(--px-bg, #1D2B53); border-right: 2px solid var(--px-line, #000); border-radius: 0; box-shadow: none; }
+  :root[data-skin="pixel"] .tabbar a { border-radius: 0; }
+  :root[data-skin="pixel"] .tabbar::before { font-family: var(--px-font, var(--font)); }
+
+  /* ---------- Nền sáng ---------- */
+  :root[data-theme="light"] .tabbar::before { background-image: url(/coach/icons/logo-mark-dark.png); }
+  :root[data-theme="light"] .tabbar { background: rgba(255, 255, 255, .82); border-right: 1px solid rgba(20, 20, 24, .08); }
+  :root[data-theme="light"] .tabbar a:hover { background: rgba(20, 20, 24, .05); }
+  :root[data-theme="light"] a.card:hover, :root[data-theme="light"] .menu-row:hover { background-color: rgba(20, 20, 24, .02); }
+}

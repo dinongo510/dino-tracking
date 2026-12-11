@@ -1,5 +1,16 @@
 [
   {
+    "version": "v83",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v83",
+    "audience": "all",
+    "items": [
+      { "icon": "smartphone", "text": "Có giao diện riêng cho máy tính, thanh menu bên trái." },
+      { "icon": "star", "text": "Màn rộng: trang chủ, tiến độ chia 2 cột." },
+      { "icon": "check", "text": "Phím 1–6 đổi tab, phím / để tìm kiếm." }
+    ]
+  },
+  {
     "version": "v82",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v82",
