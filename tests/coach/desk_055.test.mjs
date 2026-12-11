@@ -79,7 +79,7 @@ test('điện thoại không đi qua bàn làm việc: home/inbox chỉ gọi kh
   assert.match(home, /const desk = isDesktop\(\);/);
   assert.match(home, /render\(desk \? deskHomeHtml\(/);
   const inbox = readFileSync('coach/js/views/coach/inbox.js', 'utf8');
-  assert.match(inbox, /if \(isDesktop\(\)\) \{ const \{ deskInboxView \}/);
+  assert.match(inbox, /if \(isDesktop\(\)\) \{\n    try \{ const \{ deskInboxView \} = await import/);
   const sw = readFileSync('coach/sw.js', 'utf8');
   for (const f of ['deskHome.js', 'deskInbox.js']) assert.ok(sw.includes(`/coach/js/views/coach/${f}`), f);
 });

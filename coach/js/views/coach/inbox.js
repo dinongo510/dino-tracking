@@ -91,7 +91,9 @@ export async function collectInbox(profile) {
 export async function coachInboxView({ profile }) {
   coachTabs();
   const D = await collectInbox(profile);
-  if (isDesktop()) { const { deskInboxView } = await import('./deskInbox.js'); return deskInboxView({ profile, D }); }
+  if (isDesktop()) {
+    try { const { deskInboxView } = await import('./deskInbox.js'); return await deskInboxView({ profile, D }); } catch (e) { console.warn('deskInbox', e); }
+  }
   const { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, total, sevenDaysAgo } = D;
   render(`
     <h1>Hộp việc</h1>

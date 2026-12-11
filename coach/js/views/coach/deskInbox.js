@@ -69,6 +69,11 @@ function mountAside() {
   }
   el.innerHTML = asideHtml(cache.items);
   document.body.classList.add('dk-inbox');
+  // giữ tab "Hộp việc" sáng khi đang xử lý việc (kể cả việc mở trang Giáo án / Hồ sơ khách)
+  document.querySelectorAll('#tabbar a').forEach((a) => {
+    if (a.getAttribute('href') === '#/coach/inbox') a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   el.querySelectorAll('[data-dki-resolve]').forEach((b) => {
     b.onclick = async (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -118,8 +123,14 @@ export async function deskInboxView({ profile, D }) {
   cache = { items: inboxItems(D), at: Date.now(), profileId: profile.id, backupDue: D.backupDue };
   current = hashPath();
   mountAside();
+  // chỉ tự mở việc đầu tiên khi đó là màn xem buổi / check-in / báo cáo (không tự nhảy sang Giáo án, Hồ sơ)
+  const first = cache.items[0];
+  if (first && INBOX_FAMILY.test(first.href.replace(/^#/, '').split('?')[0])) {
+    location.replace(first.href);
+    return;
+  }
   if (cache.items.length) {
-    location.replace(cache.items[0].href);
+    render(`<div class="dki-blank"><h1>Hộp việc</h1><div class="card"><p><strong>${cache.items.length} việc đang chờ.</strong></p><p class="small muted">Chọn một việc ở cột bên trái, hoặc bấm J để mở việc đầu tiên.</p></div></div>`);
     return;
   }
   render(`<div class="dki-blank">
@@ -139,7 +150,8 @@ export function initDeskInbox() {
   window.addEventListener('dino:route-done', async (ev) => {
     const path = ev.detail?.path || '';
     const prof = ev.detail?.profile;
-    if (!isDesktop() || !prof || prof.role !== 'coach' || !INBOX_FAMILY.test(path)) { unmountAside(); return; }
+    const fromItem = !!cache && cache.items.some((it) => sameHref(it.href, hashPath()));
+    if (!isDesktop() || !prof || prof.role !== 'coach' || !(INBOX_FAMILY.test(path) || fromItem)) { unmountAside(); return; }
     current = hashPath();
     if (!cache || cache.profileId !== prof.id || Date.now() - cache.at > 5 * 60 * 1000) {
       try {
@@ -148,7 +160,8 @@ export function initDeskInbox() {
         cache = { items: inboxItems(D), at: Date.now(), profileId: prof.id, backupDue: D.backupDue };
       } catch (e) { console.warn('deskInbox', e); return; }
     }
-    if (INBOX_FAMILY.test((location.hash || '').replace(/^#/, '').split('?')[0])) mountAside();
+    const nowPath = (location.hash || '').replace(/^#/, '').split('?')[0];
+    if (INBOX_FAMILY.test(nowPath) || cache.items.some((it) => sameHref(it.href, hashPath()))) mountAside();
   });
   document.addEventListener('click', (e) => {
     if (!document.body.classList.contains('dk-inbox')) return;
