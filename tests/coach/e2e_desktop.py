@@ -24,7 +24,10 @@ DB = {
     'exercises': [{'id': 'sq', 'name_vi': 'Squat', 'category': 'strength', 'tags': [], 'image_urls': []}],
     'programs': [{'id': 'pr1', 'client_id': 'a1', 'name': 'P', 'model': 'linear', 'status': 'published', 'start_date': MON.isoformat()}],
     'phases': [{'id': 'ph1', 'client_id': 'a1', 'program_id': 'pr1', 'order_no': 1, 'name': 'G1', 'weeks': 4, 'start_date': MON.isoformat(), 'end_date': (TODAY + datetime.timedelta(days=28)).isoformat(), 'status': 'published'}],
-    'sessions': [],
+    'sessions': [
+        {'id': 's_yest', 'client_id': 'a1', 'phase_id': 'ph1', 'week_no': 1, 'day_no': ((TODAY - datetime.timedelta(days=1)).weekday() + 1), 'scheduled_on': (TODAY - datetime.timedelta(days=1)).isoformat(), 'title': 'Upper Yesterday', 'session_type': 'strength'},
+        {'id': 's_tom', 'client_id': 'a1', 'phase_id': 'ph1', 'week_no': 1, 'day_no': ((TODAY + datetime.timedelta(days=1)).weekday() + 1), 'scheduled_on': (TODAY + datetime.timedelta(days=1)).isoformat(), 'title': 'Lower Tomorrow', 'session_type': 'strength'},
+    ],
     'notifications': [],
     'coach_broadcasts': [],
 }
@@ -65,9 +68,11 @@ def run_target(p, name, fake_base, port):
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(base + '#/login')
+        pg.wait_for_load_state('networkidle')
         pg.evaluate(SEED, {'db': DB_COACH if uid == 'c1' else DB, 'uid': uid, 'ver': VER})
         pg.goto(base + hash_)
         pg.reload()
+        pg.wait_for_load_state('networkidle')
         pg.wait_for_selector('#tabbar:not([hidden]) a', timeout=8000)
         pg.wait_for_timeout(700)
         return pg
@@ -103,7 +108,7 @@ def run_target(p, name, fake_base, port):
             ok('7 thư viện có ô tìm kiếm', False)
         pg.evaluate("location.hash = '#/client'")
         pg.wait_for_timeout(800)
-        pg.click('#btnAvatar')
+        pg.click('#dkSideAccount')
         pg.wait_for_timeout(500)
         top = pg.evaluate("(() => { const d = document.getElementById('accountSheet'); return d && d.open ? Math.round(d.getBoundingClientRect().top) : -1; })()")
         ok(f'9 hộp tài khoản ở giữa màn (top={top})', top > 40)
@@ -116,13 +121,45 @@ def run_target(p, name, fake_base, port):
         pg = open_as(ctx, 'c1', '#/coach')
         b = pg.evaluate(tab_box)
         ok(f'11 coach máy tính: thanh bên trái {b}', b['x'] == 0 and b['w'] == 236)
+        ok('24 máy tính: có .dk-sidefoot (Làm mới + tài khoản) và #btnAvatar ẩn', pg.locator('#tabbar .dk-sidefoot').count() == 1 and pg.locator('#dkRefreshBtn').count() == 1 and pg.locator('#dkSideAccount').count() == 1 and pg.evaluate("getComputedStyle(document.getElementById('btnAvatar')).display") == 'none')
+        pg.click('#dkSideAccount')
+        pg.wait_for_timeout(300)
+        ok('25 bấm thẻ tài khoản đáy menu → mở #accountSheet', pg.evaluate("!!document.getElementById('accountSheet')?.open"))
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(200)
         pg.wait_for_selector('#deskHome', timeout=6000)
-        ok('18 coach máy tính: bàn làm việc có bảng khách + khung phải', pg.locator('#dkBody [data-dk-id]').count() >= 1 and pg.locator('#dkPanel .dk-p-name').count() == 1)
+        ok('18 coach máy tính: 4 ô số liệu + khung phải mặc định "Tổng quan hôm nay"',
+           pg.locator('#dkMetrics .dk-metric').count() == 4
+           and pg.locator('#dkPanel .dk-ov').count() == 1
+           and pg.locator('#dkPanel .dk-p-name').count() == 0
+           and 'Tổng quan hôm nay' in pg.inner_text('#dkPanel'))
+        yest_iso = (TODAY - datetime.timedelta(days=1)).isoformat()
+        if pg.locator(f'#dkWeekStrip [data-dk-day="{yest_iso}"]').count() == 0:
+            pg.click('#dkWeekStrip [data-dk-wk="prev"]')
+            pg.wait_for_timeout(150)
+        pg.click(f'#dkWeekStrip [data-dk-day="{yest_iso}"]')
+        pg.wait_for_timeout(250)
+        ok('26 bấm ngày hôm qua ở dải tuần → lọc bảng + hiện cột Buổi',
+           not pg.evaluate("document.querySelector('#dkHeadRow .dk-c-sess').hidden")
+           and pg.locator('#dkBody td.dk-c-sess a').count() >= 1)
+        pg.click(f'#dkWeekStrip [data-dk-day="{yest_iso}"]')
+        pg.wait_for_timeout(250)
+        ok('27 bấm lại ngày hôm qua → bỏ lọc ngày',
+           pg.evaluate("document.querySelector('#dkHeadRow .dk-c-sess').hidden"))
         pg.click('[data-dk-view="all"]')
+        pg.wait_for_timeout(200)
+        pg.click('#dkBody [data-dk-id] >> nth=0')
+        pg.wait_for_timeout(200)
+        ok('28 bấm 1 dòng → hiện hồ sơ nhanh; Esc → về Tổng quan hôm nay',
+           pg.locator('#dkPanel .dk-p-name').count() == 1)
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(200)
+        ok('29 bấm Esc → quay lại Tổng quan hôm nay', pg.locator('#dkPanel .dk-ov').count() == 1 and pg.locator('#dkPanel .dk-p-name').count() == 0)
+        pg.keyboard.press('j')
         pg.wait_for_timeout(200)
         pg.keyboard.press('e')
         pg.wait_for_timeout(300)
-        ok('19 phím E: khách chuyển sang nhóm "Đã xem tuần này"', pg.locator('#dkBody .dk-group').count() == 1 and pg.locator('#dkBody .dk-row.is-seen').count() == 1)
+        ok('19 phím J + E: khách chuyển sang nhóm "Đã xem tuần này"', pg.locator('#dkBody .dk-group').count() == 1 and pg.locator('#dkBody .dk-row.is-seen').count() == 1)
         pg.keyboard.press('e')
         pg.wait_for_timeout(200)
         pg.evaluate("location.hash = '#/coach/inbox'")
@@ -157,7 +194,8 @@ def run_target(p, name, fake_base, port):
             vw = kw['viewport']['width']
             ok(f'13 {label}: thanh tab vẫn nổi ở đáy {b}', b['y'] > kw['viewport']['height'] - 100 and b['w'] < vw)
             ok(f'14 {label}: desktop.css không áp dụng', pg.evaluate("[...document.styleSheets].filter(s => (s.href||'').includes('desktop.css')).every(s => !matchMedia(s.media.mediaText).matches)"))
-            ok(f'15 {label}: không có is-desktop, không số phím tắt', pg.evaluate("!document.documentElement.classList.contains('is-desktop') && !document.querySelector('#tabbar a[data-dk-key]')"))
+            ok(f'15 {label}: không có is-desktop, không số phím tắt, không .dk-sidefoot, #btnAvatar hiện',
+               pg.evaluate("!document.documentElement.classList.contains('is-desktop') && !document.querySelector('#tabbar a[data-dk-key]') && !document.querySelector('#tabbar .dk-sidefoot') && getComputedStyle(document.getElementById('btnAvatar')).display !== 'none'"))
             pg.keyboard.press('2')
             pg.wait_for_timeout(500)
             ok(f'16 {label}: phím 2 không đổi tab', pg.evaluate('location.hash') == '#/client')

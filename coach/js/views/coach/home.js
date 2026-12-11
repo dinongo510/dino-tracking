@@ -131,7 +131,7 @@ export async function coachHomeView({ profile }) {
     ? await Promise.all([
         db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
         db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
-        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
         db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
         db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
@@ -185,8 +185,8 @@ export async function coachHomeView({ profile }) {
       <div class="row"><button type="button" id="cancel" class="btn btn--ghost">Hủy</button>
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`;
-  const desk = isDesktop(); // DINO-055: máy tính → bàn làm việc dạng bảng
-  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, avatarMap, today: vnToday }) + dialogsHtml : `
+  const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
+  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, avatarMap, today: vnToday }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
@@ -357,7 +357,7 @@ export async function coachHomeView({ profile }) {
     });
   };
   drawAttentionHome();
-  if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, activatedIds, today: vnToday });
+  if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, activatedIds, today: vnToday });
 
   $('#btnBatchAiSummary')?.addEventListener('click', async (e) => {
     const activeClients = clients.filter((c) => c.status === 'active');

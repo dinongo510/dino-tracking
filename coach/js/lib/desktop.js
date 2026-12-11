@@ -1,6 +1,9 @@
-// DINO-054 — Giao diện máy tính: phím tắt + đánh số tab ở thanh bên.
+// DINO-054 / DINO-056 — Giao diện máy tính: phím tắt, đánh số tab và khối tài khoản + Làm mới ở đáy thanh bên.
 // Chỉ chạy khi màn hình rộng ≥ 1024px (máy tính, kể cả màn cảm ứng); điện thoại không bị ảnh hưởng.
 export const DESKTOP_MQ = '(min-width: 1024px)';
+
+const REFRESH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
+const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function isDesktop(win = typeof window !== 'undefined' ? window : null) {
   try { return !!win?.matchMedia?.(DESKTOP_MQ).matches; } catch { return false; }
@@ -43,18 +46,84 @@ function focusSearch() {
   return false;
 }
 
+let lastProfile = null;
+let syncingFoot = false;
+
+function readSideAccountInfo() {
+  const btn = document.getElementById('btnAvatar');
+  const avHtml = btn ? btn.innerHTML : escHtml(lastProfile?.full_name ? lastProfile.full_name.slice(0, 2).toUpperCase() : 'D');
+  const name = lastProfile?.full_name || 'Tài khoản';
+  let selfMode = false;
+  try { selfMode = localStorage.getItem('dcoach_self_mode') === 'true'; } catch { /* */ }
+  const isCoach = lastProfile?.role === 'coach' && !selfMode;
+  return { avHtml, name, roleLabel: lastProfile ? (isCoach ? 'Coach' : 'Khách') : '' };
+}
+
+function syncSideFoot(nav) {
+  if (!nav || syncingFoot) return;
+  syncingFoot = true;
+  try {
+    const show = isDesktop() && !nav.hidden && !!nav.querySelector('a');
+    const existing = nav.querySelector('.dk-sidefoot');
+    if (!show) {
+      existing?.remove();
+      return;
+    }
+    const { avHtml, name, roleLabel } = readSideAccountInfo();
+    const foot = existing || document.createElement('div');
+    foot.className = 'dk-sidefoot';
+    foot.innerHTML = `
+      <button type="button" class="dk-sf-refresh" id="dkRefreshBtn" aria-label="Làm mới trang">${REFRESH_SVG}<span>Làm mới</span></button>
+      <button type="button" class="dk-sf-acc" id="dkSideAccount" aria-label="Tài khoản">
+        <span class="dk-sf-av">${avHtml}</span>
+        <span class="dk-sf-meta"><strong>${escHtml(name)}</strong>${roleLabel ? `<span class="dk-sf-role">${escHtml(roleLabel)}</span>` : ''}</span>
+      </button>`;
+    if (!existing || foot.parentNode !== nav) nav.appendChild(foot);
+    const rBtn = foot.querySelector('#dkRefreshBtn');
+    if (rBtn) {
+      rBtn.onclick = async () => {
+        rBtn.disabled = true;
+        try {
+          const { resolve } = await import('../router.js');
+          await resolve();
+        } catch {
+          location.reload();
+        } finally {
+          rBtn.disabled = false;
+        }
+      };
+    }
+    const aBtn = foot.querySelector('#dkSideAccount');
+    if (aBtn) aBtn.onclick = () => document.getElementById('btnAvatar')?.click();
+  } finally {
+    syncingFoot = false;
+  }
+}
+
 let started = false;
 export function initDesktop() {
   if (started || typeof window === 'undefined' || !window.matchMedia) return;
   started = true;
   const nav = document.getElementById('tabbar');
+  const top = document.getElementById('topbar');
+  const syncBar = () => {
+    numberTabs(nav);
+    syncSideFoot(nav);
+  };
   if (nav && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(() => numberTabs(nav)).observe(nav, { childList: true });
+    new MutationObserver(syncBar).observe(nav, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   }
+  if (top && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => syncSideFoot(nav)).observe(top, { childList: true, subtree: true });
+  }
+  window.addEventListener('dino:route-done', (ev) => {
+    if (ev?.detail && 'profile' in ev.detail) lastProfile = ev.detail.profile;
+    syncSideFoot(nav);
+  });
   const mq = window.matchMedia(DESKTOP_MQ);
   const sync = () => {
     document.documentElement.classList.toggle('is-desktop', mq.matches);
-    numberTabs(nav);
+    syncBar();
   };
   sync();
   mq.addEventListener?.('change', sync);

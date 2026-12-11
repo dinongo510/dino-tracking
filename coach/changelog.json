@@ -8,7 +8,8 @@
       { "icon": "smartphone", "text": "Máy tính có giao diện riêng, menu bên trái." },
       { "icon": "users", "text": "Coach: bảng khách có lọc, xem nhanh bên phải." },
       { "icon": "inbox", "text": "Hộp việc chia đôi, xem xong tự sang việc kế." },
-      { "icon": "check", "text": "Phím 1–6 đổi tab, / tìm, J/K chuyển việc." }
+      { "icon": "check", "text": "Phím 1–6 đổi tab, / tìm, J/K chuyển việc." },
+      { "icon": "calendar", "text": "Coach: số liệu hôm nay, dải tuần, chuẩn bị ngày mai." }
     ]
   },
   {
