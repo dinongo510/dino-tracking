@@ -116,7 +116,7 @@ def run_target(p, name, fake_base, port):
         pg.goto(base + '#/client')
         pg.wait_for_selector('#whatsNewOverlay', timeout=6000)
         wn_title = pg.locator('#whatsNewOverlay').text_content()
-        ok('1 Khách lên bản mới thấy bảng "Có gì mới ở bản v83"', 'Có gì mới ở bản v83' in wn_title and 'Có giao diện riêng' in wn_title)
+        ok('1 Khách lên bản mới thấy bảng "Có gì mới ở bản v83"', 'Có gì mới ở bản v83' in wn_title and 'Máy tính có giao diện riêng' in wn_title)
         pg.click('#btnWhatsNewDone')
         pg.wait_for_function("() => !document.getElementById('whatsNewOverlay')", timeout=3000)
         seen_saved = pg.evaluate("localStorage.getItem('dcoach_seen_version')")
