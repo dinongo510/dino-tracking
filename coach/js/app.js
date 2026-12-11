@@ -26,6 +26,10 @@ import { applyHue, getHue, initTheme } from './lib/theme.js';
 import { initSkin } from './lib/skin.js';
 initTheme(); // khởi tạo màu & chế độ sáng/tối (DINO-021)
 initSkin(); // khởi tạo skin Neon / Pixel Arcade (DINO-037)
+import { initDesktop } from './lib/desktop.js';
+initDesktop(); // DINO-054: phím tắt + thanh bên trên máy tính (chỉ khi màn rộng)
+import { initDeskInbox } from './views/coach/deskInbox.js';
+initDeskInbox(); // DINO-055: Hộp việc chia đôi trên máy tính
 
 (function initDebugOverlay() {
   try {

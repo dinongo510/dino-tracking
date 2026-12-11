@@ -1,6 +1,7 @@
 // DINO-010 — Hộp việc (Coach): cảnh báo → tin chưa đọc → buổi vừa xong chưa xem
 import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { prePainAreas } from '../../lib/painSafety.js';
+import { isDesktop } from '../../lib/desktop.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { DAY_VI, addDays, mondayOf, todayISO } from '../../lib/plan.js';
@@ -42,8 +43,8 @@ export async function computeAlerts(clients) {
   await addAlerts(rows);
 }
 
-export async function coachInboxView({ profile }) {
-  coachTabs();
+/** DINO-055: gom dữ liệu Hộp việc (dùng chung cho điện thoại và bàn làm việc máy tính) */
+export async function collectInbox(profile) {
   const db = await sb();
   const clients = must(await db.from('profiles').select('id, full_name').eq('role', 'client'));
   await computeAlerts(clients).catch((e) => console.warn('computeAlerts', e));
@@ -84,6 +85,16 @@ export async function coachInboxView({ profile }) {
   const other = [...Object.entries(unreadCk).map(([id, ms]) => ({ href: `#/coach/checkin/${id}`, label: 'Check-in tuần', ms })), ...Object.entries(unreadPh).map(([id, ms]) => ({ href: `#/phase/${id}`, label: 'Báo cáo giai đoạn', ms }))];
   const total = alerts.length + Object.keys(unread).length + fbs.length + cks.length + other.length + unreviewedAdhoc.length + aiFlagged.length + (backupDue ? 1 : 0);
 
+  return { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, total, sevenDaysAgo };
+}
+
+export async function coachInboxView({ profile }) {
+  coachTabs();
+  const D = await collectInbox(profile);
+  if (isDesktop()) {
+    try { const { deskInboxView } = await import('./deskInbox.js'); return await deskInboxView({ profile, D }); } catch (e) { console.warn('deskInbox', e); }
+  }
+  const { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, total, sevenDaysAgo } = D;
   render(`
     <h1>Hộp việc</h1>
     ${!total ? '<div class="card"><p><strong>Không có việc tồn.</strong></p><p class="small muted">Khi khách ghi buổi, nhắn tin hoặc có cảnh báo, việc sẽ hiện ở đây.</p></div>' : ''}

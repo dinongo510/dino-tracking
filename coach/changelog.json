@@ -1,5 +1,19 @@
 [
   {
+    "version": "v83",
+    "date": "2026-12-11",
+    "title": "Có gì mới ở bản v83",
+    "audience": "all",
+    "items": [
+      { "icon": "smartphone", "text": "Máy tính có giao diện riêng, menu bên trái." },
+      { "icon": "users", "text": "Coach: bảng khách có lọc, xem nhanh bên phải." },
+      { "icon": "inbox", "text": "Hộp việc chia đôi, xem xong tự sang việc kế." },
+      { "icon": "check", "text": "Phím 1–6 đổi tab, / tìm, J/K chuyển việc." },
+      { "icon": "calendar", "text": "Coach: số liệu hôm nay, dải tuần, chuẩn bị ngày mai." },
+      { "icon": "search", "text": "Ctrl+K tìm khách, mở nhanh mọi trang; ? xem phím tắt." }
+    ]
+  },
+  {
     "version": "v82",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v82",

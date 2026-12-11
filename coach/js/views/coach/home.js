@@ -14,6 +14,8 @@ import { computeAttentionItems, groupAttentionByClient, snoozeAttention } from '
 import { generateWeeklySummary } from '../../lib/summary.js';
 import { vnDateISO } from '../../lib/weekly.js';
 import { openChatSheet } from '../shared/chat.js';
+import { isDesktop } from '../../lib/desktop.js';
+import { deskHomeHtml, bindDeskHome } from './deskHome.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
@@ -128,8 +130,8 @@ export async function coachHomeView({ profile }) {
   const [attnAlerts, attnSess, attnFb, attnLogs, attnChecks, attnSlots, attnMeas, attnCi, attnMsgs] = clientIds.length
     ? await Promise.all([
         db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
-        db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
-        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
+        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
         db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
         db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
@@ -161,7 +163,30 @@ export async function coachHomeView({ profile }) {
   const pct = (v) => (v == null ? '—' : `${v}%`);
   const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : 'chưa');
 
-  render(`
+  const dialogsHtml = `
+
+    <dialog id="dlgInvite"><form method="dialog">
+      <h2>Mời khách mới</h2>
+      <ol class="small muted" style="padding-left:18px;line-height:1.7;margin:12px 0 16px">
+        <li>Mở Supabase Dashboard → <strong>Authentication</strong> → <strong>Users</strong> → <em>Invite user</em>.</li>
+        <li>Nhập email của khách → <em>Send invitation</em> (link trong email trỏ về <code>${esc(PROD_APP_URL)}</code>).</li>
+        <li>Khách bấm link trong email → tạo mật khẩu → đồng ý chính sách &amp; điền hồ sơ → vào app.</li>
+        <li>Nếu khách chưa kịp mở link, bấm <strong>Gửi lại lời mời</strong> ngay trên thẻ khách.</li>
+      </ol>
+      <button class="btn btn--primary btn--block">Đã hiểu</button>
+    </form></dialog>
+
+    <dialog id="dlg"><form id="f" method="dialog">
+      <h2>Thông tin khách</h2>
+      <label class="field"><span>Họ tên</span><input class="input" name="full_name" required></label>
+      <label class="field"><span>Số điện thoại</span><input class="input" name="phone" type="tel" inputmode="tel"></label>
+      <label class="field"><span>Trạng thái</span><select name="status">
+        <option value="active">Đang tập</option><option value="paused">Tạm dừng</option><option value="ended">Kết thúc</option></select></label>
+      <div class="row"><button type="button" id="cancel" class="btn btn--ghost">Hủy</button>
+        <button class="btn btn--primary" style="flex:1">Lưu</button></div>
+    </form></dialog>`;
+  const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
+  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, avatarMap, today: vnToday }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
@@ -233,28 +258,7 @@ export async function coachHomeView({ profile }) {
         <div class="small muted">Ghi buổi tập bằng chế độ\u00A0khách</div>
       </div>
       <span style="color:var(--muted)">→</span>
-    </a>
-
-    <dialog id="dlgInvite"><form method="dialog">
-      <h2>Mời khách mới</h2>
-      <ol class="small muted" style="padding-left:18px;line-height:1.7;margin:12px 0 16px">
-        <li>Mở Supabase Dashboard → <strong>Authentication</strong> → <strong>Users</strong> → <em>Invite user</em>.</li>
-        <li>Nhập email của khách → <em>Send invitation</em> (link trong email trỏ về <code>${esc(PROD_APP_URL)}</code>).</li>
-        <li>Khách bấm link trong email → tạo mật khẩu → đồng ý chính sách &amp; điền hồ sơ → vào app.</li>
-        <li>Nếu khách chưa kịp mở link, bấm <strong>Gửi lại lời mời</strong> ngay trên thẻ khách.</li>
-      </ol>
-      <button class="btn btn--primary btn--block">Đã hiểu</button>
-    </form></dialog>
-
-    <dialog id="dlg"><form id="f" method="dialog">
-      <h2>Thông tin khách</h2>
-      <label class="field"><span>Họ tên</span><input class="input" name="full_name" required></label>
-      <label class="field"><span>Số điện thoại</span><input class="input" name="phone" type="tel" inputmode="tel"></label>
-      <label class="field"><span>Trạng thái</span><select name="status">
-        <option value="active">Đang tập</option><option value="paused">Tạm dừng</option><option value="ended">Kết thúc</option></select></label>
-      <div class="row"><button type="button" id="cancel" class="btn btn--ghost">Hủy</button>
-        <button class="btn btn--primary" style="flex:1">Lưu</button></div>
-    </form></dialog>`);
+    </a>` + dialogsHtml);
 
   const renderHomeAction = (act, cid, isPrimary) => {
     if (!act) return '';
@@ -353,6 +357,7 @@ export async function coachHomeView({ profile }) {
     });
   };
   drawAttentionHome();
+  if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, activatedIds, today: vnToday });
 
   $('#btnBatchAiSummary')?.addEventListener('click', async (e) => {
     const activeClients = clients.filter((c) => c.status === 'active');

@@ -35,7 +35,7 @@ B='http://localhost:8774/coach/'
 DB=lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fakedb'))")
 def login(pg,uid,hash):
     if not pg.url.startswith('http'): pg.goto(B+'#/login')
-    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v82');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
+    pg.evaluate("u=>{document.getElementById('introSplash')?.remove();sessionStorage.clear();sessionStorage.setItem('dcoach_intro_shown','1');localStorage.setItem('dcoach_onboarded_v1','1');localStorage.setItem('dcoach_seen_version','v83');sessionStorage.setItem('fake_tab_auth',JSON.stringify({user:{id:u}}))}",uid); pg.goto(B+hash)
 try:
  with sync_playwright() as p:
   br=os.environ.get('DCOACH_BROWSER','chromium').lower()
@@ -164,16 +164,27 @@ try:
   ok('17 cảnh báo đau tự tạo', any(a['kind']=='pain' and 'Gối trái (3/5)' in a['message'] for a in d.get('alerts',[])))
   cl.goto(B+'#/client/plan');cl.wait_for_selector('.badge--ok:has-text("Đã tập")')
   ok('18 lịch tập hiện Đã tập', cl.locator('main li:has-text("Buổi hôm nay") >> text=Đã tập').count()==1)
-  # 8. Hộp việc
-  co.goto(B+'#/coach/inbox');co.wait_for_selector('h1:has-text("Hộp việc")');co.wait_for_selector('text=Cảnh báo')
-  t=co.inner_text('main')
+  # 8. Hộp việc (desktop chia đôi sang #deskInboxAside, mobile render trong main)
+  is_desk = (co.viewport_size or {}).get('width', 0) >= 1024
+  panel = '#deskInboxAside' if is_desk else 'main'
+  co.goto(B+'#/coach/inbox')
+  co.wait_for_selector(f'{panel}:has-text("Cảnh báo")' if is_desk else 'h1:has-text("Hộp việc")')
+  co.wait_for_selector(f'{panel}:has-text("Cảnh báo")')
+  t=co.inner_text(panel)
   ok('19 hộp việc: cảnh báo đau + bỏ 2 buổi tuần trước', 'Gối trái (3/5)' in t and 'Bỏ 2/2 buổi tuần trước' in t)
-  ok('20 thứ tự: cảnh báo → buổi chưa xem', t.index('Cảnh báo')<t.index('Buổi vừa xong chưa xem'))
+  if is_desk:
+    ok('20 thứ tự: cảnh báo đau đứng trước bỏ buổi & tự mở s1', '#/coach/review/s1' in co.url and t.index('Đau') < t.index('Bỏ buổi'))
+  else:
+    ok('20 thứ tự: cảnh báo → buổi chưa xem', t.index('Cảnh báo')<t.index('Buổi vừa xong chưa xem'))
   ok('21 tab Hộp việc đã bật', co.get_attribute('.tabbar a:has-text("Hộp việc")','aria-disabled') is None)
-  co.reload();co.wait_for_selector('text=Cảnh báo')
+  co.reload();co.wait_for_selector(f'{panel}:has-text("Cảnh báo")')
   ok('22 mở lại hộp việc không nhân đôi cảnh báo bỏ buổi', len([a for a in DB(co)['alerts'] if a['kind']=='missed'])==1)
   # 9. Xem phiếu + gợi ý + áp dụng
-  co.click('main a:has-text("Buổi hôm nay") >> nth=0');co.wait_for_selector('h1:has-text("Buổi hôm nay")')
+  if is_desk:
+    co.click(f'{panel} a[href="#/coach/review/s1"] >> nth=0')
+  else:
+    co.click(f'{panel} a:has-text("Buổi hôm nay") >> nth=0')
+  co.wait_for_selector('h1:has-text("Buổi hôm nay")')
   co.wait_for_selector('text=Squat tạ đòn', timeout=4000)
   t=co.inner_text('main')
   ok('23 phiếu coach: khối lượng 2.760 kg + 1RM ước tính squat', '2.760 kg' in t and 'Squat tạ đòn' in t and '80 kg' in t)
@@ -183,10 +194,16 @@ try:
   co.click('[data-apply="0"]');co.wait_for_selector('text=Đã đặt 65 kg')
   ok('27 áp dụng: squat buổi tuần sau = 65 kg', [i for i in DB(co)['block_items'] if i['id']=='n_sq'][0]['load_kg']==65)
   co.click('#seen');co.wait_for_selector('.badge:has-text("Đã xem")')
-  co.goto(B+'#/coach/inbox');co.wait_for_selector('h1:has-text("Hộp việc")');co.wait_for_timeout(300)
-  ok('28 bấm Đã xem → buổi rời hộp việc', 'Buổi vừa xong chưa xem' not in co.inner_text('main'))
-  n0=co.locator('[data-resolve]').count();co.click('[data-resolve] >> nth=0');co.wait_for_selector('text=Đã đóng cảnh báo.');co.wait_for_timeout(300)
-  ok('29 "Đã xử lý" → cảnh báo biến mất', co.locator('[data-resolve]').count()==n0-1)
+  co.goto(B+'#/coach/inbox')
+  if is_desk:
+    co.wait_for_selector('#deskInboxAside', timeout=5000); co.wait_for_timeout(400)
+    ok('28 bấm Đã xem → buổi rời hộp việc', 'Buổi vừa xong chưa xem' not in co.inner_text(panel))
+  else:
+    co.wait_for_selector('h1:has-text("Hộp việc")'); co.wait_for_timeout(300)
+    ok('28 bấm Đã xem → buổi rời hộp việc', 'Buổi vừa xong chưa xem' not in co.inner_text(panel))
+  res_sel = '[data-dki-resolve]' if is_desk else '[data-resolve]'
+  n0=co.locator(res_sel).count();co.click(f'{res_sel} >> nth=0');co.wait_for_selector('text=Đã đóng cảnh báo.');co.wait_for_timeout(300)
+  ok('29 "Đã xử lý" → cảnh báo biến mất', co.locator(res_sel).count()==n0-1)
   # 10. Bảo mật (API)
   r=cl.evaluate("""async()=>{const m=await import('/coach/js/supabaseClient.js');const db=await m.sb();
      const a=await db.from('messages').select('*').eq('client_id','b1');

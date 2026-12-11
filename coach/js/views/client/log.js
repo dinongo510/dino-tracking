@@ -146,6 +146,20 @@ function oscBeep() {
 }
 
 export async function clientSessionView({ params, profile }) {
+  if (params.id === 'today') {
+    const [{ todayISO }, { sessionsOn }] = await Promise.all([
+      import('../../lib/plan.js'),
+      import('../../lib/planStore.js'),
+    ]);
+    const list = await sessionsOn(profile.id, todayISO()).catch(() => []);
+    const picked = list.find((x) => !x.adhoc) || list[0];
+    if (!picked) {
+      clientTabs();
+      render('<div class="card"><h2>Hôm nay chưa có buổi tập theo lịch</h2><p class="muted small">Bạn có thể thêm buổi tự do hoặc xem lại lịch tuần.</p><div class="row" style="gap:8px;margin-top:12px"><a class="btn btn--primary" href="#/client/adhoc/new">Thêm buổi tự do</a><a class="btn btn--ghost" href="#/client/plan">Lịch tập</a></div></div>');
+      return;
+    }
+    params = { ...params, id: picked.id };
+  }
   const [{ session: s, phase }, exList] = await Promise.all([loadSession(params.id), loadExercises()]);
   // Coach chỉ ghi phiếu ở buổi PT tại chỗ hoặc buổi của chính mình ("Tập của tôi"); buổi khác → trang xem kết quả
   const isCoach = profile.role === 'coach', own = s.client_id === profile.id, coachPT = isCoach && !own && s.mode === 'pt';
