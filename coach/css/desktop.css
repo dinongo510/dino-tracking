@@ -140,6 +140,16 @@
   /* ---------- Màn ghi buổi: thanh nghỉ không che thanh bên ---------- */
   .restbar, .minibar { left: calc(50% + var(--dk-side) / 2); bottom: 28px; }
 
+  /* ---------- Màn chào trên màn ngang: video/poster dọc 9:16 đặt giữa, không phóng to cắt logo ---------- */
+  html:root:not([data-skin="pixel"]) #introSplash .intro-video {
+    left: 50%; right: auto; width: min(100%, calc(100vh * 9 / 16)); height: 100%;
+    transform: translateX(-50%) scale(.9); transform-origin: 50% 46%;
+  }
+  html:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img,
+  html:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+    width: min(100%, calc(100vh * 9 / 16)); height: 100%; flex: none;
+  }
+
   /* ---------- Skin Pixel: thanh bên vuông vức ---------- */
   :root[data-skin="pixel"] .tabbar { background: var(--px-bg, #1D2B53); border-right: 2px solid var(--px-line, #000); border-radius: 0; box-shadow: none; }
   :root[data-skin="pixel"] .tabbar a { border-radius: 0; }
