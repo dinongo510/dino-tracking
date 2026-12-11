@@ -170,7 +170,7 @@ export function initDeskInbox() {
   document.addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('dk-inbox') || !isDesktop()) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-    if (isTypingTarget(document.activeElement) || document.querySelector('dialog[open], .tools-overlay')) return;
+    if (isTypingTarget(document.activeElement) || document.querySelector('dialog[open], .tools-overlay, [role="dialog"]:not([hidden])')) return;
     const k = e.key;
     if (k === 'j' || k === 'J') { e.preventDefault(); go(1); }
     else if (k === 'k' || k === 'K') { e.preventDefault(); go(-1); }

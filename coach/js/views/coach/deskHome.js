@@ -652,7 +652,7 @@ export function bindDeskHome({ profile, clients, rows, getGroups, renderAction, 
   const onKey = (e) => {
     if (!document.getElementById('deskHome')) { document.removeEventListener('keydown', onKey); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-    if (isTypingTarget(document.activeElement) || document.querySelector('dialog[open], .tools-overlay, .sheet-overlay')) return;
+    if (isTypingTarget(document.activeElement) || document.querySelector('dialog[open], .tools-overlay, .sheet-overlay, [role="dialog"]:not([hidden])')) return;
     const k = e.key;
     if (k === 'ArrowDown' || k === 'j' || k === 'J') { e.preventDefault(); step(1); }
     else if (k === 'ArrowUp' || k === 'k' || k === 'K') { e.preventDefault(); step(-1); }
