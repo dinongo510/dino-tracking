@@ -4,10 +4,11 @@ import { prePainAreas } from '../../lib/painSafety.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises } from '../../lib/exercises.js';
-import { DAY_VI, itemSummary, blockSummary } from '../../lib/plan.js';
+import { DAY_VI, addDays, todayISO, itemSummary, blockSummary } from '../../lib/plan.js';
 import { loadSession } from '../../lib/planStore.js';
 import { grade, sessionStats, suggestions, rowKind, toClock, pace } from '../../lib/sessionLog.js';
-import { loadLogs, loadFeedback, markReviewed, nextItemFor, setItemLoad } from '../../lib/logStore.js';
+import { loadLogs, loadFeedback, markReviewed, nextItemFor, setItemLoad, unreadBySession } from '../../lib/logStore.js';
+import { analyzeSessionProblems, computeSlowItemIds } from '../../lib/inboxModel.js';
 import { useForSession } from '../../lib/packageStore.js';
 import { renderChat } from '../shared/chat.js';
 import { LEVEL_LABEL_VI } from '../../lib/readiness.js';
@@ -24,9 +25,31 @@ export async function coachReviewView({ params, profile }) {
   const [{ session: s, phase }, exList] = await Promise.all([loadSession(params.id), loadExercises()]);
   const exById = new Map(exList.map((e) => [e.id, e]));
   const items = s.blocks.flatMap((b) => b.items);
-  const [logs, fb, { data: client }, runImport] = await Promise.all([loadLogs(items.map((i) => i.id)), loadFeedback(s.id),
+  const [logs, fb, { data: client }, runImport, unreadMap] = await Promise.all([
+    loadLogs(items.map((i) => i.id)),
+    loadFeedback(s.id),
     (await sb()).from('profiles').select('id, full_name').eq('id', s.client_id).single(),
-    loadRunImportForSession(s.id).catch(() => null)]);
+    loadRunImportForSession(s.id).catch(() => null),
+    unreadBySession(profile.id, s.client_id).catch(() => ({})),
+  ]);
+  const db = await sb();
+  const from60 = addDays(todayISO(), -60);
+  const [recentMsgs, trackedLifts, histSess, recentLogs] = await Promise.all([
+    db.from('messages').select('author_id').eq('context_type', 'session').eq('context_id', s.id).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+    db.from('tracked_lifts').select('client_id, exercise_id').eq('client_id', s.client_id).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+    db.from('sessions').select('id, client_id, scheduled_on').eq('client_id', s.client_id).gte('scheduled_on', from60).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+    db.from('set_logs').select('client_id, block_item_id, exercise_id, reps, load_kg, rpe, done, logged_at').eq('client_id', s.client_id).gte('logged_at', from60).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+  ]);
+  let slowItemIds = new Set();
+  try {
+    const histSids = [...new Set([...histSess.map((x) => x.id), s.id])];
+    const allBlks = histSids.length ? await db.from('session_blocks').select('id, session_id').in('session_id', histSids).then((r) => (r.error ? [] : (r.data || []))) : [];
+    const allBlkToSess = Object.fromEntries(allBlks.map((b) => [b.id, b.session_id]));
+    const allBlkIds = allBlks.map((b) => b.id);
+    const allItems = allBlkIds.length ? await db.from('block_items').select('id, block_id, exercise_id, progression_rule').in('block_id', allBlkIds).then((r) => (r.error ? [] : (r.data || []))) : [];
+    const sessById = Object.fromEntries([...histSess, s].map((x) => [x.id, x]));
+    slowItemIds = computeSlowItemIds({ targetItems: items, blockToSession: allBlkToSess, sessById, allItems, recentLogs, trackedLifts });
+  } catch { /* */ }
   const st = sessionStats(s, logs, exById), sug = suggestions(s, logs, exById);
   const use = s.mode === 'pt' ? await useForSession(s.id).catch(() => null) : null;
   const anyLog = Object.values(logs).some((a) => a.some((l) => l.done !== false));
@@ -35,11 +58,26 @@ export async function coachReviewView({ params, profile }) {
   const swappedList = Object.values(logs).flat().filter((l) => l.swapped_from);
   const hasPainSwap = swappedList.some((l) => l.swap_reason === 'Đau/khó chịu' || l.swap_reason === 'pain');
   const tip = (fb?.completed || anyLog) && prePainAreas(fb).length > 0; // DINO-051
+  const analysis = analyzeSessionProblems({
+    fb,
+    items,
+    logsByItem: logs,
+    painSwap: hasPainSwap,
+    hasUnread: Boolean(unreadMap?.[s.id]?.length),
+    hasClientMsg: recentMsgs.some((m) => m.author_id && m.author_id !== profile.id),
+    slowItemIds,
+  });
 
   render(`<div id="rv">
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><a class="btn btn--ghost small" href="#/coach/inbox">← Hộp việc</a> <a class="btn btn--ghost small" href="${phase ? `#/coach/client/${s.client_id}/plan?phase=${phase.id}` : `#/coach/client/${s.client_id}/plan`}">Giáo án</a> <a class="btn btn--ghost small" href="#/coach/session/${s.id}">Sửa buổi</a></div>
     <h1 style="margin-bottom:0">${esc(client?.full_name || 'Khách')} · ${esc(s.title || 'Buổi tập')}</h1>
     <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.adhoc ? ' · <span class="badge">Ngoài lịch</span>' : ` · tuần ${s.week_no} · ${esc(phase?.name || '')}`}</p>
+    ${analysis.flags.length ? `<div class="card card--flag" id="rvProblemsBox">
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <strong>Vấn đề (${analysis.flags.length})</strong>
+        ${analysis.flags.map((fl) => `<span class="badge badge--hot" style="font-size:11px">${esc(fl)}</span>`).join(' ')}
+      </div>
+    </div>` : ''}
     ${s.mode === 'pt' ? `<div class="card card--hi row row--between" style="flex-wrap:wrap"><span><strong style="color:var(--tint)">Buổi PT tại chỗ</strong>
       <span class="small muted">· ${use ? `đã trừ gói ngày ${dm(use.used_on)}` : 'chưa trừ gói'}</span></span>
       <a class="btn btn--primary small" href="#/client/session/${s.id}">${fb?.completed ? 'Sửa kết quả' : 'Ghi kết quả buổi PT →'}</a></div>` : ''}
@@ -83,15 +121,23 @@ export async function coachReviewView({ params, profile }) {
         const actualEx = swappedLog ? (exById.get(swappedLog.exercise_id) || origEx) : origEx;
         const isPainSwap = swappedLog && (swappedLog.swap_reason === 'Đau/khó chịu' || swappedLog.swap_reason === 'pain');
         const kind = rowKind(b, it, actualEx);
-        return `<div style="margin-top:10px">
-          <div><strong>${esc(actualEx?.name_en || actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span></div>
+        const isProbItem = analysis.flaggedItemIds.has(it.id);
+        return `<div class="${isProbItem ? 'rv-problem-item' : ''}" data-rv-item="${esc(it.id)}" style="margin-top:10px">
+          <div><strong>${esc(actualEx?.name_en || actualEx?.name_vi || 'Bài tập')}</strong> <span class="small muted">· mục tiêu ${esc(itemSummary(it))}</span>${isProbItem ? ' <span class="badge badge--hot" style="font-size:10px">Cần chú ý</span>' : ''}</div>
           ${swappedLog ? `<div style="margin-top:2px"><span class="badge ${isPainSwap ? 'badge--flag' : ''}" style="font-size:11px">Đã đổi: ${esc(origEx?.name_en || origEx?.name_vi || '')} → ${esc(actualEx?.name_en || actualEx?.name_vi || '')} (${esc(swapReasonLabel(swappedLog.swap_reason))})</span></div>` : ''}
           ${ls.length ? `<table style="width:100%;border-collapse:collapse;margin-top:4px" class="small"><tbody>${ls.map((l) => { const g = grade(it, l);
+            const isProbSet = analysis.flaggedSetKeys.has(`${it.id}:${l.set_no}`);
             const val = kind === 'run' ? `${l.distance_m ?? '–'} m · ${toClock(l.duration_sec) || '–'}${pace(l.distance_m, l.duration_sec) ? ' · ' + pace(l.distance_m, l.duration_sec) + '/km' : ''}${l.avg_hr ? ' · HR ' + l.avg_hr : ''}`
               : kind === 'timed' ? `${l.duration_sec ?? '–'} giây` : `${l.reps ?? '–'} rep${l.load_kg != null ? ' × ' + Number(l.load_kg) + ' kg' : ''}${l.rpe != null ? ' · RPE ' + Number(l.rpe) : ''}`;
-            return `<tr style="background:${COLOR[g] || ''}"><td style="padding:4px 6px;width:56px">Hiệp ${l.set_no}</td><td style="padding:4px 6px">${val}</td><td style="padding:4px 6px;text-align:right">${GRADE_VI[g] || ''}</td></tr>`; }).join('')}</tbody></table>`
+            return `<tr class="${isProbSet ? 'rv-problem-set' : ''}" style="${isProbSet ? '' : `background:${COLOR[g] || ''}`}"><td style="padding:4px 6px;width:56px">Hiệp ${l.set_no}</td><td style="padding:4px 6px">${val}</td><td style="padding:4px 6px;text-align:right">${GRADE_VI[g] || ''}</td></tr>`; }).join('')}</tbody></table>`
             : '<div class="small muted">Chưa ghi.</div>'}</div>`; }).join('')}</div>`).join('')}
     <div id="chat"></div></div>`);
+
+  if (analysis.flaggedItemIds.size) {
+    requestAnimationFrame(() => {
+      document.querySelector('.rv-problem-item')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
 
   $('#seen')?.addEventListener('click', async (e) => {
     await busy(e.currentTarget, async () => { try { await markReviewed(s.id); toast('Đã đánh dấu xem.'); coachReviewView({ params, profile }); } catch (err) { toast(viError(err), 'error'); } });

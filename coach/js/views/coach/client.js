@@ -204,14 +204,14 @@ export async function coachClientView({ params, profile }) {
         </div>
         <div style="flex:1;min-width:0">
           <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-            <h1 style="margin:0;font-size:20px">${isSelfProfile ? 'Tập của tôi' : esc(c.full_name || '(chưa có tên)')}</h1>
+            <h1 style="margin:0;font-size:20px">${isSelfProfile ? 'Dino Training' : esc(c.full_name || '(chưa có tên)')}</h1>
             ${isSelfProfile
               ? '<span class="badge badge--ok">Bạn</span>'
               : `<span class="badge ${isActivated ? 'badge--ok' : 'badge--warn'}" id="clientActivationBadge">${isActivated ? 'Đã kích hoạt' : 'Đã mời · chưa đăng nhập'}</span>`}
           </div>
           <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isSelfProfile ? esc(c.full_name || 'Lịch tập cá nhân') : `${esc(shortGoal)}${c.phone ? ` · ${esc(c.phone)}` : ''}`}</div>
         </div>
-        ${isSelfProfile ? '<button type="button" class="btn btn--primary small" id="btnEnterSelfMode" style="flex:none">Vào tập</button>' : ''}
+        ${isSelfProfile ? '<button type="button" class="btn btn--primary small" id="btnEnterSelfMode" style="flex:none">Vào Dino Training</button>' : ''}
       </div>
       ${!isSelfProfile && !isActivated ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" id="btnClientResendInvite">Gửi lại lời mời</button></div>` : ''}
       <div class="hscroll-wrap" id="clientChipsWrap">
@@ -219,13 +219,13 @@ export async function coachClientView({ params, profile }) {
           ${!isSelfProfile ? `<span class="chip ${pkgChipLow ? 'chip--danger' : ''}" data-status-chip="pkg">${esc(pkgChipText)}</span>` : ''}
           <span class="chip" data-status-chip="train">Tuân thủ 7 ngày ${trainPct != null ? `${trainPct}%` : '—'}</span>
           <span class="chip" data-status-chip="eat">Ăn đúng 7 ngày ${eatPct != null ? `${eatPct}%` : '—'}</span>
-          ${!isSelfProfile ? `<span class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount">${attnList.length} cảnh báo</span>` : ''}
+          ${!isSelfProfile ? (alertsRes?.length ? `<a class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount" href="#/coach/alert/${esc(alertsRes[0].id)}" style="text-decoration:none">${attnList.length} cảnh báo</a>` : `<span class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount">${attnList.length} cảnh báo</span>`) : ''}
           <span class="chip" data-status-chip="checkin">Check-in: ${ciThisWeek ? 'đã gửi' : 'chưa gửi tuần này'}</span>
         </div>
       </div>
     </div>
     <div class="client-tabs-sticky" id="clientTabsBar" data-tour="coach-client-tabs">
-      <div class="client-sticky-name" id="clientStickyName">${isSelfProfile ? 'Tập của tôi' : esc(c.full_name || '(chưa có tên)')}</div>
+      <div class="client-sticky-name" id="clientStickyName">${isSelfProfile ? 'Dino Training' : esc(c.full_name || '(chưa có tên)')}</div>
       <div class="hscroll-wrap" id="clientTabsWrap">
         <nav class="seg client-tabs" role="tablist" aria-label="Mục quản lý khách" data-noswipe>
           ${CLIENT_TABS.map(([k, label]) => `<button type="button" class="seg-btn${activeTab === k ? ' active' : ''}" role="tab" data-client-tab="${k}" aria-selected="${activeTab === k}">${label}</button>`).join('')}
@@ -360,6 +360,7 @@ export async function coachClientView({ params, profile }) {
     const renderClientAction = (act, isPrimary) => {
       if (!act) return '';
       const cls = `btn attn-btn ${isPrimary ? 'btn--primary' : 'btn--ghost'}`;
+      if (act.kind === 'alert' && act.alertId) return `<a class="${cls}" href="#/coach/alert/${esc(act.alertId)}">${esc(act.label)}</a>`;
       if (act.kind === 'chat') return `<button type="button" class="${cls}" data-attn-act="chat" data-tpl="${esc(act.templateKey || '')}">${esc(act.label)}</button>`;
       if (act.kind === 'review' && act.sessionId) return `<a class="${cls}" href="#/coach/review/${esc(act.sessionId)}">${esc(act.label)}</a>`;
       if (act.kind === 'package') return `<button type="button" class="${cls}" data-attn-act="pkg">${esc(act.label)}</button>`;
@@ -389,7 +390,7 @@ export async function coachClientView({ params, profile }) {
           ${g.reasons.map((it) => `
             <li class="attn-reason" data-attn-rule="${esc(it.rule)}">
               <span class="attn-dot attn-dot--${esc(it.level)}" aria-hidden="true"></span>
-              <span class="attn-reason__txt">${esc(it.reason)}</span>
+              ${it.alertId ? `<a class="attn-reason__txt" href="#/coach/alert/${esc(it.alertId)}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${esc(it.reason)}</a>` : `<span class="attn-reason__txt">${esc(it.reason)}</span>`}
             </li>
           `).join('')}
         </ul>
@@ -519,7 +520,7 @@ export async function coachClientView({ params, profile }) {
           <div class="row" data-tour="coach-training-actions" style="gap:6px;flex-wrap:wrap">
             <a class="btn btn--primary small" href="#/coach/client/${id}/plan">Giáo án tập luyện →</a>
             <a class="btn small" href="#/client/adhoc/new?client=${id}&mode=${isSelfProfile ? 'self' : 'pt'}">+ Buổi ngoài lịch</a>
-            ${isSelfProfile ? '<button type="button" class="btn small" id="btnSelfTabWorkout">Vào tập</button>' : ''}
+            ${isSelfProfile ? '<button type="button" class="btn small" id="btnSelfTabWorkout">Vào Dino Training</button>' : ''}
           </div>
         </div>
       </div>
@@ -805,7 +806,7 @@ export async function coachClientView({ params, profile }) {
       await renderPackages($('#pkg'), c).catch((e) => { $('#pkg').innerHTML = `<p class="small muted">Chưa tải được gói tập (${esc(e.message || e)}).</p>`; });
     }
     await renderBody($('#body'), id, profile.id);
-    await renderPhotos($('#photos'), id, profile.id);
+    await renderPhotos($('#photos'), id, profile.id, { isCoach: true, clientName: c.full_name || 'khach' });
   }
 
   async function openTab(tabKey) {

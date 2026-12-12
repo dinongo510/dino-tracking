@@ -29,20 +29,20 @@ test('inboxModel: phân loại buổi Bình thường vs Bất thường & lý d
   assert.equal(isNormalSession(normalFb), true);
   assert.deepEqual(sessionFlagReasons(normalFb), []);
 
-  // RPE <= 8 vẫn bình thường; RPE > 8 là bất thường
-  assert.equal(isNormalSession({ ...normalFb, session_rpe: 8 }), true);
-  assert.equal(isNormalSession({ ...normalFb, session_rpe: 8.5 }), false);
-  assert.deepEqual(sessionFlagReasons({ ...normalFb, session_rpe: 8.5 }), ['RPE 8,5']);
+  // RPE < 9 vẫn bình thường; RPE >= 9 hoặc set RPE >= 9.5 là bất thường (DINO-060)
+  assert.equal(isNormalSession({ ...normalFb, session_rpe: 8.5 }), true);
+  assert.equal(isNormalSession({ ...normalFb, session_rpe: 9 }), false);
+  assert.ok(sessionFlagReasons({ ...normalFb, session_rpe: 9 }).includes('RPE cao'));
 
   // Đau trước buổi vẫn tập xong -> Tập khi đang đau
   const painPre = { ...normalFb, readiness: { level: 'yellow', pain: ['Vai'] } };
   assert.equal(isNormalSession(painPre), false);
   assert.ok(sessionFlagReasons(painPre).includes('Tập khi đang đau'));
 
-  // Đau sau buổi -> Có đau
+  // Đau sau buổi -> Đau
   const painPost = { ...normalFb, pain: ['Khớp gối'] };
   assert.equal(isNormalSession(painPost), false);
-  assert.ok(sessionFlagReasons(painPost).includes('Có đau'));
+  assert.ok(sessionFlagReasons(painPost).includes('Đau'));
 
   // Readiness đỏ -> bất thường
   assert.equal(isNormalSession({ ...normalFb, readiness: { level: 'red' } }), false);
@@ -98,23 +98,21 @@ test('inboxModel: 10 khách x 3 buổi (2 bất thường), gom theo khách, cũ
     sevenDaysAgo,
   });
 
-  // Tổng 30 buổi: 2 bất thường trong 7 ngày (c1 đau, c2 RPE 9), 1 bình thường gắn tin chưa đọc (c3 s-3-1) -> 3 urgentSessions
-  // 1 buổi cũ >7 ngày (c10 s-3-3) -> olderSessions (1)
-  // Còn lại 26 buổi bình thường trong 7 ngày -> normalSessions
-  assert.equal(out.sessionRecords.length, 30);
+  // Tổng 30 buổi: 2 bất thường trong 7 ngày (c1 đau, c2 RPE 9), 1 buổi có tin chưa đọc (c3 s-3-1) -> 3 buổi có vấn đề
+  // 27 buổi bình thường được tách sang autoReviewSessionIds (KHÔNG hiện trong Hộp việc)
+  assert.equal(out.sessionRecords.length, 3);
   assert.equal(out.urgentSessions.length, 3);
-  assert.equal(out.olderSessions.length, 1);
-  assert.equal(out.normalSessions.length, 26);
+  assert.equal(out.autoReviewSessionIds.length, 27);
+  assert.equal(out.normalSessions.length, 0);
 
-  // Badge chỉ đếm: msg (1) + checkin (1) + buổi bất thường (2) = 4; KHÔNG đếm trùng tin chưa đọc và KHÔNG cộng 26 buổi bình thường
+  // Badge chỉ đếm: msg (1) + checkin (1) + buổi bất thường (2) = 4; KHÔNG đếm trùng tin chưa đọc và KHÔNG cộng 27 buổi bình thường
   assert.equal(out.badgeCount, 4);
 
-  // Khách 4 (3 buổi bình thường trong 7 ngày) gom 1 nhóm với summaryText chứa "3 buổi chưa xem · RPE TB 7"
-  const c4Group = out.normalClientGroups.find((g) => g.clientId === 'c4');
-  assert.ok(c4Group);
-  assert.equal(c4Group.count, 3);
-  assert.equal(c4Group.avgRpe, 7);
-  assert.match(c4Group.summaryText, /3 buổi chưa xem · RPE TB 7/);
+  // c1 được gom nhóm với thông tin 1 buổi có vấn đề
+  const c1Group = out.urgentClientGroups.find((g) => g.clientId === 'c1');
+  assert.ok(c1Group);
+  assert.equal(c1Group.count, 1);
+  assert.match(c1Group.summaryText, /1 buổi có vấn đề/);
 
   // isOlderThan7Days check
   assert.equal(isOlderThan7Days('2026-12-01', sevenDaysAgo), true);
@@ -217,10 +215,10 @@ test('UI Coach sạch: plan rút gọn nút, session accordion + bảng desktop,
   assert.doesNotMatch(session, /:has\(/, 'session.js không dùng CSS :has() trong JS');
   assert.doesNotMatch(readFileSync('coach/js/views/coach/client.js', 'utf8'), /:has\(/, 'client.js không dùng CSS :has() trong JS');
 
-  assert.equal(ver.version, 'v85');
-  assert.equal(ver.appVersion, '0.53');
-  assert.match(sw, /VERSION = 'dcoach-v85'/);
+  assert.equal(ver.version, 'v86');
+  assert.equal(ver.appVersion, '0.54');
+  assert.match(sw, /VERSION = 'dcoach-v86'/);
   assert.match(sw, /\/coach\/js\/lib\/inboxModel\.js/);
-  assert.match(readFileSync('coach/js/lib/appUpdate.js', 'utf8'), /RUNNING_VERSION = 'v85'/);
-  assert.equal(log[0].version, 'v85');
+  assert.match(readFileSync('coach/js/lib/appUpdate.js', 'utf8'), /RUNNING_VERSION = 'v86'/);
+  assert.equal(log[0].version, 'v86');
 });

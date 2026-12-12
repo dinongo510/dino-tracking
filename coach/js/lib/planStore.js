@@ -212,3 +212,10 @@ export async function deleteAdhocSession(sessionId) {
   const db = await sb();
   must(await db.from('sessions').delete().eq('id', sessionId));
 }
+
+/** Cập nhật từng bài tập trong bản đồ tăng tiến (DINO-060) */
+export async function batchUpdateBlockItems(patches = []) {
+  if (!patches.length) return;
+  const db = await sb();
+  await Promise.all(patches.map(({ id, patch }) => db.from('block_items').update(patch).eq('id', id).then(must)));
+}

@@ -144,7 +144,7 @@ export async function coachHomeView({ profile }) {
     ? await Promise.all([
         db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
         db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
-        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, note, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
         db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
         db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
@@ -157,6 +157,8 @@ export async function coachHomeView({ profile }) {
   const unreadClientMsgs = new Set(attnMsgs.filter((m) => m.author_id !== profile.id && !m.read_at).map((m) => m.context_id)).size;
   const unrepliedCiCount = attnCi.filter((c) => !c.coach_reply).length;
   coachTabs(totalAlerts + abnormalUnrev + unreadClientMsgs + unrepliedCiCount);
+  const firstAlertByClient = new Map();
+  for (const al of attnAlerts) if (al?.client_id && !firstAlertByClient.has(al.client_id)) firstAlertByClient.set(al.client_id, al.id);
 
   const slotsByClient = {};
   for (const sl of attnSlots) slotsByClient[sl.client_id] = (slotsByClient[sl.client_id] || 0) + 1;
@@ -230,13 +232,13 @@ export async function coachHomeView({ profile }) {
           </div>
           <div style="flex:1;min-width:0">
             <div class="row" style="gap:6px;align-items:center">
-              <strong style="font-size:15px">Tập của tôi</strong>
+              <strong style="font-size:15px">Dino Training</strong>
               <span class="badge">Bạn</span>
             </div>
             <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${selfProfile.phaseName ? `${esc(selfProfile.phaseName)} · ${selfProfile.weeks} tuần` : 'Soạn giáo án & lịch tập cá nhân'}</div>
           </div>
         </a>
-        <button type="button" class="btn btn--primary small" id="self" data-tour="coach-self-btn">Vào tập</button>
+        <button type="button" class="btn btn--primary small" id="self" data-tour="coach-self-btn">Vào Dino Training</button>
       </div>
     </div>
 
@@ -253,7 +255,7 @@ export async function coachHomeView({ profile }) {
               <div class="row row--between" style="flex-wrap:wrap;gap:6px">
                 <div class="row" style="gap:6px">
                   <a href="#/coach/client/${r.id}" style="color:var(--text);text-decoration:none"><strong>${esc(r.name)}</strong></a>
-                  ${r.alerts ? `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>` : ''}
+                  ${r.alerts ? (firstAlertByClient.get(r.id) ? `<a href="#/coach/alert/${esc(firstAlertByClient.get(r.id))}" class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px;text-decoration:none">${icon('alert', 12)} ${r.alerts}</a>` : `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>`) : ''}
                 </div>
                 <div class="row" style="gap:4px">
                   <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>
@@ -287,6 +289,7 @@ export async function coachHomeView({ profile }) {
   const renderHomeAction = (act, cid, isPrimary) => {
     if (!act) return '';
     const cls = `btn attn-btn ${isPrimary ? 'btn--primary' : 'btn--ghost'}`;
+    if (act.kind === 'alert' && act.alertId) return `<a class="${cls}" href="#/coach/alert/${esc(act.alertId)}">${esc(act.label)}</a>`;
     if (act.kind === 'chat') return `<button type="button" class="${cls}" data-attn-msg="${esc(cid)}" data-tpl="${esc(act.templateKey || '')}">${esc(act.label)}</button>`;
     if (act.kind === 'review' && act.sessionId) return `<a class="${cls}" href="#/coach/review/${esc(act.sessionId)}">${esc(act.label)}</a>`;
     if (act.kind === 'package') return `<a class="${cls}" href="#/coach/client/${esc(cid)}?tab=profile">${esc(act.label)}</a>`;
@@ -327,7 +330,7 @@ export async function coachHomeView({ profile }) {
                   ${g.reasons.map((r) => `
                     <li class="attn-reason" data-attn-rule="${esc(r.rule)}">
                       <span class="attn-dot attn-dot--${esc(r.level)}" aria-hidden="true"></span>
-                      <span class="attn-reason__txt">${esc(r.reason)}</span>
+                      ${r.alertId ? `<a class="attn-reason__txt" href="#/coach/alert/${esc(r.alertId)}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${esc(r.reason)}</a>` : `<span class="attn-reason__txt">${esc(r.reason)}</span>`}
                     </li>
                   `).join('')}
                 </ul>

@@ -5,6 +5,7 @@ import { clientTabs } from './home.js';
 import { loadExercises, suggestExerciseSwaps, filterExercises, exerciseNameHtml, exName, MUSCLE_VI, EQUIP_VI } from '../../lib/exercises.js';
 import { loadPrefs, sortWithFavorites, effectiveVideo, videoEmbedUrl } from '../../lib/exercisePrefs.js';
 import { DAY_VI, SESSION_TYPE_VI, itemSummary, blockSummary, sessionTypeArt } from '../../lib/plan.js';
+import { clientWeekFocusLine } from '../../lib/progMap.js';
 import { loadSession, latestOhsa } from '../../lib/planStore.js';
 import { sessionStats, buildRows, rowKind, toClock, fromClock, pace, timerPlan, cuesAt, elapsedSecAt, PAIN_AREAS, TOTAL_BLOCKS, hasBlockTimer, timerStations, createTimerState, pauseTimerState, resumeTimerState, timerSnapshot } from '../../lib/sessionLog.js';
 import { e1rm } from '../../lib/formulas.js';
@@ -323,6 +324,7 @@ export async function clientSessionView({ params, profile }) {
     const completedStats = fb?.completed ? sessionStats(s, rowsOf, exById) : null;
     const eqTonnage = completedStats && completedStats.volume > 0 ? tonnageEquivalent(completedStats.volume) : null;
     const eqDist = completedStats && completedStats.km > 0 ? distanceEquivalent(completedStats.km) : null;
+    const weekFocus = !s.adhoc && phase ? clientWeekFocusLine(phase, s.week_no, [s]) : '';
 
     render(`<div id="log">
     <div class="row row--between" style="align-items:center;gap:8px;margin-bottom:4px">
@@ -334,6 +336,7 @@ export async function clientSessionView({ params, profile }) {
       <div style="flex:1;min-width:0">
         <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
         <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</p>
+        ${weekFocus ? `<p class="small" id="clientWeekFocus" style="margin:2px 0 0;color:var(--tint)">${esc(weekFocus)}</p>` : ''}
       </div>
       <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
         <img src="${sessionTypeArt(s.session_type, s.adhoc)}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">

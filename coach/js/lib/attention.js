@@ -165,7 +165,7 @@ export function computeAttentionItems({
         score: SEVERITY_SCORE[rule],
         label: RULE_LABEL_VI[rule],
         reason: al.message || RULE_LABEL_VI[rule],
-        actionKind: rule === 'pain' || rule === 'missed' ? 'chat' : (al.ref_id ? 'review' : 'plan'),
+        actionKind: 'alert',
         sessionId: al.ref_id || null,
         alertId: al.id,
         templateKey: RULE_TEMPLATE_SLUG[rule] || null,
@@ -424,6 +424,7 @@ export function sortAttentionItems(items = []) {
 
 function actionForItem(it) {
   if (!it) return null;
+  if (it.actionKind === 'alert' && it.alertId) return { kind: 'alert', label: 'Xem cảnh báo', alertId: it.alertId };
   if (it.actionKind === 'review' && it.sessionId) return { kind: 'review', label: 'Xem buổi', sessionId: it.sessionId };
   if (it.actionKind === 'package' || it.rule === 'package_low') return { kind: 'package', label: 'Gia hạn gói' };
   if (it.actionKind === 'progress' || it.rule === 'weight_swing') return { kind: 'progress', label: 'Tiến độ' };

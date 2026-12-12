@@ -32,7 +32,8 @@ export async function coachPlanView({ params, profile }) {
     || null; // ưu tiên chương trình có buổi tập; tránh kẹt ở nháp rỗng cũ
   const phases = program?.phases || [];
   const phase = phases.find((p) => p.id === qs.get('phase')) || phases.find((p) => p.status === 'draft') || phases[phases.length - 1] || null;
-  const reload = (phaseId) => { const h = `#/coach/client/${clientId}/plan${phaseId ? '?phase=' + phaseId : ''}`; if (location.hash === h) coachPlanView({ params, profile }); else location.hash = h; };
+  const reload = (phaseId, extra = '') => { const h = `#/coach/client/${clientId}/plan${phaseId ? '?phase=' + phaseId + (extra ? '&' + extra : '') : (extra ? '?' + extra : '')}`; if (location.hash === h) coachPlanView({ params, profile }); else location.hash = h; };
+  let planViewTab = qs.get('tab') === 'map' ? 'map' : 'weeks';
 
   const tplSelect = `<select name="tpl"><option value="">— Không dùng mẫu (tự soạn) —</option>${templates.map((t) => `<option value="${t.id}">${esc(t.name)} · ${t.weeks} tuần</option>`).join('')}</select>`;
 
@@ -98,6 +99,12 @@ export async function coachPlanView({ params, profile }) {
           </div>
         </div>
       </div>
+      ${phase ? `<div class="seg" id="planViewTabs" role="tablist" style="margin:10px 0">
+        <button type="button" class="seg-btn${planViewTab === 'weeks' ? ' active' : ''}" role="tab" data-plan-view="weeks" aria-selected="${planViewTab === 'weeks'}">Danh sách tuần</button>
+        <button type="button" class="seg-btn${planViewTab === 'map' ? ' active' : ''}" role="tab" data-plan-view="map" aria-selected="${planViewTab === 'map'}">Tăng tiến</button>
+      </div>` : ''}
+      <div id="planProgMapHost" ${planViewTab === 'map' && phase ? '' : 'hidden'}></div>
+      <div id="planWeeksHost" ${planViewTab === 'map' && phase ? 'hidden' : ''}>
       ${Array.from({ length: phase.weeks }, (_, i) => i + 1).map((w) => {
         const ss = phase.sessions.filter((s) => s.week_no === w).sort((a, b) => a.day_no - b.day_no);
         const start = sessionDate(phase.start_date, w, 1);
@@ -143,7 +150,7 @@ export async function coachPlanView({ params, profile }) {
           <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
             <a class="btn btn--ghost small" href="#/client/adhoc/new?client=${clientId}&date=${start}">+ Buổi ngoài lịch</a>
             ${w > 1 ? `<button class="btn btn--ghost small" data-copy="${w}">Chép tuần ${w - 1} sang</button>` : ''}</div></div>`;
-      }).join('')}` : '<div class="card"><p class="muted">Chưa có giai đoạn. Bấm "+ Giai đoạn".</p></div>'}`}
+      }).join('')}</div>` : '<div class="card"><p class="muted">Chưa có giai đoạn. Bấm "+ Giai đoạn".</p></div>'}`}
 
     <dialog id="dph"><form method="dialog" id="fph">
       <h2 id="tph">Giai đoạn mới</h2>
@@ -186,6 +193,35 @@ export async function coachPlanView({ params, profile }) {
   }
   const fromTemplate = (tplId) => { const t = templates.find((x) => x.id === tplId); return t ? templateToTree(t.payload, exByName, norm) : null; };
   const cleanTree = (sessions) => sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => ({ ...b, items: b.items.filter((i) => i.exercise_id) })) }));
+
+  const exById = new Map(exList.map((e) => [e.id, e]));
+  const openMapTab = async () => {
+    const mapHost = $('#planProgMapHost');
+    const weeksHost = $('#planWeeksHost');
+    if (!phase || !mapHost || !weeksHost) return;
+    weeksHost.hidden = true;
+    mapHost.hidden = false;
+    const { renderProgressionMapTab } = await import('./progMapView.js');
+    renderProgressionMapTab(mapHost, {
+      phase,
+      clientId,
+      exById,
+      onReload: (pid, opts) => reload(pid, opts?.tab === 'map' ? 'tab=map' : ''),
+    });
+  };
+  document.querySelectorAll('[data-plan-view]').forEach((b) => {
+    b.onclick = () => {
+      planViewTab = b.dataset.planView === 'map' ? 'map' : 'weeks';
+      document.querySelectorAll('[data-plan-view]').forEach((x) => {
+        const on = x.dataset.planView === planViewTab;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-selected', String(on));
+      });
+      if (planViewTab === 'map') openMapTab();
+      else { $('#planProgMapHost').hidden = true; $('#planWeeksHost').hidden = false; }
+    };
+  });
+  if (planViewTab === 'map' && phase) openMapTab();
 
   // ---- Dọn nháp rỗng / Huỷ chương trình nháp ----
   $('#btnCleanEmptyDrafts')?.addEventListener('click', async (e) => {

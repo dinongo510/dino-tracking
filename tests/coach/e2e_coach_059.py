@@ -165,9 +165,9 @@ def run_target(p, name, fake_base, port):
         pg.add_init_script("try{sessionStorage.setItem('dcoach_intro_shown','1')}catch{}")
         seed_page(pg, base, make_db(), desktop=False)
 
-        # 1) "Tập của tôi" ghim ở đầu & coach bị loại trừ khỏi số liệu khách (chỉ đếm 10 khách)
+        # 1) "Dino Training" ghim ở đầu & coach bị loại trừ khỏi số liệu khách (chỉ đếm 10 khách)
         pinned = pg.locator('#selfPinnedCard')
-        ok('M1: Thẻ Tập của tôi ghim trên Coach Home + badge Bạn', pinned.is_visible() and 'Tập của tôi' in pinned.inner_text() and 'Bạn' in pinned.inner_text())
+        ok('M1: Thẻ Dino Training ghim trên Coach Home + badge Bạn', pinned.is_visible() and 'Dino Training' in pinned.inner_text() and 'Bạn' in pinned.inner_text())
         main_text = pg.locator('main').inner_text()
         ok('M2: Coach không bị tính vào tổng số khách (10, không phải 11)', '10 đang tập' in main_text and '11 đang tập' not in main_text)
 
@@ -253,15 +253,11 @@ def run_target(p, name, fake_base, port):
         pg.goto(base + '#/coach/inbox')
         pg.wait_for_selector('#inboxFilters', timeout=8000)
 
-        # Kiểm tra 2 nhóm thu gọn Bình thường & Cũ hơn 7 ngày mặc định ĐÓNG
-        normal_open = pg.locator('#inboxNormalGroup').get_attribute('open')
-        older_open = pg.locator('#inboxOlderGroup').get_attribute('open')
-        ok('M10: Inbox nhóm Bình thường & Cũ hơn 7 ngày thu gọn mặc định', normal_open is None and older_open is None)
+        # DINO-060: buổi bình thường KHÔNG hiện ở Inbox (#inboxNormalGroup bị bỏ)
+        ok('M10: Inbox bỏ nhóm Bình thường và ẩn các buổi tập bình thường', pg.locator('#inboxNormalGroup').count() == 0)
 
-        # Nhóm Khách 04/05 trong Bình thường gom nhiều buổi thành 1 dòng + "RPE TB 7"
-        pg.locator('#inboxNormalGroup > summary').click()
-        norm_txt = pg.locator('#inboxNormalGroup').inner_text()
-        ok('M11: Inbox gom nhiều buổi theo khách (3 buổi chưa xem · RPE TB 7)', '3 buổi chưa xem · RPE TB 7' in norm_txt)
+        inbox_txt = pg.locator('main').inner_text()
+        ok('M11: Inbox nhóm khách có buổi vấn đề (1 buổi có vấn đề)', '1 buổi có vấn đề' in inbox_txt)
 
         # Lọc nhanh theo Check-in -> lưu dcoach_inbox_filter
         pg.locator('[data-inbox-filter="checkin"]').click()
@@ -269,14 +265,15 @@ def run_target(p, name, fake_base, port):
         saved_f = pg.evaluate("() => localStorage.getItem('dcoach_inbox_filter')")
         ok('M12: Filter nhanh Check-in lưu dcoach_inbox_filter & chỉ hiện Check-in', saved_f == 'checkin' and pg.locator('#inboxNormalGroup').count() == 0 and 'Check-in chờ trả lời' in pg.locator('main').inner_text())
 
-        # Trả về Tất cả & bấm "Đã xem tất cả" cho nhóm Bình thường -> xác nhận modal -> biến mất khỏi Bình thường
+        # Trả về Tất cả & bấm "Đã xem tất cả" ở 1 nhóm khách có vấn đề -> xác nhận modal -> cập nhật coach_reviewed
         pg.locator('[data-inbox-filter="all"]').click()
-        pg.wait_for_selector('#btnMarkAllNormal', timeout=5000)
-        pg.locator('#btnMarkAllNormal').click()
+        pg.wait_for_selector('[data-mark-batch]', timeout=5000)
+        before_batch_cnt = pg.locator('[data-mark-batch]').count()
+        pg.locator('[data-mark-batch]').first.click()
         pg.wait_for_selector('#confirmModal #dlgConfirm', timeout=5000)
         pg.locator('#confirmModal #dlgConfirm').click()
         pg.wait_for_timeout(300)
-        ok('M13: Đã xem tất cả nhóm Bình thường qua confirmModal -> cập nhật coach_reviewed & xóa nhóm', pg.locator('#inboxNormalGroup').count() == 0)
+        ok('M13: Đã xem tất cả qua confirmModal -> giảm nhóm chờ duyệt', pg.locator('[data-mark-batch]').count() < before_batch_cnt)
 
         # ---------- PART 2: Desktop 1440x900 ----------
         dpg = desk_ctx.new_page()
@@ -307,10 +304,8 @@ def run_target(p, name, fake_base, port):
 
         dpg.goto(base + '#/coach/inbox')
         dpg.wait_for_selector('#deskInboxAside [data-dki-filter]', timeout=8000)
-        dk_norm_open = dpg.locator('#dkiNormalWrap').get_attribute('open')
-        dk_older_open = dpg.locator('#dkiOlderWrap').get_attribute('open')
-        ok('D5: Desktop Inbox hiện chip lọc + thu gọn Bình thường / >7 ngày',
-           dpg.locator('#deskInboxAside [data-dki-filter]').count() >= 5 and dk_norm_open is None and dk_older_open is None)
+        ok('D5: Desktop Inbox hiện chip lọc + không có nhóm Bình thường',
+           dpg.locator('#deskInboxAside [data-dki-filter]').count() >= 5 and dpg.locator('#dkiNormalWrap').count() == 0)
 
         ok('Zero uncaught pageerror', not errs)
     finally:

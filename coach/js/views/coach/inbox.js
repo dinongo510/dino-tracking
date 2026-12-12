@@ -9,7 +9,7 @@ import { runningLoadAlert } from '../../lib/formulas.js';
 import { openAlerts, addAlerts, resolveAlert, unreadBySession, markSessionsReviewed } from '../../lib/logStore.js';
 import { unrepliedCheckins } from '../../lib/checkinStore.js';
 import { isSundayBackupDue, exportCoachBackupJson, triggerBackupDownload, markBackupDone, getLastBackupAt, formatBackupStatus } from '../../lib/backup.js';
-import { classifyInboxData, readInboxFilter, saveInboxFilter } from '../../lib/inboxModel.js';
+import { classifyInboxData, readInboxFilter, saveInboxFilter, formatFlagChips, computeSlowItemIds } from '../../lib/inboxModel.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -67,7 +67,7 @@ export async function collectInbox(profile) {
   const [alertsRaw, unreadRaw, fbsRaw, adhocRaw, aiFlaggedRaw] = await Promise.all([
     openAlerts(),
     unreadBySession(profile.id),
-    db.from('session_feedback').select('session_id, client_id, session_rpe, pain, readiness, completed, coach_reviewed, created_at').eq('coach_reviewed', false).order('created_at', { ascending: false }).then(must),
+    db.from('session_feedback').select('session_id, client_id, session_rpe, pain, readiness, note, completed, coach_reviewed, created_at').eq('coach_reviewed', false).order('created_at', { ascending: false }).then(must),
     db.from('sessions').select('id, client_id, title, day_no, scheduled_on, created_at, mode, session_type, adhoc').eq('adhoc', true).then(must).catch(() => []),
     db.from('ai_messages').select('id, client_id, role, content, flag, created_at').not('flag', 'is', null).gte('created_at', `${sevenDaysAgo}T00:00:00Z`).order('created_at', { ascending: false }).limit(20).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
   ]);
@@ -79,7 +79,7 @@ export async function collectInbox(profile) {
 
   const adhocCandidates = (adhocRaw || []).filter((s) => s.client_id !== profile.id);
   const adhocIds = adhocCandidates.map((s) => s.id);
-  const adhocFbs = adhocIds.length ? must(await db.from('session_feedback').select('session_id, coach_reviewed, completed, session_rpe, pain, readiness, created_at').in('session_id', adhocIds)) : [];
+  const adhocFbs = adhocIds.length ? must(await db.from('session_feedback').select('session_id, coach_reviewed, completed, session_rpe, pain, readiness, note, created_at').in('session_id', adhocIds)) : [];
   const adhocFbMap = new Map(adhocFbs.map((f) => [f.session_id, f]));
   const unreviewedAdhoc = adhocCandidates.filter((s) => !adhocFbMap.get(s.id)?.coach_reviewed);
 
@@ -96,26 +96,73 @@ export async function collectInbox(profile) {
 
   const fbs = (fbsRaw || []).filter((f) => f.client_id !== profile.id && !unreviewedAdhoc.some((a) => a.id === f.session_id) && (f.completed || (f.readiness?.level === 'red' && (f.readiness.at || f.created_at || '').slice(0, 10) >= sevenDaysAgo)));
   const sids = [...new Set([...Object.keys(unread), ...fbs.map((f) => f.session_id), ...alerts.map((a) => a.ref_id).filter(Boolean), ...unreviewedAdhoc.map((s) => s.id)])];
-  const sess = sids.length ? must(await db.from('sessions').select('id, title, day_no, scheduled_on, adhoc').in('id', sids)) : [];
+  const sess = sids.length ? must(await db.from('sessions').select('id, client_id, title, day_no, scheduled_on, adhoc').in('id', sids)) : [];
   const S = new Map(sess.map((s) => [s.id, s]));
   const name = (id) => clients.find((c) => c.id === id)?.full_name || 'Khách';
   for (const s of unreviewedAdhoc) if (!S.has(s.id)) S.set(s.id, s);
+
+  // DINO-060: Nạp block_items, set_logs, tin nhắn & lịch sử gần đây để phân loại đúng buổi có vấn đề
+  const targetSids = [...new Set([...fbs.map((f) => f.session_id), ...unreviewedAdhoc.map((s) => s.id)])];
+  const sessionItemsMap = new Map();
+  const sessionLogsMap = {};
+  const msgSessionIds = new Set();
+  let slowItemIds = new Set();
+  if (targetSids.length) {
+    try {
+      const cidsTarget = [...new Set([...fbs.map((f) => f.client_id), ...unreviewedAdhoc.map((s) => s.client_id)].filter(Boolean))];
+      const from60 = addDays(todayISO(), -60);
+      const [blks, recentMsgs, trackedLifts, histSess, recentLogs] = await Promise.all([
+        db.from('session_blocks').select('id, session_id').in('session_id', targetSids).then(must).catch(() => []),
+        db.from('messages').select('context_id, author_id').eq('context_type', 'session').in('context_id', targetSids).then(must).catch(() => []),
+        cidsTarget.length ? db.from('tracked_lifts').select('client_id, exercise_id').in('client_id', cidsTarget).then(must).catch(() => []) : [],
+        cidsTarget.length ? db.from('sessions').select('id, client_id, scheduled_on').in('client_id', cidsTarget).gte('scheduled_on', from60).then(must).catch(() => []) : [],
+        cidsTarget.length ? db.from('set_logs').select('client_id, block_item_id, exercise_id, reps, load_kg, rpe, done, swap_reason, logged_at').in('client_id', cidsTarget).gte('logged_at', from60).then(must).catch(() => []) : [],
+      ]);
+      for (const m of recentMsgs) if (m.author_id && m.author_id !== profile.id && m.context_id) msgSessionIds.add(m.context_id);
+      const blkMap = new Map(blks.map((b) => [b.id, b.session_id]));
+      const blkIds = blks.map((b) => b.id);
+      const targetItems = blkIds.length ? await db.from('block_items').select('id, block_id, exercise_id, reps_min, progression_rule').in('block_id', blkIds).then(must).catch(() => []) : [];
+      for (const it of targetItems) {
+        const sid = blkMap.get(it.block_id);
+        if (sid) { if (!sessionItemsMap.has(sid)) sessionItemsMap.set(sid, []); sessionItemsMap.get(sid).push(it); }
+      }
+      const histSids = [...new Set([...histSess.map((x) => x.id), ...targetSids])];
+      const allBlks = histSids.length ? await db.from('session_blocks').select('id, session_id').in('session_id', histSids).then(must).catch(() => []) : [];
+      const allBlkToSess = Object.fromEntries(allBlks.map((b) => [b.id, b.session_id]));
+      const allBlkIds = allBlks.map((b) => b.id);
+      const allItems = allBlkIds.length ? await db.from('block_items').select('id, block_id, exercise_id, progression_rule').in('block_id', allBlkIds).then(must).catch(() => []) : [];
+      const sessById = Object.fromEntries([...histSess, ...sess].map((s) => [s.id, s]));
+      for (const l of recentLogs) {
+        if (l.block_item_id) (sessionLogsMap[l.block_item_id] ||= []).push(l);
+      }
+      slowItemIds = computeSlowItemIds({ targetItems, blockToSession: allBlkToSess, sessById, allItems, recentLogs, trackedLifts });
+    } catch (e) { console.warn('inbox_analyze', e); }
+  }
+
   const sLabel = (id) => { const s = S.get(id); return s ? `${esc(s.title || 'Buổi tập')} · ${DAY_VI[(s.day_no || 1) - 1] || ''} ${dm(s.scheduled_on)}` : 'Buổi tập'; };
   const other = [...Object.entries(unreadCk).map(([id, ms]) => ({ href: `#/coach/checkin/${id}`, label: 'Check-in tuần', ms })), ...Object.entries(unreadPh).map(([id, ms]) => ({ href: `#/phase/${id}`, label: 'Báo cáo giai đoạn', ms }))];
 
-  const base = { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, sevenDaysAgo };
+  const base = { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, sessionItemsMap, sessionLogsMap, slowItemIds, msgSessionIds, S, name, sLabel, other, sevenDaysAgo };
   const classified = classifyInboxData(base);
+  if (classified.autoReviewSessionIds?.length) {
+    markSessionsReviewed(classified.autoReviewSessionIds).catch(() => {});
+  }
   const total = classified.counts.all;
   const badgeCount = classified.badgeCount;
 
   return { ...base, classified, badgeCount, total };
 }
 
+function renderFlagsHtml(flags) {
+  const { chips, overflow } = formatFlagChips(flags, 3);
+  if (!chips.length) return '';
+  return chips.map((fl) => `<span class="badge badge--hot" style="font-size:10px"${fl === 'Tập khi đang đau' ? ' title="Khách báo đau trước buổi nhưng vẫn tập xong"' : ''}>${esc(fl)}</span>`).join(' ')
+    + (overflow > 0 ? ` <span class="badge" style="font-size:10px">+${overflow}</span>` : '');
+}
+
 function renderClientSessionGroupHtml(g, sLabel, { danger = false } = {}) {
   const idsAttr = esc(g.sessionIds.join(','));
-  const badgeHtml = g.flags.length
-    ? g.flags.slice(0, 2).map((fl) => `<span class="badge badge--hot" style="font-size:10px"${fl === 'Tập khi đang đau' ? ' title="Khách báo đau trước buổi nhưng vẫn tập xong"' : ''}>${esc(fl)}</span>`).join(' ')
-    : '';
+  const badgeHtml = renderFlagsHtml(g.flags);
   return `<li style="display:block;padding:10px 0">
     <details class="inbox-client-grp"${danger ? ' open' : ''}>
       <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">
@@ -130,11 +177,11 @@ function renderClientSessionGroupHtml(g, sLabel, { danger = false } = {}) {
       </summary>
       <ul class="list small" style="margin-top:8px;padding-left:10px;border-left:2px solid var(--line)">
         ${g.sessions.map((s) => `<li>
-          <a href="#/coach/review/${s.sessionId}" style="flex:1;color:var(--text);text-decoration:none">
+          <a href="#/coach/review/${s.sessionId}" style="flex:1;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <span>${sLabel(s.sessionId)}</span>
-            ${s.isAdhoc ? ' <span class="badge">Ngoài lịch</span>' : ''}
-            <span class="muted">${s.rpe != null ? ` · RPE ${String(s.rpe).replace('.', ',')}` : ''}</span>
-            ${s.flags.length ? ` <span class="badge badge--hot" style="font-size:10px">${esc(s.flags.join(' · '))}</span>` : ''}
+            ${s.isAdhoc ? '<span class="badge">Ngoài lịch</span>' : ''}
+            ${s.rpe != null ? `<span class="muted">· RPE ${String(s.rpe).replace('.', ',')}</span>` : ''}
+            ${renderFlagsHtml(s.flags)}
           </a>
           <span class="muted">→</span>
         </li>`).join('')}
@@ -150,7 +197,7 @@ export async function coachInboxView({ profile }) {
     try { const { deskInboxView } = await import('./deskInbox.js'); return await deskInboxView({ profile, D }); } catch (e) { console.warn('deskInbox', e); }
   }
   const { cks, alerts, unread, aiFlagged, backupDue, name, sLabel, other, total, classified } = D;
-  const { urgentClientGroups, normalClientGroups, olderClientGroups, normalSessions, olderSessions, counts } = classified;
+  const { urgentClientGroups, olderClientGroups, olderSessions, counts } = classified;
   let filter = readInboxFilter();
 
   const drawFilterHtml = () => {
@@ -173,7 +220,6 @@ export async function coachInboxView({ profile }) {
   const showCheckin = filter === 'all' || filter === 'checkin';
   const showSession = filter === 'all' || filter === 'session';
 
-  const normalAllIds = normalSessions.map((s) => s.sessionId);
   const olderAllIds = olderSessions.map((s) => s.sessionId);
 
   const visibleEmpty =
@@ -209,9 +255,9 @@ export async function coachInboxView({ profile }) {
       </a></li>`).join('')}</ul></div>` : ''}
 
     ${showUrgent && alerts.length ? `<h2>Cần xử lý ngay (${alerts.length})</h2><div class="card card--flag"><ul class="list">${alerts.map((a) => `<li>
-      <div style="flex:1"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
+      <a href="#/coach/alert/${a.id}" style="flex:1;color:var(--text);text-decoration:none"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
         <div class="small">${esc(a.message)}</div>
-        ${a.ref_id ? `<a class="small" href="#/coach/review/${a.ref_id}">${sLabel(a.ref_id)} →</a>` : `<a class="small" href="#/coach/client/${a.client_id}/plan">Mở giáo án →</a>`}</div>
+        <span class="small muted">Xem chi tiết →</span></a>
       <button class="btn btn--ghost small" data-resolve="${a.id}">Đã xử lý</button></li>`).join('')}</ul></div>` : ''}
 
     ${showMsg && Object.keys(unread).length ? `<h2>Tin nhắn chưa đọc (${Object.values(unread).reduce((n, a) => n + a.length, 0)})</h2><div class="card"><ul class="list">${Object.entries(unread).map(([sid, ms]) => `<li>
@@ -226,16 +272,8 @@ export async function coachInboxView({ profile }) {
       <a href="#/coach/checkin/${c.id}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(c.client_id))}</strong> · tuần ${dm(c.week_start)}
         <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}%</div></a></li>`).join('')}</ul></div>` : ''}
 
-    ${showSession && urgentClientGroups.length ? `<h2>Buổi đã tập cần xem (${classified.urgentSessions.length})</h2>
+    ${showSession && urgentClientGroups.length ? `<h2>Buổi có vấn đề (${classified.urgentSessions.length})</h2>
       <div class="card card--flag"><ul class="list">${urgentClientGroups.map((g) => renderClientSessionGroupHtml(g, sLabel, { danger: true })).join('')}</ul></div>` : ''}
-
-    ${showSession && normalSessions.length ? `<details class="card" id="inboxNormalGroup" style="margin-top:12px">
-      <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">
-        <strong>Bình thường (${normalSessions.length})</strong>
-        <button type="button" class="btn btn--ghost small" id="btnMarkAllNormal" data-mark-batch="${esc(normalAllIds.join(','))}" data-mark-label="${esc(`nhóm Bình thường (${normalSessions.length} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${normalSessions.length})</button>
-      </summary>
-      <ul class="list" style="margin-top:8px">${normalClientGroups.map((g) => renderClientSessionGroupHtml(g, sLabel)).join('')}</ul>
-    </details>` : ''}
 
     ${showSession && olderSessions.length ? `<details class="card" id="inboxOlderGroup" style="margin-top:12px">
       <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">

@@ -575,7 +575,7 @@ export const COACH_TOURS = [
         points: [
           { target: '[data-tour="coach-tab-inbox"]', label: 'Tab Hộp việc tập trung', text: 'Cảnh báo, tin chưa đọc, check-in và buổi chờ duyệt.' },
           { target: '[data-tour="coach-tab-lib"]', label: 'Tab Thư viện dùng chung', text: 'Quản lý bài tập, kho món và công cụ.' },
-          { target: '[data-tour="coach-self-btn"]', label: 'Chế độ Tập của tôi', text: 'Ghi buổi tập cá nhân giống hệt màn hình khách.' },
+          { target: '[data-tour="coach-self-btn"]', label: 'Chế độ Dino Training', text: 'Ghi buổi tập cá nhân giống hệt màn hình khách.' },
         ],
       },
       {

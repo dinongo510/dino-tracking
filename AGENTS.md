@@ -108,6 +108,7 @@ Current active state is tracked in [`00_SYSTEM/DINO_SESSION_STATE.md`](file:///c
 4. **Service Worker & Cache Safety:** Be mindful of `sw.js` cache versioning (`CACHE_NAME`) and browser caching. Do not break offline PWA capabilities.
 5. **Mobile-First UX:** Prioritize speed, thumb-zone ergonomics, single-handed logging, and zero-friction entry on mobile devices.
 6. **Git Discipline:** Inspect clean diffs, run `git diff --check`, avoid untracked changes, and commit with clear, descriptive messages.
+7. **Changelog Audience:** Mỗi dòng changelog phải có `audience` (`"coach"` | `"client"` | `"all"`); thay đổi chỉ phía coach dùng `audience: "coach"`.
 
 ---
 

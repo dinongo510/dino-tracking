@@ -22,13 +22,21 @@ let autoPromptScheduled = false;
 export function selectChangelogForAudience(entries = [], role = 'client', targetVersion = null) {
   const normRole = role === 'coach' ? 'coach' : 'client';
   const normTarget = targetVersion ? normalizeVersionTag(targetVersion) : null;
-  return (Array.isArray(entries) ? entries : []).filter((entry) => {
-    if (!entry || typeof entry !== 'object') return false;
-    const aud = entry.audience || 'all';
-    if (aud !== 'all' && aud !== normRole) return false;
-    if (normTarget && normalizeVersionTag(entry.version) !== normTarget) return false;
-    return Array.isArray(entry.items) && entry.items.length > 0;
-  });
+  const matchAud = (aud) => {
+    const a = aud || 'all';
+    return a === 'all' || a === normRole;
+  };
+  const out = [];
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!entry || typeof entry !== 'object') continue;
+    const entryAud = entry.audience || 'all';
+    if (!matchAud(entryAud)) continue;
+    if (normTarget && normalizeVersionTag(entry.version) !== normTarget) continue;
+    const items = (Array.isArray(entry.items) ? entry.items : []).filter((it) => it && matchAud(it.audience || entryAud));
+    if (!items.length) continue;
+    out.push({ ...entry, items });
+  }
+  return out;
 }
 
 export function hasPriorAppUsage(store = (typeof localStorage !== 'undefined' ? localStorage : null)) {
@@ -100,7 +108,9 @@ export async function openWhatsNewSheet({
   const entries = showHistory
     ? selectChangelogForAudience(entriesAll, role, null)
     : selectChangelogForAudience(entriesAll, role, version);
-  const list = entries.length ? entries : selectChangelogForAudience(entriesAll, role, null).slice(0, 1);
+  const list = showHistory
+    ? (entries.length ? entries : selectChangelogForAudience(entriesAll, role, null).slice(0, 1))
+    : entries;
   if (!list.length) {
     if (markSeen) markVersionSeen(version, store);
     return;

@@ -1,9 +1,8 @@
-// DINO-055 / DINO-059 — Hộp việc chia đôi trên máy tính: lọc, gom nhóm khách, Bình thường / >7 ngày thu gọn.
-// Phím J/K chuyển việc, E = "Đã xem" rồi tự sang việc kế. Chỉ chạy khi isDesktop().
+// DINO-055 / DINO-059 / DINO-060 — Hộp việc chia đôi trên máy tính: chỉ buổi có vấn đề, chip lý do, lọc & cảnh báo chi tiết.
+// Phím J/K chuyển việc, E = "Đã xem" / "Đã xử lý" rồi tự sang việc kế. Chỉ chạy khi isDesktop().
 import { render, esc, toast, confirmModal } from '../../ui.js';
-import { prePainAreas } from '../../lib/painSafety.js';
 import { isDesktop, isTypingTarget } from '../../lib/desktop.js';
-import { classifyInboxData, readInboxFilter, saveInboxFilter, isNormalSession, isOlderThan7Days } from '../../lib/inboxModel.js';
+import { analyzeSessionProblems, formatFlagChips, readInboxFilter, saveInboxFilter, isOlderThan7Days } from '../../lib/inboxModel.js';
 import { markSessionsReviewed } from '../../lib/logStore.js';
 import { coachTabs } from './home.js';
 
@@ -15,70 +14,53 @@ export function inboxItems(D) {
   const items = [];
   const push = (o) => items.push({ ...o, key: o.key || o.href });
   const unreadSet = new Set(Object.keys(D.unread || {}));
+  const msgSids = D.msgSessionIds instanceof Set ? D.msgSessionIds : new Set(D.msgSessionIds || []);
+  const itemsBySess = D.sessionItemsMap instanceof Map ? D.sessionItemsMap : new Map(Object.entries(D.sessionItemsMap || {}));
+  const logsByItem = D.sessionLogsMap || {};
+  const slowSet = D.slowItemIds instanceof Set ? D.slowItemIds : new Set(D.slowItemIds || []);
 
   for (const m of D.aiFlagged || []) push({ group: 'Cảnh báo AI', cat: 'urgent', key: `ai:${m.id}`, clientId: m.client_id, href: `#/coach/client/${m.client_id}?tab=profile`, client: D.name(m.client_id), title: m.flag === 'jailbreak' ? 'Thử bẻ khóa AI' : 'Nội dung AI không an toàn', sub: String(m.content || '').slice(0, 80), level: 'high' });
-  for (const a of D.alerts || []) push({ group: 'Cảnh báo', cat: 'urgent', key: `al:${a.id}`, alertId: a.id, clientId: a.client_id, href: a.ref_id ? `#/coach/review/${a.ref_id}` : `#/coach/client/${a.client_id}/plan`, client: D.name(a.client_id), title: KIND_VI[a.kind] || a.kind, sub: a.message, level: 'high' });
+  for (const a of D.alerts || []) push({ group: 'Cảnh báo', cat: 'urgent', key: `al:${a.id}`, alertId: a.id, clientId: a.client_id, href: `#/coach/alert/${a.id}`, client: D.name(a.client_id), title: KIND_VI[a.kind] || a.kind, sub: a.message, level: 'high' });
   for (const [sid, ms] of Object.entries(D.unread || {})) push({ group: 'Tin chưa đọc', cat: 'msg', key: `msg:${sid}`, clientId: ms[0].client_id, href: `#/coach/review/${sid}`, client: D.name(ms[0].client_id), title: D.S.get(sid)?.title || 'Buổi tập', sub: String(ms[ms.length - 1].body || '').slice(0, 80), count: ms.length, level: 'medium' });
   for (const o of D.other || []) push({ group: 'Tin chưa đọc', cat: 'msg', clientId: o.ms[0].client_id, href: o.href, client: D.name(o.ms[0].client_id), title: o.label, sub: String(o.ms[o.ms.length - 1].body || '').slice(0, 80), count: o.ms.length, level: 'medium' });
   for (const c of D.cks || []) push({ group: 'Check-in chờ trả lời', cat: 'checkin', clientId: c.client_id, href: `#/coach/checkin/${c.id}`, client: D.name(c.client_id), title: `Check-in tuần ${dm(c.week_start)}`, sub: `${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}%`, level: 'medium' });
 
   const sessionRows = [];
-  for (const f of D.fbs || []) {
-    const s = D.S.get(f.session_id);
-    const date = s?.scheduled_on || (f.created_at ? String(f.created_at).slice(0, 10) : '');
-    const flags = [];
-    if (f.readiness?.level === 'red') flags.push('Readiness thấp');
-    if (prePainAreas(f).length && f.completed) flags.push('Tập khi đang đau');
-    else if (f.pain?.length || prePainAreas(f).length) flags.push('Có đau');
-    if (D.painSwapSessions?.has(f.session_id)) flags.push('Đổi bài vì đau');
-    if (f.session_rpe != null && Number(f.session_rpe) > 8) flags.push(`RPE ${String(Number(f.session_rpe)).replace('.', ',')}`);
-    if (!f.completed) flags.push('Chưa hoàn thành');
-    const normal = isNormalSession(f, { painSwap: D.painSwapSessions?.has(f.session_id), hasUnread: unreadSet.has(f.session_id) });
+  const pushProb = (sid, clientId, fb, s, isAdhoc) => {
+    const date = s?.scheduled_on || (fb?.created_at ? String(fb.created_at).slice(0, 10) : (s?.created_at ? String(s.created_at).slice(0, 10) : ''));
+    const analysis = analyzeSessionProblems({
+      fb,
+      items: itemsBySess.get(sid) || [],
+      logsByItem,
+      painSwap: D.painSwapSessions?.has(sid),
+      hasUnread: unreadSet.has(sid),
+      hasClientMsg: msgSids.has(sid),
+      slowItemIds: slowSet,
+    });
+    if (analysis.isNormal) return;
     const older = isOlderThan7Days(date, D.sevenDaysAgo);
+    const rpe = fb?.session_rpe != null ? Number(fb.session_rpe) : null;
     sessionRows.push({
-      sessionId: f.session_id,
-      clientId: f.client_id,
-      rpe: f.session_rpe != null ? Number(f.session_rpe) : null,
-      normal,
+      sessionId: sid,
+      clientId,
+      rpe,
+      normal: false,
       older,
-      group: older ? 'Cũ hơn 7 ngày' : (normal ? 'Bình thường' : 'Buổi vừa xong chưa xem'),
+      group: older ? 'Cũ hơn 7 ngày' : (isAdhoc ? 'Buổi tự tập có vấn đề' : 'Buổi có vấn đề'),
       cat: 'session',
-      href: `#/coach/review/${f.session_id}`,
-      client: D.name(f.client_id),
-      title: s?.title || 'Buổi tập',
-      sub: `${dm(date)} · ${f.completed ? `RPE ${f.session_rpe ?? '—'}` : 'Chưa hoàn thành'}`,
-      flags,
-      level: flags.length ? 'high' : 'low',
+      href: `#/coach/review/${sid}`,
+      client: D.name(clientId),
+      title: s?.title || D.S.get(sid)?.title || 'Buổi tập',
+      sub: `${dm(date)} · ${fb?.completed ? `RPE ${fb.session_rpe ?? '—'}` : 'Chưa hoàn thành'}`,
+      flags: analysis.flags,
+      level: 'high',
       reviewable: true,
     });
-  }
-  for (const s of D.unreviewedAdhoc || []) {
-    const afb = D.adhocFbMap?.get(s.id);
-    const date = s.scheduled_on || (s.created_at ? String(s.created_at).slice(0, 10) : '');
-    const flags = [];
-    if (D.painSwapSessions?.has(s.id)) flags.push('Đổi bài vì đau');
-    if (afb?.session_rpe != null && Number(afb.session_rpe) > 8) flags.push(`RPE ${String(Number(afb.session_rpe)).replace('.', ',')}`);
-    const normal = isNormalSession(afb, { painSwap: D.painSwapSessions?.has(s.id), hasUnread: unreadSet.has(s.id) });
-    const older = isOlderThan7Days(date, D.sevenDaysAgo);
-    sessionRows.push({
-      sessionId: s.id,
-      clientId: s.client_id,
-      rpe: afb?.session_rpe != null ? Number(afb.session_rpe) : null,
-      normal,
-      older,
-      group: older ? 'Cũ hơn 7 ngày' : (normal ? 'Bình thường' : 'Buổi tự tập ngoài lịch'),
-      cat: 'session',
-      href: `#/coach/review/${s.id}`,
-      client: D.name(s.client_id),
-      title: D.S.get(s.id)?.title || s.title || 'Buổi tập',
-      sub: `${dm(date)} · ${afb?.completed ? `Đã hoàn thành · RPE ${afb.session_rpe ?? '—'}` : 'Chưa bấm hoàn thành'}`,
-      flags,
-      level: flags.length ? 'high' : 'low',
-      reviewable: true,
-    });
-  }
-  // Bất thường gần đây trước -> Bình thường gần đây -> Cũ hơn 7 ngày
-  sessionRows.sort((a, b) => Number(a.older) - Number(b.older) || Number(a.normal) - Number(b.normal));
+  };
+  for (const f of D.fbs || []) pushProb(f.session_id, f.client_id, f, D.S.get(f.session_id), false);
+  for (const s of D.unreviewedAdhoc || []) pushProb(s.id, s.client_id, D.adhocFbMap?.get(s.id) || null, s, true);
+
+  sessionRows.sort((a, b) => Number(a.older) - Number(b.older));
   for (const row of sessionRows) push(row);
 
   // bỏ trùng theo href: giữ mục đầu tiên
@@ -117,10 +99,14 @@ function renderSessionGroupsAside(items, isSel) {
       </div>
     </div>`;
     for (const it of list) {
+      const { chips, overflow } = formatFlagChips(it.flags || [], 3);
+      const flagsHtml = chips.length
+        ? `<span class="dki-flags">${chips.map((f) => `<span class="badge badge--hot">${esc(f)}</span>`).join('')}${overflow > 0 ? `<span class="badge">+${overflow}</span>` : ''}</span>`
+        : '';
       html += `<a class="dki-item dki-item--${esc(it.level)}${isSel(it) ? ' is-sel' : ''}" href="${esc(it.href)}" data-dki="${esc(it.key)}" role="option" style="padding-left:20px">
         <span class="dki-title">${esc(it.title)}</span>
         ${it.sub ? `<span class="dki-sub">${esc(it.sub)}</span>` : ''}
-        ${it.flags?.length ? `<span class="dki-flags">${it.flags.map((f) => `<span class="badge badge--hot">${esc(f)}</span>`).join('')}</span>` : ''}
+        ${flagsHtml}
       </a>`;
     }
   }
@@ -138,8 +124,7 @@ function asideHtml(items, filter = 'all') {
   };
   const visible = activeFilter === 'all' ? items : items.filter((x) => x.cat === activeFilter);
   const topItems = visible.filter((x) => x.cat !== 'session');
-  const urgentSess = visible.filter((x) => x.cat === 'session' && !x.normal && !x.older);
-  const normalSess = visible.filter((x) => x.cat === 'session' && x.normal && !x.older);
+  const urgentSess = visible.filter((x) => x.cat === 'session' && !x.older);
   const olderSess = visible.filter((x) => x.cat === 'session' && x.older);
   const isSel = (it) => sameHref(it.href, current);
 
@@ -166,18 +151,10 @@ function asideHtml(items, filter = 'all') {
     </a>`;
   }).join('');
 
-  const urgentSessHtml = urgentSess.length ? `<div class="dki-group">Buổi cần xem (${urgentSess.length})</div>${renderSessionGroupsAside(urgentSess, isSel)}` : '';
-  const normalIds = normalSess.map((x) => x.sessionId).filter(Boolean);
+  const urgentSessHtml = urgentSess.length ? `<div class="dki-group">Buổi có vấn đề (${urgentSess.length})</div>${renderSessionGroupsAside(urgentSess, isSel)}` : '';
   const olderIds = olderSess.map((x) => x.sessionId).filter(Boolean);
-  const normalAutoOpen = !topItems.length && !urgentSess.length && normalSess.some(isSel);
-  const normalHtml = normalSess.length ? `<details class="dki-collapse" id="dkiNormalWrap"${normalAutoOpen ? ' open' : ''}>
-    <summary class="dki-group row row--between" style="cursor:pointer;list-style:none">
-      <span>Bình thường (${normalSess.length})</span>
-      <button type="button" class="dki-resolve" data-dki-batch="${esc(normalIds.join(','))}" data-dki-label="${esc(`nhóm Bình thường (${normalSess.length} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${normalSess.length})</button>
-    </summary>
-    ${renderSessionGroupsAside(normalSess, isSel)}
-  </details>` : '';
-  const olderHtml = olderSess.length ? `<details class="dki-collapse" id="dkiOlderWrap">
+  const olderAutoOpen = !topItems.length && !urgentSess.length && olderSess.some(isSel);
+  const olderHtml = olderSess.length ? `<details class="dki-collapse" id="dkiOlderWrap"${olderAutoOpen ? ' open' : ''}>
     <summary class="dki-group row row--between" style="cursor:pointer;list-style:none">
       <span>Cũ hơn 7 ngày (${olderSess.length})</span>
       <button type="button" class="dki-resolve" data-dki-batch="${esc(olderIds.join(','))}" data-dki-label="${esc(`buổi cũ hơn 7 ngày (${olderSess.length} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${olderSess.length})</button>
@@ -185,7 +162,7 @@ function asideHtml(items, filter = 'all') {
     ${renderSessionGroupsAside(olderSess, isSel)}
   </details>` : '';
 
-  const body = visible.length ? `${topHtml}${urgentSessHtml}${normalHtml}${olderHtml}` : '<div class="dki-empty">Không có việc trong mục lọc này.</div>';
+  const body = visible.length ? `${topHtml}${urgentSessHtml}${olderHtml}` : '<div class="dki-empty">Không có việc trong mục lọc này.</div>';
   return `<div class="dki-head"><strong>Hộp việc</strong><span class="dki-total">${visible.length}</span></div>
   ${filterBar}
   <div class="dki-list" role="listbox">${body}</div>
@@ -312,7 +289,7 @@ export async function deskInboxView({ profile, D }) {
   </div>`);
 }
 
-const INBOX_FAMILY = /^\/(coach\/(inbox|review\/|checkin\/)|phase\/)/;
+const INBOX_FAMILY = /^\/(coach\/(inbox|review\/|checkin\/|alert\/)|phase\/)/;
 let started = false;
 
 /** Gắn 1 lần: giữ cột Hộp việc khi đi giữa các việc, gỡ khi rời khỏi nhóm màn này */
@@ -338,7 +315,7 @@ export function initDeskInbox() {
   });
   document.addEventListener('click', (e) => {
     if (!document.body.classList.contains('dk-inbox')) return;
-    if (e.target.closest?.('#seen')) setTimeout(doneAndNext, 600);
+    if (e.target.closest?.('#seen, #btnAlertResolve')) setTimeout(doneAndNext, 600);
   }, true);
   document.addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('dk-inbox') || !isDesktop()) return;
@@ -349,7 +326,7 @@ export function initDeskInbox() {
     else if (k === 'k' || k === 'K') { e.preventDefault(); go(-1); }
     else if (k === 'e' || k === 'E') {
       e.preventDefault();
-      const seenBtn = document.getElementById('seen');
+      const seenBtn = document.getElementById('seen') || document.getElementById('btnAlertResolve');
       if (seenBtn) seenBtn.click();
       else doneAndNext();
     }

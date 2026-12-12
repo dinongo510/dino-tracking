@@ -32,10 +32,10 @@ DB = {
     'coach_broadcasts': [],
 }
 
-# Dữ liệu cho coach: 1 buổi vừa xong chưa xem (để Hộp việc có việc)
+# Dữ liệu cho coach: 1 buổi vừa xong có vấn đề (RPE 9) để Hộp việc máy tính mở tự động
 DB_COACH = json.loads(json.dumps(DB))
 DB_COACH['sessions'] = [{'id': 's1', 'client_id': 'a1', 'phase_id': 'ph1', 'title': 'Full body A', 'day_no': 1, 'week_no': 1, 'scheduled_on': (TODAY - datetime.timedelta(days=1)).isoformat(), 'adhoc': False}]
-DB_COACH['session_feedback'] = [{'session_id': 's1', 'client_id': 'a1', 'completed': True, 'session_rpe': 8, 'pain': [], 'coach_reviewed': False, 'created_at': (TODAY - datetime.timedelta(days=1)).isoformat() + 'T10:00:00Z'}]
+DB_COACH['session_feedback'] = [{'session_id': 's1', 'client_id': 'a1', 'completed': True, 'session_rpe': 9, 'pain': [], 'coach_reviewed': False, 'created_at': (TODAY - datetime.timedelta(days=1)).isoformat() + 'T10:00:00Z'}]
 
 SEED = """d => {
   localStorage.clear(); sessionStorage.clear();

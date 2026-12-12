@@ -469,7 +469,7 @@ export async function accountSheet(profile) {
 
     <div class="card menu-card" style="margin-bottom:12px">
       ${isCoach && inSelf ? `<button type="button" class="menu-row" id="actBackCoach"><span class="menu-row__ico">${icon('arrowLeft', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Về giao diện Coach</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
-      ${isCoach && !inSelf ? `<button type="button" class="menu-row" id="actSelfMode"><span class="menu-row__ico">${icon('dumbbell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Mở "Tập của tôi"</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
+      ${isCoach && !inSelf ? `<button type="button" class="menu-row" id="actSelfMode"><span class="menu-row__ico">${icon('dumbbell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Mở "Dino Training"</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${isCoach ? `<button type="button" class="menu-row" id="actCoachBroadcast"><span class="menu-row__ico">${icon('bell', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Gửi thông báo cho khách</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${isCoach ? `<button type="button" class="menu-row" id="actCoachBackup"><span class="menu-row__ico">${icon('download', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Sao lưu dữ liệu (JSON)</span><span class="menu-row__sub" id="actBackupMeta">Lần sao lưu gần nhất: ${esc(lastBk)}</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></button>` : ''}
       ${!isCoach ? `<a class="menu-row" href="#/client/profile" id="actProfile"><span class="menu-row__ico">${icon('user', 18)}</span><span class="menu-row__main"><span class="menu-row__title">Xem Hồ sơ cá nhân</span></span><span class="menu-row__chev">${icon('chevronRight', 16)}</span></a>` : ''}
@@ -703,6 +703,7 @@ export async function accountSheet(profile) {
       dlg.close();
       const { setSelfMode } = await import('./lib/packages.js');
       setSelfMode(true);
+      toast('Đã mở Dino Training.');
       location.hash = '#/client';
     };
   }
