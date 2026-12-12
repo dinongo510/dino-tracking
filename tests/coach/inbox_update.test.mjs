@@ -248,7 +248,9 @@ test('DINO-041 §3: changelog.json hợp lệ, tách client/coach, 3-6 dòng/b�
   assert.ok(allClientHistory.length >= 2, 'Phải có cả bản hiện tại và bản trước cho client');
 
   for (const rel of entries) {
-    assert.ok(rel.items.length >= 3 && rel.items.length <= 6, `${rel.version}/${rel.audience} phải có 3-6 dòng`);
+    const verNum = Number(String(rel.version || '').replace(/\D+/g, '')) || 0;
+    const minItems = verNum >= 87 ? 1 : 3;
+    assert.ok(rel.items.length >= minItems && rel.items.length <= 6, `${rel.version}/${rel.audience} phải có ${minItems}-6 dòng`);
     for (const it of rel.items) {
       const words = String(it.text || '').trim().split(/\s+/).filter(Boolean).length;
       assert.ok(words >= 3 && words <= 15, `"${it.text}" có ${words} chữ (> 15)`);

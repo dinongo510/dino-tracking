@@ -1,5 +1,14 @@
 [
   {
+    "version": "v87",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v87",
+    "audience": "all",
+    "items": [
+      { "icon": "smartphone", "audience": "all", "text": "Màn chào trên điện thoại hiện trọn clip, không còn viền mờ." }
+    ]
+  },
+  {
     "version": "v86",
     "date": "2026-12-12",
     "title": "Có gì mới ở bản v86",

@@ -3516,6 +3516,18 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img { animation: none !important; transform: scale(.56); }
 }
+/* DINO-061: điện thoại dọc (hẹp hơn 9:16) — clip vừa khít bề ngang, không thu nhỏ, không viền mờ 2 bên; chỉ mờ 40px ở mép trên/dưới của clip để hoà vào nền */
+@media (max-width: 1023px) and (max-aspect-ratio: 9/16) {
+  :root:not([data-skin="pixel"]) #introSplash .intro-video,
+  :root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+    transform: none;
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(180deg, transparent calc(50% - 88.889vw), #000 calc(50% - 88.889vw + 40px), #000 calc(50% + 88.889vw - 40px), transparent calc(50% + 88.889vw));
+    -webkit-mask-composite: source-over;
+    mask-image: linear-gradient(180deg, transparent calc(50% - 88.889vw), #000 calc(50% - 88.889vw + 40px), #000 calc(50% + 88.889vw - 40px), transparent calc(50% + 88.889vw));
+    mask-composite: add;
+  }
+}
 
 /* ---------- DINO-059: Cuộn ngang có mép mờ, menu "…", tuần/buổi coach (không đụng màn khách) ---------- */
 .hscroll-wrap { position: relative; }

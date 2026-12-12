@@ -252,12 +252,12 @@ test('whatsNew 060 & release v86: lọc nhật ký theo vai trò, client bỏ qu
   assert.match(wnSrc, /if\s*\(!list\.length\)\s*\{\s*if\s*\(markSeen\)\s*markVersionSeen\(version,\s*store\);\s*return;/);
   assert.equal(openWhatsNewSheet !== undefined, true);
 
-  // Đồng bộ version v86 / dcoach-v86 / 0.54 + AGENTS.md + SW SHELL
+  // Đồng bộ version v87 / dcoach-v87 / 0.55 + AGENTS.md + SW SHELL
   const ver = JSON.parse(readFileSync('coach/version.json', 'utf8'));
-  assert.equal(ver.version, 'v86');
-  assert.equal(ver.appVersion, '0.54');
+  assert.equal(ver.version, 'v87');
+  assert.equal(ver.appVersion, '0.55');
   const sw = readFileSync('coach/sw.js', 'utf8');
-  assert.ok(sw.includes("const VERSION = 'dcoach-v86'"));
+  assert.ok(sw.includes("const VERSION = 'dcoach-v87'"));
   assert.ok(sw.includes("'/coach/js/views/coach/alert.js'"));
   assert.ok(sw.includes("'/coach/js/lib/progMap.js'"));
   assert.ok(sw.includes("'/coach/js/views/coach/progMapView.js'"));
