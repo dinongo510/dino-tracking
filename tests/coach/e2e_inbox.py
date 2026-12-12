@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
+VER = json.load(open(os.path.join(ROOT, 'coach', 'version.json'), encoding='utf-8'))['version']
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 ISO_OFFSET = lambda **kw: (NOW - datetime.timedelta(**kw)).isoformat().replace('+00:00', 'Z')
@@ -75,16 +76,16 @@ def run_target(p, name, fake_base, port):
     try:
         db = make_db()
         pg.goto(base + '#/login')
-        pg.evaluate("""d => {
+        pg.evaluate("""([d, v]) => {
           localStorage.clear();
           sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v75');
+          localStorage.setItem('dcoach_seen_version', v);
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-09');
           localStorage.setItem('dcoach_install_guide_seen', '1');
           sessionStorage.setItem('dcoach_intro_shown', '1');
-        }""", db)
+        }""", [db, VER])
 
         # 1. Khách mở app: chuông hiện số chưa đọc = 2
         pg.goto(base + '#/client')
@@ -174,11 +175,12 @@ def run_target(p, name, fake_base, port):
         pg.click('#btnNotifClose')
 
         # 8. Coach bell + bấm thông báo mở chi tiết rồi bấm nút đi đúng trang
-        pg.evaluate("""d => {
+        pg.evaluate("""([d, v]) => {
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'c1' } }));
+          localStorage.setItem('dcoach_seen_version', v);
           localStorage.setItem('dcoach_tour_done_coach_app_tour', '2026-12-09');
-        }""", make_db())
+        }""", [make_db(), VER])
         pg.goto(base + '#/coach')
         pg.wait_for_selector('#btnBell', timeout=5000)
         pg.wait_for_function("() => document.getElementById('bellBadge')?.textContent === '2'", timeout=4000)

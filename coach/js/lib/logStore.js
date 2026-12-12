@@ -79,11 +79,33 @@ export async function watchMessages(sessionId, onInsert) {
 }
 
 // ---------- Cảnh báo ----------
+const alertKey = (r) => `${r.client_id}:${r.kind}:${r.ref_key || ''}`;
+
+export function filterNewAlerts(rows = [], existingAlerts = []) {
+  const seen = new Set((existingAlerts || []).map(alertKey));
+  const out = [];
+  for (const r of rows || []) {
+    if (!r?.client_id || !r?.kind) continue;
+    const row = { ...r, ref_key: r.ref_key || '' };
+    const k = alertKey(row);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(row);
+  }
+  return out;
+}
+
 export async function openAlerts() {
   return must(await (await sb()).from('alerts').select('*').is('resolved_at', null).order('created_at', { ascending: false }));
 }
 export async function addAlerts(rows) {
-  if (rows.length) must(await (await sb()).from('alerts').upsert(rows, { onConflict: 'client_id,kind,ref_key', ignoreDuplicates: true }));
+  if (!rows?.length) return;
+  const db = await sb();
+  const cids = [...new Set(rows.map((r) => r.client_id).filter(Boolean))];
+  if (!cids.length) return;
+  const existing = must(await db.from('alerts').select('client_id, kind, ref_key, resolved_at').in('client_id', cids));
+  const fresh = filterNewAlerts(rows, existing);
+  if (fresh.length) must(await db.from('alerts').upsert(fresh, { onConflict: 'client_id,kind,ref_key', ignoreDuplicates: true }));
 }
 export async function resolveAlert(id) {
   must(await (await sb()).from('alerts').update({ resolved_at: new Date().toISOString() }).eq('id', id));
@@ -185,6 +207,24 @@ export async function markReviewed(sessionId) {
     const { data: s } = await db.from('sessions').select('client_id').eq('id', sessionId).single();
     if (s) {
       must(await db.from('session_feedback').insert({ session_id: sessionId, client_id: s.client_id, coach_reviewed: true, completed: false }));
+    }
+  }
+}
+export async function markSessionsReviewed(sessionIds = []) {
+  const ids = [...new Set((sessionIds || []).filter(Boolean))];
+  if (!ids.length) return;
+  const db = await sb();
+  const { data: existing } = await db.from('session_feedback').select('session_id').in('session_id', ids);
+  const have = new Set((existing || []).map((r) => r.session_id));
+  const upd = ids.filter((id) => have.has(id));
+  const missing = ids.filter((id) => !have.has(id));
+  if (upd.length) must(await db.from('session_feedback').update({ coach_reviewed: true }).in('session_id', upd));
+  if (missing.length) {
+    const { data: ss } = await db.from('sessions').select('id, client_id').in('id', missing);
+    if (ss?.length) {
+      must(await db.from('session_feedback').insert(ss.map((s) => ({
+        session_id: s.id, client_id: s.client_id, coach_reviewed: true, completed: false,
+      }))));
     }
   }
 }

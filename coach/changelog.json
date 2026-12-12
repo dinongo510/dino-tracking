@@ -1,5 +1,43 @@
 [
   {
+    "version": "v86",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v86",
+    "audience": "all",
+    "items": [
+      { "icon": "alert", "audience": "coach", "text": "Cảnh báo có trang chi tiết kèm số liệu và nút Đã xử lý." },
+      { "icon": "inbox", "audience": "coach", "text": "Hộp việc chỉ giữ buổi có vấn đề, gắn chip lý do." },
+      { "icon": "dumbbell", "audience": "coach", "text": "Đổi tên Dino Training và thêm trình xem, so sánh ảnh tiến trình." },
+      { "icon": "plan", "audience": "coach", "text": "Thêm Bản đồ tăng tiến cho coach lập mẫu và sửa từng tuần." },
+      { "icon": "calendar", "audience": "all", "text": "Lịch tập khách hiện tóm tắt mục tiêu ngắn gọn cho từng tuần." }
+    ]
+  },
+  {
+    "version": "v85",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v85",
+    "audience": "all",
+    "items": [
+      { "icon": "dumbbell", "audience": "coach", "text": "Ghim Tập của tôi để coach soạn giáo án cho chính mình." },
+      { "icon": "inbox", "audience": "coach", "text": "Hộp việc gom theo khách, thu gọn buổi Bình thường và quá 7 ngày." },
+      { "icon": "check", "audience": "coach", "text": "Thêm bộ lọc nhanh và nút Đã xem tất cả trong Hộp việc." },
+      { "icon": "edit", "audience": "coach", "text": "Sửa buổi thu gọn trên điện thoại, dạng bảng trên máy tính." },
+      { "icon": "calendar", "audience": "coach", "text": "Giáo án gọn nút hơn, hiện lưới 7 ngày trên màn hình lớn." }
+    ]
+  },
+  {
+    "version": "v84",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v84",
+    "audience": "all",
+    "items": [
+      { "icon": "check", "audience": "coach", "text": "Áp mẫu giáo án an toàn hơn, lỗi không để lại bản nháp rỗng." },
+      { "icon": "inbox", "audience": "coach", "text": "Thêm nút Huỷ chương trình nháp và dọn nháp rỗng." },
+      { "icon": "calendar", "audience": "coach", "text": "Hỏi xác nhận trước khi ghi đè tuần, bật/tắt deload tuần cuối." },
+      { "icon": "star", "audience": "all", "text": "Hỗ trợ tăng tiến Theo tuần và hiện nhịp tập cạnh hiệp." }
+    ]
+  },
+  {
     "version": "v83",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v83",

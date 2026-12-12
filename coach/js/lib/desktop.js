@@ -1,6 +1,7 @@
 // DINO-054 / DINO-056 / DINO-057 — Giao diện máy tính: phím tắt, đánh số tab, bảng lệnh và khối chân thanh bên.
 // Chỉ chạy khi màn hình rộng ≥ 1024px (máy tính, kể cả màn cảm ứng); điện thoại không bị ảnh hưởng.
 import { initCmdk, syncCmdkTrigger } from './cmdk.js';
+import { selfMode } from './packages.js';
 export const DESKTOP_MQ = '(min-width: 1024px)';
 
 const REFRESH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
@@ -54,9 +55,8 @@ function readSideAccountInfo() {
   const btn = document.getElementById('btnAvatar');
   const avHtml = btn ? btn.innerHTML : escHtml(lastProfile?.full_name ? lastProfile.full_name.slice(0, 2).toUpperCase() : 'D');
   const name = lastProfile?.full_name || 'Tài khoản';
-  let selfMode = false;
-  try { selfMode = localStorage.getItem('dcoach_self_mode') === 'true'; } catch { /* */ }
-  const isCoach = lastProfile?.role === 'coach' && !selfMode;
+  const isSelf = selfMode();
+  const isCoach = lastProfile?.role === 'coach' && !isSelf;
   return { avHtml, name, roleLabel: lastProfile ? (isCoach ? 'Coach' : 'Khách') : '' };
 }
 

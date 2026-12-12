@@ -16,14 +16,19 @@ import { vnDateISO } from '../../lib/weekly.js';
 import { openChatSheet } from '../shared/chat.js';
 import { isDesktop } from '../../lib/desktop.js';
 import { deskHomeHtml, bindDeskHome } from './deskHome.js';
+import { isNormalSession } from '../../lib/inboxModel.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
-export const coachTabs = (badgeCount = 0) => tabbar([
-  { href: '#/coach', label: 'Khách', icon: 'users', also: ['#/dash', '#/client/session'], tour: 'coach-tab-clients' },
-  { href: '#/coach/library', label: 'Thư viện', icon: 'book', also: ['#/coach/foods', '#/exercise', '#/tools'], tour: 'coach-tab-lib' },
-  { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: badgeCount > 0 ? badgeCount : null, dot: badgeCount > 0, tour: 'coach-tab-inbox' },
-]);
+let cachedCoachBadge = 0;
+export const coachTabs = (badgeCount) => {
+  if (badgeCount !== undefined) cachedCoachBadge = Math.max(0, Number(badgeCount) || 0);
+  return tabbar([
+    { href: '#/coach', label: 'Khách', icon: 'users', also: ['#/dash', '#/client/session'], tour: 'coach-tab-clients' },
+    { href: '#/coach/library', label: 'Thư viện', icon: 'book', also: ['#/coach/foods', '#/exercise', '#/tools'], tour: 'coach-tab-lib' },
+    { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: cachedCoachBadge > 0 ? cachedCoachBadge : null, dot: cachedCoachBadge > 0, tour: 'coach-tab-inbox' },
+  ]);
+};
 
 export function openResendInviteModal(cl, db = null) {
   document.getElementById('resendInviteOverlay')?.remove();
@@ -93,11 +98,12 @@ export async function coachHomeView({ profile }) {
       .eq('role', 'client').eq('coach_id', profile.id).order('status').order('full_name');
   }
   if (clRes.error) throw clRes.error;
-  const clients = clRes.data || [];
+  const clients = (clRes.data || []).filter((c) => c.id !== profile.id);
   const clientIds = clients.map((c) => c.id);
-  const intakeDoneRows = clientIds.length
-    ? await db.from('health_intakes').select('client_id, updated_at').in('client_id', clientIds).then((r) => r.data || []).catch(() => [])
-    : [];
+  const [intakeDoneRows, selfPhases] = await Promise.all([
+    clientIds.length ? db.from('health_intakes').select('client_id, updated_at').in('client_id', clientIds).then((r) => r.data || []).catch(() => []) : [],
+    db.from('phases').select('name, weeks, status').eq('client_id', profile.id).order('created_at', { ascending: false }).limit(1).then((r) => r.data || []).catch(() => []),
+  ]);
   const activatedIds = new Set(
     clients.filter((c) => Boolean(c.activated_at)).map((c) => c.id)
       .concat(intakeDoneRows.filter((h) => h.updated_at).map((h) => h.client_id)),
@@ -111,16 +117,23 @@ export async function coachHomeView({ profile }) {
   const rows = sortByAttention(clients.map((c) => groupRow({ client: c, ...(G[c.id] || {}), pkg: c.status === 'active' ? pkgReasons(PK.packages.filter((p) => p.client_id === c.id), PK.usedById, today) : [], today })));
 
   const { resolveAvatarUrls } = await import('../../lib/avatar.js');
-  const avatarMap = await resolveAvatarUrls(clients.map((c) => c.avatar_path)).catch(() => ({}));
+  const avatarMap = await resolveAvatarUrls([...clients.map((c) => c.avatar_path), profile.avatar_path].filter(Boolean)).catch(() => ({}));
   for (const r of rows) {
     if (r.avatar_path && avatarMap[r.avatar_path]) {
       r.avatar_url = avatarMap[r.avatar_path];
     }
   }
+  const selfProfile = {
+    id: profile.id,
+    name: profile.full_name || 'Bạn',
+    avatar_url: profile.avatar_url || (profile.avatar_path && avatarMap[profile.avatar_path]) || null,
+    phaseName: selfPhases[0]?.name || null,
+    weeks: selfPhases[0]?.weeks || null,
+    status: selfPhases[0]?.status || null,
+  };
   const active = clients.filter((c) => c.status === 'active').length;
   const needAttention = rows.filter((r) => r.alerts || (r.reasons && r.reasons.length)).length;
   const totalAlerts = rows.reduce((n, r) => n + (r.alerts || 0), 0);
-  coachTabs(totalAlerts);
 
   const now = new Date();
   const vnToday = vnDateISO(now) || today;
@@ -131,15 +144,21 @@ export async function coachHomeView({ profile }) {
     ? await Promise.all([
         db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
         db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
-        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
+        db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, note, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
         db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
         db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('measurements').select('client_id, measured_on, weight_kg').in('client_id', clientIds).gte('measured_on', from21).then(mustArr).catch(() => []),
-        db.from('weekly_checkins').select('client_id, week_start, created_at').in('client_id', clientIds).gte('week_start', addDays(lastMon, -7)).then(mustArr).catch(() => []),
-        db.from('messages').select('client_id, author_id, context_type, context_id, created_at').in('client_id', clientIds).order('created_at', { ascending: false }).limit(60).then(mustArr).catch(() => []),
+        db.from('weekly_checkins').select('client_id, week_start, coach_reply, created_at').in('client_id', clientIds).gte('week_start', addDays(lastMon, -7)).then(mustArr).catch(() => []),
+        db.from('messages').select('client_id, author_id, context_type, context_id, read_at, created_at').in('client_id', clientIds).order('created_at', { ascending: false }).limit(60).then(mustArr).catch(() => []),
       ])
     : [[], [], [], [], [], [], [], [], []];
+  const abnormalUnrev = attnFb.filter((f) => f.coach_reviewed === false && (f.completed || f.readiness?.level === 'red') && !isNormalSession(f)).length;
+  const unreadClientMsgs = new Set(attnMsgs.filter((m) => m.author_id !== profile.id && !m.read_at).map((m) => m.context_id)).size;
+  const unrepliedCiCount = attnCi.filter((c) => !c.coach_reply).length;
+  coachTabs(totalAlerts + abnormalUnrev + unreadClientMsgs + unrepliedCiCount);
+  const firstAlertByClient = new Map();
+  for (const al of attnAlerts) if (al?.client_id && !firstAlertByClient.has(al.client_id)) firstAlertByClient.set(al.client_id, al.id);
 
   const slotsByClient = {};
   for (const sl of attnSlots) slotsByClient[sl.client_id] = (slotsByClient[sl.client_id] || 0) + 1;
@@ -186,7 +205,7 @@ export async function coachHomeView({ profile }) {
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`;
   const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
-  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, avatarMap, today: vnToday }) + dialogsHtml : `
+  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, avatarMap, today: vnToday, selfProfile }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
@@ -205,6 +224,24 @@ export async function coachHomeView({ profile }) {
 
     <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
 
+    <div class="card coach-self-pinned" id="selfPinnedCard" style="padding:10px 12px;margin-bottom:10px">
+      <div class="row" style="gap:10px;align-items:center">
+        <a href="#/coach/client/${esc(selfProfile.id)}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)">
+          <div class="avatar-btn" style="width:40px;height:40px;flex:none;font-size:14px;padding:0;overflow:hidden">
+            ${selfProfile.avatar_url ? `<img src="${esc(selfProfile.avatar_url)}" alt="${esc(selfProfile.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(selfProfile.name))}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="row" style="gap:6px;align-items:center">
+              <strong style="font-size:15px">Dino Training</strong>
+              <span class="badge">Bạn</span>
+            </div>
+            <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${selfProfile.phaseName ? `${esc(selfProfile.phaseName)} · ${selfProfile.weeks} tuần` : 'Soạn giáo án & lịch tập cá nhân'}</div>
+          </div>
+        </a>
+        <button type="button" class="btn btn--primary small" id="self" data-tour="coach-self-btn">Vào Dino Training</button>
+      </div>
+    </div>
+
     <div class="card" data-tour="coach-client-list" style="padding:4px 12px">${rows.length ? `
       <ul class="list" id="group">${rows.map((r) => {
         const cleanReasons = (r.reasons || []).filter((rs) => !rs.includes('%'));
@@ -218,7 +255,7 @@ export async function coachHomeView({ profile }) {
               <div class="row row--between" style="flex-wrap:wrap;gap:6px">
                 <div class="row" style="gap:6px">
                   <a href="#/coach/client/${r.id}" style="color:var(--text);text-decoration:none"><strong>${esc(r.name)}</strong></a>
-                  ${r.alerts ? `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>` : ''}
+                  ${r.alerts ? (firstAlertByClient.get(r.id) ? `<a href="#/coach/alert/${esc(firstAlertByClient.get(r.id))}" class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px;text-decoration:none">${icon('alert', 12)} ${r.alerts}</a>` : `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>`) : ''}
                 </div>
                 <div class="row" style="gap:4px">
                   <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>
@@ -247,22 +284,12 @@ export async function coachHomeView({ profile }) {
           <button class="btn btn--ghost small" data-edit="${r.id}" style="opacity:0.01;pointer-events:auto;position:absolute;right:40px;bottom:0;width:30px;height:20px;overflow:hidden;font-size:10px" tabindex="-1">Sửa</button>
         </li>`;
       }).join('')}</ul>`
-      : '<p class="muted" style="padding:16px 0;text-align:center">Chưa có khách. Bấm nút + ở góc trên để xem hướng dẫn mời khách.</p>'}</div>
-
-    <a class="card row" href="javascript:void(0)" id="self" data-tour="coach-self-btn" style="gap:14px;align-items:center;margin-top:14px;text-decoration:none">
-      <div style="width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--tint);flex:none">
-        ${icon('plan', 20)}
-      </div>
-      <div style="flex:1;min-width:0">
-        <strong style="font-size:15px;color:var(--text)">Tập của tôi</strong>
-        <div class="small muted">Ghi buổi tập bằng chế độ\u00A0khách</div>
-      </div>
-      <span style="color:var(--muted)">→</span>
-    </a>` + dialogsHtml);
+      : '<p class="muted" style="padding:16px 0;text-align:center">Chưa có khách. Bấm nút + ở góc trên để xem hướng dẫn mời khách.</p>'}</div>` + dialogsHtml);
 
   const renderHomeAction = (act, cid, isPrimary) => {
     if (!act) return '';
     const cls = `btn attn-btn ${isPrimary ? 'btn--primary' : 'btn--ghost'}`;
+    if (act.kind === 'alert' && act.alertId) return `<a class="${cls}" href="#/coach/alert/${esc(act.alertId)}">${esc(act.label)}</a>`;
     if (act.kind === 'chat') return `<button type="button" class="${cls}" data-attn-msg="${esc(cid)}" data-tpl="${esc(act.templateKey || '')}">${esc(act.label)}</button>`;
     if (act.kind === 'review' && act.sessionId) return `<a class="${cls}" href="#/coach/review/${esc(act.sessionId)}">${esc(act.label)}</a>`;
     if (act.kind === 'package') return `<a class="${cls}" href="#/coach/client/${esc(cid)}?tab=profile">${esc(act.label)}</a>`;
@@ -303,7 +330,7 @@ export async function coachHomeView({ profile }) {
                   ${g.reasons.map((r) => `
                     <li class="attn-reason" data-attn-rule="${esc(r.rule)}">
                       <span class="attn-dot attn-dot--${esc(r.level)}" aria-hidden="true"></span>
-                      <span class="attn-reason__txt">${esc(r.reason)}</span>
+                      ${r.alertId ? `<a class="attn-reason__txt" href="#/coach/alert/${esc(r.alertId)}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${esc(r.reason)}</a>` : `<span class="attn-reason__txt">${esc(r.reason)}</span>`}
                     </li>
                   `).join('')}
                 </ul>

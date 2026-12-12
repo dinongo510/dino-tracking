@@ -87,7 +87,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
   put(`
     ${embedded ? (coach ? '<div class="row row--between no-print" style="margin-bottom:8px"><h2 style="margin:0">Tiến độ &amp; biểu đồ</h2><button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button></div>' : '')
-      : `<div class="row row--between no-print"><a href="${coach ? `#/coach/client/${D.client.id}` : '#/client/body'}">← ${coach ? esc(D.client.full_name || 'Khách') : 'Cơ thể'}</a>
+      : `<div class="row row--between no-print" style="margin-bottom:8px">${coach ? `<a class="btn btn--ghost small" href="#/coach/client/${D.client.id}">← Quay lại hồ sơ khách${D.client.full_name ? ` · ${esc(D.client.full_name)}` : ''}</a>` : `<a href="#/client/body">← Cơ thể</a>`}
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}

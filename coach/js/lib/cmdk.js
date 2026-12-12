@@ -75,7 +75,7 @@ export function buildCommandsForRole(role = 'client', { clients = [], isSelf = f
       { id: 'nav:coach-lib', group: 'Đi tới', icon: 'book', title: 'Thư viện bài', subtitle: 'Danh mục bài tập', shortcut: '2 · G L', href: '#/coach/library', keywords: 'thu vien bai tap' },
       { id: 'nav:foods', group: 'Đi tới', icon: 'eat', title: 'Thư viện món', subtitle: 'Món ăn và thực phẩm', href: '#/coach/foods', keywords: 'thu vien mon an thuc pham' },
       { id: 'nav:tools', group: 'Đi tới', icon: 'tool', title: 'Công cụ', subtitle: 'Tính 1RM, pace, WOD, dinh dưỡng', href: '#/tools', keywords: 'cong cu tinh ta' },
-      { id: 'act:self', group: 'Đi tới', icon: 'dumbbell', title: 'Tập của tôi', subtitle: 'Chuyển sang lịch tập cá nhân', action: 'selfMode', keywords: 'tap cua toi ca nhan' },
+      { id: 'act:self', group: 'Đi tới', icon: 'dumbbell', title: 'Dino Training', subtitle: 'Vào Dino Training — lịch tập cá nhân', action: 'selfMode', keywords: 'dino training tap cua toi ca nhan' },
       { id: 'act:invite', group: 'Thao tác', icon: 'user', title: 'Mời khách mới', subtitle: 'Tạo liên kết mời học viên', action: 'invite', keywords: 'moi khach link' },
       { id: 'act:broadcast', group: 'Thao tác', icon: 'bell', title: 'Gửi thông báo cho khách', subtitle: 'Nhắn thông báo chung tới khách', action: 'broadcast', keywords: 'thong bao broadcast' },
       { id: 'act:batch-ai', group: 'Thao tác', icon: 'lightning', title: 'Tóm tắt AI cả tuần', subtitle: 'Mở trang Khách và bấm tóm tắt', action: 'batchAi', keywords: 'tom tat ai ca tuan' },

@@ -4,7 +4,7 @@ import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { loadExercises, norm } from '../../lib/exercises.js';
 import { DAY_VI, MODEL_VI, GOAL_VI, SESSION_TYPE_VI, addDays, mondayOf, todayISO, phaseEnd, sessionDate, generateWeeks, templateToTree, treeToTemplate } from '../../lib/plan.js';
-import { loadPlan, createProgram, createPhase, updatePhase, deletePhase, insertSessions, deleteSessions, setPhaseStatus, listTemplates, saveTemplate, loadAdhocSessions } from '../../lib/planStore.js';
+import { loadPlan, createProgram, updateProgram, deleteProgram, createPhase, updatePhase, deletePhase, insertSessions, deleteSessions, setPhaseStatus, listTemplates, saveTemplate, loadAdhocSessions } from '../../lib/planStore.js';
 import { notifyEvent } from '../../lib/push.js';
 
 const opts = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
@@ -23,19 +23,38 @@ export async function coachPlanView({ params, profile }) {
   ]);
   if (error) throw error;
   const qs = new URLSearchParams(location.hash.split('?')[1] || '');
-  const program = programs[programs.length - 1] || null; // chương trình mới nhất
+  const progSessions = (pr) => (pr?.phases || []).reduce((n, ph) => n + (ph.sessions?.length || 0), 0);
+  const isEmptyDraft = (pr) => pr?.status === 'draft' && progSessions(pr) === 0;
+  const emptyDrafts = programs.filter(isEmptyDraft);
+  const program = programs.find((p) => p.id === qs.get('program'))
+    || programs.findLast((p) => !isEmptyDraft(p))
+    || programs[programs.length - 1]
+    || null; // ưu tiên chương trình có buổi tập; tránh kẹt ở nháp rỗng cũ
   const phases = program?.phases || [];
   const phase = phases.find((p) => p.id === qs.get('phase')) || phases.find((p) => p.status === 'draft') || phases[phases.length - 1] || null;
-  const reload = (phaseId) => { const h = `#/coach/client/${clientId}/plan${phaseId ? '?phase=' + phaseId : ''}`; if (location.hash === h) coachPlanView({ params, profile }); else location.hash = h; };
+  const reload = (phaseId, extra = '') => { const h = `#/coach/client/${clientId}/plan${phaseId ? '?phase=' + phaseId + (extra ? '&' + extra : '') : (extra ? '?' + extra : '')}`; if (location.hash === h) coachPlanView({ params, profile }); else location.hash = h; };
+  let planViewTab = qs.get('tab') === 'map' ? 'map' : 'weeks';
 
   const tplSelect = `<select name="tpl"><option value="">— Không dùng mẫu (tự soạn) —</option>${templates.map((t) => `<option value="${t.id}">${esc(t.name)} · ${t.weeks} tuần</option>`).join('')}</select>`;
 
   render(`
-    <p class="small"><a href="#/coach/client/${clientId}">← ${esc(client.full_name || 'Khách')}</a></p>
+    <div style="margin-bottom:8px">
+      <a class="btn btn--ghost small" href="#/coach/client/${clientId}" id="btnBackClient">← Quay lại hồ sơ khách${client.full_name ? ` · ${esc(client.full_name)}` : ''}</a>
+    </div>
     <div class="row row--between">
       <h1 style="margin:0">Giáo án</h1>
       <a class="btn btn--primary small" href="#/client/adhoc/new?client=${clientId}&mode=pt">+ Buổi ngoài lịch</a>
     </div>
+    ${emptyDrafts.length > 1 || (emptyDrafts.length >= 1 && program && !isEmptyDraft(program)) ? `
+      <div class="card" id="emptyDraftBanner">
+        <div class="row row--between" style="gap:8px;flex-wrap:wrap">
+          <div class="small">
+            <strong>Có ${emptyDrafts.length} chương trình nháp rỗng</strong> (0 buổi). Có thể xoá gọn dữ liệu cũ.
+          </div>
+          <button type="button" class="btn btn--ghost small btn--danger-ghost" id="btnCleanEmptyDrafts">Xoá ${emptyDrafts.length} nháp rỗng</button>
+        </div>
+      </div>
+    ` : ''}
     ${!program ? `
       <div class="card"><p>Khách chưa có giáo án.</p>
       <form id="np" class="stack">
@@ -44,11 +63,15 @@ export async function coachPlanView({ params, profile }) {
         <label class="field"><span>Ngày bắt đầu (nên là thứ Hai)</span><input class="input" type="date" name="start" value="${nextMonday()}" required></label>
         <label class="field"><span>Bắt đầu từ mẫu</span>${tplSelect}</label>
         <label class="row small"><input type="checkbox" name="gen" checked> Có mẫu thì sinh luôn các tuần còn lại</label>
+        <label class="row small"><input type="checkbox" name="deload" checked> Tuần cuối giảm tải (deload)</label>
         <button class="btn btn--primary">Tạo giáo án</button>
       </form></div>` : `
-      <div class="card"><div class="row row--between"><div><strong>${esc(program.name)}</strong>
+      <div class="card"><div class="row row--between" style="gap:8px;flex-wrap:wrap"><div><strong>${esc(program.name)}</strong>
         <div class="small muted">${esc(MODEL_VI[program.model] || '')} · bắt đầu ${fmtDate(program.start_date)}</div></div>
-        <span class="badge ${program.status === 'published' ? 'badge--ok' : ''}">${program.status === 'published' ? 'Đã phát hành' : 'Nháp'}</span></div></div>
+        <div class="row" style="gap:6px;align-items:center">
+          <span class="badge ${program.status === 'published' ? 'badge--ok' : ''}">${program.status === 'published' ? 'Đã phát hành' : 'Nháp'}</span>
+          ${program.status === 'draft' ? '<button type="button" class="btn btn--ghost small btn--danger-ghost" id="delProg">Huỷ chương trình nháp</button>' : ''}
+        </div></div></div>
 
       <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">
         ${phases.map((p) => `<a class="btn small ${p.id === phase?.id ? 'btn--primary' : ''}" href="#/coach/client/${clientId}/plan?phase=${p.id}">${p.order_no}. ${esc(p.name)}</a>`).join('')}
@@ -61,26 +84,57 @@ export async function coachPlanView({ params, profile }) {
           <div class="small muted">${phase.weeks} tuần · ${fmtDate(phase.start_date)} → ${fmtDate(phase.end_date)}${phase.goal ? ' · ' + esc(GOAL_VI[phase.goal] || phase.goal) : ''}</div></div>
           <span class="badge ${phase.status === 'draft' ? '' : 'badge--ok'}">${phase.status === 'draft' ? 'Nháp — khách chưa thấy' : 'Đã phát hành'}</span></div>
         ${phase.handover_note ? `<p class="small" style="margin-top:8px"><strong>Ghi chú bàn giao:</strong> ${esc(phase.handover_note)}</p>` : ''}
-        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
-          <button class="btn small" id="edPh">Sửa giai đoạn</button>
-          <button class="btn small" id="gen">Sinh tuần 2–${phase.weeks} từ tuần 1</button>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center">
           <button class="btn small ${phase.status === 'draft' ? 'btn--primary' : ''}" id="pub">${phase.status === 'draft' ? 'Phát hành cho khách' : 'Thu hồi về nháp'}</button>
-          <a class="btn small" href="#/phase/${phase.id}">Báo cáo giai đoạn</a>
-          <button class="btn btn--ghost small" id="tplSave">Lưu thành mẫu</button>
-          ${phase.status === 'draft' ? '<button class="btn btn--ghost small btn--danger-ghost" id="delPh">Xóa giai đoạn</button>' : ''}
+          ${phase.weeks > 1 ? `<button class="btn small" id="gen">Sinh tuần 2–${phase.weeks} từ tuần 1</button>` : ''}
+          ${isEmptyDraft(program) ? '<button type="button" class="btn small btn--primary" id="applyTplToDraft">Áp mẫu vào nháp này</button>' : ''}
+          <div class="more-menu" style="position:relative;margin-left:auto">
+            <button type="button" class="btn btn--ghost small" id="btnPhMore" aria-expanded="false" aria-haspopup="menu" aria-label="Tuỳ chọn giai đoạn">…</button>
+            <div class="card more-menu__pop" id="phMorePop" hidden>
+              <button type="button" class="btn btn--ghost small" id="edPh">Sửa giai đoạn</button>
+              <a class="btn btn--ghost small" href="#/phase/${phase.id}">Báo cáo giai đoạn</a>
+              <button type="button" class="btn btn--ghost small" id="tplSave">Lưu thành mẫu</button>
+              ${phase.status === 'draft' ? '<button type="button" class="btn btn--ghost small btn--danger-ghost" id="delPh">Xóa giai đoạn</button>' : ''}
+            </div>
+          </div>
         </div>
       </div>
+      ${phase ? `<div class="seg" id="planViewTabs" role="tablist" style="margin:10px 0">
+        <button type="button" class="seg-btn${planViewTab === 'weeks' ? ' active' : ''}" role="tab" data-plan-view="weeks" aria-selected="${planViewTab === 'weeks'}">Danh sách tuần</button>
+        <button type="button" class="seg-btn${planViewTab === 'map' ? ' active' : ''}" role="tab" data-plan-view="map" aria-selected="${planViewTab === 'map'}">Tăng tiến</button>
+      </div>` : ''}
+      <div id="planProgMapHost" ${planViewTab === 'map' && phase ? '' : 'hidden'}></div>
+      <div id="planWeeksHost" ${planViewTab === 'map' && phase ? 'hidden' : ''}>
       ${Array.from({ length: phase.weeks }, (_, i) => i + 1).map((w) => {
         const ss = phase.sessions.filter((s) => s.week_no === w).sort((a, b) => a.day_no - b.day_no);
         const start = sessionDate(phase.start_date, w, 1);
         const end = addDays(start, 6);
         const adhocWeek = adhocAll.filter((a) => a.scheduled_on >= start && a.scheduled_on <= end);
-        return `<div class="card"><div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh\u00A0tự\u00A0động)</span>' : ''}</strong>
+        if (!ss.length && !adhocWeek.length) {
+          return `<div class="card week-empty-row" style="padding:10px 14px">
+            <div class="row row--between small muted" style="gap:8px;flex-wrap:wrap">
+              <span>Tuần ${w} trống · ${dm(start)}–${dm(end)}</span>
+              <span class="row" style="gap:6px">
+                <button type="button" class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
+                ${w > 1 ? `<button type="button" class="btn btn--ghost small" data-copy="${w}">Chép tuần trước</button>` : ''}
+              </span>
+            </div>
+          </div>`;
+        }
+        return `<div class="card plan-week-card"><div class="row row--between" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh\u00A0tự\u00A0động)</span>' : ''}</strong>
           <span class="small muted">${dm(start)}–${dm(end)}</span></div>
-          <ul class="list">${ss.map((s) => `<li><a href="#/coach/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-              <strong>${DAY_VI[s.day_no - 1]} · ${esc(s.title || 'Buổi tập')}</strong>
-              <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div></a>
-              <span class="small muted">${dm(s.scheduled_on)}</span></li>`).join('') || '<li class="small muted">Chưa có buổi trong giáo án.</li>'}</ul>
+          <div class="plan-week-grid">${Array.from({ length: 7 }, (_, di) => {
+            const d = di + 1;
+            const daySs = ss.filter((s) => s.day_no === d);
+            const dayDate = addDays(start, di);
+            return `<div class="plan-day-col${daySs.length ? '' : ' plan-day-col--empty'}">
+              <div class="plan-day-head"><strong>${DAY_VI[di]}</strong><span class="muted">${dm(dayDate)}</span></div>
+              ${daySs.map((s) => `<a class="plan-day-card" href="#/coach/session/${s.id}">
+                <div class="plan-day-card__top"><strong><span class="plan-day-mob">${DAY_VI[s.day_no - 1]} · </span>${esc(s.title || 'Buổi tập')}</strong><span class="small muted plan-day-mob">${dm(s.scheduled_on)}</span></div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
+              </a>`).join('') || `<button type="button" class="btn btn--ghost small plan-day-add" data-add="${w}" data-day="${d}">+ Thêm</button>`}
+            </div>`;
+          }).join('')}</div>
           ${adhocWeek.length ? `
             <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
               <div class="small muted" style="margin-bottom:4px">Buổi ngoài lịch (${adhocWeek.length}):</div>
@@ -96,7 +150,7 @@ export async function coachPlanView({ params, profile }) {
           <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
             <a class="btn btn--ghost small" href="#/client/adhoc/new?client=${clientId}&date=${start}">+ Buổi ngoài lịch</a>
             ${w > 1 ? `<button class="btn btn--ghost small" data-copy="${w}">Chép tuần ${w - 1} sang</button>` : ''}</div></div>`;
-      }).join('')}` : '<div class="card"><p class="muted">Chưa có giai đoạn. Bấm "+ Giai đoạn".</p></div>'}`}
+      }).join('')}</div>` : '<div class="card"><p class="muted">Chưa có giai đoạn. Bấm "+ Giai đoạn".</p></div>'}`}
 
     <dialog id="dph"><form method="dialog" id="fph">
       <h2 id="tph">Giai đoạn mới</h2>
@@ -121,6 +175,13 @@ export async function coachPlanView({ params, profile }) {
       <label class="field"><span>Tên buổi</span><input class="input" name="title" placeholder="Ví dụ: Upper – Nặng" required></label>
       <label class="field"><span>Loại</span><select name="type">${opts(SESSION_TYPE_VI, 'strength')}</select></label>
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Thêm & soạn</button></div>
+    </form></dialog>
+
+    <dialog id="dgen"><form method="dialog" id="fgen" class="stack">
+      <h2 id="tgen">Sinh tuần</h2>
+      <p class="small muted" id="mgen" style="margin:0"></p>
+      <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="deload" checked><span>Tuần cuối giảm tải (deload)</span></label>
+      <div class="row"><button type="button" class="btn btn--ghost" data-close>Huỷ</button><button type="submit" class="btn btn--primary" id="bgen" style="flex:1">Sinh tuần</button></div>
     </form></dialog>`);
 
   document.querySelectorAll('dialog [data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
@@ -131,66 +192,221 @@ export async function coachPlanView({ params, profile }) {
     if (e.name_en) exByName.set(norm(e.name_en), e);
   }
   const fromTemplate = (tplId) => { const t = templates.find((x) => x.id === tplId); return t ? templateToTree(t.payload, exByName, norm) : null; };
-  const warnMissing = (tree) => { if (tree?.missing.length) toast(`Mẫu có ${tree.missing.length} bài không tìm thấy trong thư viện (đã bỏ qua): ${tree.missing.slice(0, 3).join(', ')}`, 'error'); };
   const cleanTree = (sessions) => sessions.map((s) => ({ ...s, blocks: s.blocks.map((b) => ({ ...b, items: b.items.filter((i) => i.exercise_id) })) }));
 
-  // ---- Tạo giáo án lần đầu ----
-  $('#np')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.target, tree = fromTemplate(f.tpl.value);
-    await busy(e.submitter, async () => {
+  const exById = new Map(exList.map((e) => [e.id, e]));
+  const openMapTab = async () => {
+    const mapHost = $('#planProgMapHost');
+    const weeksHost = $('#planWeeksHost');
+    if (!phase || !mapHost || !weeksHost) return;
+    weeksHost.hidden = true;
+    mapHost.hidden = false;
+    const { renderProgressionMapTab } = await import('./progMapView.js');
+    renderProgressionMapTab(mapHost, {
+      phase,
+      clientId,
+      exById,
+      onReload: (pid, opts) => reload(pid, opts?.tab === 'map' ? 'tab=map' : ''),
+    });
+  };
+  document.querySelectorAll('[data-plan-view]').forEach((b) => {
+    b.onclick = () => {
+      planViewTab = b.dataset.planView === 'map' ? 'map' : 'weeks';
+      document.querySelectorAll('[data-plan-view]').forEach((x) => {
+        const on = x.dataset.planView === planViewTab;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-selected', String(on));
+      });
+      if (planViewTab === 'map') openMapTab();
+      else { $('#planProgMapHost').hidden = true; $('#planWeeksHost').hidden = false; }
+    };
+  });
+  if (planViewTab === 'map' && phase) openMapTab();
+
+  // ---- Dọn nháp rỗng / Huỷ chương trình nháp ----
+  $('#btnCleanEmptyDrafts')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const ok = await confirmModal({
+      title: `Xoá ${emptyDrafts.length} chương trình nháp rỗng?`,
+      body: `Sẽ xoá ${emptyDrafts.length} chương trình nháp chưa có buổi tập nào.`,
+      confirmText: `Xoá ${emptyDrafts.length} nháp rỗng`,
+      cancelText: 'Giữ lại',
+      danger: true,
+    });
+    if (!ok) return;
+    await busy(btn, async () => {
       try {
-        const pr = await createProgram(clientId, { name: f.name.value.trim(), model: tree?.model || f.model.value, start_date: f.start.value });
-        const ph = await createPhase(clientId, { ...pr, phases: [] }, { name: tree?.phase.name || 'Giai đoạn 1', goal: tree?.phase.goal, weeks: tree?.phase.weeks || 4, start_date: f.start.value, handover_note: tree?.phase.handover_note });
-        if (tree) {
-          const w1 = cleanTree(tree.sessions);
-          await insertSessions(clientId, ph, w1);
-          if (f.gen.checked) await insertSessions(clientId, ph, generateWeeks(w1, ph.weeks, { phaseStart: ph.start_date }));
-        }
-        toast('Đã tạo giáo án.'); warnMissing(tree); reload(ph.id);
+        for (const dp of emptyDrafts) await deleteProgram(dp.id);
+        toast(`Đã xoá ${emptyDrafts.length} chương trình nháp rỗng.`);
+        reload(null);
       } catch (err) { toast(viError(err), 'error'); }
     });
+  });
+  $('#delProg')?.addEventListener('click', async (e) => {
+    if (program.status !== 'draft') return;
+    const sessCount = progSessions(program);
+    const btn = e.currentTarget;
+    const ok = await confirmModal({
+      title: `Huỷ chương trình nháp "${program.name}"?`,
+      body: `Sẽ xoá ${sessCount} buổi và ${phases.length} giai đoạn trong chương trình nháp này. Không hoàn tác được.`,
+      confirmText: 'Huỷ chương trình nháp',
+      cancelText: 'Giữ lại',
+      danger: true,
+    });
+    if (!ok) return;
+    await busy(btn, async () => {
+      try { await deleteProgram(program.id); toast('Đã huỷ chương trình nháp.'); reload(null); }
+      catch (err) { toast(viError(err), 'error'); }
+    });
+  });
+
+  // ---- Tạo giáo án lần đầu (tất cả hoặc không, chống bấm trùng) ----
+  let applying = false;
+  const checkTemplate = (tplId) => {
+    const tree = fromTemplate(tplId);
+    if (tplId && !tree) throw new Error('Không tìm thấy mẫu giáo án đã chọn.');
+    if (tree?.missing?.length) {
+      throw new Error(`Không áp được mẫu — không tìm thấy ${tree.missing.length} bài: ${tree.missing.slice(0, 5).join(', ')}`);
+    }
+    return tree;
+  };
+  $('#np')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (applying) return;
+    applying = true;
+    const f = e.target;
+    const submitBtn = e.submitter || f.querySelector('[type=submit]');
+    try {
+      await busy(submitBtn, async () => {
+        let createdPr = null;
+        let createdPh = null;
+        try {
+          const tree = checkTemplate(f.tpl.value);
+          const reusePr = emptyDrafts[0] || null;
+          let pr = reusePr;
+          if (pr) {
+            await updateProgram(pr.id, { name: f.name.value.trim(), model: tree?.model || f.model.value, start_date: f.start.value });
+            for (const oldPh of (pr.phases || [])) {
+              if (!oldPh.sessions?.length) await deletePhase(oldPh.id);
+            }
+          } else {
+            pr = await createProgram(clientId, { name: f.name.value.trim(), model: tree?.model || f.model.value, start_date: f.start.value });
+            createdPr = pr;
+          }
+          const wks = Number(tree?.phase.weeks) || 4;
+          const ph = await createPhase(clientId, { ...pr, phases: [] }, {
+            name: tree?.phase.name || 'Giai đoạn 1',
+            goal: tree?.phase.goal,
+            weeks: wks,
+            start_date: f.start.value,
+            handover_note: tree?.phase.handover_note,
+          });
+          createdPh = ph;
+          if (tree) {
+            const w1 = cleanTree(tree.sessions);
+            if (!w1.length) throw new Error('Mẫu chưa có buổi tập nào.');
+            await insertSessions(clientId, ph, w1);
+            if (f.gen.checked && ph.weeks > 1) {
+              await insertSessions(clientId, ph, generateWeeks(w1, ph.weeks, { deload: f.deload ? f.deload.checked : true, phaseStart: ph.start_date }));
+            }
+          }
+          toast('Đã tạo giáo án.');
+          reload(ph.id);
+        } catch (err) {
+          if (createdPh) await deletePhase(createdPh.id).catch(() => {});
+          if (createdPr) await deleteProgram(createdPr.id).catch(() => {});
+          toast(viError(err), 'error');
+        }
+      });
+    } finally { applying = false; }
   });
 
   // ---- Giai đoạn: thêm / sửa ----
   const dph = $('#dph'), fph = $('#fph');
   let editingPhase = null;
-  $('#addPh')?.addEventListener('click', () => {
-    editingPhase = null; fph.reset(); $('#tph').textContent = 'Giai đoạn mới'; $('#tplRow').hidden = false;
+  let applyingTplToDraft = false;
+  const openNewPhase = ({ replaceDraft = false } = {}) => {
+    editingPhase = null; applyingTplToDraft = replaceDraft;
+    fph.reset(); $('#tph').textContent = replaceDraft ? 'Áp mẫu vào nháp hiện tại' : 'Giai đoạn mới'; $('#tplRow').hidden = false;
     const last = phases[phases.length - 1];
-    fph.start.value = last?.end_date ? addDays(last.end_date, 1) : (program.start_date || nextMonday());
-    fph.name.value = `Giai đoạn ${phases.length + 1}`;
+    fph.start.value = replaceDraft ? (program.start_date || nextMonday()) : (last?.end_date ? addDays(last.end_date, 1) : (program.start_date || nextMonday()));
+    fph.name.value = replaceDraft ? 'Giai đoạn 1' : `Giai đoạn ${phases.length + 1}`;
     dph.showModal();
-  });
+  };
+  $('#addPh')?.addEventListener('click', () => openNewPhase({ replaceDraft: false }));
+  $('#applyTplToDraft')?.addEventListener('click', () => openNewPhase({ replaceDraft: true }));
   $('#edPh')?.addEventListener('click', () => {
-    editingPhase = phase; $('#tph').textContent = 'Sửa giai đoạn'; $('#tplRow').hidden = true;
+    editingPhase = phase; applyingTplToDraft = false; $('#tph').textContent = 'Sửa giai đoạn'; $('#tplRow').hidden = true;
     fph.name.value = phase.name; fph.weeks.value = phase.weeks; fph.goal.value = phase.goal || ''; fph.start.value = phase.start_date || ''; fph.note.value = phase.handover_note || '';
     dph.showModal();
   });
+  let fphBusy = false;
   fph.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (fphBusy) return;
+    fphBusy = true;
     const v = { name: fph.name.value.trim(), weeks: +fph.weeks.value, goal: fph.goal.value || null, start_date: fph.start.value, handover_note: fph.note.value.trim() || null };
-    await busy(e.submitter, async () => {
-      try {
-        if (editingPhase) {
-          const over = editingPhase.sessions.filter((s) => s.week_no > v.weeks);
-          if (over.length && !(await confirmModal({ title: `Giảm còn ${v.weeks} tuần?`, body: `Sẽ xóa ${over.length} buổi ở các tuần sau. Không hoàn tác được.`, confirmText: 'Xóa và lưu', cancelText: 'Giữ lại' }))) return;
-          if (over.length) await deleteSessions(over.map((s) => s.id));
-          await updatePhase(editingPhase, v); dph.close(); toast('Đã lưu giai đoạn.'); reload(editingPhase.id);
-        } else {
-          const tree = fromTemplate(fph.tpl.value);
-          const ph = await createPhase(clientId, program, { ...v, weeks: tree?.phase.weeks || v.weeks, handover_note: v.handover_note || tree?.phase.handover_note, goal: v.goal || tree?.phase.goal });
-          if (tree) { const w1 = cleanTree(tree.sessions); await insertSessions(clientId, ph, w1); await insertSessions(clientId, ph, generateWeeks(w1, ph.weeks, { phaseStart: ph.start_date })); }
-          dph.close(); toast('Đã thêm giai đoạn.'); warnMissing(tree); reload(ph.id);
+    try {
+      await busy(e.submitter || fph.querySelector('[type=submit]'), async () => {
+        let createdPh = null;
+        try {
+          if (editingPhase) {
+            const over = editingPhase.sessions.filter((s) => s.week_no > v.weeks);
+            if (over.length && !(await confirmModal({ title: `Giảm còn ${v.weeks} tuần?`, body: `Sẽ xóa ${over.length} buổi ở các tuần sau. Không hoàn tác được.`, confirmText: 'Xóa và lưu', cancelText: 'Giữ lại' }))) return;
+            if (over.length) await deleteSessions(over.map((s) => s.id));
+            await updatePhase(editingPhase, v); dph.close(); toast('Đã lưu giai đoạn.'); reload(editingPhase.id);
+          } else {
+            const tree = checkTemplate(fph.tpl.value);
+            if (applyingTplToDraft && isEmptyDraft(program)) {
+              for (const oldPh of phases) { if (!oldPh.sessions?.length) await deletePhase(oldPh.id); }
+              if (tree?.model) await updateProgram(program.id, { model: tree.model, name: tree.phase.name || program.name, start_date: v.start_date });
+            }
+            const wks = Number(tree?.phase.weeks) || v.weeks;
+            const ph = await createPhase(clientId, program, { ...v, name: tree?.phase.name || v.name, weeks: wks, handover_note: v.handover_note || tree?.phase.handover_note, goal: v.goal || tree?.phase.goal });
+            createdPh = ph;
+            if (tree) {
+              const w1 = cleanTree(tree.sessions);
+              if (!w1.length) throw new Error('Mẫu chưa có buổi tập nào.');
+              await insertSessions(clientId, ph, w1);
+              if (ph.weeks > 1) await insertSessions(clientId, ph, generateWeeks(w1, ph.weeks, { phaseStart: ph.start_date }));
+            }
+            dph.close(); toast('Đã thêm giai đoạn.'); reload(ph.id);
+          }
+        } catch (err) {
+          if (createdPh) await deletePhase(createdPh.id).catch(() => {});
+          toast(viError(err), 'error');
         }
-      } catch (err) { toast(viError(err), 'error'); }
-    });
+      });
+    } finally { fphBusy = false; }
   });
+
+  // Menu "…" giai đoạn
+  const btnMore = $('#btnPhMore'), popMore = $('#phMorePop');
+  if (btnMore && popMore) {
+    btnMore.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = popMore.hidden;
+      popMore.hidden = !willOpen;
+      btnMore.setAttribute('aria-expanded', String(willOpen));
+    };
+    document.addEventListener('click', (e) => {
+      if (!popMore.hidden && !e.target.closest?.('.more-menu')) {
+        popMore.hidden = true;
+        btnMore.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   // ---- Thêm buổi / chép tuần ----
   const dss = $('#dss'), fss = $('#fss');
   let addWeek = 1;
-  document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { addWeek = +b.dataset.add; $('#sw').textContent = addWeek; fss.reset(); dss.showModal(); }));
+  document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => {
+    addWeek = +b.dataset.add;
+    $('#sw').textContent = addWeek;
+    fss.reset();
+    if (b.dataset.day) fss.day.value = b.dataset.day;
+    dss.showModal();
+  }));
   fss.addEventListener('submit', async (e) => {
     e.preventDefault();
     await busy(e.submitter, async () => {
@@ -215,20 +431,41 @@ export async function coachPlanView({ params, profile }) {
   }));
 
   // ---- Sinh tuần 2…N ----
-  $('#gen')?.addEventListener('click', async (e) => {
+  const dgen = $('#dgen'), fgen = $('#fgen');
+  let genBusy = false;
+  $('#gen')?.addEventListener('click', () => {
     const w1 = phase.sessions.filter((s) => s.week_no === 1);
     if (!w1.length) return toast('Soạn tuần 1 trước.', 'error');
+    if (phase.weeks < 2) return toast('Giai đoạn cần ít nhất 2 tuần.', 'error');
     const later = phase.sessions.filter((s) => s.week_no > 1);
-    const btn = e.currentTarget;
-    const deload = await confirmModal({ title: `Sinh tuần 2–${phase.weeks}`, body: `Tăng tải theo quy tắc của từng bài. Tuần ${phase.weeks} có làm tuần deload không? (giảm 40% số hiệp, RPE −2)`, confirmText: 'Có deload', cancelText: 'Không deload', danger: false });
-    if (later.length && !(await confirmModal({ title: 'Ghi đè toàn bộ?', body: `Đang có ${later.length} buổi ở tuần 2–${phase.weeks}. Các buổi này sẽ bị thay.`, confirmText: 'Ghi đè', cancelText: 'Hủy' }))) return;
-    await busy(btn, async () => {
-      try {
-        await deleteSessions(later.map((s) => s.id));
-        await insertSessions(clientId, phase, generateWeeks(w1, phase.weeks, { deload, phaseStart: phase.start_date }));
-        toast(`Đã sinh tuần 2–${phase.weeks}${deload ? ', tuần cuối deload' : ''}.`); reload(phase.id);
-      } catch (err) { toast(viError(err), 'error'); }
-    });
+    $('#tgen').textContent = later.length ? `Ghi đè ${later.length} buổi đã soạn?` : `Sinh tuần 2–${phase.weeks} từ tuần 1`;
+    $('#mgen').textContent = later.length
+      ? `Đang có ${later.length} buổi ở tuần 2–${phase.weeks}. Sinh lại sẽ thay các buổi này theo tuần 1.`
+      : `Tăng tải theo quy tắc của từng bài cho tuần 2–${phase.weeks}.`;
+    fgen.deload.checked = true;
+    const submitBtn = $('#bgen');
+    submitBtn.textContent = later.length ? `Ghi đè ${later.length} buổi đã soạn` : `Sinh tuần 2–${phase.weeks}`;
+    submitBtn.className = `btn ${later.length ? 'btn--danger' : 'btn--primary'}`;
+    dgen.showModal();
+  });
+  fgen?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (genBusy) return;
+    const w1 = phase.sessions.filter((s) => s.week_no === 1);
+    const later = phase.sessions.filter((s) => s.week_no > 1);
+    const deload = Boolean(fgen.deload.checked);
+    genBusy = true;
+    try {
+      await busy(e.submitter || $('#bgen'), async () => {
+        try {
+          await deleteSessions(later.map((s) => s.id));
+          await insertSessions(clientId, phase, generateWeeks(w1, phase.weeks, { deload, phaseStart: phase.start_date }));
+          dgen.close();
+          toast(`Đã sinh tuần 2–${phase.weeks}${deload ? ', tuần cuối deload' : ''}.`);
+          reload(phase.id);
+        } catch (err) { toast(viError(err), 'error'); }
+      });
+    } finally { genBusy = false; }
   });
 
   // ---- Phát hành / thu hồi / mẫu / xóa ----

@@ -52,7 +52,7 @@ test('scoreCmdMatch & filterAndRankCommands: khớp đầu tên > khớp giữa,
 
 test('buildCommandsForRole: tách đúng lệnh coach và khách', () => {
   const coachTitles = buildCommandsForRole('coach', { clients: [{ id: 'a1', full_name: 'An', status: 'active' }] }).map((x) => x.title);
-  for (const need of ['Mở hồ sơ An', 'Giáo án An', 'Dinh dưỡng An', 'Tiến độ An', 'Nhắn tin An', 'Khách', 'Hộp việc', 'Thư viện bài', 'Thư viện món', 'Công cụ', 'Tập của tôi', 'Mời khách mới', 'Gửi thông báo cho khách', 'Tóm tắt AI cả tuần', 'Chuyển sáng / tối', 'Đổi Neon / Pixel', 'Xem phím tắt']) {
+  for (const need of ['Mở hồ sơ An', 'Giáo án An', 'Dinh dưỡng An', 'Tiến độ An', 'Nhắn tin An', 'Khách', 'Hộp việc', 'Thư viện bài', 'Thư viện món', 'Công cụ', 'Dino Training', 'Mời khách mới', 'Gửi thông báo cho khách', 'Tóm tắt AI cả tuần', 'Chuyển sáng / tối', 'Đổi Neon / Pixel', 'Xem phím tắt']) {
     assert.ok(coachTitles.includes(need), `Thiếu lệnh coach: ${need}`);
   }
   assert.ok(!coachTitles.includes('Buổi hôm nay'));

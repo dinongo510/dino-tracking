@@ -2,6 +2,7 @@
 import { render, $, esc, icon, skeleton } from '../../ui.js';
 import { clientTabs } from './home.js';
 import { DAY_VI, SESSION_TYPE_VI, addDays, todayISO, sessionTypeArt } from '../../lib/plan.js';
+import { clientWeekFocusLine } from '../../lib/progMap.js';
 import { reportOpen } from '../../lib/checkin.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { feedbackFor, unreadBySession } from '../../lib/logStore.js';
@@ -89,6 +90,7 @@ export async function clientPlanView({ profile }) {
   const start = addDays(phase.start_date, (week - 1) * 7);
   const end = addDays(start, 6);
   const adhocThisWeek = adhocAll.filter((s) => s.scheduled_on >= start && s.scheduled_on <= end).sort((a, b) => a.scheduled_on.localeCompare(b.scheduled_on));
+  const weekFocus = clientWeekFocusLine(phase, week, ss);
 
   render(`
     <div class="row row--between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
@@ -100,6 +102,7 @@ export async function clientPlanView({ profile }) {
     </div>
     <div class="card" data-tour="plan-phase"><strong>${esc(phase.name)}</strong>
       <div class="small muted">Giai đoạn ${idx + 1}/${phases.length} · ${phase.weeks} tuần · ${dm(phase.start_date)} → ${dm(phase.end_date)}</div>
+      ${weekFocus ? `<div class="small" id="clientWeekFocus" style="margin-top:6px;color:var(--tint)">${esc(weekFocus)}</div>` : ''}
       ${phase.handover_note ? `<p class="small" style="margin-top:8px">${esc(phase.handover_note).replace(/\n/g, '<br>')}</p>` : ''}
       ${reportOpen(phase, today, false) ? `<a class="btn btn--primary btn--block" href="#/phase/${phase.id}" style="margin-top:10px">Báo cáo giai đoạn →</a>` : ''}</div>
     <div class="row row--between" data-tour="plan-week-nav" style="margin:8px 0">

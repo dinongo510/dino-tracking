@@ -1,10 +1,27 @@
-// DINO-007 mục 2.4 — Ảnh tiến trình 3 góc + so sánh 2 mốc (khách và coach cùng dùng)
-import { $, esc, toast, busy, fmtDate, confirmDelete } from '../../ui.js';
+// DINO-007 + DINO-060 — Ảnh tiến trình 3 góc + trình xem toàn màn hình & so sánh (phía coach)
+import { $, esc, toast, busy, fmtDate, confirmDelete, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { uploadClientImage, signedUrls, removeImages } from '../../lib/files.js';
+import { isDesktop } from '../../lib/desktop.js';
 
 const ANGLES = [['front', 'Trước'], ['side', 'Nghiêng'], ['back', 'Sau']];
+const ANGLE_SLUG = { front: 'truoc', side: 'nghieng', back: 'sau' };
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** Tên file tải ảnh gốc không dấu: <ten-khach>_<goc>_<yyyy-mm-dd>.jpg */
+export function photoDownloadName(clientName = 'khach', angle = 'front', takenOn = '') {
+  const slug = String(clientName || 'khach')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'khach';
+  const a = ANGLE_SLUG[angle] || String(angle || 'anh').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'anh';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(takenOn || '')) ? takenOn : today();
+  return `${slug}_${a}_${d}.jpg`;
+}
 
 function groupByDate(rows) {
   const g = {};
@@ -12,12 +29,182 @@ function groupByDate(rows) {
   return Object.entries(g).sort((a, b) => (a[0] < b[0] ? 1 : -1)); // mới nhất trước
 }
 
-const img = (url, alt) => url
-  ? `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2)">`
+const img = (url, alt, idx = -1) => url
+  ? `<img src="${esc(url)}" alt="${esc(alt)}"${idx >= 0 ? ` data-photo-open="${idx}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2);cursor:zoom-in"` : ' loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2)"'}>`
   : `<div class="small muted" style="aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px">Chưa có</div>`;
 
-/** Vẽ phần ảnh tiến trình vào `el`. myId: người đang xem (để biết ai được xóa). */
-export async function renderPhotos(el, clientId, myId) {
+function openPhotoViewer({ items, startIndex = 0, clientName = 'khach', urlMap = {} }) {
+  if (!items.length || typeof document === 'undefined') return;
+  document.getElementById('photoViewerOverlay')?.remove();
+  let cur = Math.max(0, Math.min(items.length - 1, startIndex));
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+
+  const ov = document.createElement('div');
+  ov.id = 'photoViewerOverlay';
+  ov.className = 'photo-viewer-overlay';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-modal', 'true');
+  ov.setAttribute('aria-label', 'Xem ảnh tiến trình');
+  const prevOv = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const renderFrame = () => {
+    const it = items[cur];
+    const url = urlMap[it.storage_path] || it.url || '';
+    const angleLabel = ANGLES.find(([k]) => k === it.angle)?.[1] || it.angle || '';
+    ov.innerHTML = `
+      <div class="pv-top">
+        <div class="pv-meta">
+          <strong>${esc(angleLabel)}</strong>
+          <span class="small muted">${esc(fmtDate(it.taken_on))} · ${cur + 1}/${items.length}</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn btn--ghost small" id="pvDownload">${icon('download', 14)} Tải ảnh gốc</button>
+          <button type="button" class="btn btn--ghost small" id="pvClose" aria-label="Đóng">${icon('close', 18)}</button>
+        </div>
+      </div>
+      <div class="pv-stage" id="pvStage">
+        <img id="pvImg" src="${esc(url)}" alt="${esc(`${angleLabel} ${it.taken_on}`)}" draggable="false">
+      </div>
+      <div class="pv-bot">
+        <button type="button" class="btn btn--ghost small" id="pvPrev" aria-label="Ảnh trước" ${cur === 0 ? 'disabled' : ''}>‹</button>
+        <button type="button" class="btn btn--ghost small" id="pvZoomOut" aria-label="Thu nhỏ">−</button>
+        <button type="button" class="btn btn--ghost small" id="pvZoomReset">100%</button>
+        <button type="button" class="btn btn--ghost small" id="pvZoomIn" aria-label="Phóng to">+</button>
+        <button type="button" class="btn btn--ghost small" id="pvNext" aria-label="Ảnh sau" ${cur === items.length - 1 ? 'disabled' : ''}>›</button>
+      </div>
+    `;
+    const imgEl = ov.querySelector('#pvImg');
+    const resetEl = ov.querySelector('#pvZoomReset');
+    const applyTransform = () => {
+      if (scale <= 1) { scale = 1; tx = 0; ty = 0; }
+      imgEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      resetEl.textContent = `${Math.round(scale * 100)}%`;
+    };
+    const setZoom = (next) => { scale = Math.max(1, Math.min(4, Math.round(next * 100) / 100)); applyTransform(); };
+
+    ov.querySelector('#pvClose').onclick = cleanup;
+    ov.querySelector('#pvPrev').onclick = () => { if (cur > 0) { cur -= 1; scale = 1; tx = 0; ty = 0; renderFrame(); } };
+    ov.querySelector('#pvNext').onclick = () => { if (cur < items.length - 1) { cur += 1; scale = 1; tx = 0; ty = 0; renderFrame(); } };
+    ov.querySelector('#pvZoomIn').onclick = () => setZoom(scale + 0.5);
+    ov.querySelector('#pvZoomOut').onclick = () => setZoom(scale - 0.5);
+    resetEl.onclick = () => { scale = 1; tx = 0; ty = 0; applyTransform(); };
+
+    ov.querySelector('#pvDownload').onclick = async () => {
+      const filename = photoDownloadName(clientName, it.angle, it.taken_on);
+      try {
+        const freshMap = await signedUrls([it.storage_path], 3600).catch(() => ({}));
+        const dlUrl = freshMap[it.storage_path] || url;
+        let href = dlUrl;
+        let revoke = null;
+        try {
+          const resp = await fetch(dlUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            href = URL.createObjectURL(blob);
+            revoke = href;
+          }
+        } catch { /* fallback direct signedUrl */ }
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (revoke) setTimeout(() => URL.revokeObjectURL(revoke), 1500);
+        toast(`Đang tải ${filename}`);
+      } catch (err) {
+        toast(viError(err), 'error');
+      }
+    };
+
+    const stage = ov.querySelector('#pvStage');
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setZoom(scale + (e.deltaY < 0 ? 0.25 : -0.25));
+    }, { passive: false });
+
+    let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (scale <= 1) return;
+      dragging = true; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      tx = stx + (e.clientX - sx);
+      ty = sty + (e.clientY - sy);
+      applyTransform();
+    });
+    stage.addEventListener('pointerup', () => { dragging = false; });
+
+    let lastTap = 0, pinchStartDist = 0, pinchStartScale = 1, swipeX0 = null;
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const [t1, t2] = e.touches;
+        pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        pinchStartScale = scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+          e.preventDefault();
+          if (scale > 1.05) { scale = 1; tx = 0; ty = 0; applyTransform(); }
+          else setZoom(2.2);
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        swipeX0 = e.touches[0].clientX;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty;
+      }
+    }, { passive: false });
+    stage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const [t1, t2] = e.touches;
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        setZoom(pinchStartScale * (dist / pinchStartDist));
+      } else if (e.touches.length === 1 && scale > 1.05) {
+        e.preventDefault();
+        tx = stx + (e.touches[0].clientX - sx);
+        ty = sty + (e.touches[0].clientY - sy);
+        applyTransform();
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', (e) => {
+      if (scale <= 1.05 && swipeX0 != null && e.changedTouches?.length) {
+        const dx = e.changedTouches[0].clientX - swipeX0;
+        if (dx < -48 && cur < items.length - 1) { cur += 1; scale = 1; tx = 0; ty = 0; renderFrame(); }
+        else if (dx > 48 && cur > 0) { cur -= 1; scale = 1; tx = 0; ty = 0; renderFrame(); }
+      }
+      swipeX0 = null;
+      pinchStartDist = 0;
+    });
+    applyTransform();
+  };
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') cleanup();
+    else if (e.key === 'ArrowLeft' && cur > 0) { cur -= 1; scale = 1; tx = 0; ty = 0; renderFrame(); }
+    else if (e.key === 'ArrowRight' && cur < items.length - 1) { cur += 1; scale = 1; tx = 0; ty = 0; renderFrame(); }
+  };
+  function cleanup() {
+    document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = prevOv;
+    ov.remove();
+  }
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+  renderFrame();
+}
+
+/** Vẽ phần ảnh tiến trình vào `el`. myId: người đang xem (để biết ai được xóa). opts.isCoach bật trình xem & so sánh coach. */
+export async function renderPhotos(el, clientId, myId, opts = {}) {
+  const isCoach = Boolean(opts?.isCoach);
+  const clientName = opts?.clientName || 'khach';
   const db = await sb();
   const { data: rows, error } = await db.from('progress_photos').select('*').eq('client_id', clientId)
     .order('taken_on', { ascending: false }).order('created_at', { ascending: false });
@@ -26,6 +213,19 @@ export async function renderPhotos(el, clientId, myId) {
   const urls = await signedUrls(rows.map((r) => r.storage_path)).catch(() => ({}));
   const dates = groups.map(([d]) => d);
   const [d1, d2] = [dates[dates.length - 1], dates[0]]; // mặc định: đầu tiên ↔ mới nhất
+
+  // Danh sách tuần tự để mở trình xem ảnh theo thứ tự ngày & góc (chỉ dùng phía coach)
+  const viewerItems = [];
+  const idxById = new Map();
+  for (const [, byAngle] of groups) {
+    for (const [k] of ANGLES) {
+      const r = byAngle[k];
+      if (r && urls[r.storage_path]) {
+        idxById.set(r.id, viewerItems.length);
+        viewerItems.push(r);
+      }
+    }
+  }
 
   el.innerHTML = `
     <div class="row row--between"><h2>Ảnh tiến trình</h2><button class="btn small" id="addP">+ Chụp / tải ảnh</button></div>
@@ -38,7 +238,8 @@ export async function renderPhotos(el, clientId, myId) {
       </div><div id="cmp"></div></div>` : ''}
     ${groups.map(([d, byAngle]) => `<div class="card"><div class="row row--between"><strong>${fmtDate(d)}</strong></div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">
-      ${ANGLES.map(([k, l]) => { const r = byAngle[k]; return `<div><div class="small muted" style="margin-bottom:4px">${l}</div>${img(r && urls[r.storage_path], l)}
+      ${ANGLES.map(([k, l]) => { const r = byAngle[k]; const idx = isCoach && r && idxById.has(r.id) ? idxById.get(r.id) : -1;
+        return `<div><div class="small muted" style="margin-bottom:4px">${l}</div>${img(r && urls[r.storage_path], l, idx)}
         ${r && r.entered_by === myId ? `<button class="btn btn--ghost small btn--danger-ghost" style="min-height:32px;width:100%;margin-top:4px" data-del="${r.id}">Xóa</button>` : ''}</div>`; }).join('')}
       </div></div>`).join('')}`}
 
@@ -50,17 +251,65 @@ export async function renderPhotos(el, clientId, myId) {
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Tải lên</button></div>
     </form></dialog>`;
 
-  // So sánh 2 mốc
+  // So sánh 2 mốc (phía coach mobile có thanh kéo before/after; desktop 2 ảnh cạnh nhau + bấm để phóng to)
   const drawCmp = () => {
     const a = $('#cmpA', el)?.value, b = $('#cmpB', el)?.value;
     if (!a || !b) return;
     const A = Object.fromEntries(groups)[a] || {}, B = Object.fromEntries(groups)[b] || {};
-    $('#cmp', el).innerHTML = ANGLES.map(([k, l]) => `<p class="small muted" style="margin:8px 0 4px">${l}</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${img(A[k] && urls[A[k].storage_path], l + ' ' + a)}${img(B[k] && urls[B[k].storage_path], l + ' ' + b)}</div>`).join('');
+    const useSlider = isCoach && !isDesktop();
+    $('#cmp', el).innerHTML = ANGLES.map(([k, l]) => {
+      const ra = A[k], rb = B[k];
+      const ua = ra && urls[ra.storage_path], ub = rb && urls[rb.storage_path];
+      const ia = isCoach && ra && idxById.has(ra.id) ? idxById.get(ra.id) : -1;
+      const ib = isCoach && rb && idxById.has(rb.id) ? idxById.get(rb.id) : -1;
+      if (useSlider && ua && ub) {
+        return `<div class="photo-cmp-head row row--between" style="margin:10px 0 4px">
+          <span class="small muted">${l}: ${fmtDate(a)} ↔ ${fmtDate(b)}</span>
+          <button type="button" class="btn btn--ghost small" data-photo-open="${ib}" style="font-size:11px;min-height:28px">Phóng to</button>
+        </div>
+        <div class="photo-cmp-slider" data-cmp-slider>
+          <img class="photo-cmp-base" src="${esc(ub)}" alt="${esc(`${l} ${b}`)}">
+          <div class="photo-cmp-top" style="clip-path:inset(0 50% 0 0)">
+            <img src="${esc(ua)}" alt="${esc(`${l} ${a}`)}">
+          </div>
+          <div class="photo-cmp-line" style="left:50%"></div>
+          <span class="photo-cmp-tag photo-cmp-tag--a">${esc(fmtDate(a))}</span>
+          <span class="photo-cmp-tag photo-cmp-tag--b">${esc(fmtDate(b))}</span>
+          <input class="photo-cmp-range" type="range" min="0" max="100" value="50" aria-label="Kéo so sánh ${esc(l)}">
+        </div>`;
+      }
+      return `<p class="small muted" style="margin:8px 0 4px">${l}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${img(ua, l + ' ' + a, ia)}${img(ub, l + ' ' + b, ib)}</div>`;
+    }).join('');
+
+    if (useSlider) {
+      el.querySelectorAll('[data-cmp-slider]').forEach((box) => {
+        const range = box.querySelector('.photo-cmp-range');
+        const top = box.querySelector('.photo-cmp-top');
+        const line = box.querySelector('.photo-cmp-line');
+        const sync = () => {
+          const v = Number(range.value);
+          top.style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+          line.style.left = `${v}%`;
+        };
+        range?.addEventListener('input', sync);
+      });
+    }
   };
   $('#cmpA', el)?.addEventListener('change', drawCmp);
   $('#cmpB', el)?.addEventListener('change', drawCmp);
   drawCmp();
+
+  if (isCoach && viewerItems.length) {
+    el.addEventListener('click', (ev) => {
+      const target = ev.target.closest?.('[data-photo-open]');
+      if (!target) return;
+      const idx = Number(target.dataset.photoOpen);
+      if (Number.isInteger(idx) && idx >= 0) {
+        openPhotoViewer({ items: viewerItems, startIndex: idx, clientName, urlMap: urls });
+      }
+    });
+  }
 
   // Xóa ảnh do chính mình tải lên
   el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
@@ -71,7 +320,7 @@ export async function renderPhotos(el, clientId, myId) {
         await removeImages([r.storage_path]);
         const { error: e } = await db.from('progress_photos').delete().eq('id', r.id);
         if (e) throw e;
-        toast('Đã xóa ảnh.'); renderPhotos(el, clientId, myId);
+        toast('Đã xóa ảnh.'); renderPhotos(el, clientId, myId, opts);
       } catch (err) { toast(viError(err), 'error'); }
     });
   }));
@@ -97,7 +346,7 @@ export async function renderPhotos(el, clientId, myId) {
           if (e2) { await removeImages([path]).catch(() => {}); throw e2; }
           done++;
         }
-        dlg.close(); toast(`Đã tải ${done} ảnh.`); renderPhotos(el, clientId, myId);
+        dlg.close(); toast(`Đã tải ${done} ảnh.`); renderPhotos(el, clientId, myId, opts);
       } catch (err) { toast((done ? `Đã tải ${done} ảnh, lỗi ở ảnh tiếp theo: ` : '') + (err.message?.startsWith('Không') ? err.message : viError(err)), 'error'); }
     });
   });

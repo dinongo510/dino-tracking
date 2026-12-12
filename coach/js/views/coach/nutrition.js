@@ -43,7 +43,7 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
   const adh = adherenceRange(checks, N.slots.length, 7);
 
   const html = `<div id="nv">
-    ${embedded ? `<p class="small"><a href="#/coach/foods">Kho món →</a></p>` : `<p class="small"><a href="#/coach/client/${clientId}">← ${esc(client?.full_name || 'Khách')}</a> · <a href="#/coach/foods">Kho món</a></p>
+    ${embedded ? `<p class="small"><a href="#/coach/foods">Kho món →</a></p>` : `<div class="row row--between" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><a class="btn btn--ghost small" href="#/coach/client/${clientId}">← Quay lại hồ sơ khách${client?.full_name ? ` · ${esc(client.full_name)}` : ''}</a><a class="btn btn--ghost small" href="#/coach/foods">Kho món →</a></div>
     <h1>Dinh dưỡng</h1>`}
 
     <h2>1. Mục tiêu ngày</h2>
@@ -69,7 +69,7 @@ export async function renderNutritionPanel(el, { clientId, profile, embedded = f
     <h2>2. Thực đơn theo bữa</h2>
     ${!cur ? '<div class="card"><p class="muted">Duyệt mục tiêu ở trên trước, rồi mới lên thực đơn.</p></div>' : `
     <div class="card row" style="gap:6px;flex-wrap:wrap">
-      <select id="dpSel" style="flex:1;min-width:220px"><option value="">— Áp thực đơn mẫu cả ngày —</option>${T.days.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
+      <select id="dpSel" style="flex:1;min-width:160px"><option value="">— Áp thực đơn mẫu cả ngày —</option>${T.days.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
       <button class="btn small" id="dpApply">Áp cho khách</button>
       ${!N.slots.length ? '<button class="btn btn--ghost small" id="mkSlots">Tạo 4 bữa trống (Sáng 30 · Trưa 35 · Tối 25 · Phụ 10)</button>' : ''}
     </div>

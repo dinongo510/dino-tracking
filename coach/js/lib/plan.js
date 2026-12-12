@@ -36,8 +36,9 @@ export const RULE_PRESETS = {
   linear_kg: { type: 'linear_weekly', step_kg: 2.5 },
   linear_pct: { type: 'linear_weekly', step_pct: 2.5 },
   rpe_wave: { type: 'rpe_wave', weeks: [7, 7.5, 8, 6] },
+  scheme: { type: 'scheme', weeks: [[3, 12], [3, 12], [4, 10], [4, 10], [4, 8], [4, 8]] },
 };
-export const RULE_VI = { none: 'Giữ nguyên', double: 'Tăng tải kép (theo kết quả)', linear_kg: '+2,5 kg mỗi tuần', linear_pct: '+2,5 %1RM mỗi tuần', rpe_wave: 'Sóng RPE 7–7,5–8–6', dup_heavy: 'DUP: ngày nặng (3–5)', dup_medium: 'DUP: ngày vừa (6–10)', dup_light: 'DUP: ngày nhẹ (12–15)' };
+export const RULE_VI = { none: 'Giữ nguyên', double: 'Tăng tải kép (theo kết quả)', scheme: 'Theo tuần', linear_kg: '+2,5 kg mỗi tuần', linear_pct: '+2,5 %1RM mỗi tuần', rpe_wave: 'Sóng RPE 7–7,5–8–6', dup_heavy: 'DUP: ngày nặng (3–5)', dup_medium: 'DUP: ngày vừa (6–10)', dup_light: 'DUP: ngày nhẹ (12–15)' };
 
 export const uid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID()
   : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -74,6 +75,7 @@ export function defaultAdhocTitle(iso) {
 export function ruleKey(rule, dayNo) {
   if (!rule || rule.type === 'none') return 'none';
   if (rule.type === 'double') return 'double';
+  if (rule.type === 'scheme') return 'scheme';
   if (rule.type === 'linear_weekly') return rule.step_pct != null ? 'linear_pct' : 'linear_kg';
   if (rule.type === 'rpe_wave') return 'rpe_wave';
   if (rule.type === 'dup') return 'dup_' + (rule.days?.[String(dayNo)] || 'medium');
@@ -90,6 +92,7 @@ export function itemSummary(it) {
   const p = [];
   const reps = it.reps_min != null ? (it.reps_max != null && it.reps_max !== it.reps_min ? `${it.reps_min}–${it.reps_max}` : `${it.reps_min}`) : null;
   if (it.sets && reps) p.push(`${it.sets} × ${reps}`); else if (it.sets && it.sets > 1) p.push(`${it.sets}\u00A0hiệp`);
+  if (it.tempo) p.push(`nhịp ${it.tempo}`);
   if (it.distance_m) p.push(it.distance_m >= 1000 ? `${(it.distance_m / 1000).toLocaleString('vi-VN')}\u00A0km` : `${it.distance_m}\u00A0m`);
   if (it.duration_sec) p.push(it.duration_sec >= 120 ? `${Math.round(it.duration_sec / 60)}\u00A0phút` : `${it.duration_sec}\u00A0giây`);
   if (it.load_kg != null) p.push(`${it.load_kg}\u00A0kg`);
@@ -97,7 +100,6 @@ export function itemSummary(it) {
   if (it.target_rpe != null) p.push(`RPE ${it.target_rpe}`);
   if (it.target_pace) p.push(`pace ${it.target_pace}`);
   if (it.hr_zone) p.push(`vùng tim ${it.hr_zone}`);
-  if (it.tempo) p.push(`tempo ${it.tempo}`);
   if (it.rest_sec) p.push(`nghỉ ${mmss(it.rest_sec)}`);
   return p.join(' · ');
 }
@@ -154,7 +156,11 @@ export function templateToTree(payload, exByName, norm = (s) => s) {
       items: (b.items || []).map((it, ii) => {
         const ex = exByName.get(norm(it.exercise));
         if (!ex) missing.add(it.exercise);
-        const row = { order_no: ii + 1, exercise_id: ex?.id ?? null, _name: it.exercise, sets: it.sets ?? null, reps_min: it.reps_min ?? null, reps_max: it.reps_max ?? null,
+        const w1Pair = it.progression_rule?.type === 'scheme' && Array.isArray(it.progression_rule.weeks) ? it.progression_rule.weeks[0] : null;
+        const sets = it.sets ?? (Array.isArray(w1Pair) ? w1Pair[0] : null) ?? null;
+        const repsMin = it.reps_min ?? (Array.isArray(w1Pair) ? w1Pair[1] : null) ?? null;
+        const repsMax = it.reps_max ?? repsMin ?? null;
+        const row = { order_no: ii + 1, exercise_id: ex?.id ?? null, _name: it.exercise, sets, reps_min: repsMin, reps_max: repsMax,
           rest_sec: it.rest_sec ?? null, progression_rule: it.progression_rule || { type: 'none' }, note: it.note ?? null };
         for (const [k, t] of [['target_rpe', 'target_rpe'], ['pct', 'pct_1rm'], ['pct_1rm', 'pct_1rm'], ['load_kg', 'load_kg'], ['distance_m', 'distance_m'], ['duration_sec', 'duration_sec'], ['hr_zone', 'hr_zone'], ['target_pace', 'target_pace'], ['tempo', 'tempo']]) if (it[k] != null) row[t] = it[k];
         return row;

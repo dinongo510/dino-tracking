@@ -120,5 +120,14 @@ export function pkgLine(p, s) {
 
 /** Chế độ "Tập của tôi": coach dùng giao diện khách cho chính mình (lưu trên máy) */
 export const SELF_KEY = 'dcoach_self';
-export const selfMode = (store = globalThis.localStorage) => { try { return store?.getItem(SELF_KEY) === '1'; } catch { return false; } };
-export const setSelfMode = (on, store = globalThis.localStorage) => { try { on ? store.setItem(SELF_KEY, '1') : store.removeItem(SELF_KEY); } catch { /* */ } };
+export const LEGACY_SELF_KEY = 'dcoach_self_mode';
+export const selfMode = (store = globalThis.localStorage) => {
+  try { return store?.getItem(SELF_KEY) === '1' || store?.getItem(LEGACY_SELF_KEY) === 'true'; }
+  catch { return false; }
+};
+export const setSelfMode = (on, store = globalThis.localStorage) => {
+  try {
+    if (on) { store.setItem(SELF_KEY, '1'); store.removeItem?.(LEGACY_SELF_KEY); }
+    else { store.removeItem(SELF_KEY); store.removeItem?.(LEGACY_SELF_KEY); }
+  } catch { /* */ }
+};

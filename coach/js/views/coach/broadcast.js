@@ -86,7 +86,7 @@ export async function openCoachBroadcastSheet(profile) {
         .order('created_at', { ascending: false })
         .limit(20),
     ]);
-    clients = Array.isArray(clRes.data) ? clRes.data : [];
+    clients = (Array.isArray(clRes.data) ? clRes.data : []).filter((c) => c.id !== profile.id);
     history = Array.isArray(histRes.data) ? histRes.data : [];
   };
 

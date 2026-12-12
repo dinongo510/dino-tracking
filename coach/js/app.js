@@ -21,6 +21,7 @@ import { clientPlanView } from './views/client/plan.js';
 import { clientSessionView } from './views/client/log.js';
 import { coachReviewView } from './views/coach/review.js';
 import { coachInboxView } from './views/coach/inbox.js';
+import { coachAlertView } from './views/coach/alert.js';
 import { flushPending } from './lib/logStore.js';
 import { applyHue, getHue, initTheme } from './lib/theme.js';
 import { initSkin } from './lib/skin.js';
@@ -118,6 +119,7 @@ route('/client/plan', clientPlanView, 'client');
 route('/client/session/:id', clientSessionView, 'auth');
 route('/client/ai', clientAiView, 'client'); // DINO-024
 route('/coach/review/:id', coachReviewView, 'coach');
+route('/coach/alert/:id', coachAlertView, 'coach');
 route('/coach/inbox', coachInboxView, 'coach');
 route('/coach/client/:id/nutrition', coachNutritionView, 'coach');
 route('/coach/foods', coachFoodsView, 'coach');
