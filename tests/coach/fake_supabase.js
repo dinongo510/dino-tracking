@@ -85,6 +85,9 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
     if((op==='insert'||op==='upsert')&&arr.some(r=>!r||(!isCoach&&r.client_id!==me))) return {data:null,error:{message:'new row violates row-level security policy'}};
     if(op==='update'||op==='delete') return {data:null,error:{message:'permission denied for table ai_action_log'}};
   }
+  if(t==='sessions'&&(op==='insert'||op==='upsert')&&arr.some(r=>r&&r.adhoc===null)){
+    return {data:null,error:{code:'23502',message:'null value in column "adhoc" of relation "sessions" violates not-null constraint'}};
+  }
   if(op==='insert'){
     const keys=(conf||'').split(',').map(s=>s.trim()).filter(Boolean);
     const toAdd=[];

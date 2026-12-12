@@ -10,7 +10,7 @@ import { setLeaveGuard } from '../../router.js';
 
 const clone = (x) => structuredClone(x);
 const BF_VI = { rounds: 'Số vòng', work_sec: 'Làm (giây)', rest_sec: 'Nghỉ giữa vòng (giây)', time_cap_sec: 'Thời gian (giây)' };
-const F_VI = { sets: 'Hiệp', reps_min: 'Reps từ', reps_max: 'đến', load_kg: 'Tạ (kg)', pct_1rm: '%1RM', target_rpe: 'RPE', rest_sec: 'Nghỉ (giây)', tempo: 'Tempo', distance_m: 'Cự ly (m)', duration_sec: 'Thời lượng (giây)', target_pace: 'Pace (ph/km)', hr_zone: 'Vùng tim' };
+const F_VI = { sets: 'Hiệp', reps_min: 'Reps từ', reps_max: 'đến', load_kg: 'Tạ (kg)', pct_1rm: '%1RM', target_rpe: 'RPE', rest_sec: 'Nghỉ (giây)', tempo: 'Nhịp (tempo)', distance_m: 'Cự ly (m)', duration_sec: 'Thời lượng (giây)', target_pace: 'Pace (ph/km)', hr_zone: 'Vùng tim' };
 const TEXT_F = new Set(['tempo', 'target_pace']);
 const RUN_F = ['sets', 'distance_m', 'duration_sec', 'target_pace', 'hr_zone', 'rest_sec'];
 const STR_F = ['sets', 'reps_min', 'reps_max', 'load_kg', 'pct_1rm', 'target_rpe', 'rest_sec', 'tempo'];
@@ -28,7 +28,7 @@ export async function coachSessionView({ params }) {
   const [{ session, phase }, exList] = await Promise.all([loadSession(params.id), loadExercises()]);
   const exById = new Map(exList.map((e) => [e.id, e]));
   let cur = clone(session), prev = clone(session), dirty = false;
-  const back = `#/coach/client/${session.client_id}/plan?phase=${phase.id}`;
+  const back = phase ? `#/coach/client/${session.client_id}/plan?phase=${phase.id}` : `#/coach/client/${session.client_id}/plan`;
   const mark = () => { dirty = true; $('#save').classList.add('btn--primary'); $('#save').textContent = 'Lưu buổi •'; };
 
   setLeaveGuard(() => dirty ? {
@@ -39,9 +39,9 @@ export async function coachSessionView({ params }) {
   } : null);
 
   render(`
-    <p class="small"><a href="${back}" id="back">← ${esc(phase.name)}</a> · <a href="#/coach/review/${session.id}">Xem kết quả khách ghi →</a></p>
+    <p class="small"><a href="${back}" id="back">← ${esc(phase?.name || 'Giáo án')}</a> · <a href="#/coach/review/${session.id}">Xem kết quả khách ghi →</a></p>
     <div class="row row--between"><h1 style="margin:0">Tuần ${session.week_no} · ${DAY_VI[session.day_no - 1]}</h1>
-      ${phase.status !== 'draft' ? '<span class="badge badge--ok">Khách đang thấy</span>' : '<span class="badge">Nháp</span>'}</div>
+      ${phase?.status !== 'draft' ? '<span class="badge badge--ok">Khách đang thấy</span>' : '<span class="badge">Nháp</span>'}</div>
     <div class="card stack">
       <label class="field"><span>Tên buổi</span><input class="input" id="st" value="${esc(cur.title || '')}"></label>
       <div class="row"><label class="field" style="flex:1"><span>Ngày</span><select id="sd">${DAY_VI.map((d, i) => `<option value="${i + 1}"${i + 1 === cur.day_no ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
@@ -100,6 +100,28 @@ export async function coachSessionView({ params }) {
         </div>
       </div>`).join('') || '<div class="card"><p class="muted">Buổi chưa có khối nào. Chọn loại khối rồi bấm "+ Thêm khối".</p></div>';
   }
+  function schemeGridHtml(it) {
+    if (it.progression_rule?.type !== 'scheme') return '';
+    const wks = Array.isArray(it.progression_rule.weeks) ? it.progression_rule.weeks : [];
+    const n = Math.max(phase?.weeks || wks.length || 4, wks.length, 1);
+    const fallback = wks[wks.length - 1] || [it.sets || 3, it.reps_min || 10];
+    return `<div style="margin-top:6px" data-scheme-box>
+      <div class="small muted" style="margin-bottom:4px">Hiệp × lần theo tuần (không deload tuần có lịch này):</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px">
+        ${Array.from({ length: n }, (_, wi) => {
+          const pair = Array.isArray(wks[wi]) ? wks[wi] : fallback;
+          const sVal = pair[0] ?? it.sets ?? 3;
+          const rVal = pair[1] ?? it.reps_min ?? 10;
+          return `<div class="row" style="gap:4px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 6px">
+            <span class="small muted" style="min-width:22px">T${wi + 1}</span>
+            <input class="input num" data-scheme-w="${wi}" data-scheme-f="0" type="number" min="1" max="20" value="${esc(sVal)}" aria-label="Tuần ${wi + 1} hiệp" style="width:40px;padding:4px;text-align:center">
+            <span class="small muted">×</span>
+            <input class="input num" data-scheme-w="${wi}" data-scheme-f="1" type="number" min="1" max="200" value="${esc(rVal)}" aria-label="Tuần ${wi + 1} lần" style="width:44px;padding:4px;text-align:center">
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
   function itemHtml(b, it, ii) {
     const ex = exById.get(it.exercise_id);
     const rk = ruleKey(it.progression_rule, cur.day_no);
@@ -117,6 +139,7 @@ export async function coachSessionView({ params }) {
         <select data-rule style="flex:1;min-width:180px">${Object.entries(RULE_VI).map(([k, l]) => `<option value="${k}"${k === rk ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <input class="input" data-ik="note" value="${esc(it.note || '')}" placeholder="Ghi chú bài" style="flex:2;min-width:160px">
       </div>
+      ${schemeGridHtml(it)}
       <p class="small muted" style="margin:4px 0 0" data-sum>${esc(itemSummary(it))}</p>
     </div>`;
   }
@@ -130,6 +153,31 @@ export async function coachSessionView({ params }) {
     const b = cur.blocks[bi];
     const val = t.type === 'number' ? (t.value === '' ? null : Number(t.value)) : (t.value.trim() || null);
     if (t.dataset.ik) { b.items[ii][t.dataset.ik] = val; iEl.querySelector('[data-sum]').textContent = itemSummary(b.items[ii]); mark(); }
+    else if (t.dataset.schemeW !== undefined) {
+      const it = b.items[ii];
+      const wi = +t.dataset.schemeW, fi = +t.dataset.schemeF;
+      const n = Math.max(phase?.weeks || 4, wi + 1);
+      const curWks = Array.isArray(it.progression_rule?.weeks) ? it.progression_rule.weeks.map((p) => [...p]) : [];
+      const fallback = curWks[curWks.length - 1] || [it.sets || 3, it.reps_min || 10];
+      while (curWks.length < n) curWks.push([...fallback]);
+      curWks[wi][fi] = Math.max(1, val ?? 1);
+      it.progression_rule = { ...(it.progression_rule || {}), type: 'scheme', weeks: curWks };
+      if (wi === 0 && cur.week_no === 1 && val != null) {
+        if (fi === 0) {
+          it.sets = curWks[0][0];
+          const sIn = iEl.querySelector('[data-ik="sets"]');
+          if (sIn) sIn.value = it.sets;
+        } else {
+          it.reps_min = curWks[0][1];
+          it.reps_max = curWks[0][1];
+          const r1 = iEl.querySelector('[data-ik="reps_min"]'), r2 = iEl.querySelector('[data-ik="reps_max"]');
+          if (r1) r1.value = it.reps_min;
+          if (r2) r2.value = it.reps_max;
+        }
+        iEl.querySelector('[data-sum]').textContent = itemSummary(it);
+      }
+      mark();
+    }
     else if (t.dataset.bk && t.tagName === 'INPUT') { b[t.dataset.bk] = val; mark(); }
   });
   $('#blocks').addEventListener('change', (e) => {
@@ -138,7 +186,18 @@ export async function coachSessionView({ params }) {
       const b = cur.blocks[bi]; b.block_type = t.value;
       for (const k of ['rounds', 'work_sec', 'rest_sec', 'time_cap_sec']) if (!BLOCK_FIELDS[t.value].includes(k)) b[k] = null;
       mark(); drawBlocks();
-    } else if (t.dataset.rule !== undefined) { cur.blocks[bi].items[ii].progression_rule = ruleFromKey(t.value, cur.day_no); mark(); }
+    } else if (t.dataset.rule !== undefined) {
+      const it = cur.blocks[bi].items[ii];
+      const wasScheme = it.progression_rule?.type === 'scheme';
+      if (t.value === 'scheme') {
+        const n = Math.max(phase?.weeks || 4, 1);
+        it.progression_rule = wasScheme ? it.progression_rule : { type: 'scheme', weeks: Array.from({ length: n }, () => [it.sets || 3, it.reps_min || 10]) };
+      } else {
+        it.progression_rule = ruleFromKey(t.value, cur.day_no);
+      }
+      mark();
+      if (t.value === 'scheme' || wasScheme) drawBlocks();
+    }
   });
   $('#blocks').addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;

@@ -1,5 +1,17 @@
 [
   {
+    "version": "v84",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v84",
+    "audience": "all",
+    "items": [
+      { "icon": "check", "text": "Áp mẫu giáo án an toàn hơn, lỗi không để lại bản nháp rỗng." },
+      { "icon": "inbox", "text": "Thêm nút Huỷ chương trình nháp và dọn nháp rỗng." },
+      { "icon": "calendar", "text": "Hỏi xác nhận trước khi ghi đè tuần, bật/tắt deload tuần cuối." },
+      { "icon": "star", "text": "Hỗ trợ tăng tiến Theo tuần và hiện nhịp tập cạnh hiệp." }
+    ]
+  },
+  {
     "version": "v83",
     "date": "2026-12-11",
     "title": "Có gì mới ở bản v83",

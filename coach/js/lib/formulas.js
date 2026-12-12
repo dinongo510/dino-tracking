@@ -134,7 +134,7 @@ export const isLowerBody = (primaryMuscles = []) => primaryMuscles.some((m) => L
  */
 export function suggestNextLoad({ item, logs, primaryMuscles }) {
   const rule = item.progression_rule || { type: 'none' };
-  if (!logs.length || rule.type !== 'double') return null;
+  if (!logs.length || (rule.type !== 'double' && rule.type !== 'scheme')) return null;
   const load = item.load_kg ?? logs[0].loadKg;
   const hitTop = logs.every((l) => l.reps >= item.reps_max && (l.rpe == null || l.rpe <= 8));
   const missed = logs.filter((l) => l.reps < item.reps_min).length;
@@ -169,8 +169,20 @@ export function generateWeek({ base, rule, week, totalWeeks, deloadLastWeek = tr
       if (kind && DUP_DEFAULTS[kind]) [out.reps_min, out.reps_max] = DUP_DEFAULTS[kind];
       break;
     }
+    case 'scheme': {
+      const weeks = Array.isArray(rule.weeks) ? rule.weeks : [];
+      if (weeks.length) {
+        const pair = weeks[Math.min(Math.max(0, i), weeks.length - 1)];
+        if (Array.isArray(pair)) {
+          const [s, r] = pair;
+          if (s != null && Number.isFinite(Number(s))) out.sets = Number(s);
+          if (r != null && Number.isFinite(Number(r))) { out.reps_min = Number(r); out.reps_max = Number(r); }
+        }
+      }
+      break;
+    }
   }
-  if (deloadLastWeek && week === totalWeeks && totalWeeks > 1) {
+  if (deloadLastWeek && week === totalWeeks && totalWeeks > 1 && rule?.type !== 'scheme') {
     out.sets = Math.max(1, Math.round((base.sets || 1) * 0.6));
     if (out.target_rpe != null) out.target_rpe = Math.max(5, out.target_rpe - 2);
     if (rule?.type === 'linear_weekly') { out.load_kg = base.load_kg; out.pct_1rm = base.pct_1rm; }

@@ -6,7 +6,13 @@ import { uid, sessionDate, phaseEnd, dayNoFromDate, defaultAdhocTitle } from './
 const SESSION_COLS = ['week_no', 'day_no', 'scheduled_on', 'title', 'session_type', 'coach_note', 'mode', 'adhoc', 'created_by'];
 const BLOCK_COLS = ['order_no', 'label', 'block_type', 'rounds', 'work_sec', 'rest_sec', 'time_cap_sec', 'note'];
 const ITEM_COLS = ['exercise_id', 'order_no', 'sets', 'reps_min', 'reps_max', 'load_kg', 'pct_1rm', 'target_rpe', 'tempo', 'rest_sec', 'distance_m', 'duration_sec', 'target_pace', 'hr_zone', 'progression_rule', 'note'];
-const only = (o, cols) => { const r = Object.fromEntries(cols.map((k) => [k, o[k] === undefined ? null : o[k]])); if ('mode' in r) r.mode ||= 'self'; return r; };
+const only = (o, cols) => {
+  const r = Object.fromEntries(cols.map((k) => [k, o[k] === undefined ? null : o[k]]));
+  if ('mode' in r) r.mode ||= 'self';
+  if ('adhoc' in r) r.adhoc = Boolean(r.adhoc);
+  if ('created_by' in r && r.created_by == null) delete r.created_by;
+  return r;
+};
 const must = ({ data, error }) => { if (error) throw error; return data; };
 
 /** Toàn bộ giáo án của 1 khách, ghép thành cây. publishedOnly: chỉ giai đoạn đã phát hành (phía khách). */
@@ -30,6 +36,7 @@ export async function createProgram(clientId, { name, model, start_date }) {
   return must(await (await sb()).from('programs').insert({ id: uid(), client_id: clientId, name, model, start_date, status: 'draft' }).select().single());
 }
 export async function updateProgram(id, patch) { must(await (await sb()).from('programs').update(patch).eq('id', id)); }
+export async function deleteProgram(id) { must(await (await sb()).from('programs').delete().eq('id', id)); }
 
 export async function createPhase(clientId, program, { name, goal, weeks, start_date, handover_note }) {
   const order_no = (program.phases?.length || 0) + 1;
@@ -63,8 +70,13 @@ export async function insertSessions(clientId, phase, trees) {
     });
   }
   must(await db.from('sessions').insert(S));
-  if (B.length) must(await db.from('session_blocks').insert(B));
-  if (I.length) must(await db.from('block_items').insert(I));
+  try {
+    if (B.length) must(await db.from('session_blocks').insert(B));
+    if (I.length) must(await db.from('block_items').insert(I));
+  } catch (err) {
+    await deleteSessions(S.map((s) => s.id)).catch(() => {});
+    throw err;
+  }
   return S;
 }
 
