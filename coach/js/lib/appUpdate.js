@@ -1,12 +1,18 @@
 // DINO-041 — Phát hiện bản cập nhật mới từ version.json / Service Worker & nút Làm mới app
 import { toast } from '../ui.js';
 
-export const RUNNING_VERSION = 'v87';
-export const RUNNING_SW_VERSION = 'dcoach-v87';
-export const RUNNING_APP_VERSION = '0.55';
+export const RUNNING_VERSION = 'v88';
+export const RUNNING_SW_VERSION = 'dcoach-v88';
+export const RUNNING_APP_VERSION = '0.56';
 export const VERSION_URL = '/coach/version.json';
+export const TARGET_SW_SCOPE = '/coach';
+export const SW_RELOAD_AT_KEY = 'dcoach_sw_reload_at';
+export const AUTO_RESET_AT_KEY = 'dcoach_reset_auto_at';
+export const AUTO_RESET_RETRY_KEY = 'dcoach_ver_retry';
 export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 export const SW_SKIP_WAIT_TIMEOUT_MS = 4000;
+export const SW_RELOAD_COOLDOWN_MS = 30_000;
+export const AUTO_RESET_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 let latestServerInfo = null;
 let updateWatcherStarted = false;
@@ -73,7 +79,7 @@ export async function skipWaitingAndReload({
   if (!targetReg && sw && typeof sw.getRegistration === 'function') {
     try {
       targetReg = await Promise.race([
-        Promise.resolve(sw.getRegistration('/coach/')).catch(() => null),
+        getCoachSwRegistration(sw),
         new Promise((r) => setTimeout(() => r(null), 1000)),
       ]);
     } catch { targetReg = null; }
@@ -101,6 +107,128 @@ export async function skipWaitingAndReload({
   }
 
   finish();
+}
+
+export function isTargetSwScope(scope, origin = (typeof location !== 'undefined' ? location.origin : '')) {
+  if (!scope) return false;
+  if (origin) return scope === `${origin}${TARGET_SW_SCOPE}`;
+  try { return new URL(scope).pathname === TARGET_SW_SCOPE; } catch { return false; }
+}
+
+/** DINO-062: chỉ giữ registration có scope === origin + '/coach'; mọi scope khác (/coach/, /, ...) cần gỡ bỏ. */
+export function staleSwRegistrations(regs = [], origin = (typeof location !== 'undefined' ? location.origin : '')) {
+  return (Array.isArray(regs) ? regs : []).filter((r) => r && !isTargetSwScope(r.scope, origin));
+}
+
+export function canReloadOnControllerChange({
+  hadController = false,
+  alreadyReloaded = false,
+  cleaning = false,
+  store = (typeof sessionStorage !== 'undefined' ? sessionStorage : null),
+  now = Date.now(),
+  cooldownMs = SW_RELOAD_COOLDOWN_MS,
+} = {}) {
+  if (!hadController || alreadyReloaded || cleaning) return false;
+  try {
+    const last = Number(store?.getItem(SW_RELOAD_AT_KEY) || 0);
+    if (Number.isFinite(last) && last > 0 && now - last < cooldownMs) return false;
+  } catch { /* */ }
+  return true;
+}
+
+export function markSwReloadAttempt(
+  store = (typeof sessionStorage !== 'undefined' ? sessionStorage : null),
+  now = Date.now(),
+) {
+  try { store?.setItem(SW_RELOAD_AT_KEY, String(now)); } catch { /* */ }
+}
+
+function parseVersionTuple(v) {
+  const nums = String(v ?? '').match(/\d+/g);
+  return nums ? nums.map((n) => Number(n)) : null;
+}
+
+export function compareVersionTuple(a, b) {
+  const pa = parseVersionTuple(a);
+  const pb = parseVersionTuple(b);
+  if (!pa || !pb) return 0;
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va !== vb) return va > vb ? 1 : -1;
+  }
+  return 0;
+}
+
+/** True khi server mới hơn code JS đang chạy (lệch phiên bản cũ). */
+export function isRunningCodeStale({
+  remote = null,
+  runningAppVersion = RUNNING_APP_VERSION,
+  runningVersion = RUNNING_VERSION,
+} = {}) {
+  if (!remote || typeof remote !== 'object') return false;
+  if (remote.appVersion && compareVersionTuple(remote.appVersion, runningAppVersion) > 0) return true;
+  if (remote.version && compareVersionTuple(remote.version, runningVersion) > 0) return true;
+  return false;
+}
+
+export function decideMismatchRecovery({
+  stale = false,
+  targetTag = '',
+  retryStore = (typeof sessionStorage !== 'undefined' ? sessionStorage : null),
+  autoResetStore = (typeof localStorage !== 'undefined' ? localStorage : null),
+  now = Date.now(),
+  cooldownMs = AUTO_RESET_COOLDOWN_MS,
+} = {}) {
+  if (!stale) {
+    try { retryStore?.removeItem(AUTO_RESET_RETRY_KEY); } catch { /* */ }
+    return 'none';
+  }
+  const tag = String(targetTag || '');
+  let prevRetry = '';
+  try { prevRetry = retryStore?.getItem(AUTO_RESET_RETRY_KEY) || ''; } catch { /* */ }
+  if (!prevRetry || prevRetry !== tag) {
+    try { retryStore?.setItem(AUTO_RESET_RETRY_KEY, tag); } catch { /* */ }
+    return 'update';
+  }
+  try {
+    const lastReset = Number(autoResetStore?.getItem(AUTO_RESET_AT_KEY) || 0);
+    if (Number.isFinite(lastReset) && lastReset > 0 && now - lastReset < cooldownMs) return 'none';
+    autoResetStore?.setItem(AUTO_RESET_AT_KEY, String(now));
+    retryStore?.removeItem(AUTO_RESET_RETRY_KEY);
+  } catch { /* */ }
+  return 'reset';
+}
+
+export async function getCoachSwRegistration(sw = (typeof navigator !== 'undefined' ? navigator.serviceWorker : null)) {
+  if (!sw || typeof sw.getRegistration !== 'function') return null;
+  try {
+    const reg = await sw.getRegistration(TARGET_SW_SCOPE);
+    if (reg) return reg;
+    return await sw.getRegistration();
+  } catch {
+    return null;
+  }
+}
+
+export async function ensureCoachSwRegistration({
+  sw = (typeof navigator !== 'undefined' ? navigator.serviceWorker : null),
+  origin = (typeof location !== 'undefined' ? location.origin : ''),
+  onCleaningChange = null,
+} = {}) {
+  if (!sw || typeof sw.register !== 'function') return null;
+  if (typeof sw.getRegistrations === 'function') {
+    onCleaningChange?.(true);
+    try {
+      const regs = await sw.getRegistrations();
+      const stale = staleSwRegistrations(regs, origin);
+      await Promise.all(stale.map((r) => Promise.resolve(r.unregister?.()).catch(() => false)));
+    } catch { /* */ } finally {
+      onCleaningChange?.(false);
+    }
+  }
+  return sw.register('/coach/sw.js', { scope: TARGET_SW_SCOPE });
 }
 
 export function resetReloadGuardForTest() {
@@ -176,7 +304,7 @@ export async function checkForAppUpdate({ force = false } = {}) {
   if (sw && typeof sw.getRegistration === 'function') {
     try {
       reg = await Promise.race([
-        Promise.resolve(sw.getRegistration('/coach/')).catch(() => null),
+        getCoachSwRegistration(sw),
         new Promise((r) => setTimeout(() => r(null), 1200)),
       ]);
       if (force && reg && typeof reg.update === 'function') {
@@ -234,7 +362,7 @@ export function initUpdateWatcher() {
   }
 
   if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
-    navigator.serviceWorker.getRegistration('/coach/').then((reg) => {
+    getCoachSwRegistration(navigator.serviceWorker).then((reg) => {
       if (!reg) return;
       if (reg.waiting) syncUpdateBannerDom(true);
       reg.addEventListener?.('updatefound', () => {
@@ -249,7 +377,16 @@ export function initUpdateWatcher() {
     }).catch(() => {});
   }
 
-  checkForAppUpdate().catch(() => {});
+  checkForAppUpdate().then(async (res) => {
+    const stale = isRunningCodeStale({ remote: res?.remote });
+    const targetTag = `${res?.remote?.version || ''}:${res?.remote?.appVersion || ''}`;
+    const action = decideMismatchRecovery({ stale, targetTag });
+    if (action === 'update') {
+      await skipWaitingAndReload({ reg: res?.reg });
+    } else if (action === 'reset') {
+      location.replace('/coach/reset.html?auto=1');
+    }
+  }).catch(() => {});
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastCheckedAt > 60_000) {

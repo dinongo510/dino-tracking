@@ -524,6 +524,7 @@ export async function accountSheet(profile) {
       <button type="button" class="menu-row" id="actCloseSheet"><span class="menu-row__ico">${icon('close', 18)}</span><span class="menu-row__main"><span class="menu-row__title muted">Đóng</span></span></button>
     </div>
     <p class="app-version-foot" id="accountVersionFoot" style="margin:6px 0 0">${esc(appUpdateLib.formatVersionFoot(appUpdateLib.getCachedServerVersion()))}</p>
+    <p class="app-version-foot" style="margin:4px 0 0"><a href="/coach/reset.html" id="actHardReset" style="color:var(--muted);text-decoration:underline">App tải lỗi? Làm mới app</a></p>
   `;
   bindThemePicker(dlg);
   bindSkinPicker(dlg);

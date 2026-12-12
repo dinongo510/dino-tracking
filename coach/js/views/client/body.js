@@ -333,6 +333,7 @@ export async function clientProfileView({ profile }) {
       </button>
     </div>
     <p class="app-version-foot" id="profileVersionFoot">${esc(formatVersionFoot(getCachedServerVersion()))}</p>
+    <p class="app-version-foot" style="margin-top:4px"><a href="/coach/reset.html" id="lnkProfileHardReset" style="color:var(--muted);text-decoration:underline">App tải lỗi? Làm mới app</a></p>
   `);
   bindThemePicker();
   bindSkinPicker();

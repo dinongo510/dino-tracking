@@ -1,5 +1,14 @@
 [
   {
+    "version": "v88",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v88",
+    "audience": "all",
+    "items": [
+      { "icon": "refresh", "audience": "all", "text": "Sửa lỗi app tải lại liên tục trên máy đã dùng bản cũ." }
+    ]
+  },
+  {
     "version": "v87",
     "date": "2026-12-12",
     "title": "Có gì mới ở bản v87",

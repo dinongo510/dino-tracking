@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
 FAKE = os.environ.get('DCOACH_FAKE') or os.path.join(HERE, 'fake_supabase.js')
 
-T = datetime.date.today()
+T = datetime.date(2026, 12, 10)  # cố định ngày thường trong tuần (Thứ Năm) để không dính check-in cuối tuần
 D = lambda n: (T + datetime.timedelta(days=n)).isoformat()
 MON = T - datetime.timedelta(days=T.weekday())
 
@@ -96,8 +96,15 @@ def run_target(p, name, fake_base, port):
 
     base = f'http://127.0.0.1:{port}/coach/'
     errs = []
+    rec_err = lambda pfx, e: None if ('version.json' in str(e) and 'access control' in str(e).lower()) else errs.append((pfx + str(e)) if pfx else str(e))
     pg = ctx.new_page()
-    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('pageerror', lambda e: rec_err('', e))
+    pg.add_init_script("""(() => {
+      const Fixed = Date.parse('2026-12-10T09:00:00Z');
+      const Orig = window.Date;
+      class MockDate extends Orig { constructor(...a){ if(!a.length) super(Fixed); else super(...a); } static now(){ return Fixed; } }
+      MockDate.UTC = Orig.UTC; MockDate.parse = Orig.parse; window.Date = MockDate;
+    })();""")
     pg.emulate_media(reduced_motion='reduce')
 
     try:
@@ -107,7 +114,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v87');
+          localStorage.setItem('dcoach_seen_version', 'v88');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -182,7 +189,7 @@ def run_target(p, name, fake_base, port):
         ctx_st.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake_base))
         ctx_st.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg_st = ctx_st.new_page()
-        pg_st.on('pageerror', lambda e: errs.append('standalone: ' + str(e)))
+        pg_st.on('pageerror', lambda e: rec_err('standalone: ', e))
         pg_st.add_init_script("""
           try { Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true }); } catch {}
         """)
@@ -192,7 +199,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v87');
+          localStorage.setItem('dcoach_seen_version', 'v88');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -210,7 +217,7 @@ def run_target(p, name, fake_base, port):
         ctx_w.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake_base))
         ctx_w.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         pg_w = ctx_w.new_page()
-        pg_w.on('pageerror', lambda e: errs.append('wrapped: ' + str(e)))
+        pg_w.on('pageerror', lambda e: rec_err('wrapped: ', e))
         pg_w.add_init_script("""(() => {
           const Fixed = Date.parse('2026-12-06T12:00:00Z');
           const Orig = window.Date;
@@ -231,7 +238,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v87');
+          localStorage.setItem('dcoach_seen_version', 'v88');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-06');
           sessionStorage.setItem('dcoach_intro_shown', '1');

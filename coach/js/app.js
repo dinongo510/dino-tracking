@@ -88,7 +88,12 @@ import { initArtTheme } from './lib/art.js';
 import { initSfx } from './lib/sfx.js';
 import { showIntro } from './lib/intro.js';
 import { syncMiniBar } from './lib/activeSession.js';
-import { initUpdateWatcher } from './lib/appUpdate.js';
+import {
+  initUpdateWatcher,
+  canReloadOnControllerChange,
+  markSwReloadAttempt,
+  ensureCoachSwRegistration,
+} from './lib/appUpdate.js';
 import { shouldShowOnboarding, showOnboarding } from './views/client/onboarding.js';
 
 route('/', async () => {
@@ -185,22 +190,28 @@ const handlePushOpen = async ({ kind = null, refId = null, hash = null } = {}) =
   } catch { /* */ }
 };
 if ('serviceWorker' in navigator) {
-  // Khi có bản cập nhật, service worker mới chiếm quyền → tải lại trang 1 lần để chạy code mới ngay
-  // (không tải lại ở lần cài đầu tiên, khi trước đó chưa có service worker nào).
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloaded) return;
-    reloaded = true; location.reload();
-  });
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type === 'PUSH_NAVIGATE') {
       handlePushOpen({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash || null });
     }
   });
-  const isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
-  if (!isLocalHttp || location.search.includes('sw=1')) {
-    navigator.serviceWorker.register('/coach/sw.js', { scope: '/coach/' }).catch(console.warn);
+  // DINO-062: Fallback nếu trang không có script bootstrap inline (vd test harness gọi app.js trực tiếp)
+  if (!window.__dcoachSwInit) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    let cleaningSw = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!canReloadOnControllerChange({ hadController, alreadyReloaded: reloaded, cleaning: cleaningSw })) return;
+      reloaded = true;
+      markSwReloadAttempt();
+      location.reload();
+    });
+    const isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+    if (!isLocalHttp || location.search.includes('sw=1')) {
+      ensureCoachSwRegistration({
+        onCleaningChange: (v) => { cleaningSw = v; },
+      }).catch(console.warn);
+    }
   }
 }
 
