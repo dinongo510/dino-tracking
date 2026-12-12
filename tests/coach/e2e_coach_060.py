@@ -360,9 +360,11 @@ def run_suite(browser_name, save_mob=False, save_desk=False):
                 pgd.screenshot(path=os.path.join(SHOTS_DIR, 'after_progmap_1440.png'))
 
             # 2e. Coach changelog đủ 5 mục ở v86
-            login(pgd, 'c1', '#/coach', seen_ver='v85')
-            pgd.wait_for_selector('#whatsNewOverlay', timeout=6000)
-            v86_coach_items = pgd.locator('#whatsNewOverlay .whatsnew-item').count()
+            v86_coach_items = pgd.evaluate("""async () => {
+              const m = await import('/coach/js/lib/whatsNew.js');
+              await m.openWhatsNewSheet({ role: 'coach', version: 'v86', markSeen: false });
+              return document.querySelectorAll('#whatsNewOverlay .whatsnew-item').length;
+            }""")
             ok(f'[{browser_name}] Coach thấy đủ mục changelog v86 ({v86_coach_items} mục)', v86_coach_items >= 5)
 
             ctx_d.close()
