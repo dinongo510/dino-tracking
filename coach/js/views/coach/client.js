@@ -11,7 +11,7 @@ import { STEPS, getVal, deriveFlag, coachHints, suggestActivityFactor } from '..
 import { ageFromDob } from '../../lib/formulas.js';
 import { addDays, mondayOf, todayISO, DAY_VI, SESSION_TYPE_VI } from '../../lib/plan.js';
 import { adherenceRange } from '../../lib/nutrition.js';
-import { currentPackage, pkgStatus, lockState } from '../../lib/packages.js';
+import { currentPackage, pkgStatus, lockState, setSelfMode } from '../../lib/packages.js';
 import { getAiSettings, setAiSettings, listMessages, listActionLogs } from '../../lib/aiCoach.js';
 import { renderAiActions } from '../shared/aiActions.js';
 import { listRecipes } from '../../lib/recipeStore.js';
@@ -85,6 +85,7 @@ export async function coachClientView({ params, profile }) {
 
   const db = await sb();
   const id = params.id;
+  const isSelfProfile = id === profile.id;
   const now = new Date();
   const today = vnDateISO(now) || todayISO();
   const thisMon = mondayOf(today);
@@ -99,17 +100,17 @@ export async function coachClientView({ params, profile }) {
     db.from('profiles').select('*').eq('id', id).single(),
     db.from('health_intakes').select('*').eq('client_id', id).maybeSingle(),
     db.from('assessments').select('*').eq('client_id', id).order('assessed_on', { ascending: false }).limit(1).maybeSingle(),
-    getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 20 })),
-    db.from('coach_notes').select('notes').eq('client_id', id).maybeSingle(),
-    db.from('packages').select('*').eq('client_id', id).then(must).catch(() => []),
-    db.from('package_uses').select('*').eq('client_id', id).then(must).catch(() => []),
-    db.from('alerts').select('*').eq('client_id', id).is('resolved_at', null).then(must).catch(() => []),
+    isSelfProfile ? Promise.resolve({ enabled: false, daily_limit: 20 }) : getAiSettings(id).catch(() => ({ enabled: false, daily_limit: 20 })),
+    isSelfProfile ? Promise.resolve({ data: null }) : db.from('coach_notes').select('notes').eq('client_id', id).maybeSingle(),
+    isSelfProfile ? Promise.resolve([]) : db.from('packages').select('*').eq('client_id', id).then(must).catch(() => []),
+    isSelfProfile ? Promise.resolve([]) : db.from('package_uses').select('*').eq('client_id', id).then(must).catch(() => []),
+    isSelfProfile ? Promise.resolve([]) : db.from('alerts').select('*').eq('client_id', id).is('resolved_at', null).then(must).catch(() => []),
     db.from('sessions').select('id, phase_id, title, scheduled_on, week_no, day_no, session_type, adhoc, mode').eq('client_id', id).then(must).catch(() => []),
     db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, created_at').eq('client_id', id).then(must).catch(() => []),
     db.from('meal_checks').select('check_date, level').eq('client_id', id).gte('check_date', from7).lte('check_date', today).then(must).catch(() => []),
     db.from('meal_slots').select('id').eq('client_id', id).then(must).catch(() => []),
     db.from('weekly_checkins').select('*').eq('client_id', id).order('week_start', { ascending: false }).then(must).catch(() => []),
-    db.from('messages').select('id, client_id, author_id, context_type, context_id, body, created_at').eq('client_id', id).order('created_at', { ascending: false }).limit(20).then(must).catch(() => []),
+    isSelfProfile ? Promise.resolve([]) : db.from('messages').select('id, client_id, author_id, context_type, context_id, body, created_at').eq('client_id', id).order('created_at', { ascending: false }).limit(20).then(must).catch(() => []),
     db.from('measurements').select('measured_on, weight_kg').eq('client_id', id).gte('measured_on', addDays(today, -20)).then(must).catch(() => []),
     db.from('set_logs').select('block_item_id, exercise_id, reps, load_kg, distance_m, done, logged_at').eq('client_id', id).then(must).catch(() => []),
   ]);
@@ -161,7 +162,7 @@ export async function coachClientView({ params, profile }) {
   const eatPct = adherenceRange(checksRes || [], (slotsRes || []).length, 7);
   const ciThisWeek = (checkinsRes || []).some((ci) => ci.week_start === thisMon || ci.week_start === lastMon && ci.created_at && vnDateISO(ci.created_at) >= thisMon);
 
-  const computeClientAttention = () => computeAttentionItems({
+  const computeClientAttention = () => isSelfProfile ? [] : computeAttentionItems({
     clients: [c],
     alerts: alertsRes,
     sessions: sessRes,
@@ -195,7 +196,7 @@ export async function coachClientView({ params, profile }) {
   };
 
   render(`
-    <p class="small" style="margin-bottom:4px"><a href="#/coach">← Danh sách khách</a></p>
+    <div style="margin-bottom:6px"><a class="btn btn--ghost small" href="#/coach" id="btnBackClients">← Danh sách khách</a></div>
     <div class="client-hero" id="clientHubHead">
       <div class="row" style="gap:12px;align-items:center">
         <div class="avatar-btn" style="width:48px;height:48px;flex:none;font-size:16px;padding:0;overflow:hidden">
@@ -203,29 +204,50 @@ export async function coachClientView({ params, profile }) {
         </div>
         <div style="flex:1;min-width:0">
           <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-            <h1 style="margin:0;font-size:20px">${esc(c.full_name || '(chưa có tên)')}</h1>
-            <span class="badge ${isActivated ? 'badge--ok' : 'badge--warn'}" id="clientActivationBadge">${isActivated ? 'Đã kích hoạt' : 'Đã mời · chưa đăng nhập'}</span>
+            <h1 style="margin:0;font-size:20px">${isSelfProfile ? 'Tập của tôi' : esc(c.full_name || '(chưa có tên)')}</h1>
+            ${isSelfProfile
+              ? '<span class="badge badge--ok">Bạn</span>'
+              : `<span class="badge ${isActivated ? 'badge--ok' : 'badge--warn'}" id="clientActivationBadge">${isActivated ? 'Đã kích hoạt' : 'Đã mời · chưa đăng nhập'}</span>`}
           </div>
-          <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shortGoal)}${c.phone ? ` · ${esc(c.phone)}` : ''}</div>
+          <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isSelfProfile ? esc(c.full_name || 'Lịch tập cá nhân') : `${esc(shortGoal)}${c.phone ? ` · ${esc(c.phone)}` : ''}`}</div>
         </div>
+        ${isSelfProfile ? '<button type="button" class="btn btn--primary small" id="btnEnterSelfMode" style="flex:none">Vào tập</button>' : ''}
       </div>
-      ${!isActivated ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" id="btnClientResendInvite">Gửi lại lời mời</button></div>` : ''}
-      <div class="chips client-status-chips" id="clientStatusChips">
-        <span class="chip ${pkgChipLow ? 'chip--danger' : ''}" data-status-chip="pkg">${esc(pkgChipText)}</span>
-        <span class="chip" data-status-chip="train">Tuân thủ 7 ngày ${trainPct != null ? `${trainPct}%` : '—'}</span>
-        <span class="chip" data-status-chip="eat">Ăn đúng 7 ngày ${eatPct != null ? `${eatPct}%` : '—'}</span>
-        <span class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount">${attnList.length} cảnh báo</span>
-        <span class="chip" data-status-chip="checkin">Check-in: ${ciThisWeek ? 'đã gửi' : 'chưa gửi tuần này'}</span>
+      ${!isSelfProfile && !isActivated ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" id="btnClientResendInvite">Gửi lại lời mời</button></div>` : ''}
+      <div class="hscroll-wrap" id="clientChipsWrap">
+        <div class="chips client-status-chips" id="clientStatusChips">
+          ${!isSelfProfile ? `<span class="chip ${pkgChipLow ? 'chip--danger' : ''}" data-status-chip="pkg">${esc(pkgChipText)}</span>` : ''}
+          <span class="chip" data-status-chip="train">Tuân thủ 7 ngày ${trainPct != null ? `${trainPct}%` : '—'}</span>
+          <span class="chip" data-status-chip="eat">Ăn đúng 7 ngày ${eatPct != null ? `${eatPct}%` : '—'}</span>
+          ${!isSelfProfile ? `<span class="chip ${attnList.length ? 'chip--danger' : ''}" data-status-chip="attn" id="chipAttnCount">${attnList.length} cảnh báo</span>` : ''}
+          <span class="chip" data-status-chip="checkin">Check-in: ${ciThisWeek ? 'đã gửi' : 'chưa gửi tuần này'}</span>
+        </div>
       </div>
     </div>
     <div class="client-tabs-sticky" id="clientTabsBar" data-tour="coach-client-tabs">
-      <div class="client-sticky-name" id="clientStickyName">${esc(c.full_name || '(chưa có tên)')}</div>
-      <nav class="seg client-tabs" role="tablist" aria-label="Mục quản lý khách" data-noswipe>
-        ${CLIENT_TABS.map(([k, label]) => `<button type="button" class="seg-btn${activeTab === k ? ' active' : ''}" role="tab" data-client-tab="${k}" aria-selected="${activeTab === k}">${label}</button>`).join('')}
-      </nav>
+      <div class="client-sticky-name" id="clientStickyName">${isSelfProfile ? 'Tập của tôi' : esc(c.full_name || '(chưa có tên)')}</div>
+      <div class="hscroll-wrap" id="clientTabsWrap">
+        <nav class="seg client-tabs" role="tablist" aria-label="Mục quản lý khách" data-noswipe>
+          ${CLIENT_TABS.map(([k, label]) => `<button type="button" class="seg-btn${activeTab === k ? ' active' : ''}" role="tab" data-client-tab="${k}" aria-selected="${activeTab === k}">${label}</button>`).join('')}
+        </nav>
+      </div>
     </div>
     <div id="clientTabPanel" style="margin-top:12px"></div>
   `);
+
+  const syncScrollFades = (scrollEl, wrapEl) => {
+    if (!scrollEl || !wrapEl) return;
+    const max = scrollEl.scrollWidth - scrollEl.clientWidth;
+    wrapEl.classList.toggle('has-left', scrollEl.scrollLeft > 4);
+    wrapEl.classList.toggle('has-right', max > 4 && scrollEl.scrollLeft < max - 4);
+  };
+  const chipsEl = $('#clientStatusChips'), chipsWrap = $('#clientChipsWrap');
+  const tabsEl = document.querySelector('#clientTabsWrap .client-tabs'), tabsWrap = $('#clientTabsWrap');
+  const syncAllFades = () => { syncScrollFades(chipsEl, chipsWrap); syncScrollFades(tabsEl, tabsWrap); };
+  chipsEl?.addEventListener('scroll', () => syncScrollFades(chipsEl, chipsWrap), { passive: true });
+  tabsEl?.addEventListener('scroll', () => syncScrollFades(tabsEl, tabsWrap), { passive: true });
+  window.addEventListener('resize', syncAllFades, { passive: true });
+  requestAnimationFrame(syncAllFades);
 
   const heroEl = $('#clientHubHead');
   const tabsBar = $('#clientTabsBar');
@@ -248,9 +270,13 @@ export async function coachClientView({ params, profile }) {
   syncStickyHead();
   window.addEventListener('dino:route-leave', () => {
     window.removeEventListener('scroll', syncStickyHead);
+    window.removeEventListener('resize', syncAllFades);
     document.removeEventListener('scroll', syncStickyHead);
     heroObs?.disconnect();
   }, { once: true });
+
+  const enterSelfWorkout = () => { setSelfMode(true); location.hash = '#/client'; };
+  $('#btnEnterSelfMode')?.addEventListener('click', enterSelfWorkout);
 
   const panel = $('#clientTabPanel');
   const setTabState = (tabKey) => {
@@ -260,11 +286,15 @@ export async function coachClientView({ params, profile }) {
     if (location.hash !== newHash && typeof history !== 'undefined' && history.replaceState) {
       try { history.replaceState(null, '', newHash); } catch { /* */ }
     }
+    let activeBtn = null;
     document.querySelectorAll('[data-client-tab]').forEach((b) => {
       const on = b.dataset.clientTab === activeTab;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', String(on));
+      if (on) activeBtn = b;
     });
+    activeBtn?.scrollIntoView?.({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    setTimeout(syncAllFades, 160);
   };
 
   let sumWeekStart = lastMon;
@@ -276,7 +306,7 @@ export async function coachClientView({ params, profile }) {
       .slice(0, 2);
 
     panel.innerHTML = `
-      <div class="card" id="aiSummaryCard" data-tour="coach-ai-summary">
+      ${!isSelfProfile ? `<div class="card" id="aiSummaryCard" data-tour="coach-ai-summary">
         <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <strong style="font-size:15px">AI tóm tắt tuần</strong>
           <select class="input small" id="aiSumWeek" aria-label="Chọn tuần tóm tắt" style="width:auto;padding:4px 8px;min-height:34px">
@@ -296,9 +326,9 @@ export async function coachClientView({ params, profile }) {
           <strong style="font-size:15px" id="attnClientTitle">Cần chú ý (${attnList.length})</strong>
         </div>
         <div id="attnClientList"></div>
-      </div>
+      </div>` : ''}
 
-      <div class="card" id="clientUpcomingCard" style="margin-top:12px">
+      <div class="card" id="clientUpcomingCard" style="${isSelfProfile ? '' : 'margin-top:12px'}">
         <div class="row row--between" style="margin-bottom:6px">
           <strong style="font-size:15px">Buổi hôm nay / sắp tới</strong>
           <a class="small" href="#/coach/client/${id}/plan">Mở giáo án →</a>
@@ -315,10 +345,15 @@ export async function coachClientView({ params, profile }) {
       </div>
 
       <div class="quick-grid-2x2" style="margin-top:12px" id="quickActionsGrid">
-        <button type="button" class="btn quick-btn" id="btnQuickChat" data-tour="coach-quick-chat">Nhắn tin</button>
-        <a class="btn quick-btn" href="#/client/adhoc/new?client=${id}&mode=pt">Thêm buổi ngoài lịch</a>
-        <a class="btn quick-btn btn--primary" href="#/coach/client/${id}/plan">Sửa giáo án</a>
-        <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>
+        ${isSelfProfile
+          ? `<button type="button" class="btn btn--primary quick-btn" id="btnSelfStartWorkout">Vào tập</button>
+             <a class="btn quick-btn" href="#/client/adhoc/new?client=${id}&mode=self">Thêm buổi ngoài lịch</a>
+             <a class="btn quick-btn" href="#/coach/client/${id}/plan">Sửa giáo án</a>
+             <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>`
+          : `<button type="button" class="btn quick-btn" id="btnQuickChat" data-tour="coach-quick-chat">Nhắn tin</button>
+             <a class="btn quick-btn" href="#/client/adhoc/new?client=${id}&mode=pt">Thêm buổi ngoài lịch</a>
+             <a class="btn quick-btn btn--primary" href="#/coach/client/${id}/plan">Sửa giáo án</a>
+             <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>`}
       </div>
     `;
 
@@ -395,9 +430,11 @@ export async function coachClientView({ params, profile }) {
         };
       });
     };
-    drawAttn();
+    $('#btnSelfStartWorkout')?.addEventListener('click', enterSelfWorkout);
+    if (!isSelfProfile) drawAttn();
 
     const loadAiSummary = async () => {
+      if (isSelfProfile) return;
       const sumBody = $('#aiSummaryBody');
       const sumActs = $('#aiSummaryActions');
       if (!sumBody || !sumActs) return;
@@ -434,7 +471,7 @@ export async function coachClientView({ params, profile }) {
       $('#btnAiSummaryGen')?.addEventListener('click', (e) => triggerGen(false, e.currentTarget));
       $('#btnAiSummaryForce')?.addEventListener('click', (e) => triggerGen(true, e.currentTarget));
     };
-    loadAiSummary();
+    if (!isSelfProfile) loadAiSummary();
 
     $('#aiSumWeek')?.addEventListener('change', (e) => { sumWeekStart = e.target.value; loadAiSummary(); });
     $('#btnQuickChat')?.addEventListener('click', () => openChatSheet({ clientId: id, clientName: c.full_name || 'Khách', me: profile.id, templateVars: chatVars }));
@@ -479,9 +516,10 @@ export async function coachClientView({ params, profile }) {
             <strong>${esc(curProg?.name || 'Giáo án tập luyện')}</strong>
             <div class="small muted">${curProg ? `${curProg.phases?.length || 0} giai đoạn` : 'Chưa có giáo án'} · ${adhocAll.length} buổi ngoài lịch</div>
           </div>
-          <div class="row" data-tour="coach-training-actions" style="gap:6px">
+          <div class="row" data-tour="coach-training-actions" style="gap:6px;flex-wrap:wrap">
             <a class="btn btn--primary small" href="#/coach/client/${id}/plan">Giáo án tập luyện →</a>
-            <a class="btn small" href="#/client/adhoc/new?client=${id}&mode=pt">+ Buổi ngoài lịch</a>
+            <a class="btn small" href="#/client/adhoc/new?client=${id}&mode=${isSelfProfile ? 'self' : 'pt'}">+ Buổi ngoài lịch</a>
+            ${isSelfProfile ? '<button type="button" class="btn small" id="btnSelfTabWorkout">Vào tập</button>' : ''}
           </div>
         </div>
       </div>
@@ -512,6 +550,7 @@ export async function coachClientView({ params, profile }) {
           </li>`).join('')}</ul>` : '<p class="small muted">Chưa có PR.</p>'}
       </div>
     `;
+    $('#btnSelfTabWorkout')?.addEventListener('click', enterSelfWorkout);
   }
 
   async function renderNutritionTab() {
@@ -570,9 +609,9 @@ export async function coachClientView({ params, profile }) {
     const sel = new Set(Object.entries(a?.ohsa || {}).filter(([, v]) => v).map(([k]) => k));
 
     panel.innerHTML = `
-      <h2>Gói tập &amp; hình thức</h2><div id="pkg" data-tour="coach-pkg-box"></div>
+      ${!isSelfProfile ? '<h2>Gói tập &amp; hình thức</h2><div id="pkg" data-tour="coach-pkg-box"></div>' : ''}
       ${flags.length ? `<div class="card card--flag"><strong style="color:var(--danger)">Cờ đỏ — liên hệ khách trước khi giao bài</strong><ul class="small">${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
-      ${!h ? '<div class="card"><p class="muted">Khách chưa điền hồ sơ.</p></div>' : !h.updated_at ? '<div class="card"><p class="muted">Khách đang điền hồ sơ dở.</p></div>' : ''}
+      ${!isSelfProfile ? (!h ? '<div class="card"><p class="muted">Khách chưa điền hồ sơ.</p></div>' : !h.updated_at ? '<div class="card"><p class="muted">Khách đang điền hồ sơ dở.</p></div>' : '') : ''}
 
       ${h ? `<h2>Tóm tắt</h2><div class="card"><ul class="list">${summary.map(([k, v]) => `<li><span class="muted small">${esc(k)}</span><span style="text-align:right">${esc(v)}</span></li>`).join('')}</ul>
         <details style="margin-top:8px"><summary class="small">Xem toàn bộ hồ sơ</summary>${STEPS.map((s) => `<h2 class="small">${esc(s.title)}</h2><ul class="list small">${s.fields.filter((f) => f.key && !f.key.startsWith('profile.') && !f.key.startsWith('measure.')).map((f) => {
@@ -586,7 +625,7 @@ export async function coachClientView({ params, profile }) {
         <button class="btn btn--primary">Lưu</button></div></form>` : ''}
       ${hints.length ? `<h2>Gợi ý từ hồ sơ</h2><div class="card"><ul class="small">${hints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
 
-      <h2>Ghi chú nội bộ <span class="badge">Khách không thấy</span></h2>
+      ${!isSelfProfile ? `<h2>Ghi chú nội bộ <span class="badge">Khách không thấy</span></h2>
       <form id="nf" class="card"><textarea name="n" rows="3">${esc(note?.notes || '')}</textarea>
         <button class="btn small" style="margin-top:8px">Lưu ghi chú</button></form>
 
@@ -621,7 +660,7 @@ export async function coachClientView({ params, profile }) {
           <button type="button" class="btn btn--ghost small" id="aiLogClose">Đóng</button>
         </div>
         <div id="aiLogList" class="ai-msgs" style="max-height:60vh;overflow-y:auto"></div>
-      </dialog>
+      </dialog>` : ''}
 
       <h2>Đánh giá OHSA ${a ? `<span class="muted small">(gần nhất ${fmtDate(a.assessed_on)})</span>` : ''}</h2>
       <form id="of" class="card">
@@ -645,7 +684,7 @@ export async function coachClientView({ params, profile }) {
       });
     });
 
-    $('#nf').addEventListener('submit', async (e) => {
+    $('#nf')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       await busy(e.submitter, async () => {
         const { error: err } = await db.from('coach_notes').upsert({ client_id: id, notes: e.target.n.value, updated_at: new Date().toISOString() }, { onConflict: 'client_id' });
@@ -653,7 +692,7 @@ export async function coachClientView({ params, profile }) {
       });
     });
 
-    $('#aiCfgForm').addEventListener('submit', async (e) => {
+    $('#aiCfgForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       await busy(e.submitter, async () => {
         try {
@@ -669,17 +708,19 @@ export async function coachClientView({ params, profile }) {
       });
     });
 
-    listMessages(id, 30).then((msgs) => {
-      const flagged = (msgs || []).filter((m) => m.flag);
-      const b = $('#aiSafetyFlagBadge');
-      if (b && flagged.length) {
-        b.hidden = false;
-        b.innerHTML = `${icon('alert', 12)} <span>${flagged.length} cảnh báo AI</span>`;
-      }
-    }).catch(() => {});
+    if (!isSelfProfile) {
+      listMessages(id, 30).then((msgs) => {
+        const flagged = (msgs || []).filter((m) => m.flag);
+        const b = $('#aiSafetyFlagBadge');
+        if (b && flagged.length) {
+          b.hidden = false;
+          b.innerHTML = `${icon('alert', 12)} <span>${flagged.length} cảnh báo AI</span>`;
+        }
+      }).catch(() => {});
+    }
 
-    $('#aiLogClose').onclick = () => $('#aiLogDlg').close();
-    $('#aiViewLogs').onclick = async () => {
+    if ($('#aiLogClose')) $('#aiLogClose').onclick = () => $('#aiLogDlg').close();
+    if ($('#aiViewLogs')) $('#aiViewLogs').onclick = async () => {
       const dlg = $('#aiLogDlg');
       const listEl = $('#aiLogList');
       listEl.innerHTML = skeleton('list');
@@ -760,7 +801,9 @@ export async function coachClientView({ params, profile }) {
       });
     });
 
-    await renderPackages($('#pkg'), c).catch((e) => { $('#pkg').innerHTML = `<p class="small muted">Chưa tải được gói tập (${esc(e.message || e)}).</p>`; });
+    if (!isSelfProfile && $('#pkg')) {
+      await renderPackages($('#pkg'), c).catch((e) => { $('#pkg').innerHTML = `<p class="small muted">Chưa tải được gói tập (${esc(e.message || e)}).</p>`; });
+    }
     await renderBody($('#body'), id, profile.id);
     await renderPhotos($('#photos'), id, profile.id);
   }

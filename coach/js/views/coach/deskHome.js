@@ -416,8 +416,38 @@ function overviewPanelHtml(ov) {
   </div>`;
 }
 
+function pinnedSelfRowHtml(selfProfile) {
+  const sp = selfProfile || {};
+  const av = sp.avatar_url
+    ? `<img src="${esc(sp.avatar_url)}" alt="">`
+    : esc(getInitials(sp.name || 'B'));
+  const href = sp.id ? `#/coach/client/${esc(sp.id)}` : '#/coach';
+  const phaseTxt = sp.phaseName ? `${esc(sp.phaseName)} · ${sp.weeks} tuần` : 'Soạn giáo án &amp; lịch tập cá nhân';
+  return `<tr class="dk-self-row" id="selfPinnedRow">
+    <td colspan="9">
+      <div class="row row--between" style="gap:12px;flex-wrap:wrap;align-items:center">
+        <a href="${href}" class="dk-name" style="color:var(--text);text-decoration:none;flex:1;min-width:200px">
+          <span class="dk-av" style="width:32px;height:32px">${av}</span>
+          <div>
+            <div class="row" style="gap:6px;align-items:center">
+              <strong>Tập của tôi</strong>
+              <span class="badge">Bạn</span>
+            </div>
+            <div class="dk-sub">${phaseTxt}</div>
+          </div>
+        </a>
+        <div class="row" style="gap:6px;flex:none">
+          ${sp.id ? `<a class="btn btn--ghost small" href="#/coach/client/${esc(sp.id)}/plan">Giáo án</a>` : ''}
+          ${sp.id ? `<a class="btn btn--ghost small" href="${href}">Hồ sơ của tôi</a>` : ''}
+          <button type="button" class="btn btn--primary small" id="self" data-tour="coach-self-btn">Vào tập</button>
+        </div>
+      </div>
+    </td>
+  </tr>`;
+}
+
 /** HTML khung bàn làm việc (bảng + khung bên phải trống, điền khi bind) */
-export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, alerts = [], checkins = [], avatarMap, today }) {
+export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, alerts = [], checkins = [], avatarMap, today, selfProfile = null }) {
   const data = buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, today });
   const counts = Object.fromEntries(DESK_VIEWS.map((v) => [v.id, data.filter((d) => d.views[v.id]).length]));
   const metrics = computeDeskMetrics({ rows, activatedIds, sess, fb, alerts, checkins, today });
@@ -434,7 +464,6 @@ export function deskHomeHtml({ rows, clients, activatedIds, active, needAttentio
       <div class="dk-actions">
         ${active ? '<button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai">Tóm tắt AI cả tuần</button>' : ''}
         <button type="button" class="btn btn--ghost small" id="btnCoachBroadcast">${icon('bell', 15)} Gửi thông báo</button>
-        <a class="btn btn--ghost small" href="javascript:void(0)" id="self" data-tour="coach-self-btn">${icon('plan', 15)} Tập của tôi</a>
         <button class="btn btn--primary small" id="btnInvite">+ Mời khách</button>
         <div style="display:none"><button id="out">Đăng xuất</button></div>
       </div>
@@ -453,6 +482,7 @@ export function deskHomeHtml({ rows, clients, activatedIds, active, needAttentio
             <th data-dk-sort="name">Khách</th><th class="dk-c-sess" hidden>Buổi</th><th class="dk-c-phase">Giai đoạn</th><th title="7 ngày gần nhất, cũ → mới">7 ngày</th>
             <th data-dk-sort="train">Tập</th><th class="dk-c-eat" data-dk-sort="eat">Ăn</th><th>Cân</th><th data-dk-sort="ci">Check-in</th><th data-dk-sort="attn">Cần chú ý</th>
           </tr></thead>
+          <tbody id="dkSelfBody">${pinnedSelfRowHtml(selfProfile)}</tbody>
           <tbody id="dkBody"></tbody>
         </table>
         <div class="dk-legend small muted">

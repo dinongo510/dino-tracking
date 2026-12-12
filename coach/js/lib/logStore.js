@@ -188,3 +188,21 @@ export async function markReviewed(sessionId) {
     }
   }
 }
+export async function markSessionsReviewed(sessionIds = []) {
+  const ids = [...new Set((sessionIds || []).filter(Boolean))];
+  if (!ids.length) return;
+  const db = await sb();
+  const { data: existing } = await db.from('session_feedback').select('session_id').in('session_id', ids);
+  const have = new Set((existing || []).map((r) => r.session_id));
+  const upd = ids.filter((id) => have.has(id));
+  const missing = ids.filter((id) => !have.has(id));
+  if (upd.length) must(await db.from('session_feedback').update({ coach_reviewed: true }).in('session_id', upd));
+  if (missing.length) {
+    const { data: ss } = await db.from('sessions').select('id, client_id').in('id', missing);
+    if (ss?.length) {
+      must(await db.from('session_feedback').insert(ss.map((s) => ({
+        session_id: s.id, client_id: s.client_id, coach_reviewed: true, completed: false,
+      }))));
+    }
+  }
+}

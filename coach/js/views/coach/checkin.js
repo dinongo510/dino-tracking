@@ -27,7 +27,7 @@ export async function coachCheckinView({ params, profile }) {
   const rows = [['sleep', 'Giấc ngủ', 'sleep_score'], ['stress', 'Stress', 'stress_score'], ['energy', 'Năng lượng', 'energy_score']];
 
   render(`<div id="kv">
-    <p class="small"><a href="#/coach/inbox">← Hộp việc</a> · <a href="#/coach/client/${ci.client_id}">${esc(client?.full_name || 'Khách')}</a> · <a href="#/coach/client/${ci.client_id}/nutrition">Dinh dưỡng</a></p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><a class="btn btn--ghost small" href="#/coach/inbox">← Hộp việc</a> <a class="btn btn--ghost small" href="#/coach/client/${ci.client_id}">${esc(client?.full_name || 'Khách')}</a> <a class="btn btn--ghost small" href="#/coach/client/${ci.client_id}/nutrition">Dinh dưỡng</a></div>
     <h1>Check-in · ${esc(client?.full_name || 'Khách')}</h1>
     <p class="muted small" style="margin-top:-4px">Tuần ${dm(w)} – ${dm(addDays(w, 6))} · gửi ${fmtDate(ci.created_at)}</p>
 
@@ -89,7 +89,7 @@ export async function coachCheckinView({ params, profile }) {
 export async function coachCheckinListView({ params }) {
   coachTabs();
   const [{ data: client }, list] = await Promise.all([(await sb()).from('profiles').select('full_name').eq('id', params.id).single(), listCheckins(params.id)]);
-  render(`<p class="small"><a href="#/coach/client/${params.id}">← ${esc(client?.full_name || 'Khách')}</a></p>
+  render(`<div style="margin-bottom:8px"><a class="btn btn--ghost small" href="#/coach/client/${params.id}">← Quay lại hồ sơ khách${client?.full_name ? ` · ${esc(client.full_name)}` : ''}</a></div>
     <h1>Check-in tuần</h1>
     <div class="card">${list.length ? `<ul class="list">${list.map((c) => `<li><a href="#/coach/checkin/${c.id}" style="flex:1;color:var(--text);text-decoration:none">Tuần ${dm(c.week_start)} – ${dm(addDays(c.week_start, 6))}
       <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}% · ngủ ${c.sleep_score ?? '—'} · stress ${c.stress_score ?? '—'}</div></a>

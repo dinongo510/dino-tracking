@@ -1,6 +1,7 @@
 // Tiện ích giao diện dùng chung DINOMET
 import { snapshotActive, endSnapshot } from './lib/viewSnapshot.js';
 import { artSrc, currentTheme } from './lib/art.js';
+import { selfMode } from './lib/packages.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 /** Escape chuỗi trước khi chèn vào HTML (chống XSS từ dữ liệu người dùng). */
@@ -139,7 +140,7 @@ export function topbar(profile) {
   if (!bar) return;
   if (!profile) { bar.hidden = true; bar.innerHTML = ''; return; }
   const isCoach = profile.role === 'coach';
-  const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
+  const inSelf = isCoach && selfMode();
   const initials = getInitials(profile.full_name);
   const avatarContent = profile.avatar_url
     ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
@@ -449,7 +450,7 @@ export async function accountSheet(profile) {
     import('./lib/appUpdate.js'),
   ]);
   const isCoach = profile.role === 'coach';
-  const inSelf = isCoach && (typeof window !== 'undefined' && localStorage.getItem('dcoach_self_mode') === 'true');
+  const inSelf = isCoach && selfMode();
   const initials = getInitials(profile.full_name);
   const avatarContent = profile.avatar_url
     ? `<img src="${esc(profile.avatar_url)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`

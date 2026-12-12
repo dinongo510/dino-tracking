@@ -37,7 +37,7 @@ export async function coachReviewView({ params, profile }) {
   const tip = (fb?.completed || anyLog) && prePainAreas(fb).length > 0; // DINO-051
 
   render(`<div id="rv">
-    <p class="small"><a href="#/coach/inbox">← Hộp việc</a> · ${phase ? `<a href="#/coach/client/${s.client_id}/plan?phase=${phase.id}">Giáo án</a>` : `<a href="#/coach/client/${s.client_id}/plan">Giáo án</a>`} · <a href="#/coach/session/${s.id}">Sửa buổi này</a></p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><a class="btn btn--ghost small" href="#/coach/inbox">← Hộp việc</a> <a class="btn btn--ghost small" href="${phase ? `#/coach/client/${s.client_id}/plan?phase=${phase.id}` : `#/coach/client/${s.client_id}/plan`}">Giáo án</a> <a class="btn btn--ghost small" href="#/coach/session/${s.id}">Sửa buổi</a></div>
     <h1 style="margin-bottom:0">${esc(client?.full_name || 'Khách')} · ${esc(s.title || 'Buổi tập')}</h1>
     <p class="muted small">${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.adhoc ? ' · <span class="badge">Ngoài lịch</span>' : ` · tuần ${s.week_no} · ${esc(phase?.name || '')}`}</p>
     ${s.mode === 'pt' ? `<div class="card card--hi row row--between" style="flex-wrap:wrap"><span><strong style="color:var(--tint)">Buổi PT tại chỗ</strong>

@@ -162,20 +162,19 @@ test('DINO-058 §6: migrations 0031, 0032 và đồng bộ phiên bản v84 / dc
   assert.match(m32Mig, /"type":"scheme"/);
 
   const ver = JSON.parse(fs.readFileSync('coach/version.json', 'utf8'));
-  assert.equal(ver.version, 'v84');
-  assert.equal(ver.swVersion, 'dcoach-v84');
-  assert.equal(ver.appVersion, '0.52');
-  assert.equal(RUNNING_VERSION, 'v84');
-  assert.equal(RUNNING_SW_VERSION, 'dcoach-v84');
-  assert.equal(RUNNING_APP_VERSION, '0.52');
+  assert.ok(Number(ver.version.replace(/^v/, '')) >= 84);
+  assert.equal(RUNNING_VERSION, ver.version);
+  assert.equal(RUNNING_SW_VERSION, ver.swVersion);
+  assert.equal(RUNNING_APP_VERSION, ver.appVersion);
 
   const sw = fs.readFileSync('coach/sw.js', 'utf8');
-  assert.match(sw, /const VERSION = 'dcoach-v84';/);
+  assert.match(sw, new RegExp(`const VERSION = '${ver.swVersion}';`));
 
   const cl = JSON.parse(fs.readFileSync('coach/changelog.json', 'utf8'));
-  assert.equal(cl[0].version, 'v84');
-  assert.ok(cl[0].items.length >= 3 && cl[0].items.length <= 5);
-  for (const it of cl[0].items) {
+  const entry84 = cl.find((e) => e.version === 'v84');
+  assert.ok(entry84, 'changelog phải giữ mục v84');
+  assert.ok(entry84.items.length >= 3 && entry84.items.length <= 5);
+  for (const it of entry84.items) {
     assert.ok(it.text.trim().split(/\s+/).length <= 15, `Changelog quá 15 từ: ${it.text}`);
   }
 });

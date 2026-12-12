@@ -232,6 +232,8 @@ def run_browser(p, bname, fake_js):
         # 4. Vào 1 buổi sửa bài: kiểm tra bảng Theo tuần & nhãn nhịp -> lưu -> phát hành -> khách thấy "nhịp 2/0/2"
         w1_today = [s for s in d_regen['sessions'] if s['week_no'] == 1 and s['day_no'] == TODAY_DAY][0]
         pg.click(f'a[href="#/coach/session/{w1_today["id"]}"]')
+        pg.wait_for_selector('[data-blk="0"] [data-it="0"] [data-it-toggle]')
+        pg.click('[data-blk="0"] [data-it="0"] [data-it-toggle]')
         pg.wait_for_selector('[data-scheme-box]')
         sum_txt = pg.inner_text('[data-blk="0"] [data-it="0"] [data-sum]')
         pg.fill('[data-blk="0"] [data-it="0"] [data-scheme-w="5"][data-scheme-f="1"]', '6')
@@ -246,7 +248,7 @@ def run_browser(p, bname, fake_js):
         pg.goto(URL_BASE + '#/coach/client/a1/plan')
         pg.wait_for_selector('#pub')
         pg.click('#pub')
-        pg.wait_for_selector('text=Đã phát hành')
+        pg.wait_for_selector('#pub:has-text("Thu hồi")')
         pub_no_del = pg.locator('#delProg').count() == 0
         login(pg, 'a1', f'#/client/session/{w1_today["id"]}')
         pg.wait_for_selector(f'[data-item]')

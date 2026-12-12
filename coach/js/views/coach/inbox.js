@@ -1,15 +1,15 @@
-// DINO-010 — Hộp việc (Coach): cảnh báo → tin chưa đọc → buổi vừa xong chưa xem
-import { render, $, esc, toast, busy, icon } from '../../ui.js';
-import { prePainAreas } from '../../lib/painSafety.js';
+// DINO-010 / DINO-059 — Hộp việc (Coach): cần xử lý → tin chưa đọc → check-in → buổi gom theo khách + bộ lọc
+import { render, $, esc, toast, busy, icon, confirmModal } from '../../ui.js';
 import { isDesktop } from '../../lib/desktop.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
 import { DAY_VI, addDays, mondayOf, todayISO } from '../../lib/plan.js';
 import { missedLastWeek, weeklyKm } from '../../lib/sessionLog.js';
 import { runningLoadAlert } from '../../lib/formulas.js';
-import { openAlerts, addAlerts, resolveAlert, unreadBySession } from '../../lib/logStore.js';
+import { openAlerts, addAlerts, resolveAlert, unreadBySession, markSessionsReviewed } from '../../lib/logStore.js';
 import { unrepliedCheckins } from '../../lib/checkinStore.js';
 import { isSundayBackupDue, exportCoachBackupJson, triggerBackupDownload, markBackupDone, getLastBackupAt, formatBackupStatus } from '../../lib/backup.js';
+import { classifyInboxData, readInboxFilter, saveInboxFilter } from '../../lib/inboxModel.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -25,7 +25,7 @@ export async function computeAlerts(clients) {
     db.from('sessions').select('id, client_id, phase_id, scheduled_on').in('client_id', ids).gte('scheduled_on', lastMon).lte('scheduled_on', addDays(lastMon, 6)).then(must),
     db.from('set_logs').select('client_id, distance_m, logged_at, done').in('client_id', ids).gte('logged_at', mondays[0]).not('distance_m', 'is', null).then(must),
   ]);
-  const phaseIds = [...new Set(ss.map((s) => s.phase_id))];
+  const phaseIds = [...new Set(ss.map((s) => s.phase_id).filter(Boolean))];
   const [phases, fbs] = await Promise.all([
     phaseIds.length ? db.from('phases').select('id, status').in('id', phaseIds).then(must) : [],
     ss.length ? db.from('session_feedback').select('session_id, completed').in('session_id', ss.map((s) => s.id)).then(must) : [],
@@ -43,25 +43,43 @@ export async function computeAlerts(clients) {
   await addAlerts(rows);
 }
 
-/** DINO-055: gom dữ liệu Hộp việc (dùng chung cho điện thoại và bàn làm việc máy tính) */
+/** DINO-055 / DINO-059: gom dữ liệu Hộp việc (loại trừ coach tự tập khỏi số liệu khách) */
 export async function collectInbox(profile) {
   const db = await sb();
-  const clients = must(await db.from('profiles').select('id, full_name').eq('role', 'client'));
+  const clientsRaw = must(await db.from('profiles').select('id, full_name').eq('role', 'client'));
+  const clients = clientsRaw.filter((c) => c.id !== profile.id);
+  const clientSet = new Set(clients.map((c) => c.id));
   await computeAlerts(clients).catch((e) => console.warn('computeAlerts', e));
-  const [cks, unreadCk, unreadPh] = await Promise.all([unrepliedCheckins().then((x) => x.filter((c) => c.client_id !== profile.id)).catch(() => []), unreadBySession(profile.id, null, 'checkin').catch(() => ({})), unreadBySession(profile.id, null, 'phase').catch(() => ({}))]);
+
+  const filterByClient = (obj) => Object.fromEntries(
+    Object.entries(obj || {}).filter(([, ms]) => ms?.[0]?.client_id !== profile.id && (!clientSet.size || clientSet.has(ms?.[0]?.client_id))),
+  );
+
+  const [cks, unreadCkRaw, unreadPhRaw] = await Promise.all([
+    unrepliedCheckins().then((x) => x.filter((c) => c.client_id !== profile.id)).catch(() => []),
+    unreadBySession(profile.id, null, 'checkin').catch(() => ({})),
+    unreadBySession(profile.id, null, 'phase').catch(() => ({})),
+  ]);
+  const unreadCk = filterByClient(unreadCkRaw);
+  const unreadPh = filterByClient(unreadPhRaw);
   const sevenDaysAgo = addDays(todayISO(), -7);
-  const [alerts, unread, fbsRaw, adhocRaw, aiFlaggedRaw] = await Promise.all([
+
+  const [alertsRaw, unreadRaw, fbsRaw, adhocRaw, aiFlaggedRaw] = await Promise.all([
     openAlerts(),
     unreadBySession(profile.id),
     db.from('session_feedback').select('session_id, client_id, session_rpe, pain, readiness, completed, coach_reviewed, created_at').eq('coach_reviewed', false).order('created_at', { ascending: false }).then(must),
-    db.from('sessions').select('id, client_id, title, day_no, scheduled_on, created_at, mode, session_type').eq('adhoc', true).then(must).catch(() => []),
+    db.from('sessions').select('id, client_id, title, day_no, scheduled_on, created_at, mode, session_type, adhoc').eq('adhoc', true).then(must).catch(() => []),
     db.from('ai_messages').select('id, client_id, role, content, flag, created_at').not('flag', 'is', null).gte('created_at', `${sevenDaysAgo}T00:00:00Z`).order('created_at', { ascending: false }).limit(20).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
   ]);
+
+  const alerts = (alertsRaw || []).filter((a) => a.client_id !== profile.id);
+  const unread = filterByClient(unreadRaw);
   const aiFlagged = (aiFlaggedRaw || []).filter((m) => m.client_id !== profile.id && m.flag);
   const backupDue = isSundayBackupDue();
-  const adhocCandidates = adhocRaw.filter((s) => s.client_id !== profile.id && ((s.created_at && s.created_at.slice(0, 10) >= sevenDaysAgo) || (s.scheduled_on && s.scheduled_on >= sevenDaysAgo)));
+
+  const adhocCandidates = (adhocRaw || []).filter((s) => s.client_id !== profile.id);
   const adhocIds = adhocCandidates.map((s) => s.id);
-  const adhocFbs = adhocIds.length ? must(await db.from('session_feedback').select('session_id, coach_reviewed, completed, session_rpe').in('session_id', adhocIds)) : [];
+  const adhocFbs = adhocIds.length ? must(await db.from('session_feedback').select('session_id, coach_reviewed, completed, session_rpe, pain, readiness, created_at').in('session_id', adhocIds)) : [];
   const adhocFbMap = new Map(adhocFbs.map((f) => [f.session_id, f]));
   const unreviewedAdhoc = adhocCandidates.filter((s) => !adhocFbMap.get(s.id)?.coach_reviewed);
 
@@ -76,29 +94,104 @@ export async function collectInbox(profile) {
     }
   } catch { /* */ }
 
-  const fbs = fbsRaw.filter((f) => !unreviewedAdhoc.some((a) => a.id === f.session_id) && (f.completed || (f.readiness?.level === 'red' && (f.readiness.at || f.created_at || '').slice(0, 10) >= sevenDaysAgo)));
+  const fbs = (fbsRaw || []).filter((f) => f.client_id !== profile.id && !unreviewedAdhoc.some((a) => a.id === f.session_id) && (f.completed || (f.readiness?.level === 'red' && (f.readiness.at || f.created_at || '').slice(0, 10) >= sevenDaysAgo)));
   const sids = [...new Set([...Object.keys(unread), ...fbs.map((f) => f.session_id), ...alerts.map((a) => a.ref_id).filter(Boolean), ...unreviewedAdhoc.map((s) => s.id)])];
-  const sess = sids.length ? must(await db.from('sessions').select('id, title, day_no, scheduled_on').in('id', sids)) : [];
-  const S = new Map(sess.map((s) => [s.id, s])), name = (id) => clients.find((c) => c.id === id)?.full_name || 'Khách';
+  const sess = sids.length ? must(await db.from('sessions').select('id, title, day_no, scheduled_on, adhoc').in('id', sids)) : [];
+  const S = new Map(sess.map((s) => [s.id, s]));
+  const name = (id) => clients.find((c) => c.id === id)?.full_name || 'Khách';
   for (const s of unreviewedAdhoc) if (!S.has(s.id)) S.set(s.id, s);
-  const sLabel = (id) => { const s = S.get(id); return s ? `${esc(s.title || 'Buổi tập')} · ${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}` : 'Buổi tập'; };
+  const sLabel = (id) => { const s = S.get(id); return s ? `${esc(s.title || 'Buổi tập')} · ${DAY_VI[(s.day_no || 1) - 1] || ''} ${dm(s.scheduled_on)}` : 'Buổi tập'; };
   const other = [...Object.entries(unreadCk).map(([id, ms]) => ({ href: `#/coach/checkin/${id}`, label: 'Check-in tuần', ms })), ...Object.entries(unreadPh).map(([id, ms]) => ({ href: `#/phase/${id}`, label: 'Báo cáo giai đoạn', ms }))];
-  const total = alerts.length + Object.keys(unread).length + fbs.length + cks.length + other.length + unreviewedAdhoc.length + aiFlagged.length + (backupDue ? 1 : 0);
 
-  return { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, total, sevenDaysAgo };
+  const base = { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, sevenDaysAgo };
+  const classified = classifyInboxData(base);
+  const total = classified.counts.all;
+  const badgeCount = classified.badgeCount;
+
+  return { ...base, classified, badgeCount, total };
+}
+
+function renderClientSessionGroupHtml(g, sLabel, { danger = false } = {}) {
+  const idsAttr = esc(g.sessionIds.join(','));
+  const badgeHtml = g.flags.length
+    ? g.flags.slice(0, 2).map((fl) => `<span class="badge badge--hot" style="font-size:10px"${fl === 'Tập khi đang đau' ? ' title="Khách báo đau trước buổi nhưng vẫn tập xong"' : ''}>${esc(fl)}</span>`).join(' ')
+    : '';
+  return `<li style="display:block;padding:10px 0">
+    <details class="inbox-client-grp"${danger ? ' open' : ''}>
+      <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">
+        <div style="min-width:0;flex:1">
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+            <strong>${esc(g.clientName)}</strong>
+            ${badgeHtml}
+          </div>
+          <div class="small muted">${esc(g.summaryText)}</div>
+        </div>
+        <button type="button" class="btn btn--ghost small" data-mark-batch="${idsAttr}" data-mark-label="${esc(`${g.clientName} (${g.count} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${g.count})</button>
+      </summary>
+      <ul class="list small" style="margin-top:8px;padding-left:10px;border-left:2px solid var(--line)">
+        ${g.sessions.map((s) => `<li>
+          <a href="#/coach/review/${s.sessionId}" style="flex:1;color:var(--text);text-decoration:none">
+            <span>${sLabel(s.sessionId)}</span>
+            ${s.isAdhoc ? ' <span class="badge">Ngoài lịch</span>' : ''}
+            <span class="muted">${s.rpe != null ? ` · RPE ${String(s.rpe).replace('.', ',')}` : ''}</span>
+            ${s.flags.length ? ` <span class="badge badge--hot" style="font-size:10px">${esc(s.flags.join(' · '))}</span>` : ''}
+          </a>
+          <span class="muted">→</span>
+        </li>`).join('')}
+      </ul>
+    </details>
+  </li>`;
 }
 
 export async function coachInboxView({ profile }) {
-  coachTabs();
   const D = await collectInbox(profile);
+  coachTabs(D.badgeCount);
   if (isDesktop()) {
     try { const { deskInboxView } = await import('./deskInbox.js'); return await deskInboxView({ profile, D }); } catch (e) { console.warn('deskInbox', e); }
   }
-  const { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, backupDue, painSwapSessions, S, name, sLabel, other, total, sevenDaysAgo } = D;
+  const { cks, alerts, unread, aiFlagged, backupDue, name, sLabel, other, total, classified } = D;
+  const { urgentClientGroups, normalClientGroups, olderClientGroups, normalSessions, olderSessions, counts } = classified;
+  let filter = readInboxFilter();
+
+  const drawFilterHtml = () => {
+    const pills = [
+      ['all', `Tất cả (${counts.all})`],
+      ['urgent', `Cần xử lý (${counts.urgent})`],
+      ['msg', `Tin nhắn (${counts.msg})`],
+      ['checkin', `Check-in (${counts.checkin})`],
+      ['session', `Buổi tập (${counts.session})`],
+    ];
+    return `<div class="hscroll-wrap" style="margin-bottom:10px">
+      <div class="chips client-status-chips" id="inboxFilters" role="tablist" aria-label="Lọc hộp việc">
+        ${pills.map(([k, lbl]) => `<button type="button" class="chip${filter === k ? ' chip--on' : ''}" data-inbox-filter="${k}" aria-pressed="${filter === k}">${esc(lbl)}</button>`).join('')}
+      </div>
+    </div>`;
+  };
+
+  const showUrgent = filter === 'all' || filter === 'urgent';
+  const showMsg = filter === 'all' || filter === 'msg';
+  const showCheckin = filter === 'all' || filter === 'checkin';
+  const showSession = filter === 'all' || filter === 'session';
+
+  const normalAllIds = normalSessions.map((s) => s.sessionId);
+  const olderAllIds = olderSessions.map((s) => s.sessionId);
+
+  const visibleEmpty =
+    (filter === 'all' && !total)
+    || (filter === 'urgent' && !counts.urgent)
+    || (filter === 'msg' && !counts.msg)
+    || (filter === 'checkin' && !counts.checkin)
+    || (filter === 'session' && !counts.session);
+
   render(`
-    <h1>Hộp việc</h1>
-    ${!total ? '<div class="card"><p><strong>Không có việc tồn.</strong></p><p class="small muted">Khi khách ghi buổi, nhắn tin hoặc có cảnh báo, việc sẽ hiện ở đây.</p></div>' : ''}
-    ${backupDue ? `<div class="card card--flag" id="coachBackupReminderCard">
+    <div class="row row--between" style="margin-bottom:4px">
+      <h1 style="margin:0">Hộp việc</h1>
+      ${D.badgeCount ? `<span class="badge badge--hot">${D.badgeCount} cần chú ý</span>` : ''}
+    </div>
+    ${drawFilterHtml()}
+    ${visibleEmpty ? '<div class="card"><p><strong>Không có việc trong mục này.</strong></p><p class="small muted">Khi khách ghi buổi, nhắn tin hoặc có cảnh báo, việc sẽ hiện ở đây.</p></div>' : ''}
+
+    ${showUrgent && backupDue ? `<div class="card card--flag" id="coachBackupReminderCard">
       <div class="row row--between" style="gap:10px;align-items:center;flex-wrap:wrap">
         <div style="flex:1;min-width:200px">
           <strong>Nhắc sao lưu dữ liệu Chủ nhật</strong>
@@ -107,38 +200,82 @@ export async function coachInboxView({ profile }) {
         <button type="button" class="btn btn--primary small" id="btnInboxBackupNow">${icon('download', 14)} Sao lưu ngay</button>
       </div>
     </div>` : ''}
-    ${aiFlagged.length ? `<h2>Cảnh báo AI (${aiFlagged.length})</h2><div class="card card--flag" id="aiFlagAlertsCard"><ul class="list">${aiFlagged.map((m) => `<li>
+
+    ${showUrgent && aiFlagged.length ? `<h2>Cảnh báo AI (${aiFlagged.length})</h2><div class="card card--flag" id="aiFlagAlertsCard"><ul class="list">${aiFlagged.map((m) => `<li>
       <a href="#/coach/client/${esc(m.client_id)}?tab=profile" style="flex:1;color:var(--text);text-decoration:none">
         <span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${m.flag === 'jailbreak' ? 'Thử bẻ khóa AI' : 'Nội dung AI không an toàn'}</span>
         <strong>${esc(name(m.client_id))}</strong>
         <div class="small muted">${esc(String(m.content || '').slice(0, 100))}</div>
       </a></li>`).join('')}</ul></div>` : ''}
-    ${unreviewedAdhoc.length ? `<h2>Buổi tự tập ngoài lịch (${unreviewedAdhoc.length})</h2><div class="card"><ul class="list">${unreviewedAdhoc.map((s) => {
-      const afb = adhocFbMap.get(s.id);
-      return `<li>
-        <a href="#/coach/review/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-          <strong>${esc(name(s.client_id))}</strong> · ${sLabel(s.id)}
-          <div class="small muted">${afb?.completed ? `Đã hoàn thành · RPE ${afb.session_rpe ?? '—'}` : 'Chưa bấm hoàn thành'} · <span class="badge">Ngoài lịch</span>${painSwapSessions.has(s.id) ? ' · <span class="badge badge--flag" style="font-size:10px">Đổi bài vì đau</span>' : ''}</div>
-        </a>
-      </li>`;
-    }).join('')}</ul></div>` : ''}
-    ${alerts.length ? `<h2>Cảnh báo (${alerts.length})</h2><div class="card card--flag"><ul class="list">${alerts.map((a) => `<li>
-        <div style="flex:1"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
-          <div class="small">${esc(a.message)}</div>
-          ${a.ref_id ? `<a class="small" href="#/coach/review/${a.ref_id}">${sLabel(a.ref_id)} →</a>` : `<a class="small" href="#/coach/client/${a.client_id}/plan">Mở giáo án →</a>`}</div>
-        <button class="btn btn--ghost small" data-resolve="${a.id}">Đã xử lý</button></li>`).join('')}</ul></div>` : ''}
-    ${Object.keys(unread).length ? `<h2>Tin chưa đọc (${Object.values(unread).reduce((n, a) => n + a.length, 0)})</h2><div class="card"><ul class="list">${Object.entries(unread).map(([sid, ms]) => `<li>
-        <a href="#/coach/review/${sid}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(ms[0].client_id))}</strong> · ${sLabel(sid)}
-          <div class="small muted">${esc(ms[ms.length - 1].body.slice(0, 90))}</div></a><span class="badge">${ms.length}</span></li>`).join('')}</ul></div>` : ''}
-    ${other.length ? `<h2>Tin khác chưa đọc (${other.reduce((n, o) => n + o.ms.length, 0)})</h2><div class="card"><ul class="list">${other.map((o) => `<li>
-        <a href="${o.href}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(o.ms[0].client_id))}</strong> · ${o.label}
-          <div class="small muted">${esc(o.ms[o.ms.length - 1].body.slice(0, 90))}</div></a><span class="badge">${o.ms.length}</span></li>`).join('')}</ul></div>` : ''}
-    ${cks.length ? `<h2>Check-in chờ trả lời (${cks.length})</h2><div class="card"><ul class="list">${cks.map((c) => `<li>
-        <a href="#/coach/checkin/${c.id}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(c.client_id))}</strong> · tuần ${dm(c.week_start)}
-          <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}%</div></a></li>`).join('')}</ul></div>` : ''}
-    ${fbs.length ? `<h2>Buổi vừa xong chưa xem (${fbs.length})</h2><div class="card"><ul class="list">${fbs.map((f) => `<li>
-        <a href="#/coach/review/${f.session_id}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(f.client_id))}</strong> · ${sLabel(f.session_id)}
-          <div class="small muted">${f.readiness?.level === 'red' ? '<span class="badge badge--hot" style="margin-right:6px">Readiness thấp</span> ' : ''}${f.completed ? `RPE ${f.session_rpe ?? '—'}` : 'Chưa hoàn thành'}${f.pain?.length ? ' · <span style="color:var(--danger)">có đau</span>' : ''}${prePainAreas(f).length && f.completed ? ' · <span class="badge badge--hot" style="font-size:10px">Tập khi đang đau</span>' : ''}${painSwapSessions.has(f.session_id) ? ' · <span class="badge badge--flag" style="font-size:10px">Đổi bài vì đau</span>' : ''}</div></a></li>`).join('')}</ul></div>` : ''}`);
+
+    ${showUrgent && alerts.length ? `<h2>Cần xử lý ngay (${alerts.length})</h2><div class="card card--flag"><ul class="list">${alerts.map((a) => `<li>
+      <div style="flex:1"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${KIND_VI[a.kind] || a.kind}</span> <strong>${esc(name(a.client_id))}</strong>
+        <div class="small">${esc(a.message)}</div>
+        ${a.ref_id ? `<a class="small" href="#/coach/review/${a.ref_id}">${sLabel(a.ref_id)} →</a>` : `<a class="small" href="#/coach/client/${a.client_id}/plan">Mở giáo án →</a>`}</div>
+      <button class="btn btn--ghost small" data-resolve="${a.id}">Đã xử lý</button></li>`).join('')}</ul></div>` : ''}
+
+    ${showMsg && Object.keys(unread).length ? `<h2>Tin nhắn chưa đọc (${Object.values(unread).reduce((n, a) => n + a.length, 0)})</h2><div class="card"><ul class="list">${Object.entries(unread).map(([sid, ms]) => `<li>
+      <a href="#/coach/review/${sid}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(ms[0].client_id))}</strong> · ${sLabel(sid)}
+        <div class="small muted">${esc(ms[ms.length - 1].body.slice(0, 90))}</div></a><span class="badge">${ms.length}</span></li>`).join('')}</ul></div>` : ''}
+
+    ${showMsg && other.length ? `<h2>Tin khác chưa đọc (${other.reduce((n, o) => n + o.ms.length, 0)})</h2><div class="card"><ul class="list">${other.map((o) => `<li>
+      <a href="${o.href}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(o.ms[0].client_id))}</strong> · ${o.label}
+        <div class="small muted">${esc(o.ms[o.ms.length - 1].body.slice(0, 90))}</div></a><span class="badge">${o.ms.length}</span></li>`).join('')}</ul></div>` : ''}
+
+    ${showCheckin && cks.length ? `<h2>Check-in chờ trả lời (${cks.length})</h2><div class="card"><ul class="list">${cks.map((c) => `<li>
+      <a href="#/coach/checkin/${c.id}" style="flex:1;color:var(--text);text-decoration:none"><strong>${esc(name(c.client_id))}</strong> · tuần ${dm(c.week_start)}
+        <div class="small muted">${c.avg_weight_kg != null ? String(Number(c.avg_weight_kg)).replace('.', ',') + ' kg · ' : ''}buổi ${c.sessions_pct ?? '—'}% · ăn ${c.eat_pct ?? '—'}%</div></a></li>`).join('')}</ul></div>` : ''}
+
+    ${showSession && urgentClientGroups.length ? `<h2>Buổi đã tập cần xem (${classified.urgentSessions.length})</h2>
+      <div class="card card--flag"><ul class="list">${urgentClientGroups.map((g) => renderClientSessionGroupHtml(g, sLabel, { danger: true })).join('')}</ul></div>` : ''}
+
+    ${showSession && normalSessions.length ? `<details class="card" id="inboxNormalGroup" style="margin-top:12px">
+      <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">
+        <strong>Bình thường (${normalSessions.length})</strong>
+        <button type="button" class="btn btn--ghost small" id="btnMarkAllNormal" data-mark-batch="${esc(normalAllIds.join(','))}" data-mark-label="${esc(`nhóm Bình thường (${normalSessions.length} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${normalSessions.length})</button>
+      </summary>
+      <ul class="list" style="margin-top:8px">${normalClientGroups.map((g) => renderClientSessionGroupHtml(g, sLabel)).join('')}</ul>
+    </details>` : ''}
+
+    ${showSession && olderSessions.length ? `<details class="card" id="inboxOlderGroup" style="margin-top:12px">
+      <summary class="row row--between" style="cursor:pointer;gap:8px;list-style:none">
+        <strong>Cũ hơn 7 ngày (${olderSessions.length})</strong>
+        <button type="button" class="btn btn--ghost small" id="btnMarkAllOlder" data-mark-batch="${esc(olderAllIds.join(','))}" data-mark-label="${esc(`buổi cũ hơn 7 ngày (${olderSessions.length} buổi)`)}" onclick="event.stopPropagation()">Đã xem tất cả (${olderSessions.length})</button>
+      </summary>
+      <ul class="list" style="margin-top:8px">${olderClientGroups.map((g) => renderClientSessionGroupHtml(g, sLabel)).join('')}</ul>
+    </details>` : ''}
+  `);
+
+  document.querySelectorAll('[data-inbox-filter]').forEach((b) => {
+    b.onclick = () => {
+      saveInboxFilter(b.dataset.inboxFilter);
+      coachInboxView({ profile });
+    };
+  });
+
+  document.querySelectorAll('[data-mark-batch]').forEach((b) => {
+    b.onclick = async (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const ids = (b.dataset.markBatch || '').split(',').filter(Boolean);
+      if (!ids.length) return;
+      const ok = await confirmModal({
+        title: `Đánh dấu đã xem ${ids.length} buổi?`,
+        body: `Xác nhận đánh dấu đã xem toàn bộ ${b.dataset.markLabel || `${ids.length} buổi`}.`,
+        confirmText: `Đã xem tất cả (${ids.length})`,
+        cancelText: 'Huỷ',
+        danger: false,
+      });
+      if (!ok) return;
+      await busy(b, async () => {
+        try {
+          await markSessionsReviewed(ids);
+          toast(`Đã đánh dấu xem ${ids.length} buổi.`);
+          coachInboxView({ profile });
+        } catch (err) { toast(viError(err), 'error'); }
+      });
+    };
+  });
 
   document.querySelectorAll('[data-resolve]').forEach((b) => (b.onclick = async () => {
     await busy(b, async () => { try { await resolveAlert(b.dataset.resolve); toast('Đã đóng cảnh báo.'); coachInboxView({ profile }); } catch (err) { toast(viError(err), 'error'); } });

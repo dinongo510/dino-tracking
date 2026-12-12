@@ -1,5 +1,18 @@
 [
   {
+    "version": "v85",
+    "date": "2026-12-12",
+    "title": "Có gì mới ở bản v85",
+    "audience": "all",
+    "items": [
+      { "icon": "dumbbell", "text": "Ghim Tập của tôi để coach soạn giáo án cho chính mình." },
+      { "icon": "inbox", "text": "Hộp việc gom theo khách, thu gọn buổi Bình thường và quá 7 ngày." },
+      { "icon": "check", "text": "Thêm bộ lọc nhanh và nút Đã xem tất cả trong Hộp việc." },
+      { "icon": "edit", "text": "Sửa buổi thu gọn trên điện thoại, dạng bảng trên máy tính." },
+      { "icon": "calendar", "text": "Giáo án gọn nút hơn, hiện lưới 7 ngày trên màn hình lớn." }
+    ]
+  },
+  {
     "version": "v84",
     "date": "2026-12-12",
     "title": "Có gì mới ở bản v84",

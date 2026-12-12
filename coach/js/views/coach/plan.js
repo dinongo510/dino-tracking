@@ -83,14 +83,19 @@ export async function coachPlanView({ params, profile }) {
           <div class="small muted">${phase.weeks} tuần · ${fmtDate(phase.start_date)} → ${fmtDate(phase.end_date)}${phase.goal ? ' · ' + esc(GOAL_VI[phase.goal] || phase.goal) : ''}</div></div>
           <span class="badge ${phase.status === 'draft' ? '' : 'badge--ok'}">${phase.status === 'draft' ? 'Nháp — khách chưa thấy' : 'Đã phát hành'}</span></div>
         ${phase.handover_note ? `<p class="small" style="margin-top:8px"><strong>Ghi chú bàn giao:</strong> ${esc(phase.handover_note)}</p>` : ''}
-        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
-          <button class="btn small" id="edPh">Sửa giai đoạn</button>
-          <button class="btn small" id="gen">Sinh tuần 2–${phase.weeks} từ tuần 1</button>
-          ${isEmptyDraft(program) ? '<button type="button" class="btn small btn--primary" id="applyTplToDraft">Áp mẫu vào nháp này</button>' : ''}
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center">
           <button class="btn small ${phase.status === 'draft' ? 'btn--primary' : ''}" id="pub">${phase.status === 'draft' ? 'Phát hành cho khách' : 'Thu hồi về nháp'}</button>
-          <a class="btn small" href="#/phase/${phase.id}">Báo cáo giai đoạn</a>
-          <button class="btn btn--ghost small" id="tplSave">Lưu thành mẫu</button>
-          ${phase.status === 'draft' ? '<button class="btn btn--ghost small btn--danger-ghost" id="delPh">Xóa giai đoạn</button>' : ''}
+          ${phase.weeks > 1 ? `<button class="btn small" id="gen">Sinh tuần 2–${phase.weeks} từ tuần 1</button>` : ''}
+          ${isEmptyDraft(program) ? '<button type="button" class="btn small btn--primary" id="applyTplToDraft">Áp mẫu vào nháp này</button>' : ''}
+          <div class="more-menu" style="position:relative;margin-left:auto">
+            <button type="button" class="btn btn--ghost small" id="btnPhMore" aria-expanded="false" aria-haspopup="menu" aria-label="Tuỳ chọn giai đoạn">…</button>
+            <div class="card more-menu__pop" id="phMorePop" hidden>
+              <button type="button" class="btn btn--ghost small" id="edPh">Sửa giai đoạn</button>
+              <a class="btn btn--ghost small" href="#/phase/${phase.id}">Báo cáo giai đoạn</a>
+              <button type="button" class="btn btn--ghost small" id="tplSave">Lưu thành mẫu</button>
+              ${phase.status === 'draft' ? '<button type="button" class="btn btn--ghost small btn--danger-ghost" id="delPh">Xóa giai đoạn</button>' : ''}
+            </div>
+          </div>
         </div>
       </div>
       ${Array.from({ length: phase.weeks }, (_, i) => i + 1).map((w) => {
@@ -98,12 +103,31 @@ export async function coachPlanView({ params, profile }) {
         const start = sessionDate(phase.start_date, w, 1);
         const end = addDays(start, 6);
         const adhocWeek = adhocAll.filter((a) => a.scheduled_on >= start && a.scheduled_on <= end);
-        return `<div class="card"><div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh\u00A0tự\u00A0động)</span>' : ''}</strong>
+        if (!ss.length && !adhocWeek.length) {
+          return `<div class="card week-empty-row" style="padding:10px 14px">
+            <div class="row row--between small muted" style="gap:8px;flex-wrap:wrap">
+              <span>Tuần ${w} trống · ${dm(start)}–${dm(end)}</span>
+              <span class="row" style="gap:6px">
+                <button type="button" class="btn btn--ghost small" data-add="${w}">+ Buổi</button>
+                ${w > 1 ? `<button type="button" class="btn btn--ghost small" data-copy="${w}">Chép tuần trước</button>` : ''}
+              </span>
+            </div>
+          </div>`;
+        }
+        return `<div class="card plan-week-card"><div class="row row--between" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"><strong>Tuần ${w}${w === phase.weeks && phase.weeks > 1 ? ' <span class="small muted">(deload nếu sinh\u00A0tự\u00A0động)</span>' : ''}</strong>
           <span class="small muted">${dm(start)}–${dm(end)}</span></div>
-          <ul class="list">${ss.map((s) => `<li><a href="#/coach/session/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
-              <strong>${DAY_VI[s.day_no - 1]} · ${esc(s.title || 'Buổi tập')}</strong>
-              <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div></a>
-              <span class="small muted">${dm(s.scheduled_on)}</span></li>`).join('') || '<li class="small muted">Chưa có buổi trong giáo án.</li>'}</ul>
+          <div class="plan-week-grid">${Array.from({ length: 7 }, (_, di) => {
+            const d = di + 1;
+            const daySs = ss.filter((s) => s.day_no === d);
+            const dayDate = addDays(start, di);
+            return `<div class="plan-day-col${daySs.length ? '' : ' plan-day-col--empty'}">
+              <div class="plan-day-head"><strong>${DAY_VI[di]}</strong><span class="muted">${dm(dayDate)}</span></div>
+              ${daySs.map((s) => `<a class="plan-day-card" href="#/coach/session/${s.id}">
+                <div class="plan-day-card__top"><strong><span class="plan-day-mob">${DAY_VI[s.day_no - 1]} · </span>${esc(s.title || 'Buổi tập')}</strong><span class="small muted plan-day-mob">${dm(s.scheduled_on)}</span></div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
+              </a>`).join('') || `<button type="button" class="btn btn--ghost small plan-day-add" data-add="${w}" data-day="${d}">+ Thêm</button>`}
+            </div>`;
+          }).join('')}</div>
           ${adhocWeek.length ? `
             <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)">
               <div class="small muted" style="margin-bottom:4px">Buổi ngoài lịch (${adhocWeek.length}):</div>
@@ -320,10 +344,33 @@ export async function coachPlanView({ params, profile }) {
     } finally { fphBusy = false; }
   });
 
+  // Menu "…" giai đoạn
+  const btnMore = $('#btnPhMore'), popMore = $('#phMorePop');
+  if (btnMore && popMore) {
+    btnMore.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = popMore.hidden;
+      popMore.hidden = !willOpen;
+      btnMore.setAttribute('aria-expanded', String(willOpen));
+    };
+    document.addEventListener('click', (e) => {
+      if (!popMore.hidden && !e.target.closest?.('.more-menu')) {
+        popMore.hidden = true;
+        btnMore.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
   // ---- Thêm buổi / chép tuần ----
   const dss = $('#dss'), fss = $('#fss');
   let addWeek = 1;
-  document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { addWeek = +b.dataset.add; $('#sw').textContent = addWeek; fss.reset(); dss.showModal(); }));
+  document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => {
+    addWeek = +b.dataset.add;
+    $('#sw').textContent = addWeek;
+    fss.reset();
+    if (b.dataset.day) fss.day.value = b.dataset.day;
+    dss.showModal();
+  }));
   fss.addEventListener('submit', async (e) => {
     e.preventDefault();
     await busy(e.submitter, async () => {

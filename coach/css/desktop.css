@@ -399,4 +399,30 @@
   :root[data-skin="pixel"] .dk-cmdk-ico,
   :root[data-skin="pixel"] .dk-help-box,
   :root[data-skin="pixel"] .dk-help-sec { border-radius: 0; }
+
+  /* ---------- DINO-059: Tập của tôi ghim, Hộp việc gom nhóm, Bảng sửa buổi & Lưới giáo án 7 cột ---------- */
+  .dk-self-row td { background: color-mix(in srgb, var(--a1) 7%, var(--surface)); border-bottom: 1px solid color-mix(in srgb, var(--a1) 35%, var(--line)); }
+  .dki-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex: none; }
+  .dki-fchip { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 3px 8px; font: 600 11px var(--font); cursor: pointer; }
+  .dki-fchip.is-on { color: var(--text); border-color: color-mix(in srgb, var(--a1) 55%, transparent); background: color-mix(in srgb, var(--a1) 18%, transparent); }
+  .dki-client-hdr { padding: 8px 10px 4px; border-top: 1px dashed rgba(255,255,255,.08); margin-top: 4px; }
+  .dki-collapse summary::-webkit-details-marker { display: none; }
+  .session-save-bar { bottom: 20px; }
+  main:has(.ses-tbl) { max-width: calc(var(--dk-wide) + 64px); }
+  .ses-tbl-wrap { overflow-x: auto; margin-top: 8px; }
+  .ses-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ses-tbl th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ses-tbl td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: middle; }
+  .ses-in { min-height: 34px; padding: 4px 6px; font-size: 13px; min-width: 56px; }
+  .ses-tbl-sub td { padding: 8px; background: rgba(255,255,255,.02); }
+  @media (min-width: 1200px) {
+    main:has(.plan-week-grid) { max-width: calc(var(--dk-wide) + 64px); }
+    .plan-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .plan-day-col { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: rgba(255,255,255,.015); min-width: 0; }
+    .plan-day-col--empty { display: flex; }
+    .plan-day-head { display: flex; justify-content: space-between; font-size: 11.5px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .plan-day-mob { display: none; }
+    .plan-day-add { margin-top: auto; width: 100%; opacity: .7; font-size: 11.5px; }
+    .plan-day-card { padding: 6px; background: var(--surface); }
+  }
 }

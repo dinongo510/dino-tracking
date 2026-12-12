@@ -30,7 +30,7 @@ export async function phaseReportView({ params, profile }) {
   const back = coach ? `#/coach/client/${phase.client_id}/plan?phase=${phase.id}` : '#/client/plan';
 
   render(`<div id="pv">
-    <p class="small"><a href="${back}">← ${coach ? 'Giáo án' : 'Lịch tập'}</a></p>
+    ${coach ? `<div style="margin-bottom:8px"><a class="btn btn--ghost small" href="${back}">← Quay lại giáo án</a></div>` : `<p class="small"><a href="${back}">← Lịch tập</a></p>`}
     <h1>Báo cáo giai đoạn</h1>
     <p class="muted small" style="margin-top:-4px">${esc(client?.full_name || '')} · ${esc(phase.name)} · ${fmtDate(phase.start_date)} → ${fmtDate(phase.end_date)}</p>
     ${rv?.status === 'agreed' ? '<div class="card card--hi"><strong>Hai bên đã thống nhất</strong></div>' : ''}
