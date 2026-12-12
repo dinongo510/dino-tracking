@@ -156,6 +156,41 @@
   <link rel="modulepreload" href="/coach/js/views/shared/recipes.js">
   <link rel="modulepreload" href="/coach/js/views/shared/achievements.js">
   <!-- modulepreload:end -->
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var isLocalHttp = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+      if (isLocalHttp && location.search.indexOf('sw=1') < 0) return;
+      window.__dcoachSwInit = true;
+      var RELOAD_KEY = 'dcoach_sw_reload_at';
+      var hadCtrl = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      var cleaning = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadCtrl || reloaded || cleaning) return;
+        try {
+          var last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+          if (last > 0 && Date.now() - last < 30000) return;
+          sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        } catch (e) {}
+        reloaded = true;
+        location.reload();
+      });
+      (async function () {
+        cleaning = true;
+        try {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          var target = location.origin + '/coach';
+          await Promise.all((regs || []).filter(function (r) { return r && r.scope !== target; }).map(function (r) {
+            return r.unregister().catch(function () { return false; });
+          }));
+        } catch (e) {} finally {
+          cleaning = false;
+        }
+        navigator.serviceWorker.register('/coach/sw.js', { scope: '/coach' }).catch(function (e) { console.warn(e); });
+      })();
+    })();
+  </script>
   <script type="module" src="/coach/js/app.js"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@ def run_target(p, name, fake_base, port):
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={'width': 390, 'height': 844})
 
-    version_state = {'ver': 'v87', 'sw': 'dcoach-v87', 'app': '0.55'}
+    version_state = {'ver': 'v88', 'sw': 'dcoach-v88', 'app': '0.56'}
 
     def handle_version(route):
         body = json.dumps({
@@ -101,7 +101,7 @@ def run_target(p, name, fake_base, port):
     """)
 
     try:
-        # 1. Khách nâng cấp từ v85 -> mở app thấy "Có gì mới ở bản v87" đúng 1 lần -> bấm Đã hiểu -> reload không hiện nữa
+        # 1. Khách nâng cấp từ v85 -> mở app thấy "Có gì mới ở bản v88" đúng 1 lần -> bấm Đã hiểu -> reload không hiện nữa
         pg.goto(base + '#/login')
         pg.evaluate("""d => {
           localStorage.clear();
@@ -116,7 +116,7 @@ def run_target(p, name, fake_base, port):
         pg.goto(base + '#/client')
         pg.wait_for_selector('#whatsNewOverlay', timeout=6000)
         wn_title = pg.locator('#whatsNewOverlay').text_content()
-        ok('1 Khách lên bản mới thấy bảng "Có gì mới ở bản v87"', 'Có gì mới ở bản v87' in wn_title and 'Màn chào trên điện thoại' in wn_title)
+        ok('1 Khách lên bản mới thấy bảng "Có gì mới ở bản v88"', 'Có gì mới ở bản v88' in wn_title and 'Sửa lỗi app tải lại liên tục' in wn_title)
         pg.click('#btnWhatsNewDone')
         pg.wait_for_function("() => !document.getElementById('whatsNewOverlay')", timeout=3000)
         seen_saved = pg.evaluate("localStorage.getItem('dcoach_seen_version')")
@@ -124,7 +124,7 @@ def run_target(p, name, fake_base, port):
         pg.wait_for_selector('main', timeout=5000)
         pg.wait_for_timeout(800)
         wn_reappear = pg.locator('#whatsNewOverlay').count() > 0
-        ok('2 Bấm "Đã hiểu" lưu dcoach_seen_version=v87, tải lại không hiện lại', seen_saved == 'v87' and not wn_reappear)
+        ok('2 Bấm "Đã hiểu" lưu dcoach_seen_version=v88, tải lại không hiện lại', seen_saved == 'v88' and not wn_reappear)
 
         # 3. Khách mới tinh (storage sạch, không có lịch sử dùng trước) -> KHÔNG hiện "Có gì mới", chỉ ghi nhận version
         pg.evaluate("""d => {
@@ -134,12 +134,12 @@ def run_target(p, name, fake_base, port):
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
           sessionStorage.setItem('dcoach_intro_shown', '1');
         }""", DB)
-        # Khi vào app không có key prior usage nào (chỉ dcoach_auth) -> maybeAutoShowWhatsNew ghi nhận v87 im lặng
+        # Khi vào app không có key prior usage nào (chỉ dcoach_auth) -> maybeAutoShowWhatsNew ghi nhận v88 im lặng
         pg.reload()
         pg.wait_for_selector('main', timeout=5000)
-        pg.wait_for_function("() => localStorage.getItem('dcoach_seen_version') === 'v87'", timeout=4000)
+        pg.wait_for_function("() => localStorage.getItem('dcoach_seen_version') === 'v88'", timeout=4000)
         new_user_no_popup = pg.locator('#whatsNewOverlay').count() == 0
-        new_user_recorded = pg.evaluate("localStorage.getItem('dcoach_seen_version')") == 'v87'
+        new_user_recorded = pg.evaluate("localStorage.getItem('dcoach_seen_version')") == 'v88'
         ok('3 Khách mới tinh không bị hiện "Có gì mới", chỉ ghi nhận version', new_user_no_popup and new_user_recorded)
 
         # 4. Xem lại "Có gì mới" trong Hồ sơ -> liệt kê cả bản trước (v84) + footer hiện phiên bản thật
@@ -150,20 +150,20 @@ def run_target(p, name, fake_base, port):
         pg.click('#btnProfileWhatsNew')
         pg.wait_for_selector('#whatsNewOverlay', timeout=4000)
         hist_txt = pg.locator('#whatsNewOverlay').text_content()
-        ok('4 Hồ sơ -> Có gì mới liệt kê cả bản trước (v84) & footer hiện dcoach-v87',
-           'v87' in hist_txt and 'v84' in hist_txt and 'dcoach-v87' in foot_txt)
+        ok('4 Hồ sơ -> Có gì mới liệt kê cả bản trước (v84) & footer hiện dcoach-v88',
+           'v88' in hist_txt and 'v84' in hist_txt and 'dcoach-v88' in foot_txt)
         pg.click('#btnWhatsNewDone')
 
-        # 5. Bấm "Làm mới app" khi đang ở bản mới nhất -> toast "Bạn đang dùng bản mới nhất (v87)"
+        # 5. Bấm "Làm mới app" khi đang ở bản mới nhất -> toast "Bạn đang dùng bản mới nhất (v88)"
         pg.click('#btnProfileRefreshApp')
         pg.wait_for_function("() => !document.getElementById('toast').hidden", timeout=4000)
         toast_txt = pg.locator('#toast').text_content()
-        ok('5 Làm mới app khi không có bản mới -> toast đúng bản mới nhất (v87)', 'Bạn đang dùng bản mới nhất (v87)' in toast_txt)
+        ok('5 Làm mới app khi không có bản mới -> toast đúng bản mới nhất (v88)', 'Bạn đang dùng bản mới nhất (v88)' in toast_txt)
 
-        # 6. Giả lập có bản mới (version.json = v88 + SW waiting) + đang có buổi tập dở (dcoach_active_session)
-        version_state['ver'] = 'v88'
-        version_state['sw'] = 'dcoach-v88'
-        version_state['app'] = '0.56'
+        # 6. Giả lập có bản mới (version.json = v89 + SW waiting) + đang có buổi tập dở (dcoach_active_session)
+        version_state['ver'] = 'v89'
+        version_state['sw'] = 'dcoach-v89'
+        version_state['app'] = '0.57'
         pg.evaluate("""() => {
           localStorage.setItem('dcoach_hue', '175');
           localStorage.setItem('dcoach_skin', 'pixel');
@@ -209,19 +209,19 @@ def run_target(p, name, fake_base, port):
            and after_state['active']['sessionId'] == 'sess_live_1')
 
         # Coach xem "Có gì mới" dành riêng cho coach
-        version_state['ver'] = 'v87'
-        version_state['sw'] = 'dcoach-v87'
-        version_state['app'] = '0.55'
+        version_state['ver'] = 'v88'
+        version_state['sw'] = 'dcoach-v88'
+        version_state['app'] = '0.56'
         pg.evaluate("""() => {
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'c1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v86');
+          localStorage.setItem('dcoach_seen_version', 'v87');
           localStorage.setItem('dcoach_tour_done_coach_app_tour', '2026-12-11');
         }""")
         pg.goto(base + '#/coach')
         pg.reload()
         pg.wait_for_selector('#whatsNewOverlay', timeout=6000)
         coach_wn = pg.locator('#whatsNewOverlay').text_content()
-        ok('8 Coach thấy mục "Có gì mới" của v87', 'Có gì mới ở bản v87' in coach_wn)
+        ok('8 Coach thấy mục "Có gì mới" của v88', 'Có gì mới ở bản v88' in coach_wn)
         pg.click('#btnWhatsNewDone')
 
         ok('9 Không có lỗi JS phát sinh', len(errs) == 0)

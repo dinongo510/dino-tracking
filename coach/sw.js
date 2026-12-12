@@ -1,6 +1,6 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v87';
+const VERSION = 'dcoach-v88';
 const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
@@ -108,14 +108,20 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION).then(async (cache) => {
+      await Promise.allSettled(
+        SHELL.map((u) => cache.add(u).catch((err) => console.warn('[sw] shell skip:', u, err))),
+      );
+    }).then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('dcoach-') && k !== VERSION && !RUNTIME_CACHES.has(k)).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && !RUNTIME_CACHES.has(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -123,12 +129,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.pathname.includes('/functions/')) return; // KHÔNG cache request tới Edge Functions
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/coach')) return;
+  // DINO-062: trang tự cứu hộ luôn đi thẳng mạng, không cache
+  if (url.pathname === '/coach/reset.html') return;
   // DINO-047: /coach/media/ cache-first runtime vào dcoach-media-v1 (không xóa khi đổi SW); Range đi thẳng network cho Safari/iOS.
   if (url.pathname.startsWith('/coach/media/')) {
     if (e.request.headers.has('range')) return;
     e.respondWith(
       caches.open('dcoach-media-v1').then((cache) =>
-        cache.match(e.request).then((hit) => hit || caches.match(e.request).then((shellHit) => shellHit || fetch(e.request).then((res) => {
+        cache.match(e.request).then((hit) => hit || caches.open(VERSION).then((sc) => sc.match(e.request)).then((shellHit) => shellHit || fetch(e.request).then((res) => {
           if (res.ok && res.status === 200) cache.put(e.request, res.clone());
           return res;
         })))
@@ -160,20 +168,24 @@ self.addEventListener('fetch', (e) => {
           if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
           return res;
         })
-        .catch(() => caches.match(e.request))
+        .catch(() => caches.open(VERSION).then((c) => c.match(e.request)))
     );
     return;
   }
-  // Network-first cho HTML (luôn lấy bản mới khi có mạng), cache-first cho tài nguyên tĩnh
+  // Network-first cho HTML (luôn lấy bản mới khi có mạng), cache-first chỉ tìm trong VERSION cho tài nguyên tĩnh
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('/coach').then((r) => r || caches.match('/coach/index.html'))));
+    e.respondWith(
+      fetch(e.request).catch(() => caches.open(VERSION).then((c) => c.match('/coach').then((r) => r || c.match('/coach/index.html'))))
+    );
     return;
   }
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
-      return res;
-    }))
+    caches.open(VERSION).then((cache) =>
+      cache.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+        if (res.ok) { const copy = res.clone(); cache.put(e.request, copy); }
+        return res;
+      }))
+    )
   );
 });
 
