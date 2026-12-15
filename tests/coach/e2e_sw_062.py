@@ -193,9 +193,26 @@ def run_chromium(port):
         }""")
         ok(f'(b1) Không vòng reload sau 15s (nav_count={nav_count} <= 3)', nav_count <= 3)
         ok(f'(b2) Chỉ còn 1 registration scope=/coach (actual={after_b["scopes"]})', after_b['scopes'] == ['/coach'])
-        ok('(b3) Đã xóa cache cũ dcoach-v20 & dino-old-v1, có dcoach-v88',
-           'dcoach-v20' not in after_b['keys'] and 'dino-old-v1' not in after_b['keys'] and 'dcoach-v88' in after_b['keys'])
+        ok('(b3) Đã xóa cache cũ dcoach-v20 & dino-old-v1, có dcoach-v89',
+           'dcoach-v20' not in after_b['keys'] and 'dino-old-v1' not in after_b['keys'] and 'dcoach-v89' in after_b['keys'])
         ok('(b4) Màn hình Coach là bản mới (Dino Training), không còn OLD_V20', 'Dino Training' in home_txt and 'OLD_V20' not in home_txt)
+
+        # DINO-063: đọc manifest.json đã parse & xác nhận URL hiện tại nằm trong scope /coach
+        mf_chk = pg.evaluate("""async () => {
+          const mf = await fetch('/coach/manifest.json').then(r => r.json());
+          return {
+            mf,
+            pathname: location.pathname,
+            inScope: location.pathname === mf.scope || location.pathname.startsWith(mf.scope + '/'),
+          };
+        }""")
+        ok('(d) manifest scope/start_url/id=/coach, bỏ orientation & trang /coach nằm trong scope',
+           mf_chk['mf'].get('id') == '/coach'
+           and mf_chk['mf'].get('start_url') == '/coach'
+           and mf_chk['mf'].get('scope') == '/coach'
+           and 'orientation' not in mf_chk['mf']
+           and mf_chk['pathname'] == '/coach'
+           and mf_chk['inScope'])
 
         # Kiểm tra link "App tải lỗi? Làm mới app" ở cả menu Coach và Hồ sơ Khách
         pg.click('#btnAvatar')

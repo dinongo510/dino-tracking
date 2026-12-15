@@ -1,5 +1,14 @@
 [
   {
+    "version": "v89",
+    "date": "2026-12-15",
+    "title": "Có gì mới ở bản v89",
+    "audience": "all",
+    "items": [
+      { "icon": "smartphone", "audience": "all", "text": "App cài trên máy tính không còn thanh địa chỉ trắng." }
+    ]
+  },
+  {
     "version": "v88",
     "date": "2026-12-12",
     "title": "Có gì mới ở bản v88",
