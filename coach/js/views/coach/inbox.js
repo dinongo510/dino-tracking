@@ -324,7 +324,7 @@ export async function coachInboxView({ profile }) {
       if (localStorage.getItem('dcoach_backup_notified_on') !== todayVn) {
         localStorage.setItem('dcoach_backup_notified_on', todayVn);
         if (navigator.serviceWorker?.getRegistration) {
-          navigator.serviceWorker.getRegistration('/coach/').then((reg) => {
+          navigator.serviceWorker.getRegistration('/coach').then((reg) => {
             reg?.showNotification('DINOMET — Nhắc sao lưu Chủ nhật', {
               body: 'Đã hơn 7 ngày bạn chưa tải bản sao lưu dữ liệu. Mở Tài khoản → Sao lưu dữ liệu nhé.',
               tag: `backup-${todayVn}`,

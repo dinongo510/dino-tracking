@@ -60,7 +60,7 @@ function raceTimeout(promise, ms, fallbackValue = SW_TIMEOUT_SENTINEL) {
 /**
  * Lấy ServiceWorkerRegistration an toàn:
  * - Chờ navigator.serviceWorker.ready tối đa timeoutMs (mặc định 3s).
- * - Nếu treo: thử getRegistration('/coach/'), chưa có thì register('/coach/sw.js', { scope: '/coach/' }) tối đa registerTimeoutMs (5s).
+ * - Nếu treo: thử getRegistration('/coach'), chưa có thì register('/coach/sw.js', { scope: '/coach' }) tối đa registerTimeoutMs (5s).
  */
 export async function getSwRegistration({
   timeoutMs = 3000,
@@ -78,7 +78,7 @@ export async function getSwRegistration({
   try {
     if (typeof sw.getRegistration === 'function') {
       const existing = await raceTimeout(
-        Promise.resolve(sw.getRegistration('/coach/')).catch(() => null),
+        Promise.resolve(sw.getRegistration('/coach')).then((r) => r || sw.getRegistration()).catch(() => null),
         1200,
         null,
       );
@@ -89,7 +89,7 @@ export async function getSwRegistration({
   try {
     if (typeof sw.register === 'function') {
       const reg = await raceTimeout(
-        Promise.resolve(sw.register('/coach/sw.js', { scope: '/coach/' })).catch(() => null),
+        Promise.resolve(sw.register('/coach/sw.js', { scope: '/coach' })).catch(() => null),
         registerTimeoutMs,
         null,
       );
