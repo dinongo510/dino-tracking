@@ -208,7 +208,8 @@ export async function openPhotoCameraOverlay({
   const shutterBtn = ov.querySelector('#camShutter');
 
   videoEl.srcObject = stream;
-  try { await videoEl.play(); } catch { /* autoplay muted handles most browsers */ }
+  // Không await play() để nút đóng/chụp không bị treo khi stream đang khởi tạo trên Safari iOS
+  try { Promise.resolve(videoEl.play()).catch(() => {}); } catch { /* autoplay muted handles most browsers */ }
 
   const syncGhost = () => {
     const ref = latestByAngle[angle];

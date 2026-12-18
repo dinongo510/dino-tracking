@@ -1,5 +1,19 @@
 [
   {
+    "version": "v90",
+    "date": "2026-12-18",
+    "title": "Có gì mới ở bản v90",
+    "audience": "all",
+    "items": [
+      { "icon": "camera", "audience": "client", "text": "Camera chụp ảnh có bóng mờ, hẹn giờ, hướng dẫn và kiểm tư thế." },
+      { "icon": "dumbbell", "audience": "client", "text": "Thêm nút = lần trước chép nhanh tạ và rep buổi gần nhất." },
+      { "icon": "star", "audience": "coach", "text": "Thẻ khách hiện 3 vòng tuần, e1RM bài chính và 7 chấm tuần." },
+      { "icon": "calendar", "audience": "all", "text": "Trang Tiến độ thêm 3 vòng tuần, lịch nhiệt 12 tuần, dòng thời gian." },
+      { "icon": "body", "audience": "all", "text": "Sơ đồ cơ 2D nổi khối; chạm nhóm cơ xem bài gợi ý." },
+      { "icon": "check", "audience": "all", "text": "Chuyển trang mượt hơn, căn thẳng ảnh so sánh và huy hiệu số việc." }
+    ]
+  },
+  {
     "version": "v89",
     "date": "2026-12-15",
     "title": "Có gì mới ở bản v89",

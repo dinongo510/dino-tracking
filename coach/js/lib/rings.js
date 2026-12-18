@@ -87,7 +87,7 @@ export function heatmap12Html({ grid, title = 'Lịch tập 12 tuần' } = {}) {
           ${cells.map((c) => {
             const cls = `hm12-cell hm12-lvl-${c.level}${c.isToday ? ' is-today' : ''}${c.isFuture ? ' is-future' : ''}`;
             const label = `${fmtDmY(c.date)} · ${LEVEL_LABELS[c.level] || 'Nghỉ'}${c.sets ? ` · ${c.sets} hiệp` : ''}${c.km ? ` · ${c.km} km` : ''}`;
-            return `<button type="button" class="${cls}" data-hm-date="${c.date}" title="${esc(label)}" aria-label="${esc(label)}"></button>`;
+            return `<span role="gridcell" tabindex="0" class="${cls}" data-hm-date="${c.date}" title="${esc(label)}" aria-label="${esc(label)}"></span>`;
           }).join('')}
         </div>
       </div>
@@ -112,10 +112,8 @@ export function bindHeatmap12(container, grid) {
   const tip = container.querySelector('#hm12Tooltip');
   const card = container.querySelector('#heatmap12Card');
   if (!card || !tip) return;
-  card.addEventListener('click', (e) => {
-    const btn = e.target.closest?.('[data-hm-date]');
-    if (!btn) return;
-    const cell = byDate.get(btn.dataset.hmDate);
+  const pickCell = (btn) => {
+    const cell = byDate.get(btn?.dataset?.hmDate);
     if (!cell) return;
     card.querySelectorAll('.hm12-cell.is-picked').forEach((x) => x.classList.remove('is-picked'));
     btn.classList.add('is-picked');
@@ -128,5 +126,16 @@ export function bindHeatmap12(container, grid) {
     if (stats.length) parts.push(stats.join(' · '));
     tip.classList.remove('muted');
     tip.textContent = parts.join(' — ');
+  };
+  card.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-hm-date]');
+    if (btn) pickCell(btn);
+  });
+  card.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const btn = e.target.closest?.('[data-hm-date]');
+    if (!btn) return;
+    e.preventDefault();
+    pickCell(btn);
   });
 }

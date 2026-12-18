@@ -215,10 +215,10 @@ test('UI Coach sạch: plan rút gọn nút, session accordion + bảng desktop,
   assert.doesNotMatch(session, /:has\(/, 'session.js không dùng CSS :has() trong JS');
   assert.doesNotMatch(readFileSync('coach/js/views/coach/client.js', 'utf8'), /:has\(/, 'client.js không dùng CSS :has() trong JS');
 
-  assert.equal(ver.version, 'v89');
-  assert.equal(ver.appVersion, '0.57');
-  assert.match(sw, /VERSION = 'dcoach-v89'/);
+  assert.equal(ver.version, 'v90');
+  assert.equal(ver.appVersion, '0.58');
+  assert.match(sw, /VERSION = 'dcoach-v90'/);
   assert.match(sw, /\/coach\/js\/lib\/inboxModel\.js/);
-  assert.match(readFileSync('coach/js/lib/appUpdate.js', 'utf8'), /RUNNING_VERSION = 'v89'/);
-  assert.equal(log[0].version, 'v89');
+  assert.match(readFileSync('coach/js/lib/appUpdate.js', 'utf8'), /RUNNING_VERSION = 'v90'/);
+  assert.equal(log[0].version, 'v90');
 });
