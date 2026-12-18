@@ -18,7 +18,8 @@ import { listRecipes } from '../../lib/recipeStore.js';
 import { loadExercises, exName } from '../../lib/exercises.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
-import { vnDateISO, weekRangeLabel, computeWeeklySummary, targetWrappedWeek } from '../../lib/weekly.js';
+import { vnDateISO, weekRangeLabel, computeWeeklySummary, targetWrappedWeek, weekRings, buildHeatmap12Weeks } from '../../lib/weekly.js';
+import { ringsSummaryCardHtml, heatmap12Html, bindHeatmap12 } from '../../lib/rings.js';
 import { personalRecords, logRows } from '../../lib/dashboard.js';
 import { computeAttentionItems, groupAttentionByClient, snoozeAttention } from '../../lib/attention.js';
 import { getWeeklySummaryRecord, generateWeeklySummary } from '../../lib/summary.js';
@@ -91,6 +92,7 @@ export async function coachClientView({ params, profile }) {
   const thisMon = mondayOf(today);
   const lastMon = addDays(thisMon, -7);
   const from7 = addDays(today, -6);
+  const checksFrom = from7 < thisMon ? from7 : thisMon;
 
   const [
     clientRes, intakeRes, assessRes, aiCfg, noteRes,
@@ -107,7 +109,7 @@ export async function coachClientView({ params, profile }) {
     isSelfProfile ? Promise.resolve([]) : db.from('alerts').select('*').eq('client_id', id).is('resolved_at', null).then(must).catch(() => []),
     db.from('sessions').select('id, phase_id, title, scheduled_on, week_no, day_no, session_type, adhoc, mode').eq('client_id', id).then(must).catch(() => []),
     db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, created_at').eq('client_id', id).then(must).catch(() => []),
-    db.from('meal_checks').select('check_date, level').eq('client_id', id).gte('check_date', from7).lte('check_date', today).then(must).catch(() => []),
+    db.from('meal_checks').select('check_date, level').eq('client_id', id).gte('check_date', checksFrom).lte('check_date', today).then(must).catch(() => []),
     db.from('meal_slots').select('id').eq('client_id', id).then(must).catch(() => []),
     db.from('weekly_checkins').select('*').eq('client_id', id).order('week_start', { ascending: false }).then(must).catch(() => []),
     isSelfProfile ? Promise.resolve([]) : db.from('messages').select('id, client_id, author_id, context_type, context_id, body, created_at').eq('client_id', id).order('created_at', { ascending: false }).limit(20).then(must).catch(() => []),
@@ -355,7 +357,30 @@ export async function coachClientView({ params, profile }) {
              <a class="btn quick-btn btn--primary" href="#/coach/client/${id}/plan">Sửa giáo án</a>
              <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>`}
       </div>
+      <div id="clientOvRingsHost" class="stack" style="gap:12px;margin-top:12px"></div>
     `;
+    const ovRingsData = weekRings({
+      weekStart: thisMon,
+      now,
+      sessions: sessRes || [],
+      feedback: fbRes || [],
+      doneIds: doneSet,
+      checks: checksRes || [],
+      slotsCount: (slotsRes || []).length,
+      checkins: checkinsRes || [],
+    });
+    const ovHm = buildHeatmap12Weeks({
+      sessions: sessRes || [],
+      feedback: fbRes || [],
+      doneIds: doneSet,
+      logs: logsRes || [],
+      now,
+    });
+    const ovHost = $('#clientOvRingsHost');
+    if (ovHost) {
+      ovHost.innerHTML = ringsSummaryCardHtml({ ringsData: ovRingsData, size: 96 }) + heatmap12Html({ grid: ovHm });
+      bindHeatmap12(ovHost, ovHm);
+    }
 
     const renderClientAction = (act, isPrimary) => {
       if (!act) return '';

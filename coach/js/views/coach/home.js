@@ -5,17 +5,19 @@ import { PROD_APP_URL } from '../../config.js';
 import { go } from '../../router.js';
 import { groupData } from '../../lib/dashboardStore.js';
 import { groupRow, sortByAttention } from '../../lib/dashboard.js';
-import { addDays, mondayOf, todayISO } from '../../lib/plan.js';
+import { addDays, mondayOf, todayISO, DAY_VI } from '../../lib/plan.js';
 import { fmtNum } from '../../lib/charts.js';
 import { computeAlerts } from './inbox.js';
 import { loadPackages } from '../../lib/packageStore.js';
 import { pkgReasons, MODE_VI, setSelfMode } from '../../lib/packages.js';
 import { computeAttentionItems, groupAttentionByClient, snoozeAttention } from '../../lib/attention.js';
 import { generateWeeklySummary } from '../../lib/summary.js';
-import { vnDateISO } from '../../lib/weekly.js';
+import { vnDateISO, weekRings, computeMainLiftTrend } from '../../lib/weekly.js';
+import { ringsSvg } from '../../lib/rings.js';
+import { loadExercises, exName } from '../../lib/exercises.js';
 import { openChatSheet } from '../shared/chat.js';
 import { isDesktop } from '../../lib/desktop.js';
-import { deskHomeHtml, bindDeskHome } from './deskHome.js';
+import { deskHomeHtml, bindDeskHome, weekDots } from './deskHome.js';
 import { isNormalSession } from '../../lib/inboxModel.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
@@ -137,22 +139,28 @@ export async function coachHomeView({ profile }) {
 
   const now = new Date();
   const vnToday = vnDateISO(now) || today;
-  const lastMon = addDays(mondayOf(vnToday), -7);
+  const thisMon = mondayOf(vnToday);
+  const lastMon = addDays(thisMon, -7);
   const from21 = addDays(vnToday, -20);
+  const from28 = addDays(vnToday, -27);
+  const checksFrom = addDays(vnToday, -6) < thisMon ? addDays(vnToday, -6) : thisMon;
   const mustArr = (r) => (r.error ? [] : (r.data || []));
-  const [attnAlerts, attnSess, attnFb, attnLogs, attnChecks, attnSlots, attnMeas, attnCi, attnMsgs] = clientIds.length
+  const [attnAlerts, attnSess, attnFb, attnLogs, attnChecks, attnSlots, attnMeas, attnCi, attnMsgs, attnItems, exList] = clientIds.length
     ? await Promise.all([
         db.from('alerts').select('*').in('client_id', clientIds).is('resolved_at', null).then(mustArr).catch(() => []),
-        db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from21).then(mustArr).catch(() => []),
+        db.from('sessions').select('id, client_id, phase_id, scheduled_on, adhoc, title').in('client_id', clientIds).gte('scheduled_on', from28).then(mustArr).catch(() => []),
         db.from('session_feedback').select('session_id, client_id, completed, session_rpe, pain, readiness, note, coach_reviewed, created_at').in('client_id', clientIds).then(mustArr).catch(() => []),
-        db.from('set_logs').select('client_id, done, logged_at').in('client_id', clientIds).gte('logged_at', from21).then(mustArr).catch(() => []),
-        db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', addDays(vnToday, -6)).then(mustArr).catch(() => []),
+        db.from('set_logs').select('client_id, block_item_id, exercise_id, reps, load_kg, done, logged_at').in('client_id', clientIds).gte('logged_at', from28).then(mustArr).catch(() => []),
+        db.from('meal_checks').select('client_id, check_date, level').in('client_id', clientIds).gte('check_date', checksFrom).then(mustArr).catch(() => []),
         db.from('meal_slots').select('id, client_id').in('client_id', clientIds).then(mustArr).catch(() => []),
         db.from('measurements').select('client_id, measured_on, weight_kg').in('client_id', clientIds).gte('measured_on', from21).then(mustArr).catch(() => []),
         db.from('weekly_checkins').select('client_id, week_start, coach_reply, created_at').in('client_id', clientIds).gte('week_start', addDays(lastMon, -7)).then(mustArr).catch(() => []),
         db.from('messages').select('client_id, author_id, context_type, context_id, read_at, created_at').in('client_id', clientIds).order('created_at', { ascending: false }).limit(60).then(mustArr).catch(() => []),
+        db.from('block_items').select('id, client_id, exercise_id, progression_rule').in('client_id', clientIds).then(mustArr).catch(() => []),
+        loadExercises().catch(() => []),
       ])
-    : [[], [], [], [], [], [], [], [], []];
+    : [[], [], [], [], [], [], [], [], [], [], []];
+  const exById = new Map((exList || []).map((e) => [e.id, e]));
   const abnormalUnrev = attnFb.filter((f) => f.coach_reviewed === false && (f.completed || f.readiness?.level === 'red') && !isNormalSession(f)).length;
   const unreadClientMsgs = new Set(attnMsgs.filter((m) => m.author_id !== profile.id && !m.read_at).map((m) => m.context_id)).size;
   const unrepliedCiCount = attnCi.filter((c) => !c.coach_reply).length;
@@ -162,6 +170,35 @@ export async function coachHomeView({ profile }) {
 
   const slotsByClient = {};
   for (const sl of attnSlots) slotsByClient[sl.client_id] = (slotsByClient[sl.client_id] || 0) + 1;
+
+  const ringsByClient = {};
+  const dotsByClient = {};
+  const liftByClient = {};
+  for (const cid of clientIds) {
+    const cSess = attnSess.filter((s) => s.client_id === cid);
+    const cFb = attnFb.filter((f) => f.client_id === cid);
+    const cChecks = attnChecks.filter((c) => c.client_id === cid);
+    const cCi = attnCi.filter((c) => c.client_id === cid);
+    const cLogs = attnLogs.filter((l) => l.client_id === cid);
+    const cItems = attnItems.filter((i) => i.client_id === cid);
+    ringsByClient[cid] = weekRings({
+      weekStart: thisMon,
+      now,
+      sessions: cSess,
+      feedback: cFb,
+      checks: cChecks,
+      slotsCount: slotsByClient[cid] || 0,
+      checkins: cCi,
+    });
+    dotsByClient[cid] = weekDots({ clientId: cid, sess: attnSess, fb: attnFb, logs: attnLogs, today: vnToday });
+    liftByClient[cid] = computeMainLiftTrend({
+      logs: cLogs,
+      items: cItems,
+      exById,
+      today: vnToday,
+      getName: (ex) => exName(ex),
+    });
+  }
 
   const getAttn = () => computeAttentionItems({
     clients,
@@ -205,7 +242,7 @@ export async function coachHomeView({ profile }) {
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`;
   const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
-  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, avatarMap, today: vnToday, selfProfile }) + dialogsHtml : `
+  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, avatarMap, today: vnToday, selfProfile }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
@@ -245,36 +282,48 @@ export async function coachHomeView({ profile }) {
     <div class="card" data-tour="coach-client-list" style="padding:4px 12px">${rows.length ? `
       <ul class="list" id="group">${rows.map((r) => {
         const cleanReasons = (r.reasons || []).filter((rs) => !rs.includes('%'));
+        const cRings = ringsByClient[r.id];
+        const cDots = dotsByClient[r.id] || [];
+        const cLift = liftByClient[r.id];
+        const dotTitle = { ok: 'Đã tập', miss: 'Bỏ buổi', today: 'Hôm nay', extra: 'Ngoài lịch', rest: 'Nghỉ' };
         return `
-        <li data-client="${r.id}" style="align-items:flex-start;cursor:pointer;position:relative" onclick="if(!event.target.closest('button,a'))location.hash='#/coach/client/${r.id}'">
+        <li class="client-card" data-client="${r.id}" style="align-items:flex-start;cursor:pointer;position:relative" onclick="if(!event.target.closest('button,a'))location.hash='#/coach/client/${r.id}'">
           <div class="row" style="gap:12px;align-items:flex-start;width:100%">
             <div class="avatar-btn" style="width:40px;height:40px;flex:none;font-size:14px;padding:0;overflow:hidden;${r.alerts ? 'border-color:var(--danger);box-shadow:0 0 10px var(--danger)' : ''}">
               ${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="${esc(r.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(r.name))}
             </div>
             <div style="flex:1;min-width:0">
-              <div class="row row--between" style="flex-wrap:wrap;gap:6px">
-                <div class="row" style="gap:6px">
-                  <a href="#/coach/client/${r.id}" style="color:var(--text);text-decoration:none"><strong>${esc(r.name)}</strong></a>
-                  ${r.alerts ? (firstAlertByClient.get(r.id) ? `<a href="#/coach/alert/${esc(firstAlertByClient.get(r.id))}" class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px;text-decoration:none">${icon('alert', 12)} ${r.alerts}</a>` : `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>`) : ''}
+              <div class="row row--between" style="flex-wrap:nowrap;gap:8px;align-items:flex-start">
+                <div style="min-width:0;flex:1">
+                  <div class="row" style="gap:6px;flex-wrap:wrap">
+                    <a href="#/coach/client/${r.id}" class="client-card__name" style="color:var(--text);text-decoration:none"><strong>${esc(r.name)}</strong></a>
+                    ${r.alerts ? (firstAlertByClient.get(r.id) ? `<a href="#/coach/alert/${esc(firstAlertByClient.get(r.id))}" class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px;text-decoration:none">${icon('alert', 12)} ${r.alerts}</a>` : `<span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${r.alerts}</span>`) : ''}
+                  </div>
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap">
+                    <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>
+                    ${!activatedIds.has(r.id) ? '<span class="badge badge--warn" data-invite-state="pending">Đã mời · chưa đăng nhập</span>' : ''}
+                    ${r.status !== 'active' ? `<span class="badge ${STATUS[r.status]?.[1] || ''}">${STATUS[r.status]?.[0] || esc(r.status)}</span>` : ''}
+                  </div>
                 </div>
-                <div class="row" style="gap:4px">
-                  <span class="badge">${MODE_VI[r.mode] || 'Online'}</span>
-                  ${!activatedIds.has(r.id) ? '<span class="badge badge--warn" data-invite-state="pending">Đã mời · chưa đăng nhập</span>' : ''}
-                  ${r.status !== 'active' ? `<span class="badge ${STATUS[r.status]?.[1] || ''}">${STATUS[r.status]?.[0] || esc(r.status)}</span>` : ''}
-                </div>
+                ${cRings ? `<div class="client-card__rings" title="${esc(cRings.summaryText)}">${ringsSvg(cRings.rings, 42)}</div>` : ''}
               </div>
 
-              <div class="small muted" style="margin:3px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+              <div class="small muted" style="margin:4px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                 ${r.phaseName ? `${esc(r.phaseName)} · tuần ${r.week}/${r.weeks}` : 'Chưa có giai đoạn'} · check-in ${dm(r.lastCheckin)}
               </div>
 
-              <div class="gstats small" style="margin-bottom:4px">
+              <div class="gstats small" style="margin-bottom:5px">
                 <span>Tập <b class="num">${pct(r.trainPct)}</b></span>
                 <span>Ăn <b class="num">${pct(r.eatPct)}</b></span>
                 <span>Cân <b>${r.trend.arrow ? `${r.trend.arrow}${r.trend.diff ? ' ' + fmtNum(Math.abs(r.trend.diff)) : ''}` : '—'}</b></span>
               </div>
 
-              ${r.status === 'active' && cleanReasons.length ? `<div class="small" style="color:var(--warn);margin-top:2px">${esc(cleanReasons.join(' · '))}</div>` : ''}
+              <div class="client-card__meta">
+                ${cDots.length ? `<span class="dk-dots client-card__dots" aria-label="7 ngày tuần">${cDots.map((x) => `<i class="dk-dot dk-dot--${x.st}" title="${esc(DAY_VI[(new Date(x.date + 'T00:00:00Z').getUTCDay() + 6) % 7])} ${dm(x.date)}: ${dotTitle[x.st]}"></i>`).join('')}</span>` : ''}
+                ${cLift ? `<span class="client-card__e1rm small num">e1RM ${esc(cLift.name)}: <b>${fmtNum(cLift.latestE1rm)} kg</b> <span class="e1rm-arrow e1rm-arrow--${cLift.arrow === '↑' ? 'up' : cLift.arrow === '↓' ? 'down' : 'flat'}">${cLift.arrow}</span></span>` : ''}
+              </div>
+
+              ${r.status === 'active' && cleanReasons.length ? `<div class="small" style="color:var(--warn);margin-top:4px">${esc(cleanReasons.join(' · '))}</div>` : ''}
 
               ${!activatedIds.has(r.id) ? `<div style="margin-top:8px"><button type="button" class="btn btn--ghost small" data-resend-invite="${esc(r.id)}" style="font-size:12px">Gửi lại lời mời</button></div>` : ''}
               ${!r.phaseName ? `<div style="margin-top:8px"><a class="btn btn--ghost small" style="border-style:dashed;width:100%;font-size:12px" href="#/coach/client/${r.id}/plan">Soạn giáo án đầu tiên →</a></div>` : ''}
@@ -384,7 +433,7 @@ export async function coachHomeView({ profile }) {
     });
   };
   drawAttentionHome();
-  if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, alerts: attnAlerts, checkins: attnCi, activatedIds, today: vnToday });
+  if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, activatedIds, today: vnToday });
 
   $('#btnBatchAiSummary')?.addEventListener('click', async (e) => {
     const activeClients = clients.filter((c) => c.status === 'active');

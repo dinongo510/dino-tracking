@@ -255,3 +255,276 @@ export function computeWeeklySummary({
     avgSteps,
   };
 }
+
+/**
+ * DINO-065 — 3 vòng tuần hiện tại: Tập (buổi xong / buổi kế hoạch), Ăn (ngày đủ bữa hoặc kcal ±10% / 7), Check-in (0/1 hoặc % chỉ số hằng ngày).
+ */
+export function weekRings({
+  weekStart = null,
+  now = new Date(),
+  sessions = [],
+  feedback = [],
+  doneIds = null,
+  checks = [],
+  slotsCount = 0,
+  kcalLogs = [],
+  checkins = [],
+  dailyMetrics = [],
+} = {}) {
+  const ws = weekStart || mondayOf(vnDateISO(now));
+  const we = addDays(ws, 6);
+  const prevMon = addDays(ws, -7);
+  const inWeek = (iso) => Boolean(iso && iso >= ws && iso <= we);
+
+  const resolvedDone = doneIds != null
+    ? doneIds
+    : (feedback || []).filter((f) => f && f.completed).map((f) => f.session_id);
+  const doneSet = resolvedDone instanceof Set ? resolvedDone : new Set(resolvedDone || []);
+
+  // 1. Vòng Tập
+  const planned = (sessions || []).filter((s) => s && !s.adhoc && inWeek(s.scheduled_on));
+  const donePlanned = planned.filter((s) => doneSet.has(s.id)).length;
+  const doneAdhoc = (sessions || []).filter((s) => s && s.adhoc && doneSet.has(s.id) && inWeek(s.scheduled_on)).length;
+  const trainDone = donePlanned + doneAdhoc;
+  const trainTarget = planned.length;
+  const trainPct = trainTarget > 0 ? Math.min(1, trainDone / trainTarget) : (trainDone > 0 ? 1 : 0);
+  const trainText = trainTarget > 0 ? `${trainDone}/${trainTarget} buổi` : `${trainDone} buổi`;
+
+  // 2. Vòng Ăn
+  const eatDays = new Set();
+  if (slotsCount > 0) {
+    const byDay = new Map();
+    for (const c of (checks || [])) {
+      if (c && inWeek(c.check_date) && c.level === 'on') {
+        byDay.set(c.check_date, (byDay.get(c.check_date) || 0) + 1);
+      }
+    }
+    for (const [d, cnt] of byDay.entries()) {
+      if (cnt >= slotsCount) eatDays.add(d);
+    }
+  }
+  for (const k of (kcalLogs || [])) {
+    if (!k || !inWeek(k.day)) continue;
+    const target = Number(k.targetKcal) || 0;
+    const val = Number(k.kcal) || 0;
+    if (target > 0 && Math.abs(val - target) <= target * 0.1) eatDays.add(k.day);
+  }
+  const eatDone = Math.min(7, eatDays.size);
+  const eatPct = Math.min(1, eatDone / 7);
+  const eatText = `${eatDone}/7 ngày ăn`;
+
+  // 3. Vòng Check-in (tuần này đã gửi hoặc % chỉ số hằng ngày nếu có)
+  let ciDone = 0;
+  let ciTarget = 1;
+  let ciPct = 0;
+  let ciText = 'Chưa check-in';
+  const validDaily = (dailyMetrics || []).filter((m) => m && inWeek(m.day || m.date));
+  if (validDaily.length > 0) {
+    const uniq = new Set(validDaily.map((m) => m.day || m.date)).size;
+    ciDone = Math.min(7, uniq);
+    ciTarget = 7;
+    ciPct = Math.min(1, ciDone / 7);
+    ciText = `Chỉ số ${Math.round(ciPct * 100)}%`;
+  } else {
+    const submitted = (checkins || []).some((ci) => {
+      if (!ci) return false;
+      if (ci.week_start === ws) return true;
+      const createdDay = ci.created_at ? vnDateISO(ci.created_at) : '';
+      return (createdDay && inWeek(createdDay)) || (ci.week_start === prevMon && createdDay && createdDay >= ws);
+    });
+    ciDone = submitted ? 1 : 0;
+    ciTarget = 1;
+    ciPct = submitted ? 1 : 0;
+    ciText = submitted ? 'Check-in xong' : 'Chưa check-in';
+  }
+
+  const rings = [
+    { key: 'train', label: 'Tập', done: trainDone, target: trainTarget, pct: trainPct, text: trainText },
+    { key: 'eat', label: 'Ăn', done: eatDone, target: 7, pct: eatPct, text: eatText },
+    { key: 'checkin', label: 'Check-in', done: ciDone, target: ciTarget, pct: ciPct, text: ciText },
+  ];
+  return {
+    weekStart: ws,
+    weekEnd: we,
+    rings,
+    summaryText: rings.map((r) => r.text).join(' · '),
+  };
+}
+
+export function formatWeekRingsText(ringsOrData) {
+  const list = Array.isArray(ringsOrData) ? ringsOrData : (ringsOrData?.rings || []);
+  return list.map((r) => r.text).filter(Boolean).join(' · ');
+}
+
+/** DINO-065 — Phân mức ô lịch nhiệt 12 tuần: 0 nghỉ, 1 nhẹ, 2 vừa, 3 nặng. */
+export function heatmapCellLevel({ sets = 0, volumeKg = 0, km = 0, maxRpe = 0, hasCompletedSession = false } = {}) {
+  const s = Number(sets) || 0;
+  const vol = Number(volumeKg) || 0;
+  const dKm = Number(km) || 0;
+  const rpe = Number(maxRpe) || 0;
+  if (s <= 0 && vol <= 0 && dKm <= 0 && !hasCompletedSession) return 0;
+  if (s >= 16 || vol >= 6000 || dKm >= 12 || rpe >= 8.5) return 3;
+  if (s >= 8 || vol >= 2000 || dKm >= 5 || rpe >= 7.5) return 2;
+  return 1;
+}
+
+/**
+ * DINO-065 — Dựng lưới 12 tuần (12 cột × 7 hàng T2→CN) kết thúc ở tuần hiện tại.
+ */
+export function buildHeatmap12Weeks({
+  sessions = [],
+  feedback = [],
+  doneIds = null,
+  logs = [],
+  items = [],
+  now = new Date(),
+} = {}) {
+  const today = vnDateISO(now);
+  const curMon = mondayOf(today);
+  const startDate = addDays(curMon, -11 * 7);
+  const endDate = addDays(curMon, 6);
+
+  const resolvedDone = doneIds != null
+    ? doneIds
+    : (feedback || []).filter((f) => f && f.completed).map((f) => f.session_id);
+  const doneSet = resolvedDone instanceof Set ? resolvedDone : new Set(resolvedDone || []);
+  const fbBySess = new Map((feedback || []).map((f) => [f.session_id, f]));
+  const itemById = new Map((items || []).map((i) => [i.id, i]));
+
+  const dayMap = new Map();
+  const ensure = (d) => {
+    if (!dayMap.has(d)) dayMap.set(d, { sets: 0, volumeKg: 0, distM: 0, maxRpe: 0, titles: [], hasCompletedSession: false });
+    return dayMap.get(d);
+  };
+
+  for (const s of (sessions || [])) {
+    if (!s?.scheduled_on || s.scheduled_on < startDate || s.scheduled_on > endDate) continue;
+    if (!doneSet.has(s.id)) continue;
+    const rec = ensure(s.scheduled_on);
+    rec.hasCompletedSession = true;
+    if (s.title) rec.titles.push(s.title);
+    const fb = fbBySess.get(s.id);
+    const rpe = Number(fb?.session_rpe) || 0;
+    if (rpe > rec.maxRpe) rec.maxRpe = rpe;
+  }
+
+  for (const l of (logs || [])) {
+    if (!l || l.done === false) continue;
+    const d = l.day || (l.logged_at ? vnDateISO(l.logged_at) : '');
+    if (!d || d < startDate || d > endDate) continue;
+    const rec = ensure(d);
+    const kg = Number(l.load_kg) || 0;
+    const reps = Number(l.reps) || 0;
+    const dm = Number(l.distance_m) || 0;
+    const rpe = Number(l.rpe) || 0;
+    if (dm > 0) rec.distM += dm;
+    else if (reps > 0 || kg > 0 || itemById.has(l.block_item_id)) {
+      rec.sets += 1;
+      if (kg > 0 && reps > 0) rec.volumeKg += kg * reps;
+    }
+    if (rpe > rec.maxRpe) rec.maxRpe = rpe;
+  }
+
+  const cells = [];
+  for (let w = 0; w < 12; w++) {
+    for (let dIdx = 0; dIdx < 7; dIdx++) {
+      const date = addDays(startDate, w * 7 + dIdx);
+      const rec = dayMap.get(date);
+      const km = rec ? Math.round((rec.distM / 1000) * 10) / 10 : 0;
+      const volumeKg = rec ? Math.round(rec.volumeKg) : 0;
+      const level = rec ? heatmapCellLevel({
+        sets: rec.sets,
+        volumeKg,
+        km,
+        maxRpe: rec.maxRpe,
+        hasCompletedSession: rec.hasCompletedSession,
+      }) : 0;
+      cells.push({
+        date,
+        weekIdx: w,
+        dayIdx: dIdx,
+        level,
+        sets: rec?.sets || 0,
+        volumeKg,
+        km,
+        maxRpe: rec?.maxRpe || 0,
+        titles: rec?.titles || [],
+        isToday: date === today,
+        isFuture: date > today,
+      });
+    }
+  }
+  return { startDate, endDate, today, weeks: 12, cells };
+}
+
+/**
+ * DINO-065 — e1RM bài chính gần nhất và mũi tên so với 2 tuần trước.
+ */
+export function computeMainLiftTrend({
+  logs = [],
+  items = [],
+  exById = new Map(),
+  today = vnDateISO(new Date()),
+  getName = (ex) => ex?.name_en || ex?.name_vi || 'Bài chính',
+} = {}) {
+  const from28 = addDays(today, -27);
+  const recentCut = addDays(today, -13);
+  const itemById = new Map((items || []).map((i) => [i.id, i]));
+  const mainExIds = new Set(
+    (items || [])
+      .filter((i) => i?.progression_rule?.main === true && i.exercise_id)
+      .map((i) => i.exercise_id),
+  );
+
+  const byEx = new Map();
+  for (const l of (logs || [])) {
+    if (!l || l.done === false) continue;
+    const d = l.day || (l.logged_at ? vnDateISO(l.logged_at) : '');
+    if (!d || d < from28 || d > today) continue;
+    const kg = Number(l.load_kg) || 0;
+    const reps = Number(l.reps) || 0;
+    if (kg <= 0 || reps <= 0) continue;
+    const exId = l.exercise_id || itemById.get(l.block_item_id)?.exercise_id;
+    if (!exId) continue;
+    const val = round1(e1rm(kg, reps));
+    if (!byEx.has(exId)) byEx.set(exId, { count: 0, recent: 0, prev: 0, latestDay: '' });
+    const st = byEx.get(exId);
+    st.count += 1;
+    if (d >= recentCut) {
+      if (val > st.recent) st.recent = val;
+    } else if (val > st.prev) {
+      st.prev = val;
+    }
+    if (d > st.latestDay) st.latestDay = d;
+  }
+
+  let pickedId = null;
+  for (const id of mainExIds) {
+    const st = byEx.get(id);
+    if (st && (st.recent > 0 || st.prev > 0)) { pickedId = id; break; }
+  }
+  if (!pickedId) {
+    let bestCount = 0;
+    for (const [id, st] of byEx.entries()) {
+      if (st.count > bestCount && st.recent > 0) { bestCount = st.count; pickedId = id; }
+    }
+  }
+  if (!pickedId) return null;
+  const st = byEx.get(pickedId);
+  const latestE1rm = st.recent || st.prev;
+  const prevE1rm = st.prev || null;
+  let arrow = '—';
+  let delta = null;
+  if (st.recent > 0 && st.prev > 0) {
+    delta = round1(st.recent - st.prev);
+    arrow = delta > 0.5 ? '↑' : (delta < -0.5 ? '↓' : '—');
+  }
+  return {
+    exerciseId: pickedId,
+    name: getName(exById.get(pickedId)),
+    latestE1rm,
+    prevE1rm,
+    delta,
+    arrow,
+  };
+}

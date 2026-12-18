@@ -427,4 +427,6 @@
     .plan-day-add { margin-top: auto; width: 100%; opacity: .7; font-size: 11.5px; }
     .plan-day-card { padding: 6px; background: var(--surface); }
   }
+  .dk-c-rings { width: 46px; text-align: center; vertical-align: middle; }
+  .dk-c-rings .dino-rings-svg { margin: 0 auto; }
 }

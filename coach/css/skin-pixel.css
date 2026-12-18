@@ -1266,3 +1266,21 @@
 [data-skin="pixel"] .today-strip__link {
   border: 1px solid var(--px-line);
 }
+
+/* DINO-065: 3 vòng & lịch nhiệt 12 tuần trên skin Pixel */
+[data-skin="pixel"] {
+  --ring-train: #FFEC27;
+  --ring-eat: #00E436;
+  --ring-ci: #29ADFF;
+  --ring-track: rgba(255, 255, 255, .2);
+}
+[data-skin="pixel"][data-theme="light"] {
+  --ring-train: #C26A00;
+  --ring-eat: #008A20;
+  --ring-ci: #0073BD;
+  --ring-track: rgba(29, 43, 83, .22);
+}
+[data-skin="pixel"] .hm12-cell { border-radius: 0; border-color: var(--px-line); }
+[data-skin="pixel"] .hm12-lvl-1 { background: #29ADFF; }
+[data-skin="pixel"] .hm12-lvl-2 { background: #00E436; }
+[data-skin="pixel"] .hm12-lvl-3 { background: #FFEC27; }

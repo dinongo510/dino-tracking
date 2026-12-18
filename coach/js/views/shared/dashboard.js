@@ -16,7 +16,8 @@ import {
 } from '../../lib/dashboard.js';
 import { ANTERIOR_DATA, POSTERIOR_DATA } from '../../lib/bodymap.js';
 import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel } from '../../lib/muscles.js';
-import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.js';
+import { vnDateISO, recentWeeks, computeWeeklySummary, weekRings, buildHeatmap12Weeks } from '../../lib/weekly.js';
+import { ringsSummaryCardHtml, heatmap12Html, bindHeatmap12 } from '../../lib/rings.js';
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
 import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
@@ -73,6 +74,24 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
   const now = new Date();
   const weeks8 = recentWeeks(now, 8);
+  const curWeekRings = weekRings({
+    weekStart: weeks8[0].weekStart,
+    now,
+    sessions: D.weeklySessions || D.sessions,
+    feedback: D.feedback,
+    doneIds: D.doneIds,
+    checks: D.checks,
+    slotsCount: D.slotsCount,
+    checkins: D.checkins || (D.lastCheckin ? [D.lastCheckin] : []),
+  });
+  const hm12 = buildHeatmap12Weeks({
+    sessions: D.weeklySessions || D.sessions,
+    feedback: D.feedback,
+    doneIds: D.doneIds,
+    logs: D.logs,
+    items: D.items,
+    now,
+  });
   const liftedIds = liftedExercises(rows).filter((id) => exById.has(id));
   const autoIds = autoTracked(rows).filter((id) => exById.has(id));
   const defaultEx = (D.tracked.find((id) => liftedIds.includes(id)) || autoIds[0] || liftedIds[0] || '');
@@ -91,6 +110,10 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
+    <div id="dashTopRingsHost" class="stack" style="gap:12px;margin-bottom:12px">
+      ${ringsSummaryCardHtml({ ringsData: curWeekRings, size: 104 })}
+      ${heatmap12Html({ grid: hm12 })}
+    </div>
     <div class="tiles" data-tour="dash-tiles"${!D.logs.length && !D.measurements.length && !D.lastCheckin ? ' data-tour-empty="1"' : ''}>
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
@@ -434,6 +457,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
   };
 
   document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; draw(); }));
+  bindHeatmap12(hostEl || document, hm12);
   draw();
   if (!coach && !embedded) {
     import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {

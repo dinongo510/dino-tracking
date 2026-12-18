@@ -26,7 +26,7 @@ const SHELL = [
   '/coach/js/lib/activeSession.js', // DINO-025a
   '/coach/js/lib/push.js', // DINO-025b
   '/coach/js/lib/progression.js', '/coach/js/lib/voice.js', '/coach/js/views/client/onboarding.js', // DINO-026
-  '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027
+  '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/rings.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027 + DINO-065
   '/coach/js/lib/attention.js', '/coach/js/lib/templates.js', '/coach/js/lib/summary.js', // DINO-028
   '/coach/js/views/shared/shareSheet.js', '/coach/js/lib/ics.js', '/coach/js/lib/calendarStore.js', '/coach/js/views/client/calendarSheet.js',
   '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', '/coach/js/lib/watchGuide.js', // DINO-029 + 029b + 040
