@@ -126,6 +126,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       <span class="small" style="flex:1">${esc(D.alerts.slice(0, 2).map((a) => a.message).join(' · '))}</span><span>→</span></a>` : ''}
     <div class="chips no-print" role="group" aria-label="Khoảng thời gian">${Object.entries(RANGE_VI).map(([k, v]) => `<button class="chip" data-range="${k}" aria-pressed="${k === RANGE}">${v}</button>`).join('')}</div>
     <div id="charts"></div>
+    <div id="timelineHost"></div>
     <dialog id="dlg"><form id="tf" method="dialog"><h2>Bài theo dõi sức mạnh</h2>
       <p class="small muted">Chọn 3–5 bài chính. Chưa chọn thì app tự lấy 3 bài khách tập nhiều nhất.</p>
       <div id="tl" class="stack" style="max-height:50vh;overflow:auto"></div>
@@ -561,6 +562,21 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
   document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; draw(); }));
   bindHeatmap12(hostEl || document, hm12);
   draw();
+  const tlHost = q('#timelineHost');
+  if (tlHost) {
+    import('../../lib/timeline.js').then(({ mountTimeline }) => {
+      mountTimeline({
+        host: tlHost,
+        clientId: D.client.id,
+        prs: personalRecords(rows, exById, today),
+        phases: D.phases,
+        measurements: D.measurements,
+        scans: D.scans,
+        checkins: D.checkins || (D.lastCheckin ? [D.lastCheckin] : []),
+        achievements: D.achievements,
+      }).catch(() => {});
+    }).catch(() => {});
+  }
   if (!coach && !embedded) {
     import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
       await import('../../lib/tourSteps.js');

@@ -23,6 +23,7 @@ import {
   collectTodayDone, pickHomeHero, collectTodo,
   isStandaloneDisplay, isInstallTipDismissed, dismissInstallTip, shouldShowInstallTip,
 } from '../../lib/homeLayout.js';
+import { computeBadgeCount, updateAppBadge } from '../../lib/appBadge.js';
 
 import {
   shouldShowLegacyBanner, dismissLegacyBanner, startTour,
@@ -118,6 +119,8 @@ export async function clientHomeView({ profile }) {
 
   const eatenToday = checks.filter((c) => c.check_date === today).length;
   const msgs = Object.values(unread).flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const hasTodayUnfinishedSession = Boolean(hero?.session && (hero.kind === 'today' || hero.kind === 'adhoc'));
+  updateAppBadge(computeBadgeCount({ role: 'client', hasTodayUnfinishedSession, hasUnreadMessages: msgs.length > 0 }));
   const todos = collectTodo({ ciWeek, lastReply, msgs, showReport, curPhase, review, pkgSt, lockState: lk, curPkg });
   const hour = new Date().getHours();
   const hi = hour < 11 ? 'Chào buổi sáng,' : hour < 18 ? 'Chào buổi chiều,' : 'Chào buổi tối,';

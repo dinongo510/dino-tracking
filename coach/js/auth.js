@@ -124,6 +124,10 @@ export async function signOut() {
   signingOutFlag = true;
   cachedProfile = null;
   try {
+    const { updateAppBadge } = await import('./lib/appBadge.js');
+    updateAppBadge(0);
+  } catch { /* */ }
+  try {
     const client = await sb();
     await client.auth.signOut({ scope: 'local' }).catch(() => {});
   } catch { /* bỏ qua khi offline/lỗi client */ } finally {
@@ -229,6 +233,10 @@ export const resendInviteEmail = (email) => sendReset(email);
 export async function markActivated(userId) {
   if (!userId) return;
   try {
+    const { updateAppBadge } = await import('./lib/appBadge.js');
+    updateAppBadge(0);
+  } catch { /* */ }
+  try {
     const client = await sb();
     const s = await getSession();
     const patch = { activated_at: new Date().toISOString() };
@@ -245,6 +253,10 @@ export async function markActivated(userId) {
 export async function saveConsent(userId, at = new Date().toISOString()) {
   if (!userId) return at;
   try { localStorage.setItem(`dcoach_consent_at_${userId}`, at); } catch { /* */ }
+  try {
+    const { updateAppBadge } = await import('./lib/appBadge.js');
+    updateAppBadge(0);
+  } catch { /* */ }
   try {
     const client = await sb();
     const { error } = await client.from('profiles').update({ consent_at: at }).eq('id', userId);

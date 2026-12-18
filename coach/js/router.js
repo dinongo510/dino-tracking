@@ -15,7 +15,25 @@ let isReverting = false;
 // DINO-043: giữ vị trí cuộn khi quay lại màn trước
 let navStack = [];
 let lastResolvedHash = null;
+let lastResolvedPath = null;
 const scrollStore = createScrollStore();
+
+const MAIN_VT_RE = /^\/(coach|coach\/library|coach\/inbox|coach\/client\/[^/]+|client|client\/plan|client\/eat|client\/body|client\/dash|client\/profile)$/;
+
+export function supportsViewTransition(
+  doc = (typeof document !== 'undefined' ? document : null),
+  win = (typeof window !== 'undefined' ? window : null),
+) {
+  if (!doc || typeof doc.startViewTransition !== 'function') return false;
+  try {
+    if (win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return false;
+  } catch { /* */ }
+  return true;
+}
+
+export function isMainTransitionPath(path) {
+  return MAIN_VT_RE.test(String(path || '').split('?')[0]);
+}
 if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
   try { history.scrollRestoration = 'manual'; } catch { /* */ }
 }
@@ -114,11 +132,27 @@ export async function resolve() {
       if (r.access === 'client' && profile.role !== 'client' && !(profile.role === 'coach' && selfCheck())) return go(homeFor(profile));
       if (profile.role === 'client' && clientGuard && await clientGuard(profile, path)) return;
       topbar(profile);
-      if (!restoreY) showSnapshot(profile.id, path); // DINO-049: hiện ngay ảnh cũ trong lúc tải
-      routeEnter();
-      const out = await r.view({ params, profile });
-      endSnapshot();
-      if (restoreY) restoreScroll(restoreY);
+      const useVt = Boolean(lastResolvedPath && lastResolvedPath !== path && isMainTransitionPath(path) && supportsViewTransition());
+      lastResolvedPath = path;
+      if (!restoreY && !useVt) showSnapshot(profile.id, path); // DINO-049: hiện ngay ảnh cũ trong lúc tải
+      if (!useVt) routeEnter();
+      const runView = async () => {
+        const res = await r.view({ params, profile });
+        endSnapshot();
+        if (restoreY) restoreScroll(restoreY);
+        return res;
+      };
+      let out;
+      if (useVt) {
+        try {
+          const vt = document.startViewTransition(async () => { out = await runView(); });
+          await vt.updateCallbackDone;
+        } catch {
+          out = await runView();
+        }
+      } else {
+        out = await runView();
+      }
       window.dispatchEvent(new CustomEvent('dino:route-done', { detail: { path, profile } }));
       if (isSnapRoute(path)) {
         const myHash = currentHash;

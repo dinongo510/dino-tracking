@@ -19,12 +19,16 @@ import { openChatSheet } from '../shared/chat.js';
 import { isDesktop } from '../../lib/desktop.js';
 import { deskHomeHtml, bindDeskHome, weekDots } from './deskHome.js';
 import { isNormalSession } from '../../lib/inboxModel.js';
+import { updateAppBadge } from '../../lib/appBadge.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
 let cachedCoachBadge = 0;
 export const coachTabs = (badgeCount) => {
-  if (badgeCount !== undefined) cachedCoachBadge = Math.max(0, Number(badgeCount) || 0);
+  if (badgeCount !== undefined) {
+    cachedCoachBadge = Math.max(0, Number(badgeCount) || 0);
+    updateAppBadge(cachedCoachBadge);
+  }
   return tabbar([
     { href: '#/coach', label: 'Khách', icon: 'users', also: ['#/dash', '#/client/session'], tour: 'coach-tab-clients' },
     { href: '#/coach/library', label: 'Thư viện', icon: 'book', also: ['#/coach/foods', '#/exercise', '#/tools'], tour: 'coach-tab-lib' },
@@ -471,6 +475,16 @@ export async function coachHomeView({ profile }) {
   });
 
   $('#btnInvite').onclick = () => $('#dlgInvite').showModal();
+  document.querySelectorAll('#group li.client-card').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button') || (e.target.closest('a') && !e.target.closest('.client-card__name'))) return;
+      document.querySelectorAll('#group .avatar-btn, #group .client-card__name').forEach((el) => { el.style.viewTransitionName = ''; });
+      const av = card.querySelector('.avatar-btn');
+      const nm = card.querySelector('.client-card__name');
+      if (av) av.style.viewTransitionName = 'client-avatar';
+      if (nm) nm.style.viewTransitionName = 'client-name';
+    });
+  });
   document.querySelectorAll('[data-resend-invite]').forEach((btn) => {
     btn.onclick = (e) => {
       e.stopPropagation();

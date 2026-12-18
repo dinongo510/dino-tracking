@@ -3793,3 +3793,30 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   box-shadow: 0 -10px 36px rgba(0, 0, 0, .42);
   max-height: 46vh;
 }
+
+/* ---------- DINO-068: View Transitions & Dòng thời gian hành trình ---------- */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+.tl-list { display: flex; flex-direction: column; gap: 8px; position: relative; padding-left: 14px; }
+.tl-list::before { content: ""; position: absolute; left: 13px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.tl-item {
+  width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-2); color: var(--text); padding: 9px 10px;
+  display: flex; align-items: center; gap: 10px; cursor: pointer; position: relative;
+}
+.tl-item:active { background: var(--surface); }
+.tl-dot {
+  width: 28px; height: 28px; border-radius: 999px; flex: none; margin-left: -24px;
+  background: var(--surface); border: 1.5px solid var(--tint, var(--a1)); color: var(--tint, var(--a1));
+  display: inline-flex; align-items: center; justify-content: center; z-index: 1;
+}
+.tl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tl-top strong { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface); }

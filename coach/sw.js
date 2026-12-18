@@ -38,6 +38,7 @@ const SHELL = [
   '/coach/js/lib/notifications.js', '/coach/js/lib/appUpdate.js', '/coach/js/lib/whatsNew.js', '/coach/js/views/coach/broadcast.js', // DINO-041
   '/coach/js/lib/scrollMemory.js', // DINO-043
   '/coach/js/lib/homeLayout.js', // DINO-044
+  '/coach/js/lib/appBadge.js', '/coach/js/lib/timeline.js', // DINO-068
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
   '/coach/media/dinomet-intro-poster.jpg',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',

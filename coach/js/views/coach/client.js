@@ -201,12 +201,12 @@ export async function coachClientView({ params, profile }) {
     <div style="margin-bottom:6px"><a class="btn btn--ghost small" href="#/coach" id="btnBackClients">← Danh sách khách</a></div>
     <div class="client-hero" id="clientHubHead">
       <div class="row" style="gap:12px;align-items:center">
-        <div class="avatar-btn" style="width:48px;height:48px;flex:none;font-size:16px;padding:0;overflow:hidden">
+        <div class="avatar-btn" style="width:48px;height:48px;flex:none;font-size:16px;padding:0;overflow:hidden;view-transition-name:client-avatar">
           ${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="${esc(c.full_name || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(c.full_name || 'KH'))}
         </div>
         <div style="flex:1;min-width:0">
           <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-            <h1 style="margin:0;font-size:20px">${isSelfProfile ? 'Dino Training' : esc(c.full_name || '(chưa có tên)')}</h1>
+            <h1 style="margin:0;font-size:20px;view-transition-name:client-name">${isSelfProfile ? 'Dino Training' : esc(c.full_name || '(chưa có tên)')}</h1>
             ${isSelfProfile
               ? '<span class="badge badge--ok">Bạn</span>'
               : `<span class="badge ${isActivated ? 'badge--ok' : 'badge--warn'}" id="clientActivationBadge">${isActivated ? 'Đã kích hoạt' : 'Đã mời · chưa đăng nhập'}</span>`}
