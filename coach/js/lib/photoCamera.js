@@ -304,7 +304,7 @@ export async function openPhotoCameraOverlay({
     const ctx = canvas.getContext('2d');
     ctx.drawImage(videoEl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
 
-    capturedLandmarks = poseRunner?.getLastLandmarks?.(crop) || null;
+    capturedLandmarks = poseRunner?.getLastLandmarks?.({ ...crop, vw, vh }) || null;
 
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
     if (!blob) { toast('Không chụp được khung hình.', 'error'); return; }
@@ -397,6 +397,22 @@ export async function openPhotoCameraOverlay({
         isPreview: () => Boolean(capturedBlob),
       });
     } catch { poseRunner = null; }
+  } else {
+    import('./poseCheck.js')
+      .then(({ createPoseChecker }) => {
+        if (closed) return null;
+        return createPoseChecker({
+          overlay: ov,
+          videoEl,
+          getAngle: () => angle,
+          isPreview: () => Boolean(capturedBlob),
+        });
+      })
+      .then((runner) => {
+        if (closed) { runner?.close?.(); return; }
+        poseRunner = runner;
+      })
+      .catch(() => {});
   }
 
   return { close: cleanup };

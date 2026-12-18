@@ -5,6 +5,7 @@ import { uploadClientImage, signedUrls, removeImages } from '../../lib/files.js'
 import { isDesktop } from '../../lib/desktop.js';
 import { openPhotoGuideSheet, hasSeenPhotoGuide } from '../../lib/photoGuide.js';
 import { openPhotoCameraOverlay } from '../../lib/photoCamera.js';
+import { computeAlignedCropStyles } from '../../lib/poseCheck.js';
 
 const ANGLES = [['front', 'Trước'], ['side', 'Nghiêng'], ['back', 'Sau']];
 const ANGLE_SLUG = { front: 'truoc', side: 'nghieng', back: 'sau' };
@@ -31,8 +32,8 @@ function groupByDate(rows) {
   return Object.entries(g).sort((a, b) => (a[0] < b[0] ? 1 : -1)); // mới nhất trước
 }
 
-const img = (url, alt, idx = -1) => url
-  ? `<img src="${esc(url)}" alt="${esc(alt)}"${idx >= 0 ? ` data-photo-open="${idx}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2);cursor:zoom-in"` : ' loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2)"'}>`
+const img = (url, alt, idx = -1, extraStyle = '') => url
+  ? `<div style="width:100%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--surface-2)"><img src="${esc(url)}" alt="${esc(alt)}"${idx >= 0 ? ` data-photo-open="${idx}"` : ' loading="lazy"'} style="width:100%;height:100%;object-fit:cover;display:block;${idx >= 0 ? 'cursor:zoom-in;' : ''}${extraStyle}"></div>`
   : `<div class="small muted" style="aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px">Chưa có</div>`;
 
 function openPhotoViewer({ items, startIndex = 0, clientName = 'khach', urlMap = {} }) {
@@ -249,7 +250,7 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
       </div>
     </div>
     ${!groups.length ? '<div class="card"><p class="muted small">Chưa có ảnh. Mỗi giai đoạn chụp 3 góc: trước, nghiêng, sau.</p></div>' : `
-    ${dates.length >= 2 ? `<div class="card"><strong>So sánh</strong>
+    ${dates.length >= 2 ? `<div class="card"><div class="row row--between" style="gap:8px"><strong>So sánh</strong><button type="button" class="btn btn--ghost small" id="btnCmpAlign" hidden style="min-height:30px;font-size:12px">Đã căn</button></div>
       <div class="row" style="margin:8px 0">
         <select id="cmpA" style="flex:1">${dates.map((d) => `<option value="${d}"${d === d1 ? ' selected' : ''}>${fmtDate(d)}</option>`).join('')}</select>
         <span class="muted">↔</span>
@@ -270,26 +271,36 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Tải lên</button></div>
     </form></dialog>`;
 
-  // So sánh 2 mốc (phía coach mobile có thanh kéo before/after; desktop 2 ảnh cạnh nhau + bấm để phóng to)
+  // So sánh 2 mốc (phía coach mobile có thanh kéo before/after; desktop 2 ảnh cạnh nhau + bấm để phóng to; tự căn vai/hông khi có landmark)
+  let alignMode = true;
   const drawCmp = () => {
     const a = $('#cmpA', el)?.value, b = $('#cmpB', el)?.value;
     if (!a || !b) return;
     const A = Object.fromEntries(groups)[a] || {}, B = Object.fromEntries(groups)[b] || {};
     const useSlider = isCoach && !isDesktop();
+    const aligns = Object.fromEntries(ANGLES.map(([k]) => [k, computeAlignedCropStyles(A[k]?.pose_landmarks, B[k]?.pose_landmarks)]));
+    const anyAligned = Object.values(aligns).some((x) => x.canAlign);
+    const alignBtn = $('#btnCmpAlign', el);
+    if (alignBtn) {
+      alignBtn.hidden = !anyAligned;
+      alignBtn.textContent = alignMode ? 'Đã căn' : 'Ảnh gốc';
+      alignBtn.setAttribute('aria-pressed', String(alignMode));
+    }
     $('#cmp', el).innerHTML = ANGLES.map(([k, l]) => {
       const ra = A[k], rb = B[k];
       const ua = ra && urls[ra.storage_path], ub = rb && urls[rb.storage_path];
       const ia = isCoach && ra && idxById.has(ra.id) ? idxById.get(ra.id) : -1;
       const ib = isCoach && rb && idxById.has(rb.id) ? idxById.get(rb.id) : -1;
+      const al = alignMode && aligns[k]?.canAlign ? aligns[k] : { styleA: '', styleB: '' };
       if (useSlider && ua && ub) {
         return `<div class="photo-cmp-head row row--between" style="margin:10px 0 4px">
           <span class="small muted">${l}: ${fmtDate(a)} ↔ ${fmtDate(b)}</span>
           <button type="button" class="btn btn--ghost small" data-photo-open="${ib}" style="font-size:11px;min-height:28px">Phóng to</button>
         </div>
         <div class="photo-cmp-slider" data-cmp-slider>
-          <img class="photo-cmp-base" src="${esc(ub)}" alt="${esc(`${l} ${b}`)}">
+          <img class="photo-cmp-base" src="${esc(ub)}" alt="${esc(`${l} ${b}`)}" style="${al.styleB}">
           <div class="photo-cmp-top" style="clip-path:inset(0 50% 0 0)">
-            <img src="${esc(ua)}" alt="${esc(`${l} ${a}`)}">
+            <img src="${esc(ua)}" alt="${esc(`${l} ${a}`)}" style="${al.styleA}">
           </div>
           <div class="photo-cmp-line" style="left:50%"></div>
           <span class="photo-cmp-tag photo-cmp-tag--a">${esc(fmtDate(a))}</span>
@@ -298,7 +309,7 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
         </div>`;
       }
       return `<p class="small muted" style="margin:8px 0 4px">${l}</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${img(ua, l + ' ' + a, ia)}${img(ub, l + ' ' + b, ib)}</div>`;
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${img(ua, l + ' ' + a, ia, al.styleA)}${img(ub, l + ' ' + b, ib, al.styleB)}</div>`;
     }).join('');
 
     if (useSlider) {
@@ -315,6 +326,7 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
       });
     }
   };
+  $('#btnCmpAlign', el)?.addEventListener('click', () => { alignMode = !alignMode; drawCmp(); });
   $('#cmpA', el)?.addEventListener('change', drawCmp);
   $('#cmpB', el)?.addEventListener('change', drawCmp);
   drawCmp();
@@ -363,6 +375,12 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
       onFallbackFile: openFilePicker,
     });
     camBtn.onclick = () => {
+      // iOS Safari yêu cầu xin quyền cảm biến hướng ngay trong tap mở camera
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+      } catch { /* */ }
       if (!hasSeenPhotoGuide()) {
         openPhotoGuideSheet({ confirmLabel: 'Đã hiểu, mở camera', onConfirm: startCamera });
       } else {

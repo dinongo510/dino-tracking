@@ -1,7 +1,7 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
 const VERSION = 'dcoach-v89';
-const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1']);
+const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1', 'dcoach-ml-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/desktop.css', '/coach/css/fonts-pixel.css',
@@ -9,7 +9,7 @@ const SHELL = [
   '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/dinometric.js',
   '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js',
   '/coach/js/views/coach/client.js', '/coach/js/views/client/intake.js', '/coach/js/views/client/body.js',
-  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/photoGuide.js', '/coach/js/lib/photoCamera.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
+  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/photoGuide.js', '/coach/js/lib/photoCamera.js', '/coach/js/lib/poseCheck.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
   '/coach/js/lib/plan.js', '/coach/js/lib/planStore.js', '/coach/js/lib/progMap.js', '/coach/js/views/coach/plan.js', '/coach/js/views/coach/progMapView.js', '/coach/js/views/coach/session.js', '/coach/js/views/client/plan.js', '/coach/js/views/client/adhoc.js',
   '/coach/js/lib/sessionLog.js', '/coach/js/lib/logStore.js', '/coach/js/lib/inboxModel.js', '/coach/js/views/client/log.js', '/coach/js/views/coach/review.js', '/coach/js/views/coach/alert.js', '/coach/js/views/coach/inbox.js', '/coach/js/views/shared/chat.js',
   '/coach/js/lib/nutrition.js', '/coach/js/lib/nutritionStore.js', '/coach/js/views/coach/nutrition.js', '/coach/js/views/coach/foods.js', '/coach/js/views/client/eat.js', '/coach/js/lib/theme.js',
@@ -131,6 +131,16 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/coach')) return;
   // DINO-062: trang tự cứu hộ luôn đi thẳng mạng, không cache
   if (url.pathname === '/coach/reset.html') return;
+  // DINO-067: MediaPipe WASM & model KHÔNG đưa vào SHELL — cache runtime riêng dcoach-ml-v1
+  if (url.pathname.startsWith('/coach/vendor/mediapipe/')) {
+    e.respondWith(
+      caches.open('dcoach-ml-v1').then((cache) => cache.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+        if (res.ok && res.status === 200) cache.put(e.request, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
   // DINO-047: /coach/media/ cache-first runtime vào dcoach-media-v1 (không xóa khi đổi SW); Range đi thẳng network cho Safari/iOS.
   if (url.pathname.startsWith('/coach/media/')) {
     if (e.request.headers.has('range')) return;
