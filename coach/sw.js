@@ -9,7 +9,7 @@ const SHELL = [
   '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/dinometric.js',
   '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js',
   '/coach/js/views/coach/client.js', '/coach/js/views/client/intake.js', '/coach/js/views/client/body.js',
-  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
+  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/photoGuide.js', '/coach/js/lib/photoCamera.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
   '/coach/js/lib/plan.js', '/coach/js/lib/planStore.js', '/coach/js/lib/progMap.js', '/coach/js/views/coach/plan.js', '/coach/js/views/coach/progMapView.js', '/coach/js/views/coach/session.js', '/coach/js/views/client/plan.js', '/coach/js/views/client/adhoc.js',
   '/coach/js/lib/sessionLog.js', '/coach/js/lib/logStore.js', '/coach/js/lib/inboxModel.js', '/coach/js/views/client/log.js', '/coach/js/views/coach/review.js', '/coach/js/views/coach/alert.js', '/coach/js/views/coach/inbox.js', '/coach/js/views/shared/chat.js',
   '/coach/js/lib/nutrition.js', '/coach/js/lib/nutritionStore.js', '/coach/js/views/coach/nutrition.js', '/coach/js/views/coach/foods.js', '/coach/js/views/client/eat.js', '/coach/js/lib/theme.js',

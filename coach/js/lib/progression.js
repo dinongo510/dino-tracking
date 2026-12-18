@@ -143,3 +143,22 @@ export function computeProgression({ item, exercise, historySessions = [], kind 
     reason,
   };
 }
+
+/**
+ * Lấy tạ + rep của hiệp tương ứng (cùng set_no) từ buổi tập gần nhất cùng bài (DINO-064).
+ */
+export function lastSessionSet(historySessions = [], setNo = 1) {
+  const latest = (historySessions || []).find((h) => Array.isArray(h?.sets) && h.sets.some((s) => s && s.done !== false));
+  if (!latest) return null;
+  const target = Number(setNo);
+  const match = latest.sets.find((s) => s && s.done !== false && Number(s.set_no) === target);
+  if (!match) return null;
+  const hasLoad = match.load_kg != null && match.load_kg !== '';
+  const hasReps = match.reps != null && match.reps !== '';
+  if (!hasLoad && !hasReps) return null;
+  return {
+    set_no: target,
+    load_kg: hasLoad ? Number(match.load_kg) : null,
+    reps: hasReps ? Number(match.reps) : null,
+  };
+}

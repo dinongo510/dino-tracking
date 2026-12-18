@@ -3,6 +3,8 @@ import { $, esc, toast, busy, fmtDate, confirmDelete, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { uploadClientImage, signedUrls, removeImages } from '../../lib/files.js';
 import { isDesktop } from '../../lib/desktop.js';
+import { openPhotoGuideSheet, hasSeenPhotoGuide } from '../../lib/photoGuide.js';
+import { openPhotoCameraOverlay } from '../../lib/photoCamera.js';
 
 const ANGLES = [['front', 'Trước'], ['side', 'Nghiêng'], ['back', 'Sau']];
 const ANGLE_SLUG = { front: 'truoc', side: 'nghieng', back: 'sau' };
@@ -227,8 +229,25 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
     }
   }
 
+  // Ảnh mới nhất theo từng góc để phủ bóng mờ & căn vạch vai/hông khi chụp
+  const latestByAngle = {};
+  for (const r of rows) {
+    if (!latestByAngle[r.angle] && urls[r.storage_path]) {
+      latestByAngle[r.angle] = { url: urls[r.storage_path], landmarks: r.pose_landmarks || null, taken_on: r.taken_on };
+    }
+  }
+
   el.innerHTML = `
-    <div class="row row--between"><h2>Ảnh tiến trình</h2><button class="btn small" id="addP">+ Chụp / tải ảnh</button></div>
+    <div class="row row--between" style="flex-wrap:wrap;gap:8px">
+      <div class="row" style="gap:6px;align-items:center">
+        <h2 style="margin:0">Ảnh tiến trình</h2>
+        <button type="button" class="btn btn--ghost small cam-help-btn" id="btnPhotoGuide" aria-label="Hướng dẫn chụp ảnh chuẩn">?</button>
+      </div>
+      <div class="row" style="gap:6px">
+        ${!isCoach ? `<button type="button" class="btn btn--primary small" id="btnPhotoCam">${icon('camera', 14)} Chụp bằng camera</button>` : ''}
+        <button type="button" class="btn small" id="addP">+ Chụp / tải ảnh</button>
+      </div>
+    </div>
     ${!groups.length ? '<div class="card"><p class="muted small">Chưa có ảnh. Mỗi giai đoạn chụp 3 góc: trước, nghiêng, sau.</p></div>' : `
     ${dates.length >= 2 ? `<div class="card"><strong>So sánh</strong>
       <div class="row" style="margin:8px 0">
@@ -325,9 +344,32 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
     });
   }));
 
-  // Tải ảnh
+  // Tải ảnh & chụp camera
   const dlg = $('#dp', el), f = dlg.querySelector('form');
-  $('#addP', el).onclick = () => { f.reset(); f.taken_on.value = today(); ANGLES.forEach(([k]) => ($('#pv_' + k, el).textContent = '')); dlg.showModal(); };
+  const openFilePicker = () => {
+    f.reset();
+    f.taken_on.value = today();
+    ANGLES.forEach(([k]) => ($('#pv_' + k, el).textContent = ''));
+    dlg.showModal();
+  };
+  $('#addP', el).onclick = openFilePicker;
+  $('#btnPhotoGuide', el).onclick = () => openPhotoGuideSheet();
+  const camBtn = $('#btnPhotoCam', el);
+  if (camBtn) {
+    const startCamera = () => openPhotoCameraOverlay({
+      clientId,
+      latestByAngle,
+      onSaved: () => renderPhotos(el, clientId, myId, opts),
+      onFallbackFile: openFilePicker,
+    });
+    camBtn.onclick = () => {
+      if (!hasSeenPhotoGuide()) {
+        openPhotoGuideSheet({ confirmLabel: 'Đã hiểu, mở camera', onConfirm: startCamera });
+      } else {
+        startCamera();
+      }
+    };
+  }
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
   f.querySelectorAll('input[type=file]').forEach((inp) => inp.addEventListener('change', () => {
     const file = inp.files[0];
