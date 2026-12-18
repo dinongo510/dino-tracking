@@ -162,3 +162,23 @@ export function findUnmappedExercises(exercises = []) {
     return m.length === 1 && m[0] === 'other';
   });
 }
+
+/**
+ * DINO-066 — Gợi ý 2–3 bài tập từ thư viện cho 1 nhóm cơ bodymap.
+ */
+export function suggestExercisesForMuscle(slug, exercises = [], limit = 3, excludeIds = new Set()) {
+  const target = canonicalBodymapSlug(slug);
+  if (!target || target === 'head' || target === 'knees' || target === 'other') return [];
+  const exSet = excludeIds instanceof Set ? excludeIds : new Set(excludeIds || []);
+  const matched = (exercises || []).filter((ex) => ex && resolveExerciseMuscles(ex).includes(target));
+  matched.sort((a, b) => {
+    const aFresh = exSet.has(a.id) ? 1 : 0;
+    const bFresh = exSet.has(b.id) ? 1 : 0;
+    if (aFresh !== bFresh) return aFresh - bFresh;
+    const aFeat = a.featured ? 0 : 1;
+    const bFeat = b.featured ? 0 : 1;
+    if (aFeat !== bFeat) return aFeat - bFeat;
+    return String(a.name_en || a.name_vi || '').localeCompare(String(b.name_en || b.name_vi || ''));
+  });
+  return matched.slice(0, Math.max(1, limit));
+}

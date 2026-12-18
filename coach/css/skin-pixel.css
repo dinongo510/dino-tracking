@@ -1284,3 +1284,7 @@
 [data-skin="pixel"] .hm12-lvl-1 { background: #29ADFF; }
 [data-skin="pixel"] .hm12-lvl-2 { background: #00E436; }
 [data-skin="pixel"] .hm12-lvl-3 { background: #FFEC27; }
+
+/* DINO-066: Bodymap Pixel giữ khối đa giác vuông sắc nét */
+[data-skin="pixel"] .bm-silhouette { fill: var(--surface-2); stroke: var(--px-line); stroke-width: 6; }
+[data-skin="pixel"] .bm-svg--pixel .muscle-path.is-decor { pointer-events: none; opacity: .4; }

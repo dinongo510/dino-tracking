@@ -370,3 +370,118 @@ export function getBodymapPolygonStyle(slug, stats, isSelected = false) {
 
   return `fill:${fill};stroke:${stroke};stroke-width:${strokeWidth};cursor:pointer;transition:all .18s;${filter !== 'none' ? `filter:${filter};` : ''}`;
 }
+
+/**
+ * DINO-066 — Đường viền thân người trung tính mặt trước & mặt sau (viewBox 0 0 1000 2220, tự vẽ).
+ */
+export const ANTERIOR_SILHOUETTE =
+  'M 498 6 C 552 6 592 48 590 112 C 588 164 566 206 544 226 L 552 268 C 586 318 656 350 742 372 C 794 388 814 432 806 508 L 838 666 L 916 802 L 992 982 C 1002 1012 982 1034 954 1020 L 892 938 L 788 770 L 728 606 L 704 656 L 688 806 L 672 932 C 712 1020 738 1140 738 1280 L 732 1456 L 774 1626 C 794 1714 794 1840 784 1964 L 742 2046 L 718 2196 L 664 2196 L 656 2040 L 636 1840 L 622 1580 L 584 1340 L 520 1110 L 480 1110 L 416 1340 L 378 1580 L 364 1840 L 344 2040 L 336 2196 L 282 2196 L 258 2046 L 216 1964 C 206 1840 206 1714 226 1626 L 268 1456 L 262 1280 C 262 1140 288 1020 328 932 L 312 806 L 296 656 L 272 606 L 212 770 L 108 938 L 46 1020 C 18 1034 -2 1012 8 982 L 84 802 L 162 666 L 194 508 C 186 432 206 388 258 372 C 344 350 414 318 448 268 L 456 226 C 434 206 412 164 410 112 C 408 48 448 6 498 6 Z';
+
+export const POSTERIOR_SILHOUETTE =
+  'M 500 6 C 556 6 596 46 594 110 C 592 162 570 204 548 224 L 560 268 C 602 322 676 352 764 374 C 816 392 832 442 820 520 L 856 704 L 948 916 L 994 1048 C 998 1078 972 1094 942 1074 L 878 978 L 786 808 L 728 632 L 700 718 L 682 886 L 704 1070 C 734 1170 742 1296 728 1446 L 716 1580 L 762 1756 C 776 1844 770 1938 746 2028 L 720 2196 L 668 2196 L 642 2016 L 614 1766 L 598 1564 L 552 1344 L 516 1168 L 484 1168 L 448 1344 L 402 1564 L 386 1766 L 358 2016 L 332 2196 L 280 2196 L 254 2028 C 230 1938 224 1844 238 1756 L 284 1580 L 272 1446 C 258 1296 266 1170 296 1070 L 318 886 L 300 718 L 272 632 L 214 808 L 122 978 L 58 1074 C 28 1094 2 1078 6 1048 L 52 916 L 144 704 L 180 520 C 168 442 184 392 236 374 C 324 352 398 322 440 268 L 452 224 C 430 204 408 162 406 110 C 404 46 444 6 500 6 Z';
+
+/**
+ * DINO-066 — Chuyển chuỗi tọa độ polygon thành đường cong Bezier mượt (<path d="...">).
+ */
+export function pointsToSmoothPath(ptsStr) {
+  const nums = String(ptsStr || '').trim().split(/[\s,]+/).map(Number).filter(Number.isFinite);
+  const pts = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    pts.push([nums[i], nums[i + 1]]);
+  }
+  if (pts.length < 3) return '';
+  const n = pts.length;
+  const mid = (a, b) => [Math.round(((a[0] + b[0]) / 2) * 10) / 10, Math.round(((a[1] + b[1]) / 2) * 10) / 10];
+  const start = mid(pts[n - 1], pts[0]);
+  let d = `M ${start[0]} ${start[1]}`;
+  for (let i = 0; i < n; i++) {
+    const cur = pts[i];
+    const nxt = pts[(i + 1) % n];
+    const m = mid(cur, nxt);
+    d += ` Q ${cur[0]} ${cur[1]} ${m[0]} ${m[1]}`;
+  }
+  return d + ' Z';
+}
+
+function canonicalForBm(slug) {
+  if (slug === 'traps') return 'trapezius';
+  if (slug === 'left-soleus' || slug === 'right-soleus') return 'calves';
+  return slug;
+}
+
+function levelOfMuscle(slug, countsByMuscle = {}) {
+  const entry = countsByMuscle?.[canonicalForBm(slug)];
+  const sets = Number(entry?.sets || 0);
+  if (sets > 10) return 3;
+  if (sets >= 6) return 2;
+  if (sets >= 1) return 1;
+  return 0;
+}
+
+/**
+ * DINO-066 — Render SVG sơ đồ cơ 2D nổi khối (Neon: silhouette + <path> cong + gradient; Pixel: khối vuông).
+ */
+export function bodymapSvgHtml({
+  side = 'front',
+  byMuscle = {},
+  selectedMuscle = null,
+  skin = 'neon',
+  uidPrefix = 'bm',
+} = {}) {
+  const isFront = side !== 'back';
+  const data = isFront ? ANTERIOR_DATA : POSTERIOR_DATA;
+  const sil = isFront ? ANTERIOR_SILHOUETTE : POSTERIOR_SILHOUETTE;
+  const svgId = isFront ? 'svgAnterior' : 'svgPosterior';
+  const aria = isFront ? 'Sơ đồ nhóm cơ mặt trước' : 'Sơ đồ nhóm cơ mặt sau';
+  const isPixel = skin === 'pixel';
+  const selCanon = selectedMuscle ? canonicalForBm(selectedMuscle) : null;
+
+  const defs = isPixel ? '' : `
+    <defs>
+      <linearGradient id="${uidPrefix}_g0" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--bm-0-hi, rgba(190,198,216,0.34))"/>
+        <stop offset="100%" stop-color="var(--bm-0-lo, rgba(125,132,152,0.22))"/>
+      </linearGradient>
+      <linearGradient id="${uidPrefix}_g1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="hsl(var(--h, 355) 62% 54% / 0.68)"/>
+        <stop offset="100%" stop-color="hsl(var(--h, 355) 48% 34% / 0.56)"/>
+      </linearGradient>
+      <linearGradient id="${uidPrefix}_g2" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="hsl(var(--h, 355) 82% 58% / 0.88)"/>
+        <stop offset="100%" stop-color="hsl(var(--h, 355) 70% 38% / 0.82)"/>
+      </linearGradient>
+      <linearGradient id="${uidPrefix}_g3" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="hsl(var(--h, 355) 95% 66% / 0.98)"/>
+        <stop offset="100%" stop-color="hsl(var(--h, 355) 88% 46% / 0.96)"/>
+      </linearGradient>
+    </defs>`;
+
+  const shapes = data.map((item) => {
+    const canon = canonicalForBm(item.muscle);
+    const dataMuscle = item.muscle === 'trapezius' ? 'traps' : item.muscle;
+    const isSel = Boolean(selCanon && selCanon === canon);
+    const decorative = item.muscle === 'head' || item.muscle === 'knees';
+    const lvl = decorative ? 0 : levelOfMuscle(item.muscle, byMuscle);
+    const cls = `muscle-path muscle-poly m-lvl-${lvl}${isSel ? ' is-selected' : ''}${decorative ? ' is-decor' : ''}`;
+    const fillAttr = isPixel ? '' : `fill="url(#${uidPrefix}_g${lvl})"`;
+    const strokeStyle = lvl === 0
+      ? 'stroke:rgba(224,228,240,0.54);stroke-width:3.5;'
+      : `stroke:hsl(var(--h, 355) ${lvl === 3 ? '95% 76%' : lvl === 2 ? '85% 66%' : '65% 58%'} / 0.9);stroke-width:${lvl === 3 ? '4.5' : '3.5'};`;
+    const inlineStyle = isPixel
+      ? (lvl === 0 ? 'fill:rgba(162,168,184,0.28);stroke:rgba(224,228,240,0.54);stroke-width:4;' : `fill:hsl(var(--h, 355) ${lvl === 3 ? '92% 56%' : lvl === 2 ? '74% 48%' : '52% 42%'} / ${lvl === 3 ? '0.96' : lvl === 2 ? '0.78' : '0.54'});stroke:hsl(var(--h, 355) 85% 66% / 0.9);stroke-width:4.5;`)
+      : `fill:url(#${uidPrefix}_g${lvl});${strokeStyle}`;
+    return item.svgPoints.map((pts) => {
+      if (isPixel) {
+        return `<polygon class="${cls}" data-muscle="${dataMuscle}" data-muscle-raw="${item.muscle}" points="${pts}" style="${inlineStyle}" />`;
+      }
+      const d = pointsToSmoothPath(pts);
+      return `<path class="${cls}" data-muscle="${dataMuscle}" data-muscle-raw="${item.muscle}" d="${d}" ${fillAttr} style="${inlineStyle}" />`;
+    }).join('');
+  }).join('');
+
+  return `<svg id="${svgId}" class="bm-svg${isPixel ? ' bm-svg--pixel' : ''}" viewBox="0 0 1000 2220" role="img" aria-label="${aria}" style="width:100%;max-height:270px;overflow:visible">
+    ${defs}
+    <path class="bm-silhouette" d="${sil}" />
+    ${shapes}
+  </svg>`;
+}

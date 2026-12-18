@@ -15,7 +15,7 @@ export async function dashData(clientId) {
     q('measurements', 'measured_on, weight_kg, waist_cm, hip_cm').then(must),
     q('inbody_scans', 'scanned_on, weight_kg, smm_kg, pbf_pct, ffm_kg').then(must),
     q('phases', 'id, name, order_no, weeks, start_date, end_date, status').then(must),
-    q('sessions', 'id, phase_id, scheduled_on, week_no, adhoc').then(must),
+    q('sessions', 'id, phase_id, title, scheduled_on, week_no, adhoc').then(must),
     q('session_feedback', 'session_id, completed, session_rpe').then(must),
     q('meal_checks', 'check_date, level').then(must),
     q('meal_slots', 'id').then(must),

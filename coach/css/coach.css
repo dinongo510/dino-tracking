@@ -3748,3 +3748,48 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 @media (max-width: 375px) {
   .rings-card__wrap { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- DINO-066: Hình cơ bắp 2D nổi khối + silhouette ---------- */
+.bm-silhouette {
+  fill: var(--surface-2, rgba(255, 255, 255, .05));
+  stroke: var(--line, rgba(255, 255, 255, .16));
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+:root[data-theme="light"] .bm-silhouette {
+  fill: rgba(20, 20, 24, .045);
+  stroke: rgba(20, 20, 24, .14);
+}
+:root[data-theme="light"] {
+  --bm-0-hi: rgba(120, 128, 148, .28);
+  --bm-0-lo: rgba(90, 96, 114, .18);
+}
+.bm-svg .muscle-path {
+  stroke: rgba(255, 255, 255, .24);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: filter .16s ease, stroke .16s ease, stroke-width .16s ease;
+}
+:root[data-theme="light"] .bm-svg .muscle-path { stroke: rgba(20, 20, 24, .22); }
+.bm-svg .muscle-path.is-decor { pointer-events: none; opacity: .45; }
+.bm-svg .muscle-path.m-lvl-2 { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .22)); }
+.bm-svg .muscle-path.m-lvl-3 {
+  stroke: hsl(var(--h, 355) 95% 76%);
+  stroke-width: 4.5;
+  filter: drop-shadow(0 0 8px hsl(var(--h, 355) 90% 56% / .42));
+}
+.bm-svg .muscle-path.is-selected {
+  stroke: var(--tint, var(--a1)) !important;
+  stroke-width: 10 !important;
+  filter: drop-shadow(0 0 12px var(--glow, var(--a1)));
+}
+.muscle-sheet-overlay {
+  background: transparent !important;
+  pointer-events: none;
+}
+.muscle-sheet-overlay .tools-overlay__panel {
+  pointer-events: auto;
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, .42);
+  max-height: 46vh;
+}
