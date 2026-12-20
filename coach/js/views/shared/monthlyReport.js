@@ -47,8 +47,14 @@ function renderReportBodyHtml({ clientName, report, summary, photoUrls = {} }) {
         return `
           <div class="small muted" style="margin:8px 0 4px">${esc(ANGLE_VI[ang] || ang)}: ${fmtDate(pair.a.taken_on)} ↔ ${fmtDate(pair.b.taken_on)}${al.canAlign ? ' · Đã căn' : ''}</div>
           <div class="mr-photo-pair">
-            <div class="mr-photo-box">${ua ? `<img src="${esc(ua)}" alt="Đầu tháng" style="${stA}">` : '<span class="small muted">Đầu tháng</span>'}</div>
-            <div class="mr-photo-box">${ub ? `<img src="${esc(ub)}" alt="Cuối tháng" style="${stB}">` : '<span class="small muted">Cuối tháng</span>'}</div>
+            <div class="photo-cmp-side-col">
+              <div class="mr-photo-box">${ua ? `<img src="${esc(ua)}" alt="Đầu tháng" style="${stA}">` : '<span class="small muted">Đầu tháng</span>'}</div>
+              <div class="photo-cmp-side-date small muted">${esc(fmtDate(pair.a.taken_on))}</div>
+            </div>
+            <div class="photo-cmp-side-col">
+              <div class="mr-photo-box">${ub ? `<img src="${esc(ub)}" alt="Cuối tháng" style="${stB}">` : '<span class="small muted">Cuối tháng</span>'}</div>
+              <div class="photo-cmp-side-date small muted">${esc(fmtDate(pair.b.taken_on))}</div>
+            </div>
           </div>`;
       }).join('')}
     </div>` : '';

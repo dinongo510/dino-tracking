@@ -3583,14 +3583,20 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 .pv-bot { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(255,255,255,.1); z-index: 2; }
 .photo-viewer-overlay .btn--ghost { color: #fff; border-color: rgba(255,255,255,.22); }
 
-.photo-cmp-slider { position: relative; border-radius: 10px; overflow: hidden; background: var(--surface-2); aspect-ratio: 3 / 4; user-select: none; }
-.photo-cmp-base, .photo-cmp-top img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-cmp-seg { margin: 8px 0 4px; }
+.photo-cmp-side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photo-cmp-side-col { min-width: 0; }
+.photo-cmp-side-date { margin-top: 4px; text-align: center; font-size: 11px; }
+.photo-cmp-slider { position: relative; border-radius: 10px; overflow: hidden; background: var(--surface-2); aspect-ratio: 3 / 4; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: ew-resize; }
+.photo-cmp-base, .photo-cmp-top img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .photo-cmp-top { position: absolute; inset: 0; pointer-events: none; }
 .photo-cmp-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.6); pointer-events: none; }
+.photo-cmp-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #111827; border: 2px solid var(--a1, #22d3ee); box-shadow: 0 2px 10px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.photo-cmp-slider:focus-within { outline: 2px solid var(--a1, #22d3ee); outline-offset: 2px; }
 .photo-cmp-tag { position: absolute; bottom: 8px; padding: 2px 7px; border-radius: 999px; font-size: 11px; background: rgba(0,0,0,.65); color: #fff; pointer-events: none; }
 .photo-cmp-tag--a { left: 8px; }
 .photo-cmp-tag--b { right: 8px; }
-.photo-cmp-range { position: relative; width: 100%; margin: 6px 0 0; accent-color: var(--a1); cursor: ew-resize; }
+.photo-cmp-range { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; margin: 0; }
 
 .pmap-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .pmap-tbl { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12.5px; }

@@ -196,10 +196,13 @@ def run_suite(browser_name, save_mob=False, save_desk=False):
                 pg.wait_for_timeout(250)
                 pg.screenshot(path=os.path.join(SHOTS_DIR, 'after_review_390.png'))
 
-            # 1e. Soi ảnh & slider so sánh trên mobile
+            # 1e. Soi ảnh & mặc định Cạnh nhau -> chuyển Kéo so sánh trên mobile
             login(pg, 'c1', '#/coach/client/a1?tab=profile')
             pg.wait_for_selector('#photos [data-photo-open]')
-            ok(f'[{browser_name}] mobile coach profile có thanh trượt so sánh .photo-cmp-slider', pg.locator('.photo-cmp-slider').count() >= 1)
+            pg.click('[data-cmp-mode="slider"]')
+            pg.wait_for_selector('.photo-cmp-slider')
+            ok(f'[{browser_name}] mobile coach profile chuyển sang Kéo so sánh có .photo-cmp-slider', pg.locator('.photo-cmp-slider').count() >= 1)
+            pg.click('[data-cmp-mode="side"]')
             if save_mob:
                 pg.wait_for_timeout(250)
                 pg.screenshot(path=os.path.join(SHOTS_DIR, 'after_client_390.png'))
