@@ -370,6 +370,7 @@ export function mountPushPanel({
         <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="${ids.toggle}" style="flex:1">${st.subscribed ? 'Tắt' : 'Bật thông báo'}</button>
         ${st.subscribed ? `<button type="button" class="btn small btn--primary" id="${ids.test}" style="flex:1">Gửi thông báo thử</button>` : ''}
       </div>
+      <p class="small muted push-badge-note" style="margin:6px 0 0">Số trên biểu tượng cần cài app ra màn hình chính và bật thông báo; Android có thể chỉ hiện chấm.</p>
       ${ids.msg ? `<div id="${ids.msg}" class="small" hidden></div>` : ''}`;
 
     bodyEl.querySelector(`#${ids.toggle}`)?.addEventListener('click', async (ev) => {

@@ -210,7 +210,33 @@ self.addEventListener('message', (e) => {
   }
 });
 
-// ---------- DINO-025b: Web Push ----------
+// ---------- DINO-025b + DINO-069: Web Push & App Badge khi app đóng ----------
+function applySwAppBadge(payload) {
+  try {
+    const reg = self.registration;
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const setFn = (reg && typeof reg.setAppBadge === 'function')
+      ? (n) => reg.setAppBadge(n)
+      : (nav && typeof nav.setAppBadge === 'function' ? (n) => nav.setAppBadge(n) : null);
+    const clrFn = (reg && typeof reg.clearAppBadge === 'function')
+      ? () => reg.clearAppBadge()
+      : (nav && typeof nav.clearAppBadge === 'function' ? () => nav.clearAppBadge() : null);
+
+    if (typeof payload?.badge === 'number' && Number.isFinite(payload.badge)) {
+      const n = Math.max(0, Math.floor(payload.badge));
+      if (n > 0 && setFn) return Promise.resolve(setFn(n)).catch(() => {});
+      if (n === 0 && clrFn) return Promise.resolve(clrFn()).catch(() => {});
+      if (n === 0 && setFn) return Promise.resolve(setFn(0)).catch(() => {});
+      return Promise.resolve();
+    }
+    const delta = payload?.badge_delta ?? payload?.badgeDelta;
+    if (typeof delta === 'number' && Number.isFinite(delta) && delta > 0 && setFn) {
+      return Promise.resolve(setFn(Math.max(1, Math.floor(delta)))).catch(() => {});
+    }
+  } catch { /* bỏ qua trên trình duyệt không hỗ trợ Badging API */ }
+  return Promise.resolve();
+}
+
 self.addEventListener('push', (e) => {
   let payload = {};
   try { payload = e.data ? e.data.json() : {}; } catch {
@@ -228,7 +254,9 @@ self.addEventListener('push', (e) => {
       refId: payload.refId ? String(payload.refId) : null,
     },
   };
-  e.waitUntil(self.registration.showNotification(title, options));
+  e.waitUntil(
+    applySwAppBadge(payload).then(() => self.registration.showNotification(title, options)),
+  );
 });
 
 self.addEventListener('notificationclick', (e) => {
@@ -253,7 +281,7 @@ self.addEventListener('notificationclick', (e) => {
         if (c.url && c.url.includes('/coach')) {
           if (typeof c.focus === 'function') await c.focus();
           if (targetHash && typeof c.postMessage === 'function') {
-            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash, kind: notifKind, refId: notifRefId });
+            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash, kind: notifKind, refId: notifRefId, refreshBadge: true });
           } else if (typeof c.navigate === 'function') {
             await c.navigate(fullTarget);
           }
