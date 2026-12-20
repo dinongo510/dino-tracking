@@ -6,6 +6,7 @@ import datetime
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -322,19 +323,35 @@ def run_browser(p, name):
            and 'FPPA' not in sent_text and 'Cờ AI' not in sent_text and '°' not in sent_text)
 
         # RLS check dưới quyền khách a1: đọc bảng posture_ai_results & posture_frames bị chặn + không có file video
+        # + DINO-072b: storage upsert=true trên posture_frames và insert().select() trên posture_ai_results bị chặn RLS
         rls_client_ai = pg.evaluate("""async () => {
           const m = await import('/coach/js/supabaseClient.js');
           const db = await m.sb();
           const selAi = await db.from('posture_ai_results').select('*');
           const updAi = await db.from('posture_ai_results').update({ metrics: {} }).eq('client_id', 'a1');
+          const insSelAi = await db.from('posture_ai_results').insert({ submission_id: 's_rls', client_id: 'a1' }).select();
+          const upRes = await db.storage.from('posture_frames').upload('a1/test_upsert.jpg', new Blob(['x'], { type: 'image/jpeg' }), { upsert: true });
           const rawDb = JSON.parse(localStorage.getItem('fakedb'));
           const paths = rawDb.posture_ai_results?.[0]?.frame_paths?.map(x => x.split(':')[1]) || [];
           const signRes = await db.storage.from('posture_frames').createSignedUrls(paths);
           const signedNonNull = (signRes.data || []).filter(d => d.signedUrl).length;
-          return { aiRowsVisibleToClient: selAi.data?.length || 0, updErr: !!updAi.error, paths, signedNonNull };
+          return {
+            aiRowsVisibleToClient: selAi.data?.length || 0,
+            updErr: !!updAi.error,
+            insSelErr: !!insSelAi.error,
+            upsertErr: !!upRes.error,
+            paths,
+            signedNonNull,
+          };
         }""")
-        ok('070 RLS chặn khách đọc/sửa cột AI & kho posture_frames, chỉ lưu ảnh JPEG (không video)',
-           rls_client_ai['aiRowsVisibleToClient'] == 0 and rls_client_ai['updErr'] and rls_client_ai['signedNonNull'] == 0 and len(rls_client_ai['paths']) == 4 and all(p.endswith('.jpg') for p in rls_client_ai['paths']),
+        ok('070 RLS chặn khách đọc/sửa/insert+select AI & upsert posture_frames, tên file duy nhất JPEG (không video)',
+           rls_client_ai['aiRowsVisibleToClient'] == 0
+           and rls_client_ai['updErr']
+           and rls_client_ai['insSelErr']
+           and rls_client_ai['upsertErr']
+           and rls_client_ai['signedNonNull'] == 0
+           and len(rls_client_ai['paths']) == 4
+           and all(re.search(r'_(\d+)\.jpg$', p) for p in rls_client_ai['paths']),
            str(rls_client_ai))
 
         # --- 3. DINO-070: Coach thấy ở Inbox & Tab Đánh giá -> sửa 1 mục Sai -> Xác nhận OHSA -> Tạo khối corrective ---

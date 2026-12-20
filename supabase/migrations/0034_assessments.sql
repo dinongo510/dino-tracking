@@ -1,3 +1,4 @@
+-- Đã chạy trên production 19–20/12/2026 — không chạy lại.
 -- DINO-070 — Đánh giá tư thế với MediaPipe (chỉ coach đọc cột/bảng AI, khách chỉ INSERT & đọc coach_confirmed)
 
 alter table public.assessments
@@ -100,12 +101,10 @@ drop policy if exists posture_frames_coach_all on storage.objects;
 create policy posture_frames_coach_all on storage.objects
   for all to authenticated
   using (
-    bucket_id = 'posture_frames'
-    and private.is_coach()
-    and private.can_access(((storage.foldername(name))[1])::uuid)
+    case when bucket_id = 'posture_frames' and private.is_coach()
+      then private.can_access(((storage.foldername(name))[1])::uuid) else false end
   )
   with check (
-    bucket_id = 'posture_frames'
-    and private.is_coach()
-    and private.can_access(((storage.foldername(name))[1])::uuid)
+    case when bucket_id = 'posture_frames' and private.is_coach()
+      then private.can_access(((storage.foldername(name))[1])::uuid) else false end
   );

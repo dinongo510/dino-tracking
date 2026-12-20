@@ -25,10 +25,10 @@ export async function loadClientPostureState(clientId) {
 /** Upload 1 khung hình tĩnh đã nén (JPEG/WebP) lên bucket riêng tư posture_frames (KHÔNG upload video). */
 export async function uploadPostureFrame(clientId, submissionId, slotKey, blob) {
   const db = await sb();
-  const path = `${clientId}/posture_${submissionId}_${slotKey}.jpg`;
+  const path = `${clientId}/posture_${submissionId}_${slotKey}_${Date.now()}.jpg`;
   const { error } = await db.storage.from('posture_frames').upload(path, blob, {
     contentType: blob.type || 'image/jpeg',
-    upsert: true,
+    upsert: false,
   });
   if (error) throw error;
   return path;

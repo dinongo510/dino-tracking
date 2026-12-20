@@ -115,4 +115,17 @@ test('DINO-070: Bảo mật — client UI không query bảng AI & SQL migration
   assert.ok(!sql.includes('posture_ai_results_client_select'), 'Client must have ZERO select policy on posture_ai_results');
   assert.ok(sql.includes('posture_frames_client_insert'));
   assert.ok(!sql.includes('posture_frames_client_select'));
+  assert.ok(sql.includes("case when bucket_id = 'posture_frames' and private.is_coach()"), '0034 posture_frames_coach_all must use CASE');
+
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'coach/js/lib/postureStore.js'), 'utf8');
+  assert.ok(storeSrc.includes('upsert: false'), 'uploadPostureFrame must use upsert: false');
+  assert.ok(storeSrc.includes('Date.now()'), 'uploadPostureFrame must use unique timestamped filename');
+  const submitBlock = storeSrc.slice(storeSrc.indexOf('export async function submitClientPosture'), storeSrc.indexOf('export async function requestPostureFromClient'));
+  assert.ok(submitBlock.includes("from('posture_ai_results').insert("));
+  assert.ok(!submitBlock.includes('.select('), 'submitClientPosture must not chain .select() after insert');
+
+  for (const m of ['0033_photo_landmarks.sql', '0034_assessments.sql', '0035_monthly_reports.sql']) {
+    const mSrc = fs.readFileSync(path.join(ROOT, 'supabase/migrations', m), 'utf8');
+    assert.ok(mSrc.includes('Đã chạy trên production 19–20/12/2026 — không chạy lại.'), `${m} missing production header`);
+  }
 });

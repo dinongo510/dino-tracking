@@ -1,3 +1,4 @@
+-- Đã chạy trên production 19–20/12/2026 — không chạy lại.
 -- DINO-072 — Báo cáo tháng cho khách (coach đọc/ghi nháp & gửi; khách chỉ đọc báo cáo status = 'sent')
 
 create table if not exists public.monthly_reports (
