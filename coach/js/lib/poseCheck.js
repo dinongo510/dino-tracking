@@ -306,6 +306,17 @@ export async function createPoseChecker({ overlay, videoEl, getAngle = () => 'fr
 
   return {
     getLastLandmarks: (crop) => extractNormalizedLandmarks(lastLandmarks, crop, videoEl.videoWidth, videoEl.videoHeight),
+    getRawLandmarks: () => lastLandmarks,
+    detectOnce: async () => {
+      if (!landmarker && !loadFailed) await ensureModel();
+      if (landmarker && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth) {
+        try {
+          const res = landmarker.detectForVideo(videoEl, performance.now());
+          if (res?.landmarks?.[0]) lastLandmarks = res.landmarks[0];
+        } catch { /* */ }
+      }
+      return lastLandmarks;
+    },
     setAngle: () => {},
     close: () => {
       if (closed) return;

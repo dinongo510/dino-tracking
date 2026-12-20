@@ -1,5 +1,18 @@
 [
   {
+    "version": "v91",
+    "date": "2026-12-20",
+    "title": "Có gì mới ở bản v91",
+    "audience": "all",
+    "items": [
+      { "icon": "camera", "audience": "client", "text": "Gửi ảnh và video kiểm tra tư thế 4 bước cho Coach." },
+      { "icon": "calendar", "audience": "client", "text": "Xem báo cáo tổng kết tháng và lưu bản PDF A4 gọn nhẹ." },
+      { "icon": "star", "audience": "coach", "text": "Xem chỉ số tư thế AI, xác nhận OHSA và tạo bài sửa tư thế." },
+      { "icon": "check", "audience": "coach", "text": "Soạn gửi báo cáo tháng cho khách và nhắc ngày 1 đầu tháng." },
+      { "icon": "bell", "audience": "all", "text": "Cập nhật số việc trên biểu tượng app ngay cả khi đóng app." }
+    ]
+  },
+  {
     "version": "v90",
     "date": "2026-12-18",
     "title": "Có gì mới ở bản v90",

@@ -36,7 +36,7 @@ export async function generateMonthlyDraft(clientId, monthKey) {
     db.from('inbody_scans').select('scanned_on, weight_kg, smm_kg, pbf_pct').eq('client_id', clientId).lte('scanned_on', range.monthEnd).then(must).catch(() => []),
     db.from('weekly_checkins').select('*').eq('client_id', clientId).then(must).catch(() => []),
     db.from('meal_slots').select('id').eq('client_id', clientId).then(must).catch(() => []),
-    db.from('meal_checks').select('check_date, slot_id, level, done').eq('client_id', clientId).gte('check_date', range.monthStart).lte('check_date', range.monthEnd).then(must).catch(() => []),
+    db.from('meal_checks').select('check_date, slot_id, level').eq('client_id', clientId).gte('check_date', range.monthStart).lte('check_date', range.monthEnd).then(must).catch(() => []),
     db.from('progress_photos').select('id, angle, taken_on, storage_path, pose_landmarks').eq('client_id', clientId).lte('taken_on', range.monthEnd).then(must).catch(() => []),
     db.from('tracked_lifts').select('exercise_id').eq('client_id', clientId).then(must).catch(() => []),
   ]);

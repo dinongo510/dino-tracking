@@ -1,7 +1,8 @@
 // DINO-072 — Màn hình Báo cáo tháng (Coach soạn & gửi | Khách xem, đổi tháng & Lưu PDF A4)
-import { render, $, esc, fmtDate, icon, toast, busy, clientTabs } from '../../ui.js';
+import { render, $, esc, fmtDate, icon, toast, busy } from '../../ui.js';
 import { sb } from '../../supabaseClient.js';
 import { coachTabs } from '../coach/home.js';
+import { clientTabs } from '../client/home.js';
 import { ringsSvg } from '../../lib/rings.js';
 import { computeAlignedCropStyles } from '../../lib/poseCheck.js';
 import { monthDateRange, previousMonthKeyFromNow } from '../../lib/monthlyReport.js';

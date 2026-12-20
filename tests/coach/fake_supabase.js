@@ -65,16 +65,6 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
     if(arr0.some(r=>r.video_url!=null&&!/^https:\/\//i.test(r.video_url))) return {data:null,error:{message:'check constraint violated'}};
   }
   if((t==='ai_usage'||t==='ai_summaries'||t==='ai_summary_usage')&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
-  if(t==='posture_ai_results'&&op!=='select'){
-    if(op==='insert'&&!isCoach&&arr.every(r=>r&&r.client_id===me)) {/* client INSERT allowed */}
-    else if(!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
-  }
-  if(t==='posture_submissions'&&!isCoach&&op!=='select'){
-    if(op==='insert'&&arr.some(r=>!r||r.client_id!==me||r.coach_confirmed===true||r.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
-    if(op==='update'&&(payload?.coach_confirmed===true||payload?.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
-    if(op==='delete') return {data:null,error:{message:'new row violates row-level security policy'}};
-  }
-  if(t==='monthly_reports'&&!isCoach&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='message_templates'&&!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
@@ -86,6 +76,16 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
   }
   if(t==='coach_broadcasts'&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   const arr=Array.isArray(payload)?payload:[payload];
+  if(t==='posture_ai_results'&&op!=='select'){
+    if(op==='insert'&&!isCoach&&arr.every(r=>r&&r.client_id===me)) {/* client INSERT allowed */}
+    else if(!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
+  if(t==='posture_submissions'&&!isCoach&&op!=='select'){
+    if(op==='insert'&&arr.some(r=>!r||r.client_id!==me||r.coach_confirmed===true||r.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(op==='update'&&(payload?.coach_confirmed===true||payload?.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(op==='delete') return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
+  if(t==='monthly_reports'&&!isCoach&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='calendar_feeds'&&op!=='select'){
     if(isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
     if((op==='insert'||op==='upsert')&&arr.some(r=>!r||r.client_id!==me)) return {data:null,error:{message:'new row violates row-level security policy'}};

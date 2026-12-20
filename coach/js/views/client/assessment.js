@@ -1,5 +1,6 @@
 // DINO-070 — Phía khách: Quay/chụp kiểm tra tư thế 4 bước (CHỈ gửi coach, KHÔNG hiển thị kết quả AI)
-import { render, $, esc, icon, toast, busy, clientTabs } from '../../ui.js';
+import { render, $, esc, icon, toast, busy } from '../../ui.js';
+import { clientTabs } from './home.js';
 import { exName, loadExercises } from '../../lib/exercises.js';
 import { warmupPlan, STEP_META } from '../../lib/prehab.js';
 import {
@@ -181,7 +182,7 @@ async function runPoseOnStepOverlay(step) {
     }).catch(() => {});
 
     const collectSample = async () => {
-      const lm = poseRunner?.getRawLandmarks?.() || null;
+      const lm = poseRunner?.getRawLandmarks?.() || (await poseRunner?.detectOnce?.()) || null;
       const { blob } = await compressFrameCanvas(videoEl);
       if (blob) samples.push({ blob, landmarks: lm });
     };
@@ -216,7 +217,7 @@ async function runPoseOnStepOverlay(step) {
           if (left <= 0) {
             clearInterval(recTimer); recTimer = null;
             countdownEl.hidden = true;
-            const lm = poseRunner?.getRawLandmarks?.() || null;
+            const lm = poseRunner?.getRawLandmarks?.() || (await poseRunner?.detectOnce?.()) || null;
             const { blob } = await compressFrameCanvas(videoEl);
             if (!blob) { finish(null); return; }
             finish({ key: step.key, blob, landmarks: lm, sampleLandmarks: lm ? [lm] : [] });

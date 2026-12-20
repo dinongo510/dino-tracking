@@ -109,7 +109,7 @@ test('DINO-062: sw.js bền vững, reset.html tĩnh, vercel.json no-store & v88
   assert.match(resetHtml, /Đã làm mới app/);
 
   const sw = readFileSync('coach/sw.js', 'utf8');
-  assert.ok(sw.includes("const VERSION = 'dcoach-v90'"));
+  assert.ok(sw.includes("const VERSION = 'dcoach-v91'"));
   assert.match(sw, /Promise\.allSettled/);
   const shellSlice = sw.slice(sw.indexOf('const SHELL ='), sw.indexOf('];'));
   assert.ok(!shellSlice.includes('/coach/reset.html'), 'reset.html không được đưa vào SHELL');
@@ -121,10 +121,10 @@ test('DINO-062: sw.js bền vững, reset.html tĩnh, vercel.json no-store & v88
   assert.ok(resetHdr && resetHdr.headers.some((x) => x.key === 'Cache-Control' && x.value.includes('no-store')));
 
   const ver = JSON.parse(readFileSync('coach/version.json', 'utf8'));
-  assert.equal(ver.version, 'v90');
+  assert.equal(ver.version, 'v91');
   assert.equal(ver.swVersion, RUNNING_SW_VERSION);
   assert.equal(ver.appVersion, RUNNING_APP_VERSION);
-  assert.equal(RUNNING_VERSION, 'v90');
+  assert.equal(RUNNING_VERSION, 'v91');
 
   // DINO-063: manifest.json đồng bộ scope/start_url/id = '/coach', bỏ orientation; push.js & inbox.js dùng '/coach'
   const mf = JSON.parse(readFileSync('coach/manifest.json', 'utf8'));
