@@ -12,6 +12,7 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='program_templates'||t==='message_templates')return row.coach_id===me;
   if(t==='ai_summaries')return prof?.role==='coach'&&DB.profiles.find(p=>p.id===row.client_id)?.coach_id===me;
   if(t==='ai_summary_usage')return prof?.role==='coach'&&row.coach_id===me;
+  if(t==='posture_ai_results')return prof?.role==='coach'&&DB.profiles.find(p=>p.id===row.client_id)?.coach_id===me;
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs'||t==='notifications')return row.user_id===me;
@@ -63,6 +64,15 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
     if(arr0.some(r=>r.video_url!=null&&!/^https:\/\//i.test(r.video_url))) return {data:null,error:{message:'check constraint violated'}};
   }
   if((t==='ai_usage'||t==='ai_summaries'||t==='ai_summary_usage')&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
+  if(t==='posture_ai_results'&&op!=='select'){
+    if(op==='insert'&&!isCoach&&arr.every(r=>r&&r.client_id===me)) {/* client INSERT allowed */}
+    else if(!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
+  if(t==='posture_submissions'&&!isCoach&&op!=='select'){
+    if(op==='insert'&&arr.some(r=>!r||r.client_id!==me||r.coach_confirmed===true||r.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(op==='update'&&(payload?.coach_confirmed===true||payload?.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
+    if(op==='delete') return {data:null,error:{message:'new row violates row-level security policy'}};
+  }
   if(t==='message_templates'&&!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};
@@ -148,11 +158,12 @@ function guardRow(t,n,o){const me=sess()?.user.id,coach=DB.profiles.find(p=>p.id
 // ---- Storage giả lập: lưu dataURL trong localStorage, áp luật thư mục đầu = client_id ----
 const SKEY='fakestore'; const store=()=>JSON.parse(localStorage.getItem(SKEY)||'{}'); const saveStore=(o)=>localStorage.setItem(SKEY,JSON.stringify(o));
 function canPath(path){if(!path||typeof path!=='string') return false; const me=sess()?.user.id; const cid=path.split('/')[0]; const c=DB.profiles.find(p=>p.id===cid); return cid===me||c?.coach_id===me;}
+const canStorageRead=(bucket,path)=>{if(!canPath(path)) return false; if(bucket==='posture_frames'){const me=sess()?.user.id; return DB.profiles.find(p=>p.id===me)?.role==='coach';} return true;};
 const toDataURL=(blob)=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});
 const storageApi={from:(bucket)=>({
   async upload(path,blob,opts){ if(!canPath(path)) return {error:{message:'new row violates row-level security policy'}}; const s=store(); if(s[path]&&!opts?.upsert) return {error:{message:'The resource already exists'}}; s[path]={type:blob.type,size:blob.size,data:await toDataURL(blob)}; saveStore(s); return {data:{path},error:null}; },
-  async createSignedUrls(paths){ const s=store(); return {data:paths.map(p=>({path:p,signedUrl:(canPath(p)&&s[p])?s[p].data:null,error:null})),error:null}; },
-  async remove(paths){ const s=store(); for(const p of paths){ if(!canPath(p)) return {error:{message:'denied'}}; delete s[p]; } saveStore(s); return {data:[],error:null}; },
+  async createSignedUrls(paths){ const s=store(); return {data:paths.map(p=>({path:p,signedUrl:(canStorageRead(bucket,p)&&s[p])?s[p].data:null,error:null})),error:null}; },
+  async remove(paths){ const s=store(); for(const p of paths){ if(!canStorageRead(bucket,p)) return {error:{message:'denied'}}; delete s[p]; } saveStore(s); return {data:[],error:null}; },
 })};
 const vnToday=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 const functionsApi={async invoke(name,opts={}){

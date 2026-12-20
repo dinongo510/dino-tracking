@@ -82,6 +82,7 @@ import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
 import { clientAiView } from './views/client/ai.js';
+import { clientAssessmentView } from './views/client/assessment.js';
 import { recipesView, recipeView } from './views/shared/recipes.js';
 import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initArtTheme } from './lib/art.js';
@@ -123,6 +124,7 @@ route('/coach/session/:id', coachSessionView, 'coach');
 route('/client/plan', clientPlanView, 'client');
 route('/client/session/:id', clientSessionView, 'auth');
 route('/client/ai', clientAiView, 'client'); // DINO-024
+route('/client/assessment', clientAssessmentView, 'client'); // DINO-070
 route('/coach/review/:id', coachReviewView, 'coach');
 route('/coach/alert/:id', coachAlertView, 'coach');
 route('/coach/inbox', coachInboxView, 'coach');

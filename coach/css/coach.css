@@ -3820,3 +3820,14 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 .tl-top strong { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface); }
+
+/* ---------- DINO-070: Đánh giá tư thế AI (chỉ coach xem kết quả) ---------- */
+.cam-shutter.is-recording .cam-shutter__ring { background: var(--a1, #e5293d); border-radius: 10px; transform: scale(.55); }
+.posture-ai-warn { border-color: var(--danger, #f87171) !important; }
+.posture-frames-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.posture-frame-card { display: flex; flex-direction: column; }
+.posture-frame-stage { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+.posture-frame-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.posture-lm-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.posture-metric-row { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); }
+.posture-metric-row .btn.is-on { background: var(--a1, #e5293d); color: #fff; border-color: var(--a1, #e5293d); }

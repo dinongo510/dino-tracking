@@ -41,6 +41,7 @@ const CLIENT_TABS = [
   ['nutrition', 'Dinh dưỡng'],
   ['checkin', 'Check-in'],
   ['progress', 'Tiến độ'],
+  ['assessment', 'Đánh giá'],
   ['profile', 'Hồ sơ'],
 ];
 const VALID_TABS = new Set(CLIENT_TABS.map(([k]) => k));
@@ -622,6 +623,21 @@ export async function coachClientView({ params, profile }) {
     await renderProgressPanel(panel, { params: { id }, profile, embedded: true });
   }
 
+  async function renderAssessmentTab() {
+    panel.innerHTML = skeleton('cards');
+    const { renderCoachAssessmentTab } = await import('./assessment.js');
+    if (activeTab !== 'assessment') return;
+    await renderCoachAssessmentTab({
+      panel,
+      client: c,
+      profile,
+      latestAssessment: a,
+      sessions: sessRes || [],
+      ohsaMeta: OHSA,
+      onConfirmed: () => coachClientView({ params: { id }, profile }),
+    });
+  }
+
   async function renderProfileTab() {
     panel.innerHTML = skeleton('cards');
     const flags = h ? deriveFlag(h) : [];
@@ -841,6 +857,7 @@ export async function coachClientView({ params, profile }) {
     if (activeTab === 'nutrition') return renderNutritionTab();
     if (activeTab === 'checkin') return renderCheckinTab();
     if (activeTab === 'progress') return renderProgressTab();
+    if (activeTab === 'assessment') return renderAssessmentTab();
     return renderProfileTab();
   }
 

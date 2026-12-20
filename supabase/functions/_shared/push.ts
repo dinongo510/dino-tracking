@@ -11,12 +11,15 @@ export const NOTIFICATION_RETENTION_DAYS = 90;
 export const PREF_BY_KIND: Record<string, string> = {
   coach_msg: 'coach_msg',
   new_plan: 'new_plan',
+  assessment_requested: 'new_plan',
+  assessment_confirmed: 'new_plan',
   morning: 'workout_reminder',
   checkin: 'checkin_reminder',
   client_msg: 'client_activity',
   delete_request: 'client_activity',
   session_done: 'client_activity',
   checkin_sent: 'client_activity',
+  assessment_submitted: 'client_activity',
 };
 
 export function prefColumnForKind(kind: string): string | null {

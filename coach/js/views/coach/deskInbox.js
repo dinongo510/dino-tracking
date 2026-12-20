@@ -19,6 +19,7 @@ export function inboxItems(D) {
   const logsByItem = D.sessionLogsMap || {};
   const slowSet = D.slowItemIds instanceof Set ? D.slowItemIds : new Set(D.slowItemIds || []);
 
+  for (const ps of D.pendingAssessments || []) push({ group: 'Đánh giá tư thế chờ xem', cat: 'urgent', key: `posture:${ps.id}`, clientId: ps.client_id, href: `#/coach/client/${ps.client_id}?tab=assessment`, client: D.name(ps.client_id), title: 'Đánh giá tư thế chờ xem', sub: `Gửi ngày ${dm(ps.created_at?.slice(0, 10))}`, level: 'high' });
   for (const m of D.aiFlagged || []) push({ group: 'Cảnh báo AI', cat: 'urgent', key: `ai:${m.id}`, clientId: m.client_id, href: `#/coach/client/${m.client_id}?tab=profile`, client: D.name(m.client_id), title: m.flag === 'jailbreak' ? 'Thử bẻ khóa AI' : 'Nội dung AI không an toàn', sub: String(m.content || '').slice(0, 80), level: 'high' });
   for (const a of D.alerts || []) push({ group: 'Cảnh báo', cat: 'urgent', key: `al:${a.id}`, alertId: a.id, clientId: a.client_id, href: `#/coach/alert/${a.id}`, client: D.name(a.client_id), title: KIND_VI[a.kind] || a.kind, sub: a.message, level: 'high' });
   for (const [sid, ms] of Object.entries(D.unread || {})) push({ group: 'Tin chưa đọc', cat: 'msg', key: `msg:${sid}`, clientId: ms[0].client_id, href: `#/coach/review/${sid}`, client: D.name(ms[0].client_id), title: D.S.get(sid)?.title || 'Buổi tập', sub: String(ms[ms.length - 1].body || '').slice(0, 80), count: ms.length, level: 'medium' });
