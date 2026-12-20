@@ -317,7 +317,18 @@ export function mountPushPanel({
   onBeforeInstallGuide = null,
 } = {}) {
   if (!stateEl || !bodyEl) return async () => {};
+  const appendBadgeNote = () => {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (bodyEl.querySelector('.push-badge-note')) return;
+    const p = document.createElement('p');
+    p.className = 'small muted push-badge-note';
+    p.style.margin = '6px 0 0';
+    p.textContent = 'Số trên biểu tượng cần cài app ra màn hình chính và bật thông báo; Android có thể chỉ hiện chấm.';
+    bodyEl.appendChild(p);
+  };
+
   const draw = async () => {
+    appendBadgeNote();
     const push = await import('./lib/push.js');
     let st;
     try {
@@ -332,6 +343,7 @@ export function mountPushPanel({
       bodyEl.innerHTML = `
         <p class="small muted" style="margin:0 0 8px">Trên iPhone/iPad (iOS 16.4+): bấm Chia sẻ → <strong>Thêm vào MH chính</strong> từ Safari trước khi bật thông báo đẩy.</p>
         <button type="button" class="btn small btn--ghost btn--block" id="${ids.guide}">Hướng dẫn cài app</button>`;
+      appendBadgeNote();
       bodyEl.querySelector(`#${ids.guide}`)?.addEventListener('click', async () => {
         onBeforeInstallGuide?.();
         const { openInstallGuideSheet } = await import('./lib/installGuide.js');
@@ -346,6 +358,7 @@ export function mountPushPanel({
       bodyEl.innerHTML = `
         <p class="small muted" style="margin:0 0 8px">${esc(push.explainPushError('denied'))}</p>
         <button type="button" class="btn small btn--ghost btn--block" id="${ids.retry}">Thử lại</button>`;
+      appendBadgeNote();
       bodyEl.querySelector(`#${ids.retry}`)?.addEventListener('click', () => draw());
       if (prefsEl) prefsEl.innerHTML = '';
       return;
@@ -359,6 +372,7 @@ export function mountPushPanel({
       bodyEl.innerHTML = `
         <p class="small muted" style="margin:0 0 8px">${esc(note)}</p>
         <button type="button" class="btn small btn--ghost btn--block" id="${ids.retry}">Thử lại</button>`;
+      appendBadgeNote();
       bodyEl.querySelector(`#${ids.retry}`)?.addEventListener('click', () => draw());
       if (prefsEl) prefsEl.innerHTML = '';
       return;
@@ -370,6 +384,7 @@ export function mountPushPanel({
         <button type="button" class="btn small ${st.subscribed ? 'btn--ghost' : 'btn--primary'}" id="${ids.toggle}" style="flex:1">${st.subscribed ? 'Tắt' : 'Bật thông báo'}</button>
         ${st.subscribed ? `<button type="button" class="btn small btn--primary" id="${ids.test}" style="flex:1">Gửi thông báo thử</button>` : ''}
       </div>
+      <p class="small muted push-badge-note" style="margin:6px 0 0">Số trên biểu tượng cần cài app ra màn hình chính và bật thông báo; Android có thể chỉ hiện chấm.</p>
       ${ids.msg ? `<div id="${ids.msg}" class="small" hidden></div>` : ''}`;
 
     bodyEl.querySelector(`#${ids.toggle}`)?.addEventListener('click', async (ev) => {

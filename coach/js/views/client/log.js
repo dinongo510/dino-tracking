@@ -15,7 +15,7 @@ import { tonnageEquivalent, distanceEquivalent, animateCounter } from '../../lib
 import { deductForSession } from '../../lib/ptDeduct.js';
 import { coachTabs } from '../coach/home.js';
 import { loadLogs, saveLog, flushPending, pendingCount, loadFeedback, saveFeedback, loadExerciseHistory } from '../../lib/logStore.js';
-import { computeProgression, stepForEquipment, fmtKgVi } from '../../lib/progression.js';
+import { computeProgression, stepForEquipment, fmtKgVi, lastSessionSet } from '../../lib/progression.js';
 import {
   voiceOn, setVoice, fsCountOn, setFsCount, fsMusicOn, setFsMusic,
   speak, unlockFsAudio, selectNextMusicTrack, syncFsMusic, stopFsMusic, playFsCues, cancelPendingCues,
@@ -652,9 +652,13 @@ export async function clientSessionView({ params, profile }) {
       <div class="small muted">${esc(itemSummary(it))}${it.note ? ' · ' + esc(it.note) : ''}</div>
       ${progHtml}
       <table class="set-tbl" style="width:100%;border-collapse:collapse;margin-top:4px"><thead>${head}</thead>
-      <tbody>${rowsOf[it.id].map((r) => rowHtml(kind, r, eqStep)).join('')}</tbody></table></div>`;
+      <tbody>${rowsOf[it.id].map((r) => {
+        const hist = historyByEx.get(ex?.id || it.exercise_id) || [];
+        const prevSet = kind === 'reps' && !fb?.completed ? lastSessionSet(hist, r.set_no) : null;
+        return rowHtml(kind, r, eqStep, prevSet);
+      }).join('')}</tbody></table></div>`;
   }
-  function rowHtml(kind, r, eqStep = 2.5) {
+  function rowHtml(kind, r, eqStep = 2.5, prevSessionSet = null) {
     const n = (k, w = 64, step = 'any', mode = 'numeric') => `<td><input class="input num" data-k="${k}" type="number" inputmode="${mode}" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
     if (kind === 'run' || kind === 'timed') {
       const cells = kind === 'run'
@@ -664,8 +668,17 @@ export async function clientSessionView({ params, profile }) {
         <td><button type="button" class="btn small ${r.done ? 'btn--primary' : ''}" data-done aria-label="Xong hiệp ${r.set_no}" style="min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center">${icon('check', 14)}</button></td></tr>`;
     }
     const rpeSel = `<select data-k="rpe" data-tour="log-set-rpe" class="num set-rpe" aria-label="RPE hiệp ${r.set_no}">${RPES.map((v) => `<option value="${v}"${r.rpe != null && Number(v) === Number(r.rpe) && v ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select>`;
-    const subRow = r.set_no > 1
-      ? `<div class="set-tr__sub"><button type="button" class="set-copy-btn" data-copy-prev data-tour="log-copy-prev" aria-label="Chép từ hiệp trước">= hiệp trước</button></div>`
+    const copyPrevBtn = r.set_no > 1
+      ? `<button type="button" class="set-copy-btn" data-copy-prev data-tour="log-copy-prev" aria-label="Chép từ hiệp trước">= hiệp trước</button>`
+      : '';
+    const lastHint = prevSessionSet
+      ? (prevSessionSet.load_kg != null ? `${fmtKgVi(prevSessionSet.load_kg)}×${prevSessionSet.reps ?? '–'}` : `${prevSessionSet.reps} rep`)
+      : '';
+    const copyLastBtn = prevSessionSet
+      ? `<button type="button" class="set-copy-btn set-copy-btn--last" data-copy-last data-last-kg="${prevSessionSet.load_kg ?? ''}" data-last-reps="${prevSessionSet.reps ?? ''}" aria-label="Chép tạ và rep buổi trước hiệp ${r.set_no}">= lần trước (${esc(lastHint)})</button>`
+      : '';
+    const subRow = (copyPrevBtn || copyLastBtn)
+      ? `<div class="set-tr__sub">${copyPrevBtn}${copyLastBtn}</div>`
       : '';
     return `<tr data-set="${r.set_no}" class="set-tr ${r.done ? 'row-done' : ''}"><td colspan="100%" class="set-tr__td">
       <div class="set-tr__main">
@@ -1297,6 +1310,22 @@ export async function clientSessionView({ params, profile }) {
       const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
       input.value = String(next);
       activeFocusLoad = next > 0 ? next : activeFocusLoad;
+      saveDraft();
+      persistActiveSession({}, tr);
+      return;
+    }
+    const copyLast = e.target.closest('[data-copy-last]');
+    if (copyLast) {
+      const tr = copyLast.closest('tr[data-set]');
+      if (!tr) return;
+      const kg = copyLast.dataset.lastKg;
+      const rp = copyLast.dataset.lastReps;
+      const loadEl = tr.querySelector('[data-k="load_kg"]');
+      const repsEl = tr.querySelector('[data-k="reps"]');
+      if (loadEl && kg !== '') loadEl.value = kg;
+      if (repsEl && rp !== '') repsEl.value = rp;
+      if (loadEl && Number(loadEl.value) > 0) activeFocusLoad = Number(loadEl.value);
+      haptic('light');
       saveDraft();
       persistActiveSession({}, tr);
       return;

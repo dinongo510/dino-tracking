@@ -82,6 +82,8 @@ import { dashView, clientDashView } from './views/shared/dashboard.js';
 import { toolsView } from './views/shared/tools.js';
 import { clientAdhocView } from './views/client/adhoc.js';
 import { clientAiView } from './views/client/ai.js';
+import { clientAssessmentView } from './views/client/assessment.js';
+import { coachMonthlyReportView, clientMonthlyReportsView } from './views/shared/monthlyReport.js';
 import { recipesView, recipeView } from './views/shared/recipes.js';
 import { achievementsView, clientAchievementsView } from './views/shared/achievements.js';
 import { initArtTheme } from './lib/art.js';
@@ -123,6 +125,9 @@ route('/coach/session/:id', coachSessionView, 'coach');
 route('/client/plan', clientPlanView, 'client');
 route('/client/session/:id', clientSessionView, 'auth');
 route('/client/ai', clientAiView, 'client'); // DINO-024
+route('/client/assessment', clientAssessmentView, 'client'); // DINO-070
+route('/coach/client/:id/report', coachMonthlyReportView, 'coach'); // DINO-072
+route('/client/reports', clientMonthlyReportsView, 'client'); // DINO-072
 route('/coach/review/:id', coachReviewView, 'coach');
 route('/coach/alert/:id', coachAlertView, 'coach');
 route('/coach/inbox', coachInboxView, 'coach');
@@ -179,7 +184,7 @@ addEventListener('dino:route-done', (e) => {
   }
 });
 addEventListener('online', () => flushPending().catch(() => {})); // hiệp ghi lúc mất mạng tự gửi khi có mạng
-const handlePushOpen = async ({ kind = null, refId = null, hash = null } = {}) => {
+const handlePushOpen = async ({ kind = null, refId = null, hash = null, refreshBadge = false } = {}) => {
   try {
     const s = await getSession();
     if (!s?.user?.id) return;
@@ -187,12 +192,32 @@ const handlePushOpen = async ({ kind = null, refId = null, hash = null } = {}) =
     if (!p?.id) return;
     const { openNotificationDetailFromPush } = await import('./lib/notifications.js');
     await openNotificationDetailFromPush(p, { kind, refId, hash });
+    if (refreshBadge) {
+      const { refreshAppBadgeForProfile } = await import('./lib/appBadge.js');
+      refreshAppBadgeForProfile(p).catch(() => {});
+    }
   } catch { /* */ }
 };
+const triggerAppBadgeRefresh = async () => {
+  try {
+    const s = await getSession();
+    const p = s?.user?.id ? await getProfile().catch(() => null) : null;
+    const { refreshAppBadgeForProfile } = await import('./lib/appBadge.js');
+    await refreshAppBadgeForProfile(p);
+  } catch { /* */ }
+};
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' || document.visibilityState === 'visible') {
+      triggerAppBadgeRefresh();
+    }
+  });
+}
+window.addEventListener('dino:badge-refresh', () => { triggerAppBadgeRefresh(); });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type === 'PUSH_NAVIGATE') {
-      handlePushOpen({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash || null });
+      handlePushOpen({ kind: e.data.kind || null, refId: e.data.refId || null, hash: e.data.hash || null, refreshBadge: Boolean(e.data.refreshBadge) });
     }
   });
   // DINO-062: Fallback nếu trang không có script bootstrap inline (vd test harness gọi app.js trực tiếp)

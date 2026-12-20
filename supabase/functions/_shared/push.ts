@@ -11,12 +11,16 @@ export const NOTIFICATION_RETENTION_DAYS = 90;
 export const PREF_BY_KIND: Record<string, string> = {
   coach_msg: 'coach_msg',
   new_plan: 'new_plan',
+  assessment_requested: 'new_plan',
+  assessment_confirmed: 'new_plan',
+  monthly_report: 'new_plan',
   morning: 'workout_reminder',
   checkin: 'checkin_reminder',
   client_msg: 'client_activity',
   delete_request: 'client_activity',
   session_done: 'client_activity',
   checkin_sent: 'client_activity',
+  assessment_submitted: 'client_activity',
 };
 
 export function prefColumnForKind(kind: string): string | null {
@@ -80,6 +84,9 @@ export interface PushPayloadInput {
   tag?: string;
   kind?: string;
   refId?: string | null;
+  badge?: number;
+  badgeDelta?: number;
+  badge_delta?: number;
 }
 
 export function normalizePushUrl(url?: string): string {
@@ -99,6 +106,14 @@ export function buildPushPayload(input: PushPayloadInput): PushPayloadInput {
   };
   if (input.kind) out.kind = String(input.kind).slice(0, 48);
   if (input.refId && isUuid(input.refId)) out.refId = input.refId.trim();
+  if (typeof input.badge === 'number' && Number.isFinite(input.badge)) {
+    out.badge = Math.max(0, Math.floor(input.badge));
+  } else {
+    const rawDelta = input.badgeDelta ?? input.badge_delta;
+    if (typeof rawDelta === 'number' && Number.isFinite(rawDelta) && rawDelta > 0) {
+      out.badge_delta = Math.floor(rawDelta);
+    }
+  }
   const enc = new TextEncoder();
   while (enc.encode(JSON.stringify(out)).length > MAX_PAYLOAD_BYTES && out.body.length > 10) {
     out.body = truncateText(out.body, Math.floor(out.body.length * 0.8));
@@ -218,6 +233,87 @@ export async function recordNotification(
   }
 }
 
+const COACH_BADGE_KINDS = new Set([
+  'client_msg',
+  'delete_request',
+  'session_done',
+  'checkin_sent',
+  'assessment_submitted',
+]);
+const CLIENT_BADGE_KINDS = new Set([
+  'coach_msg',
+  'new_plan',
+  'morning',
+  'checkin',
+  'coach_broadcast',
+  'assessment_confirmed',
+  'monthly_report',
+]);
+
+async function safeSelectList(promiseLike: Promise<{ data?: unknown[] | null; error?: unknown }>): Promise<unknown[]> {
+  try {
+    const res = await promiseLike;
+    return (!res?.error && Array.isArray(res?.data)) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * DINO-069: Tính badge (hoặc badge_delta: 1 nếu thiếu ngữ cảnh đầy đủ) để SW cập nhật cả khi app đóng.
+ */
+export async function computePushBadgeForRecipient(
+  service: ServiceClientLike,
+  userId: string,
+  kind: string,
+): Promise<{ badge?: number; badgeDelta?: number }> {
+  if (!userId || typeof service?.from !== 'function') return { badgeDelta: 1 };
+  let roleHint: 'coach' | 'client' | null = COACH_BADGE_KINDS.has(kind)
+    ? 'coach'
+    : (CLIENT_BADGE_KINDS.has(kind) ? 'client' : null);
+
+  if (!roleHint) {
+    const profs = await safeSelectList(service.from('profiles').select('id, role').eq('id', userId));
+    const p = profs[0] as { role?: string } | undefined;
+    roleHint = p?.role === 'coach' ? 'coach' : 'client';
+  }
+
+  if (roleHint === 'client') {
+    const today = vnDateISO();
+    const [sessions, unreadMsgs] = await Promise.all([
+      safeSelectList(service.from('sessions').select('id').eq('client_id', userId).eq('scheduled_on', today)),
+      safeSelectList(service.from('messages').select('id').eq('client_id', userId).neq('author_id', userId).is('read_at', null)),
+    ]);
+    const sIds = (sessions as { id?: string }[]).map((s) => s.id).filter(Boolean) as string[];
+    let hasTodayUnfinished = false;
+    if (sIds.length) {
+      const fbs = await safeSelectList(
+        service.from('session_feedback').select('session_id, completed').in('session_id', sIds),
+      ) as { session_id?: string; completed?: boolean }[];
+      const done = new Set(fbs.filter((f) => f.completed).map((f) => f.session_id));
+      hasTodayUnfinished = sIds.some((id) => !done.has(id));
+    }
+    const n = (hasTodayUnfinished || unreadMsgs.length > 0 || (kind && kind !== 'test_push')) ? 1 : 0;
+    return { badge: n };
+  }
+
+  try {
+    const [alerts, checkins, msgs, fbs] = await Promise.all([
+      safeSelectList(service.from('alerts').select('id, client_id').is('resolved_at', null)),
+      safeSelectList(service.from('weekly_checkins').select('id, client_id').is('coach_reply', null)),
+      safeSelectList(service.from('messages').select('context_id, client_id').neq('author_id', userId).is('read_at', null)),
+      safeSelectList(service.from('session_feedback').select('session_id, client_id').eq('coach_reviewed', false)),
+    ]);
+    const aCount = (alerts as { client_id?: string }[]).filter((a) => a.client_id !== userId).length;
+    const cCount = (checkins as { client_id?: string }[]).filter((c) => c.client_id !== userId).length;
+    const mThreads = new Set((msgs as { context_id?: string; client_id?: string }[]).filter((m) => m.client_id !== userId).map((m) => m.context_id || m.client_id)).size;
+    const fbCount = (fbs as { client_id?: string }[]).filter((f) => f.client_id !== userId).length;
+    const total = aCount + cCount + mThreads + fbCount;
+    if (total > 0) return { badge: total };
+  } catch { /* fallback below */ }
+  return { badgeDelta: 1 };
+}
+
 export async function sendToUser(
   service: ServiceClientLike,
   userId: string,
@@ -292,8 +388,12 @@ export async function sendToUser(
 
   const wp: WebPushLike = opts.webpush || webpush;
   wp.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+  const badgeInfo = (typeof payloadInput.badge === 'number' || typeof payloadInput.badgeDelta === 'number' || typeof payloadInput.badge_delta === 'number')
+    ? {}
+    : await computePushBadgeForRecipient(service, userId, opts.notificationKind || kind).catch(() => ({ badgeDelta: 1 }));
   const payloadStr = JSON.stringify(buildPushPayload({
     ...payloadInput,
+    ...badgeInfo,
     kind: payloadInput.kind || opts.notificationKind || kind,
     refId: payloadInput.refId !== undefined
       ? payloadInput.refId

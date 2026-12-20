@@ -276,7 +276,7 @@ export function classifyInboxData(D = {}) {
   const urgentClientGroups = groupSessionsByClient(urgentSessions, nameFn);
   const olderClientGroups = groupSessionsByClient(olderSessions, nameFn);
 
-  const urgentTopCount = (D.aiFlagged?.length || 0) + (D.alerts?.length || 0) + (D.backupDue ? 1 : 0);
+  const urgentTopCount = (D.aiFlagged?.length || 0) + (D.alerts?.length || 0) + (D.pendingAssessments?.length || 0) + (D.monthlyReportDue ? 1 : 0) + (D.backupDue ? 1 : 0);
   const msgCount = Object.keys(D.unread || {}).length + (D.other?.length || 0);
   const checkinCount = (D.cks || []).length;
   const sessionTotalCount = problemRecords.length;

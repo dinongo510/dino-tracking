@@ -2,11 +2,41 @@
 import { $, esc, toast, busy, fmtDate, confirmDelete, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { uploadClientImage, signedUrls, removeImages } from '../../lib/files.js';
-import { isDesktop } from '../../lib/desktop.js';
+import { openPhotoGuideSheet, hasSeenPhotoGuide } from '../../lib/photoGuide.js';
+import { openPhotoCameraOverlay } from '../../lib/photoCamera.js';
+import { computeAlignedCropStyles } from '../../lib/poseCheck.js';
 
 const ANGLES = [['front', 'Trước'], ['side', 'Nghiêng'], ['back', 'Sau']];
 const ANGLE_SLUG = { front: 'truoc', side: 'nghieng', back: 'sau' };
 const today = () => new Date().toISOString().slice(0, 10);
+
+export const PHOTO_CMP_MODE_KEY = 'dcoach_photo_cmp_mode';
+
+/** Đọc chế độ so sánh ảnh đã lưu ('side' mặc định | 'slider'). */
+export function readPhotoCmpMode(storage = globalThis.localStorage) {
+  try {
+    return storage?.getItem?.(PHOTO_CMP_MODE_KEY) === 'slider' ? 'slider' : 'side';
+  } catch {
+    return 'side';
+  }
+}
+
+/** Lưu chế độ so sánh ảnh vào localStorage. */
+export function writePhotoCmpMode(mode, storage = globalThis.localStorage) {
+  const val = mode === 'slider' ? 'slider' : 'side';
+  try { storage?.setItem?.(PHOTO_CMP_MODE_KEY, val); } catch { /* */ }
+  return val;
+}
+
+/** Tính % vị trí đường chia (0..100) từ tọa độ pointer clientX và khung hình chữ nhật. */
+export function calcSliderPercentFromClientX(clientX, rect) {
+  const w = Number(rect?.width);
+  const x = Number(clientX);
+  const left = Number(rect?.left) || 0;
+  if (!(w > 0) || !Number.isFinite(x)) return 50;
+  const pct = ((x - left) / w) * 100;
+  return Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
+}
 
 /** Tên file tải ảnh gốc không dấu: <ten-khach>_<goc>_<yyyy-mm-dd>.jpg */
 export function photoDownloadName(clientName = 'khach', angle = 'front', takenOn = '') {
@@ -29,8 +59,8 @@ function groupByDate(rows) {
   return Object.entries(g).sort((a, b) => (a[0] < b[0] ? 1 : -1)); // mới nhất trước
 }
 
-const img = (url, alt, idx = -1) => url
-  ? `<img src="${esc(url)}" alt="${esc(alt)}"${idx >= 0 ? ` data-photo-open="${idx}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2);cursor:zoom-in"` : ' loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--surface-2)"'}>`
+const img = (url, alt, idx = -1, extraStyle = '') => url
+  ? `<div style="width:100%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--surface-2)"><img src="${esc(url)}" alt="${esc(alt)}"${idx >= 0 ? ` data-photo-open="${idx}"` : ' loading="lazy"'} style="width:100%;height:100%;object-fit:cover;display:block;${idx >= 0 ? 'cursor:zoom-in;' : ''}${extraStyle}"></div>`
   : `<div class="small muted" style="aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px">Chưa có</div>`;
 
 function openPhotoViewer({ items, startIndex = 0, clientName = 'khach', urlMap = {} }) {
@@ -227,10 +257,32 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
     }
   }
 
+  // Ảnh mới nhất theo từng góc để phủ bóng mờ & căn vạch vai/hông khi chụp
+  const latestByAngle = {};
+  for (const r of rows) {
+    if (!latestByAngle[r.angle] && urls[r.storage_path]) {
+      latestByAngle[r.angle] = { url: urls[r.storage_path], landmarks: r.pose_landmarks || null, taken_on: r.taken_on };
+    }
+  }
+
+  const initialCmpMode = readPhotoCmpMode();
   el.innerHTML = `
-    <div class="row row--between"><h2>Ảnh tiến trình</h2><button class="btn small" id="addP">+ Chụp / tải ảnh</button></div>
+    <div class="row row--between" style="flex-wrap:wrap;gap:8px">
+      <div class="row" style="gap:6px;align-items:center">
+        <h2 style="margin:0">Ảnh tiến trình</h2>
+        <button type="button" class="btn btn--ghost small cam-help-btn" id="btnPhotoGuide" aria-label="Hướng dẫn chụp ảnh chuẩn">?</button>
+      </div>
+      <div class="row" style="gap:6px">
+        ${!isCoach ? `<button type="button" class="btn btn--primary small" id="btnPhotoCam">${icon('camera', 14)} Chụp bằng camera</button>` : ''}
+        <button type="button" class="btn small" id="addP">+ Chụp / tải ảnh</button>
+      </div>
+    </div>
     ${!groups.length ? '<div class="card"><p class="muted small">Chưa có ảnh. Mỗi giai đoạn chụp 3 góc: trước, nghiêng, sau.</p></div>' : `
-    ${dates.length >= 2 ? `<div class="card"><strong>So sánh</strong>
+    ${dates.length >= 2 ? `<div class="card"><div class="row row--between" style="gap:8px"><strong>So sánh</strong><button type="button" class="btn btn--ghost small" id="btnCmpAlign" hidden style="min-height:30px;font-size:12px">Đã căn</button></div>
+      <div class="seg photo-cmp-seg" id="cmpModeSeg" role="tablist" aria-label="Chế độ so sánh ảnh">
+        <button type="button" class="seg-btn${initialCmpMode === 'side' ? ' active' : ''}" role="tab" aria-selected="${initialCmpMode === 'side'}" data-cmp-mode="side">Cạnh nhau</button>
+        <button type="button" class="seg-btn${initialCmpMode === 'slider' ? ' active' : ''}" role="tab" aria-selected="${initialCmpMode === 'slider'}" data-cmp-mode="slider">Kéo so sánh</button>
+      </div>
       <div class="row" style="margin:8px 0">
         <select id="cmpA" style="flex:1">${dates.map((d) => `<option value="${d}"${d === d1 ? ' selected' : ''}>${fmtDate(d)}</option>`).join('')}</select>
         <span class="muted">↔</span>
@@ -251,35 +303,56 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
       <div class="row"><button type="button" class="btn btn--ghost" data-close>Hủy</button><button class="btn btn--primary" style="flex:1">Tải lên</button></div>
     </form></dialog>`;
 
-  // So sánh 2 mốc (phía coach mobile có thanh kéo before/after; desktop 2 ảnh cạnh nhau + bấm để phóng to)
+  // So sánh 2 mốc: mặc định "Cạnh nhau" (2 cột kể cả mobile 390px) hoặc "Kéo so sánh" (kéo trực tiếp trên ảnh); nhớ lựa chọn vào localStorage
+  let alignMode = true;
+  let cmpMode = initialCmpMode;
   const drawCmp = () => {
     const a = $('#cmpA', el)?.value, b = $('#cmpB', el)?.value;
     if (!a || !b) return;
     const A = Object.fromEntries(groups)[a] || {}, B = Object.fromEntries(groups)[b] || {};
-    const useSlider = isCoach && !isDesktop();
+    const useSlider = cmpMode === 'slider';
+    const aligns = Object.fromEntries(ANGLES.map(([k]) => [k, computeAlignedCropStyles(A[k]?.pose_landmarks, B[k]?.pose_landmarks)]));
+    const anyAligned = Object.values(aligns).some((x) => x.canAlign);
+    const alignBtn = $('#btnCmpAlign', el);
+    if (alignBtn) {
+      alignBtn.hidden = !anyAligned;
+      alignBtn.textContent = alignMode ? 'Đã căn' : 'Ảnh gốc';
+      alignBtn.setAttribute('aria-pressed', String(alignMode));
+    }
+    el.querySelectorAll('[data-cmp-mode]').forEach((btn) => {
+      const on = btn.dataset.cmpMode === cmpMode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
     $('#cmp', el).innerHTML = ANGLES.map(([k, l]) => {
       const ra = A[k], rb = B[k];
       const ua = ra && urls[ra.storage_path], ub = rb && urls[rb.storage_path];
       const ia = isCoach && ra && idxById.has(ra.id) ? idxById.get(ra.id) : -1;
       const ib = isCoach && rb && idxById.has(rb.id) ? idxById.get(rb.id) : -1;
+      const al = alignMode && aligns[k]?.canAlign ? aligns[k] : { styleA: '', styleB: '' };
       if (useSlider && ua && ub) {
         return `<div class="photo-cmp-head row row--between" style="margin:10px 0 4px">
           <span class="small muted">${l}: ${fmtDate(a)} ↔ ${fmtDate(b)}</span>
-          <button type="button" class="btn btn--ghost small" data-photo-open="${ib}" style="font-size:11px;min-height:28px">Phóng to</button>
+          ${ib >= 0 ? `<button type="button" class="btn btn--ghost small" data-photo-open="${ib}" style="font-size:11px;min-height:28px">Phóng to</button>` : ''}
         </div>
         <div class="photo-cmp-slider" data-cmp-slider>
-          <img class="photo-cmp-base" src="${esc(ub)}" alt="${esc(`${l} ${b}`)}">
+          <img class="photo-cmp-base" src="${esc(ub)}" alt="${esc(`${l} ${b}`)}" draggable="false" style="${al.styleB}">
           <div class="photo-cmp-top" style="clip-path:inset(0 50% 0 0)">
-            <img src="${esc(ua)}" alt="${esc(`${l} ${a}`)}">
+            <img src="${esc(ua)}" alt="${esc(`${l} ${a}`)}" draggable="false" style="${al.styleA}">
           </div>
-          <div class="photo-cmp-line" style="left:50%"></div>
+          <div class="photo-cmp-line" style="left:50%">
+            <span class="photo-cmp-handle" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M7.5 6L3.5 10L7.5 14M12.5 6L16.5 10L12.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
           <span class="photo-cmp-tag photo-cmp-tag--a">${esc(fmtDate(a))}</span>
           <span class="photo-cmp-tag photo-cmp-tag--b">${esc(fmtDate(b))}</span>
           <input class="photo-cmp-range" type="range" min="0" max="100" value="50" aria-label="Kéo so sánh ${esc(l)}">
         </div>`;
       }
       return `<p class="small muted" style="margin:8px 0 4px">${l}</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${img(ua, l + ' ' + a, ia)}${img(ub, l + ' ' + b, ib)}</div>`;
+        <div class="photo-cmp-side-grid">
+          <div class="photo-cmp-side-col">${img(ua, l + ' ' + a, ia, al.styleA)}<div class="photo-cmp-side-date small muted">${esc(fmtDate(a))}</div></div>
+          <div class="photo-cmp-side-col">${img(ub, l + ' ' + b, ib, al.styleB)}<div class="photo-cmp-side-date small muted">${esc(fmtDate(b))}</div></div>
+        </div>`;
     }).join('');
 
     if (useSlider) {
@@ -287,15 +360,64 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
         const range = box.querySelector('.photo-cmp-range');
         const top = box.querySelector('.photo-cmp-top');
         const line = box.querySelector('.photo-cmp-line');
-        const sync = () => {
-          const v = Number(range.value);
+        const setPct = (rawPct) => {
+          const v = Math.max(0, Math.min(100, Number(rawPct) || 0));
           top.style.clipPath = `inset(0 ${100 - v}% 0 0)`;
           line.style.left = `${v}%`;
+          if (range) range.value = String(Math.round(v));
         };
-        range?.addEventListener('input', sync);
+        range?.addEventListener('input', () => setPct(range.value));
+
+        let activeId = null;
+        let startX = 0;
+        let startY = 0;
+        let axis = null;
+
+        box.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          activeId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          axis = e.pointerType === 'touch' ? null : 'x';
+          if (e.pointerType !== 'touch') {
+            e.preventDefault();
+            try { box.setPointerCapture?.(e.pointerId); } catch { /* */ }
+            setPct(calcSliderPercentFromClientX(e.clientX, box.getBoundingClientRect()));
+          }
+        });
+        box.addEventListener('pointermove', (e) => {
+          if (activeId !== e.pointerId || axis === 'y') return;
+          if (axis === null) {
+            const dx = Math.abs(e.clientX - startX);
+            const dy = Math.abs(e.clientY - startY);
+            if (dx < 3 && dy < 3) return;
+            if (dy > dx) { axis = 'y'; return; }
+            axis = 'x';
+            try { box.setPointerCapture?.(e.pointerId); } catch { /* */ }
+          }
+          setPct(calcSliderPercentFromClientX(e.clientX, box.getBoundingClientRect()));
+        });
+        const endDrag = (e) => {
+          if (activeId !== e.pointerId) return;
+          if (e.type === 'pointerup' && axis === null && Math.hypot(e.clientX - startX, e.clientY - startY) < 8) {
+            setPct(calcSliderPercentFromClientX(e.clientX, box.getBoundingClientRect()));
+          }
+          try { if (box.hasPointerCapture?.(e.pointerId)) box.releasePointerCapture(e.pointerId); } catch { /* */ }
+          activeId = null;
+          axis = null;
+        };
+        box.addEventListener('pointerup', endDrag);
+        box.addEventListener('pointercancel', endDrag);
       });
     }
   };
+  el.querySelectorAll('[data-cmp-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cmpMode = writePhotoCmpMode(btn.dataset.cmpMode);
+      drawCmp();
+    });
+  });
+  $('#btnCmpAlign', el)?.addEventListener('click', () => { alignMode = !alignMode; drawCmp(); });
   $('#cmpA', el)?.addEventListener('change', drawCmp);
   $('#cmpB', el)?.addEventListener('change', drawCmp);
   drawCmp();
@@ -325,9 +447,38 @@ export async function renderPhotos(el, clientId, myId, opts = {}) {
     });
   }));
 
-  // Tải ảnh
+  // Tải ảnh & chụp camera
   const dlg = $('#dp', el), f = dlg.querySelector('form');
-  $('#addP', el).onclick = () => { f.reset(); f.taken_on.value = today(); ANGLES.forEach(([k]) => ($('#pv_' + k, el).textContent = '')); dlg.showModal(); };
+  const openFilePicker = () => {
+    f.reset();
+    f.taken_on.value = today();
+    ANGLES.forEach(([k]) => ($('#pv_' + k, el).textContent = ''));
+    dlg.showModal();
+  };
+  $('#addP', el).onclick = openFilePicker;
+  $('#btnPhotoGuide', el).onclick = () => openPhotoGuideSheet();
+  const camBtn = $('#btnPhotoCam', el);
+  if (camBtn) {
+    const startCamera = () => openPhotoCameraOverlay({
+      clientId,
+      latestByAngle,
+      onSaved: () => renderPhotos(el, clientId, myId, opts),
+      onFallbackFile: openFilePicker,
+    });
+    camBtn.onclick = () => {
+      // iOS Safari yêu cầu xin quyền cảm biến hướng ngay trong tap mở camera
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+      } catch { /* */ }
+      if (!hasSeenPhotoGuide()) {
+        openPhotoGuideSheet({ confirmLabel: 'Đã hiểu, mở camera', onConfirm: startCamera });
+      } else {
+        startCamera();
+      }
+    };
+  }
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
   f.querySelectorAll('input[type=file]').forEach((inp) => inp.addEventListener('change', () => {
     const file = inp.files[0];

@@ -1,7 +1,7 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v89';
-const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1']);
+const VERSION = 'dcoach-v91';
+const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1', 'dcoach-ml-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-pixel.css', '/coach/css/desktop.css', '/coach/css/fonts-pixel.css',
@@ -9,7 +9,7 @@ const SHELL = [
   '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/dinometric.js',
   '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js',
   '/coach/js/views/coach/client.js', '/coach/js/views/client/intake.js', '/coach/js/views/client/body.js',
-  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
+  '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/photoGuide.js', '/coach/js/lib/photoCamera.js', '/coach/js/lib/poseCheck.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
   '/coach/js/lib/plan.js', '/coach/js/lib/planStore.js', '/coach/js/lib/progMap.js', '/coach/js/views/coach/plan.js', '/coach/js/views/coach/progMapView.js', '/coach/js/views/coach/session.js', '/coach/js/views/client/plan.js', '/coach/js/views/client/adhoc.js',
   '/coach/js/lib/sessionLog.js', '/coach/js/lib/logStore.js', '/coach/js/lib/inboxModel.js', '/coach/js/views/client/log.js', '/coach/js/views/coach/review.js', '/coach/js/views/coach/alert.js', '/coach/js/views/coach/inbox.js', '/coach/js/views/shared/chat.js',
   '/coach/js/lib/nutrition.js', '/coach/js/lib/nutritionStore.js', '/coach/js/views/coach/nutrition.js', '/coach/js/views/coach/foods.js', '/coach/js/views/client/eat.js', '/coach/js/lib/theme.js',
@@ -26,7 +26,7 @@ const SHELL = [
   '/coach/js/lib/activeSession.js', // DINO-025a
   '/coach/js/lib/push.js', // DINO-025b
   '/coach/js/lib/progression.js', '/coach/js/lib/voice.js', '/coach/js/views/client/onboarding.js', // DINO-026
-  '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027
+  '/coach/js/lib/muscles.js', '/coach/js/lib/weekly.js', '/coach/js/lib/rings.js', '/coach/js/lib/shareCard.js', '/coach/js/views/shared/wrapped.js', // DINO-027 + DINO-065
   '/coach/js/lib/attention.js', '/coach/js/lib/templates.js', '/coach/js/lib/summary.js', // DINO-028
   '/coach/js/views/shared/shareSheet.js', '/coach/js/lib/ics.js', '/coach/js/lib/calendarStore.js', '/coach/js/views/client/calendarSheet.js',
   '/coach/js/lib/runSyncCard.js', '/coach/js/lib/watchLink.js', '/coach/js/lib/watchGuide.js', // DINO-029 + 029b + 040
@@ -38,6 +38,9 @@ const SHELL = [
   '/coach/js/lib/notifications.js', '/coach/js/lib/appUpdate.js', '/coach/js/lib/whatsNew.js', '/coach/js/views/coach/broadcast.js', // DINO-041
   '/coach/js/lib/scrollMemory.js', // DINO-043
   '/coach/js/lib/homeLayout.js', // DINO-044
+  '/coach/js/lib/appBadge.js', '/coach/js/lib/timeline.js', // DINO-068
+  '/coach/js/lib/postureAssess.js', '/coach/js/lib/postureStore.js', '/coach/js/views/client/assessment.js', '/coach/js/views/coach/assessment.js', // DINO-070
+  '/coach/js/lib/monthlyReport.js', '/coach/js/lib/monthlyReportStore.js', '/coach/js/views/shared/monthlyReport.js', // DINO-072
   '/coach/img/logo-pixel.svg', '/coach/img/logo-pixel-512.png',
   '/coach/media/dinomet-intro-poster.jpg',
   '/coach/fonts/vt323-vietnamese.woff2', '/coach/fonts/vt323-latin-ext.woff2', '/coach/fonts/vt323-latin.woff2',
@@ -131,6 +134,16 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/coach')) return;
   // DINO-062: trang tự cứu hộ luôn đi thẳng mạng, không cache
   if (url.pathname === '/coach/reset.html') return;
+  // DINO-067: MediaPipe WASM & model KHÔNG đưa vào SHELL — cache runtime riêng dcoach-ml-v1
+  if (url.pathname.startsWith('/coach/vendor/mediapipe/')) {
+    e.respondWith(
+      caches.open('dcoach-ml-v1').then((cache) => cache.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+        if (res.ok && res.status === 200) cache.put(e.request, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
   // DINO-047: /coach/media/ cache-first runtime vào dcoach-media-v1 (không xóa khi đổi SW); Range đi thẳng network cho Safari/iOS.
   if (url.pathname.startsWith('/coach/media/')) {
     if (e.request.headers.has('range')) return;
@@ -199,7 +212,33 @@ self.addEventListener('message', (e) => {
   }
 });
 
-// ---------- DINO-025b: Web Push ----------
+// ---------- DINO-025b + DINO-069: Web Push & App Badge khi app đóng ----------
+function applySwAppBadge(payload) {
+  try {
+    const reg = self.registration;
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const setFn = (reg && typeof reg.setAppBadge === 'function')
+      ? (n) => reg.setAppBadge(n)
+      : (nav && typeof nav.setAppBadge === 'function' ? (n) => nav.setAppBadge(n) : null);
+    const clrFn = (reg && typeof reg.clearAppBadge === 'function')
+      ? () => reg.clearAppBadge()
+      : (nav && typeof nav.clearAppBadge === 'function' ? () => nav.clearAppBadge() : null);
+
+    if (typeof payload?.badge === 'number' && Number.isFinite(payload.badge)) {
+      const n = Math.max(0, Math.floor(payload.badge));
+      if (n > 0 && setFn) return Promise.resolve(setFn(n)).catch(() => {});
+      if (n === 0 && clrFn) return Promise.resolve(clrFn()).catch(() => {});
+      if (n === 0 && setFn) return Promise.resolve(setFn(0)).catch(() => {});
+      return Promise.resolve();
+    }
+    const delta = payload?.badge_delta ?? payload?.badgeDelta;
+    if (typeof delta === 'number' && Number.isFinite(delta) && delta > 0 && setFn) {
+      return Promise.resolve(setFn(Math.max(1, Math.floor(delta)))).catch(() => {});
+    }
+  } catch { /* bỏ qua trên trình duyệt không hỗ trợ Badging API */ }
+  return Promise.resolve();
+}
+
 self.addEventListener('push', (e) => {
   let payload = {};
   try { payload = e.data ? e.data.json() : {}; } catch {
@@ -217,7 +256,9 @@ self.addEventListener('push', (e) => {
       refId: payload.refId ? String(payload.refId) : null,
     },
   };
-  e.waitUntil(self.registration.showNotification(title, options));
+  e.waitUntil(
+    applySwAppBadge(payload).then(() => self.registration.showNotification(title, options)),
+  );
 });
 
 self.addEventListener('notificationclick', (e) => {
@@ -242,7 +283,7 @@ self.addEventListener('notificationclick', (e) => {
         if (c.url && c.url.includes('/coach')) {
           if (typeof c.focus === 'function') await c.focus();
           if (targetHash && typeof c.postMessage === 'function') {
-            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash, kind: notifKind, refId: notifRefId });
+            c.postMessage({ type: 'PUSH_NAVIGATE', url: targetUrl, hash: targetHash, kind: notifKind, refId: notifRefId, refreshBadge: true });
           } else if (typeof c.navigate === 'function') {
             await c.navigate(fullTarget);
           }

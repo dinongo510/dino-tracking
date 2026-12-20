@@ -23,6 +23,7 @@ import {
   collectTodayDone, pickHomeHero, collectTodo,
   isStandaloneDisplay, isInstallTipDismissed, dismissInstallTip, shouldShowInstallTip,
 } from '../../lib/homeLayout.js';
+import { computeBadgeCount, updateAppBadge } from '../../lib/appBadge.js';
 
 import {
   shouldShowLegacyBanner, dismissLegacyBanner, startTour,
@@ -63,7 +64,7 @@ export async function clientHomeView({ profile }) {
   const now = new Date();
   const showWrapped = isWrappedCardWindow(now);
   const must = (r) => { if (r.error) throw r.error; return r.data; };
-  const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg] = await Promise.all([
+  const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg, postureSubs, sentReports] = await Promise.all([
     profile.coach_id ? db.from('profiles').select('full_name, avatar_path').eq('id', profile.coach_id).maybeSingle().then(async (r) => {
       const c = r.data;
       if (c?.avatar_path) {
@@ -82,6 +83,8 @@ export async function clientHomeView({ profile }) {
     db.from('nutrition_targets').select('kcal').eq('client_id', me).eq('status', 'approved').order('valid_from', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle().then((r) => r.data).catch(() => null),
     loadAdhocSessions(me, today, today).catch(() => []),
     getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
+    db.from('posture_submissions').select('id, status, coach_confirmed, confirmed_at').eq('client_id', me).order('created_at', { ascending: false }).limit(2).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+    db.from('monthly_reports').select('id, month_key, sent_at').eq('client_id', me).eq('status', 'sent').order('month_key', { ascending: false }).limit(1).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
   ]);
   const pk = await loadPackages(me).catch(() => ({ packages: [], usedById: {} }));
   const curPkg = currentPackage(pk.packages, pk.usedById, today), pkgSt = curPkg ? pkgStatus(curPkg, pk.usedById[curPkg.id] || 0, today) : null;
@@ -118,7 +121,40 @@ export async function clientHomeView({ profile }) {
 
   const eatenToday = checks.filter((c) => c.check_date === today).length;
   const msgs = Object.values(unread).flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const hasTodayUnfinishedSession = Boolean(hero?.session && (hero.kind === 'today' || hero.kind === 'adhoc'));
+  updateAppBadge(computeBadgeCount({ role: 'client', hasTodayUnfinishedSession, hasUnreadMessages: msgs.length > 0 }));
   const todos = collectTodo({ ciWeek, lastReply, msgs, showReport, curPhase, review, pkgSt, lockState: lk, curPkg });
+  const latestPosture = (postureSubs || [])[0];
+  if (latestPosture?.status === 'requested') {
+    todos.unshift({
+      id: 'posture_req',
+      icon: 'camera',
+      title: 'Kiểm tra tư thế',
+      sub: 'Coach yêu cầu quay/chụp 4 bước (~2 phút)',
+      href: '#/client/assessment',
+      urgent: true,
+      badge: 'Mới',
+    });
+  } else if (latestPosture?.coach_confirmed && (!latestPosture.confirmed_at || latestPosture.confirmed_at.slice(0, 10) >= addDays(today, -7))) {
+    todos.push({
+      id: 'posture_confirmed',
+      icon: 'check',
+      title: 'Kết quả đánh giá của coach',
+      sub: 'Xem kết luận & bài sửa tư thế gợi ý',
+      href: '#/client/assessment',
+    });
+  }
+  const latestMonthly = (sentReports || [])[0];
+  if (latestMonthly?.sent_at && latestMonthly.sent_at.slice(0, 10) >= addDays(today, -7)) {
+    todos.push({
+      id: 'monthly_report_new',
+      icon: 'calendar',
+      title: `Báo cáo tháng ${latestMonthly.month_key}`,
+      sub: 'Coach vừa gửi tổng kết tháng · chạm để xem & lưu PDF',
+      href: '#/client/reports',
+      badge: 'Mới',
+    });
+  }
   const hour = new Date().getHours();
   const hi = hour < 11 ? 'Chào buổi sáng,' : hour < 18 ? 'Chào buổi chiều,' : 'Chào buổi tối,';
   const dm = (iso) => `${DAY_VI[(new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

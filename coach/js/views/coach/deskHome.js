@@ -4,7 +4,8 @@
 import { esc, getInitials, icon, toast } from '../../ui.js';
 import { addDays, mondayOf, DAY_VI } from '../../lib/plan.js';
 import { fmtNum } from '../../lib/charts.js';
-import { vnDateISO } from '../../lib/weekly.js';
+import { vnDateISO, weekRings } from '../../lib/weekly.js';
+import { ringsSvg } from '../../lib/rings.js';
 import { isTypingTarget } from '../../lib/desktop.js';
 import { openChatSheet } from '../shared/chat.js';
 import { snoozeAttention } from '../../lib/attention.js';
@@ -278,15 +279,24 @@ const SORTS = {
   ci: (a, b) => (b.row.since ?? 9999) - (a.row.since ?? 9999),
 };
 
-/** Dữ liệu bảng: mỗi dòng kèm nhóm cảnh báo, điểm ưu tiên, dải chấm, góc nhìn */
-export function buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, today }) {
+/** Dữ liệu bảng: mỗi dòng kèm nhóm cảnh báo, điểm ưu tiên, dải chấm, 3 vòng tuần, góc nhìn */
+export function buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, checks = [], slotsByClient = {}, checkins = [], ringsByClient = null, today }) {
   const gBy = new Map(groups.map((g) => [g.clientId, g]));
   const needPlanSet = new Set(clientsNeedPlan({ rows, activatedIds, sess, today }).map((x) => x.clientId));
+  const curMon = mondayOf(today);
   return rows.map((row) => {
     const group = gBy.get(row.id) || null;
     const activated = activatedIds.has(row.id);
     const cl = clients.find((c) => c.id === row.id) || {};
     const score = group ? (LEVEL_W[group.level] || 1) * 100 + (group.reasons?.length || 0) * 10 + (group.topItem?.score || 0) / 100 : 0;
+    const ringsData = ringsByClient?.[row.id] || weekRings({
+      weekStart: curMon,
+      sessions: sess.filter((s) => s.client_id === row.id),
+      feedback: fb.filter((f) => f.client_id === row.id),
+      checks: checks.filter((c) => c.client_id === row.id),
+      slotsCount: slotsByClient[row.id] || 0,
+      checkins: checkins.filter((ci) => ci.client_id === row.id),
+    });
     return {
       row,
       group,
@@ -294,6 +304,7 @@ export function buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, l
       email: cl.email || '',
       score,
       dots: weekDots({ clientId: row.id, sess, fb, logs, today }),
+      ringsData,
       views: classify({ row, group, activated, logs, today, needPlanSet }),
     };
   });
@@ -380,7 +391,7 @@ function tableRowsHtml(list, seen, avatarMap, { view, selectedDate, sess, fb, to
       <td class="dk-c-name"><div class="dk-name">${avatarHtml(r, avatarMap)}<div><strong>${esc(r.name)}</strong><div class="dk-sub">${esc(MODE_VI[r.mode] || 'Online')}${r.status !== 'active' ? ' · ' + (r.status === 'paused' ? 'Tạm dừng' : 'Kết thúc') : ''}</div></div></div></td>
       ${dayCell}
       <td class="dk-c-phase">${r.phaseName ? `${esc(r.phaseName)}<div class="dk-sub">tuần ${r.week}/${r.weeks}</div>` : '<span class="dk-sub">Chưa có giai đoạn</span>'}</td>
-      <td class="dk-c-dots"><span class="dk-dots">${d.dots.map((x) => `<i class="dk-dot dk-dot--${x.st}" title="${esc(DAY_VI[(new Date(x.date + 'T00:00:00Z').getUTCDay() + 6) % 7])} ${dm(x.date)}: ${DOT_VI[x.st]}"></i>`).join('')}</span></td>
+      <td class="dk-c-rings" title="${esc(d.ringsData?.summaryText || '')}">${ringsSvg(d.ringsData?.rings || [], 34)}</td>
       <td class="dk-c-num ${pctCls(r.trainPct)}">${pct(r.trainPct)}</td>
       <td class="dk-c-num dk-c-eat ${pctCls(r.eatPct)}">${pct(r.eatPct)}</td>
       <td class="dk-c-num">${r.trend?.arrow ? `${r.trend.arrow}${r.trend.diff ? ' ' + fmtNum(Math.abs(r.trend.diff)) : ''}` : '—'}</td>
@@ -448,8 +459,8 @@ function pinnedSelfRowHtml(selfProfile) {
 }
 
 /** HTML khung bàn làm việc (bảng + khung bên phải trống, điền khi bind) */
-export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, alerts = [], checkins = [], avatarMap, today, selfProfile = null }) {
-  const data = buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, today });
+export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, checks = [], slotsByClient = {}, alerts = [], checkins = [], ringsByClient = null, avatarMap, today, selfProfile = null }) {
+  const data = buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, checks, slotsByClient, checkins, ringsByClient, today });
   const counts = Object.fromEntries(DESK_VIEWS.map((v) => [v.id, data.filter((d) => d.views[v.id]).length]));
   const metrics = computeDeskMetrics({ rows, activatedIds, sess, fb, alerts, checkins, today });
   const strip = buildWeekStrip({ sess, fb, today, weekOffset: 0 });
@@ -480,14 +491,14 @@ export function deskHomeHtml({ rows, clients, activatedIds, active, needAttentio
       <div class="dk-tablewrap">
         <table class="dk-table" data-tour="coach-client-list">
           <thead><tr id="dkHeadRow">
-            <th data-dk-sort="name">Khách</th><th class="dk-c-sess" hidden>Buổi</th><th class="dk-c-phase">Giai đoạn</th><th title="7 ngày gần nhất, cũ → mới">7 ngày</th>
+            <th data-dk-sort="name">Khách</th><th class="dk-c-sess" hidden>Buổi</th><th class="dk-c-phase">Giai đoạn</th><th title="3 vòng tuần: Tập · Ăn · Check-in">Tuần</th>
             <th data-dk-sort="train">Tập</th><th class="dk-c-eat" data-dk-sort="eat">Ăn</th><th>Cân</th><th data-dk-sort="ci">Check-in</th><th data-dk-sort="attn">Cần chú ý</th>
           </tr></thead>
           <tbody id="dkSelfBody">${pinnedSelfRowHtml(selfProfile)}</tbody>
           <tbody id="dkBody"></tbody>
         </table>
         <div class="dk-legend small muted">
-          <span><i class="dk-dot dk-dot--ok"></i>Đã tập</span><span><i class="dk-dot dk-dot--miss"></i>Bỏ buổi</span><span><i class="dk-dot dk-dot--today"></i>Hôm nay</span><span><i class="dk-dot dk-dot--extra"></i>Ngoài lịch</span><span><i class="dk-dot dk-dot--rest"></i>Nghỉ</span>
+          <span>3 vòng tuần: Tập · Ăn · Check-in</span>
           <span class="dk-keys">↑↓ chọn · Enter mở hồ sơ · Esc tổng quan · E đã xem · M nhắn tin</span>
         </div>
       </div>
@@ -498,12 +509,12 @@ export function deskHomeHtml({ rows, clients, activatedIds, active, needAttentio
 }
 
 /** Gắn sự kiện + vẽ bảng/khung phải. Dùng lại các nút có id giống trang điện thoại (home.js gắn sẵn). */
-export function bindDeskHome({ profile, clients, rows, getGroups, renderAction, avatarMap, sess, today, fb = [], logs = [], alerts = [], checkins = [], activatedIds: actIds = null }) {
+export function bindDeskHome({ profile, clients, rows, getGroups, renderAction, avatarMap, sess, today, fb = [], logs = [], checks = [], slotsByClient = {}, alerts = [], checkins = [], ringsByClient = null, activatedIds: actIds = null }) {
   const root = document.getElementById('deskHome');
   if (!root) return;
   const activatedIds = actIds || new Set(clients.filter((c) => c.activated_at).map((c) => c.id));
   const groupsNow = () => getGroups();
-  let data = buildDeskRows({ rows, clients, activatedIds, groups: groupsNow(), sess, fb, logs, today });
+  let data = buildDeskRows({ rows, clients, activatedIds, groups: groupsNow(), sess, fb, logs, checks, slotsByClient, checkins, ringsByClient, today });
   let view = JSON.parse(document.getElementById('dkData')?.textContent || '{}').view || 'all';
   let sort = ss.get(SORT_KEY, 'attn');
   if (!SORTS[sort]) sort = 'attn';
@@ -646,7 +657,7 @@ export function bindDeskHome({ profile, clients, rows, getGroups, renderAction, 
     drawTable();
   };
   const refreshData = () => {
-    data = buildDeskRows({ rows, clients, activatedIds, groups: groupsNow(), sess, fb, logs, today });
+    data = buildDeskRows({ rows, clients, activatedIds, groups: groupsNow(), sess, fb, logs, checks, slotsByClient, checkins, ringsByClient, today });
     const counts = Object.fromEntries(DESK_VIEWS.map((v) => [v.id, data.filter((d) => d.views[v.id]).length]));
     root.querySelectorAll('[data-dk-view]').forEach((b) => {
       const c = b.querySelector('.dk-count');

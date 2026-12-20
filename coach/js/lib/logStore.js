@@ -1,6 +1,7 @@
 // DINO-010 — Đọc/ghi phiếu buổi tập, phản hồi, tin nhắn (realtime), cảnh báo
 import { sb } from '../supabaseClient.js';
 import { queuePut, queueRead, queueDrop } from './sessionLog.js';
+import { emitBadgeRefresh } from './appBadge.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 const LOG_COLS = ['client_id', 'block_item_id', 'set_no', 'reps', 'load_kg', 'rpe', 'distance_m', 'duration_sec', 'avg_hr', 'done', 'exercise_id', 'swapped_from', 'swap_reason'];
@@ -59,6 +60,7 @@ export async function sendMessage(clientId, contextId, body, type = 'session') {
 export async function markRead(contextId, me) {
   const db = await sb();
   must(await db.from('messages').update({ read_at: new Date().toISOString() }).eq('context_id', contextId).neq('author_id', me).is('read_at', null));
+  emitBadgeRefresh();
 }
 /** Tin chưa đọc (người kia gửi) — theo buổi: { [session_id]: số tin } */
 export async function unreadBySession(me, clientId = null, type = 'session') {
@@ -109,6 +111,7 @@ export async function addAlerts(rows) {
 }
 export async function resolveAlert(id) {
   must(await (await sb()).from('alerts').update({ resolved_at: new Date().toISOString() }).eq('id', id));
+  emitBadgeRefresh();
 }
 
 /** Bài cùng tên ở buổi kế tiếp (sau ngày của buổi này) của khách */
@@ -209,6 +212,7 @@ export async function markReviewed(sessionId) {
       must(await db.from('session_feedback').insert({ session_id: sessionId, client_id: s.client_id, coach_reviewed: true, completed: false }));
     }
   }
+  emitBadgeRefresh();
 }
 export async function markSessionsReviewed(sessionIds = []) {
   const ids = [...new Set((sessionIds || []).filter(Boolean))];
@@ -227,4 +231,5 @@ export async function markSessionsReviewed(sessionIds = []) {
       }))));
     }
   }
+  emitBadgeRefresh();
 }

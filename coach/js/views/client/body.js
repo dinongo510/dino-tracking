@@ -203,6 +203,22 @@ export async function clientProfileView({ profile }) {
 
     <div class="list-group-label">Công cụ của bạn</div>
     <div class="card menu-card">
+      <a class="menu-row" href="#/client/assessment" id="btnClientAssessment">
+        <span class="menu-row__ico">${icon('camera', 18)}</span>
+        <span class="menu-row__main">
+          <span class="menu-row__title">Kiểm tra tư thế</span>
+          <span class="menu-row__sub">Quay/chụp 4 bước gửi Coach xem</span>
+        </span>
+        <span class="menu-row__chev">${icon('chevronRight', 16)}</span>
+      </a>
+      <a class="menu-row" href="#/client/reports" id="btnClientMonthlyReports">
+        <span class="menu-row__ico">${icon('calendar', 18)}</span>
+        <span class="menu-row__main">
+          <span class="menu-row__title">Báo cáo tháng</span>
+          <span class="menu-row__sub">Xem tổng kết tháng &amp; lưu PDF</span>
+        </span>
+        <span class="menu-row__chev">${icon('chevronRight', 16)}</span>
+      </a>
       <a class="menu-row" href="#/client/library" id="btnClientLib">
         <span class="menu-row__ico">${icon('book', 18)}</span>
         <span class="menu-row__main"><span class="menu-row__title">Kho bài tập cá nhân</span></span>

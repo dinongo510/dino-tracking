@@ -14,13 +14,16 @@ import {
   volumeByMuscle, runWeekly, adherenceWeekly, last7, toCsv, zipStore, exportName,
   frequencyMatrix14, personalRecords,
 } from '../../lib/dashboard.js';
-import { ANTERIOR_DATA, POSTERIOR_DATA } from '../../lib/bodymap.js';
-import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel } from '../../lib/muscles.js';
-import { vnDateISO, recentWeeks, computeWeeklySummary } from '../../lib/weekly.js';
+import { ANTERIOR_DATA, POSTERIOR_DATA, bodymapSvgHtml } from '../../lib/bodymap.js';
+import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel, suggestExercisesForMuscle } from '../../lib/muscles.js';
+import { getSkin, pixelLabel } from '../../lib/skin.js';
+import { sb } from '../../supabaseClient.js';
+import { uid } from '../../lib/plan.js';
+import { vnDateISO, recentWeeks, computeWeeklySummary, weekRings, buildHeatmap12Weeks } from '../../lib/weekly.js';
+import { ringsSummaryCardHtml, heatmap12Html, bindHeatmap12 } from '../../lib/rings.js';
 import { openWrappedStory } from './wrapped.js';
 import { dashData, saveTracked, exportTables } from '../../lib/dashboardStore.js';
 import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
-import { pixelLabel } from '../../lib/skin.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
@@ -73,6 +76,24 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
   const now = new Date();
   const weeks8 = recentWeeks(now, 8);
+  const curWeekRings = weekRings({
+    weekStart: weeks8[0].weekStart,
+    now,
+    sessions: D.weeklySessions || D.sessions,
+    feedback: D.feedback,
+    doneIds: D.doneIds,
+    checks: D.checks,
+    slotsCount: D.slotsCount,
+    checkins: D.checkins || (D.lastCheckin ? [D.lastCheckin] : []),
+  });
+  const hm12 = buildHeatmap12Weeks({
+    sessions: D.weeklySessions || D.sessions,
+    feedback: D.feedback,
+    doneIds: D.doneIds,
+    logs: D.logs,
+    items: D.items,
+    now,
+  });
   const liftedIds = liftedExercises(rows).filter((id) => exById.has(id));
   const autoIds = autoTracked(rows).filter((id) => exById.has(id));
   const defaultEx = (D.tracked.find((id) => liftedIds.includes(id)) || autoIds[0] || liftedIds[0] || '');
@@ -87,10 +108,14 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
 
   put(`
     ${embedded ? (coach ? '<div class="row row--between no-print" style="margin-bottom:8px"><h2 style="margin:0">Tiến độ &amp; biểu đồ</h2><button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button></div>' : '')
-      : `<div class="row row--between no-print" style="margin-bottom:8px">${coach ? `<a class="btn btn--ghost small" href="#/coach/client/${D.client.id}">← Quay lại hồ sơ khách${D.client.full_name ? ` · ${esc(D.client.full_name)}` : ''}</a>` : `<a href="#/client/body">← Cơ thể</a>`}
+      : `<div class="row row--between no-print" style="margin-bottom:8px">${coach ? `<a class="btn btn--ghost small" href="#/coach/client/${D.client.id}">← Quay lại hồ sơ khách${D.client.full_name ? ` · ${esc(D.client.full_name)}` : ''}</a>` : `<a href="#/client/body">← Cơ thể</a><a class="btn btn--ghost small" href="#/client/reports" id="btnDashReports">Báo cáo tháng</a>`}
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
+    <div id="dashTopRingsHost" class="stack" style="gap:12px;margin-bottom:12px">
+      ${ringsSummaryCardHtml({ ringsData: curWeekRings, size: 104 })}
+      ${heatmap12Html({ grid: hm12 })}
+    </div>
     <div class="tiles" data-tour="dash-tiles"${!D.logs.length && !D.measurements.length && !D.lastCheckin ? ' data-tour-empty="1"' : ''}>
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
@@ -101,6 +126,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       <span class="small" style="flex:1">${esc(D.alerts.slice(0, 2).map((a) => a.message).join(' · '))}</span><span>→</span></a>` : ''}
     <div class="chips no-print" role="group" aria-label="Khoảng thời gian">${Object.entries(RANGE_VI).map(([k, v]) => `<button class="chip" data-range="${k}" aria-pressed="${k === RANGE}">${v}</button>`).join('')}</div>
     <div id="charts"></div>
+    <div id="timelineHost"></div>
     <dialog id="dlg"><form id="tf" method="dialog"><h2>Bài theo dõi sức mạnh</h2>
       <p class="small muted">Chọn 3–5 bài chính. Chưa chọn thì app tự lấy 3 bài khách tập nhiều nhất.</p>
       <div id="tl" class="stack" style="max-height:50vh;overflow:auto"></div>
@@ -169,31 +195,11 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         <div class="row" style="justify-content:space-around;gap:12px;margin:14px 0 8px;text-align:center" id="bodymapContainer">
           <div style="flex:1;max-width:190px">
             <div class="small muted" style="margin-bottom:6px;font-weight:600">MẶT TRƯỚC</div>
-            <svg id="svgAnterior" viewBox="0 0 1000 2220" role="img" aria-label="Sơ đồ nhóm cơ mặt trước" style="width:100%;max-height:260px;overflow:visible">
-              ${ANTERIOR_DATA.map((item) => item.svgPoints.map((pts) => `
-                <polygon
-                  class="${bodymapPolyClass(item.muscle, weekMuscles.byMuscle, false)}"
-                  data-muscle="${item.muscle === 'trapezius' ? 'traps' : item.muscle}"
-                  data-muscle-raw="${item.muscle}"
-                  points="${pts}"
-                  style="${bodymapPolyInlineStyle(item.muscle, weekMuscles.byMuscle, false)}"
-                />
-              `).join('')).join('')}
-            </svg>
+            ${bodymapSvgHtml({ side: 'front', byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: getSkin(), uidPrefix: 'bmf' })}
           </div>
           <div style="flex:1;max-width:190px">
             <div class="small muted" style="margin-bottom:6px;font-weight:600">MẶT SAU</div>
-            <svg id="svgPosterior" viewBox="0 0 1000 2220" role="img" aria-label="Sơ đồ nhóm cơ mặt sau" style="width:100%;max-height:260px;overflow:visible">
-              ${POSTERIOR_DATA.map((item) => item.svgPoints.map((pts) => `
-                <polygon
-                  class="${bodymapPolyClass(item.muscle, weekMuscles.byMuscle, false)}"
-                  data-muscle="${item.muscle === 'trapezius' ? 'traps' : item.muscle}"
-                  data-muscle-raw="${item.muscle}"
-                  points="${pts}"
-                  style="${bodymapPolyInlineStyle(item.muscle, weekMuscles.byMuscle, false)}"
-                />
-              `).join('')).join('')}
-            </svg>
+            ${bodymapSvgHtml({ side: 'back', byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: getSkin(), uidPrefix: 'bmb' })}
           </div>
         </div>
         <div id="activeMuscleExercises" class="muscle-ex-box small" hidden></div>
@@ -410,16 +416,135 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       document.querySelectorAll('.muscle-poly').forEach((el) => {
         const raw = el.dataset.muscleRaw || el.dataset.muscle;
         const isSel = !!slug && (canonicalBodymapSlug(raw) === canonicalBodymapSlug(slug));
-        el.setAttribute('class', bodymapPolyClass(raw, weekMuscles.byMuscle, isSel));
-        el.setAttribute('style', bodymapPolyInlineStyle(raw, weekMuscles.byMuscle, isSel));
+        el.setAttribute('class', bodymapPolyClass(raw, weekMuscles.byMuscle, isSel) + (el.classList.contains('is-decor') ? ' is-decor' : ''));
+        if (getSkin() === 'pixel') {
+          el.setAttribute('style', bodymapPolyInlineStyle(raw, weekMuscles.byMuscle, isSel));
+        } else {
+          const mKey = canonicalBodymapSlug(raw);
+          const lvl = weeklySetLevel(weekMuscles.byMuscle?.[mKey]?.sets || 0);
+          const uidPrefix = el.closest('#svgAnterior') ? 'bmf' : 'bmb';
+          const strokeCss = isSel
+            ? 'stroke:var(--tint);stroke-width:10;'
+            : (lvl === 0 ? 'stroke:rgba(224,228,240,0.54);stroke-width:3.5;' : `stroke:hsl(var(--h, 355) ${lvl === 3 ? '95% 76%' : lvl === 2 ? '85% 66%' : '65% 58%'} / 0.9);stroke-width:${lvl === 3 ? '4.5' : '3.5'};`);
+          el.setAttribute('style', `fill:url(#${uidPrefix}_g${el.classList.contains('is-decor') ? 0 : lvl});${strokeCss}`);
+        }
       });
     };
 
-    document.querySelectorAll('.muscle-poly').forEach((poly) => {
+    const openMuscleSheet = (slug) => {
+      const mKey = canonicalBodymapSlug(slug);
+      if (!mKey || mKey === 'head' || mKey === 'knees') return;
+      document.getElementById('muscleDetailOverlay')?.remove();
+      const info = weekMuscles.byMuscle[mKey];
+      const count = info?.sets || 0;
+      const mLabel = muscleLabel(mKey);
+      const exItems = info?.exercises || [];
+      const doneIdsSet = new Set(exItems.map((x) => x.id));
+      const suggestions = suggestExercisesForMuscle(mKey, exList, 3, doneIdsSet);
+      const summaryLine = exItems.length
+        ? `Tuần này: ${count} hiệp · bài: ${exItems.map((e) => `${getExName(exById.get(e.id)) || e.name} (${e.sets})`).join(', ')}`
+        : `Tuần này: ${count} hiệp · Chưa có bài tập cho nhóm cơ này.`;
+      const targetSessions = (D.weeklySessions || D.sessions || [])
+        .filter((s) => s.scheduled_on && !D.doneIds.has(s.id))
+        .sort((a, b) => String(a.scheduled_on).localeCompare(String(b.scheduled_on)))
+        .slice(0, 8);
+
+      const ov = document.createElement('div');
+      ov.id = 'muscleDetailOverlay';
+      ov.className = 'tools-overlay share-sheet-overlay muscle-sheet-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'false');
+      ov.setAttribute('aria-label', mLabel);
+      ov.innerHTML = `
+        <div class="tools-overlay__panel">
+          <div class="sheet-handle"></div>
+          <div class="row row--between" style="flex:none;margin-bottom:6px">
+            <strong style="font-size:16.5px">${esc(mLabel)}</strong>
+            <button type="button" class="btn btn--ghost small" id="btnMuscleClose" aria-label="Đóng">${icon('close', 18)}</button>
+          </div>
+          <div class="tools-sheet__body stack" style="gap:10px">
+            <p class="small" id="muscleSheetSummary" style="margin:0">${esc(summaryLine)}</p>
+            ${coach && targetSessions.length ? `
+              <label class="field" style="margin:0">
+                <span class="small muted">Buổi đích khi thêm bài</span>
+                <select class="input" id="muscleTargetSession">
+                  ${targetSessions.map((s) => `<option value="${esc(s.id)}">${esc(s.title || 'Buổi tập')} (${dm(s.scheduled_on)})</option>`).join('')}
+                </select>
+              </label>` : ''}
+            <div>
+              <div class="small muted" style="margin-bottom:6px;font-weight:600">Bài tập gợi ý cho ${esc(mLabel)}</div>
+              ${suggestions.length ? `<div class="stack" style="gap:8px">${suggestions.map((ex) => `
+                <div class="card" style="margin:0;padding:10px">
+                  <div class="row row--between" style="gap:8px;align-items:center">
+                    <div style="min-width:0;flex:1">
+                      <a href="#/exercise/${esc(ex.id)}" data-muscle-ex-link style="font-weight:600;color:var(--text);text-decoration:none">${esc(getExName(ex))}</a>
+                      <div class="small muted">${esc((ex.equipment || []).join(', ') || ex.category || '')}</div>
+                    </div>
+                    ${coach ? (targetSessions.length
+                      ? `<button type="button" class="btn btn--primary small" data-add-muscle-ex="${esc(ex.id)}">Thêm vào buổi</button>`
+                      : `<a class="btn btn--ghost small" href="#/coach/client/${esc(D.client.id)}/plan" data-muscle-ex-link>Mở giáo án</a>`) : ''}
+                  </div>
+                </div>`).join('')}</div>` : '<p class="small muted" style="margin:0">Chưa có bài gợi ý phù hợp trong thư viện.</p>'}
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(ov);
+      const closeOv = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = (ev) => { if (ev.key === 'Escape') { closeOv(); updateMuscleSelection(null); } };
+      document.addEventListener('keydown', onKey);
+      window.addEventListener('dino:route-leave', closeOv, { once: true });
+      ov.querySelector('#btnMuscleClose').onclick = () => { closeOv(); updateMuscleSelection(null); };
+      ov.querySelectorAll('[data-muscle-ex-link]').forEach((a) => { a.onclick = closeOv; });
+
+      if (coach && targetSessions.length) {
+        ov.querySelectorAll('[data-add-muscle-ex]').forEach((btn) => {
+          btn.onclick = async () => {
+            const exId = btn.dataset.addMuscleEx;
+            const sessId = ov.querySelector('#muscleTargetSession')?.value;
+            if (!sessId || !exId) return;
+            await busy(btn, async () => {
+              try {
+                const db = await sb();
+                const { data: blks } = await db.from('session_blocks').select('id, order_no').eq('session_id', sessId).order('order_no');
+                let blkId = blks?.[0]?.id;
+                if (!blkId) {
+                  blkId = uid();
+                  const { error: eBlk } = await db.from('session_blocks').insert({ id: blkId, client_id: D.client.id, session_id: sessId, order_no: 1, block_type: 'straight', label: 'A' });
+                  if (eBlk) throw eBlk;
+                }
+                const { data: existingIts } = await db.from('block_items').select('order_no').eq('block_id', blkId);
+                const maxOrd = (existingIts || []).reduce((m, x) => Math.max(m, Number(x.order_no) || 0), 0);
+                const { error: eItem } = await db.from('block_items').insert({
+                  id: uid(),
+                  client_id: D.client.id,
+                  block_id: blkId,
+                  exercise_id: exId,
+                  order_no: maxOrd + 1,
+                  sets: 3,
+                  reps_min: 8,
+                  reps_max: 12,
+                  rest_sec: 90,
+                  progression_rule: { type: 'none' },
+                });
+                if (eItem) throw eItem;
+                btn.textContent = 'Đã thêm';
+                btn.disabled = true;
+                toast(`Đã thêm ${getExName(exById.get(exId))} vào buổi.`);
+              } catch (err) {
+                toast(viError(err), 'error');
+              }
+            });
+          };
+        });
+      }
+    };
+
+    document.querySelectorAll('.muscle-poly:not(.is-decor)').forEach((poly) => {
       poly.onclick = (e) => {
         e.stopPropagation();
         const m = poly.dataset.muscleRaw || poly.dataset.muscle;
-        updateMuscleSelection(selectedMuscle && canonicalBodymapSlug(selectedMuscle) === canonicalBodymapSlug(m) ? null : m);
+        updateMuscleSelection(m);
+        openMuscleSheet(m);
       };
     });
 
@@ -427,6 +552,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
     if (cardHeatmap) {
       cardHeatmap.onclick = (e) => {
         if (!e.target.closest('.muscle-poly') && !e.target.closest('#activeMuscleExercises')) {
+          document.getElementById('muscleDetailOverlay')?.remove();
           updateMuscleSelection(null);
         }
       };
@@ -434,7 +560,23 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
   };
 
   document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; draw(); }));
+  bindHeatmap12(hostEl || document, hm12);
   draw();
+  const tlHost = q('#timelineHost');
+  if (tlHost) {
+    import('../../lib/timeline.js').then(({ mountTimeline }) => {
+      mountTimeline({
+        host: tlHost,
+        clientId: D.client.id,
+        prs: personalRecords(rows, exById, today),
+        phases: D.phases,
+        measurements: D.measurements,
+        scans: D.scans,
+        checkins: D.checkins || (D.lastCheckin ? [D.lastCheckin] : []),
+        achievements: D.achievements,
+      }).catch(() => {});
+    }).catch(() => {});
+  }
   if (!coach && !embedded) {
     import('../../lib/tour.js').then(async ({ maybeRenderScreenHint }) => {
       await import('../../lib/tourSteps.js');

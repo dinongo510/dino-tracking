@@ -8,6 +8,10 @@ export const ALLOWED_KINDS = new Set([
   'checkin_sent',
   'coach_broadcast',
   'test_push',
+  'assessment_submitted',
+  'assessment_requested',
+  'assessment_confirmed',
+  'monthly_report',
 ]);
 
 export function shortNameVi(fullName?: string | null): string {
@@ -229,6 +233,83 @@ export async function resolveNotification(
         body: trimMsg(bc.body, 95) || 'Bạn có thông báo mới.',
         url: '/coach/#/client',
         tag: `coach-broadcast-${bc.id}`,
+      },
+    };
+  }
+
+  if (kind === 'assessment_submitted') {
+    const { data: sub } = await userClient
+      .from('posture_submissions')
+      .select('id, client_id')
+      .eq('id', refId)
+      .maybeSingle();
+    if (!sub || sub.client_id !== callerId) return { ok: false, status: 403, error: 'forbidden' };
+    const { data: clientProf } = await userClient
+      .from('profiles')
+      .select('id, full_name, coach_id')
+      .eq('id', sub.client_id)
+      .maybeSingle();
+    if (!clientProf?.coach_id || clientProf.coach_id === callerId) return { ok: false, status: 403, error: 'forbidden' };
+    return {
+      ok: true,
+      recipientId: clientProf.coach_id,
+      notificationRefId: sub.id,
+      payload: {
+        title: 'Đánh giá tư thế chờ xem',
+        body: `${shortNameVi(clientProf.full_name)} vừa gửi bài kiểm tra tư thế.`,
+        url: `/coach/#/coach/client/${sub.client_id}?tab=assessment`,
+        tag: `assess-sub-${sub.id}`,
+      },
+    };
+  }
+
+  if (kind === 'assessment_requested' || kind === 'assessment_confirmed') {
+    if (caller.role !== 'coach') return { ok: false, status: 403, error: 'forbidden' };
+    const { data: sub } = await userClient
+      .from('posture_submissions')
+      .select('id, client_id')
+      .eq('id', refId)
+      .maybeSingle();
+    if (!sub || !sub.client_id || sub.client_id === callerId) return { ok: false, status: 403, error: 'forbidden' };
+    return {
+      ok: true,
+      recipientId: sub.client_id,
+      notificationRefId: sub.id,
+      payload: kind === 'assessment_requested'
+        ? {
+            title: 'Yêu cầu kiểm tra tư thế',
+            body: 'Coach mời bạn quay/chụp 4 bước kiểm tra tư thế (~2 phút).',
+            url: '/coach/#/client/assessment',
+            tag: `assess-req-${sub.id}`,
+          }
+        : {
+            title: 'Kết quả đánh giá tư thế',
+            body: 'Coach đã xác nhận đánh giá và gửi gợi ý bài sửa tư thế cho bạn.',
+            url: '/coach/#/client/assessment',
+            tag: `assess-ok-${sub.id}`,
+          },
+    };
+  }
+
+  if (kind === 'monthly_report') {
+    if (caller.role !== 'coach') return { ok: false, status: 403, error: 'forbidden' };
+    const { data: rep } = await userClient
+      .from('monthly_reports')
+      .select('id, client_id, month_key, status')
+      .eq('id', refId)
+      .maybeSingle();
+    if (!rep || rep.status !== 'sent' || !rep.client_id || rep.client_id === callerId) {
+      return { ok: false, status: 403, error: 'forbidden' };
+    }
+    return {
+      ok: true,
+      recipientId: rep.client_id,
+      notificationRefId: rep.id,
+      payload: {
+        title: `Báo cáo tháng ${rep.month_key}`,
+        body: 'Coach vừa gửi tổng kết tháng & mục tiêu tháng tới cho bạn.',
+        url: '/coach/#/client/reports',
+        tag: `monthly-rep-${rep.id}`,
       },
     };
   }

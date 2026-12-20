@@ -2,6 +2,7 @@
 import { sb } from '../supabaseClient.js';
 import { esc, icon, toast } from '../ui.js';
 import { go } from '../router.js';
+import { emitBadgeRefresh } from './appBadge.js';
 
 export const DEDUP_WINDOW_MS = 10 * 60 * 1000;
 export const POLL_INTERVAL_MS = 60 * 1000;
@@ -292,6 +293,7 @@ export async function markNotificationRead(id, userId = activeUserId) {
   if (userId) q = q.eq('user_id', userId);
   const { error } = await q;
   if (error) throw error;
+  emitBadgeRefresh();
 }
 
 export async function markAllNotificationsRead(userId = activeUserId) {
@@ -305,6 +307,7 @@ export async function markAllNotificationsRead(userId = activeUserId) {
     .is('read_at', null);
   if (error) throw error;
   setCachedUnreadCount(0);
+  emitBadgeRefresh();
 }
 
 export async function markNotificationReadByPush({ userId = activeUserId, kind = null, refId = null, hash = null } = {}) {
