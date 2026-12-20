@@ -10,6 +10,7 @@ import { openAlerts, addAlerts, resolveAlert, unreadBySession, markSessionsRevie
 import { unrepliedCheckins } from '../../lib/checkinStore.js';
 import { isSundayBackupDue, exportCoachBackupJson, triggerBackupDownload, markBackupDone, getLastBackupAt, formatBackupStatus } from '../../lib/backup.js';
 import { classifyInboxData, readInboxFilter, saveInboxFilter, formatFlagChips, computeSlowItemIds } from '../../lib/inboxModel.js';
+import { checkMonthlyReminderForCoach } from '../../lib/monthlyReportStore.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -77,6 +78,7 @@ export async function collectInbox(profile) {
   const unread = filterByClient(unreadRaw);
   const aiFlagged = (aiFlaggedRaw || []).filter((m) => m.client_id !== profile.id && m.flag);
   const pendingAssessments = (pendingAssessRaw || []).filter((r) => r.client_id && r.client_id !== profile.id);
+  const monthlyReportDue = await checkMonthlyReminderForCoach(profile.id, clients).catch(() => null);
   const backupDue = isSundayBackupDue();
 
   const adhocCandidates = (adhocRaw || []).filter((s) => s.client_id !== profile.id);
@@ -144,7 +146,7 @@ export async function collectInbox(profile) {
   const sLabel = (id) => { const s = S.get(id); return s ? `${esc(s.title || 'Buổi tập')} · ${DAY_VI[(s.day_no || 1) - 1] || ''} ${dm(s.scheduled_on)}` : 'Buổi tập'; };
   const other = [...Object.entries(unreadCk).map(([id, ms]) => ({ href: `#/coach/checkin/${id}`, label: 'Check-in tuần', ms })), ...Object.entries(unreadPh).map(([id, ms]) => ({ href: `#/phase/${id}`, label: 'Báo cáo giai đoạn', ms }))];
 
-  const base = { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, pendingAssessments, backupDue, painSwapSessions, sessionItemsMap, sessionLogsMap, slowItemIds, msgSessionIds, S, name, sLabel, other, sevenDaysAgo };
+  const base = { db, clients, cks, unreadCk, unreadPh, alerts, unread, fbs, unreviewedAdhoc, adhocFbMap, aiFlagged, pendingAssessments, monthlyReportDue, backupDue, painSwapSessions, sessionItemsMap, sessionLogsMap, slowItemIds, msgSessionIds, S, name, sLabel, other, sevenDaysAgo };
   const classified = classifyInboxData(base);
   if (classified.autoReviewSessionIds?.length) {
     markSessionsReviewed(classified.autoReviewSessionIds).catch(() => {});
@@ -198,7 +200,7 @@ export async function coachInboxView({ profile }) {
   if (isDesktop()) {
     try { const { deskInboxView } = await import('./deskInbox.js'); return await deskInboxView({ profile, D }); } catch (e) { console.warn('deskInbox', e); }
   }
-  const { cks, alerts, unread, aiFlagged, pendingAssessments = [], backupDue, name, sLabel, other, total, classified } = D;
+  const { cks, alerts, unread, aiFlagged, pendingAssessments = [], monthlyReportDue = null, backupDue, name, sLabel, other, total, classified } = D;
   const { urgentClientGroups, olderClientGroups, olderSessions, counts } = classified;
   let filter = readInboxFilter();
 
@@ -246,6 +248,16 @@ export async function coachInboxView({ profile }) {
           <div class="small muted">Đã hơn 7 ngày chưa tải bản sao lưu (lần gần nhất: ${esc(formatBackupStatus(getLastBackupAt()))}).</div>
         </div>
         <button type="button" class="btn btn--primary small" id="btnInboxBackupNow">${icon('download', 14)} Sao lưu ngay</button>
+      </div>
+    </div>` : ''}
+
+    ${showUrgent && monthlyReportDue ? `<div class="card card--flag" id="coachMonthlyReminderCard">
+      <div class="row row--between" style="gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <strong>${esc(monthlyReportDue.message)}</strong>
+          <div class="small muted">Đầu tháng mới — tổng kết ${esc(monthlyReportDue.labelVi)} gửi cho khách.</div>
+        </div>
+        <a class="btn btn--primary small" href="#/coach/client/${esc(monthlyReportDue.missingClients[0].id)}/report?month=${esc(monthlyReportDue.monthKey)}">Soạn ngay</a>
       </div>
     </div>` : ''}
 

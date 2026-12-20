@@ -64,7 +64,7 @@ export async function clientHomeView({ profile }) {
   const now = new Date();
   const showWrapped = isWrappedCardWindow(now);
   const must = (r) => { if (r.error) throw r.error; return r.data; };
-  const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg, postureSubs] = await Promise.all([
+  const [coach, sessions, unread, meas, slots, checks, target, adhocToday, aiCfg, postureSubs, sentReports] = await Promise.all([
     profile.coach_id ? db.from('profiles').select('full_name, avatar_path').eq('id', profile.coach_id).maybeSingle().then(async (r) => {
       const c = r.data;
       if (c?.avatar_path) {
@@ -84,6 +84,7 @@ export async function clientHomeView({ profile }) {
     loadAdhocSessions(me, today, today).catch(() => []),
     getAiSettings(me).catch(() => ({ enabled: false, daily_limit: 10 })),
     db.from('posture_submissions').select('id, status, coach_confirmed, confirmed_at').eq('client_id', me).order('created_at', { ascending: false }).limit(2).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
+    db.from('monthly_reports').select('id, month_key, sent_at').eq('client_id', me).eq('status', 'sent').order('month_key', { ascending: false }).limit(1).then((r) => (r.error ? [] : (r.data || []))).catch(() => []),
   ]);
   const pk = await loadPackages(me).catch(() => ({ packages: [], usedById: {} }));
   const curPkg = currentPackage(pk.packages, pk.usedById, today), pkgSt = curPkg ? pkgStatus(curPkg, pk.usedById[curPkg.id] || 0, today) : null;
@@ -141,6 +142,17 @@ export async function clientHomeView({ profile }) {
       title: 'Kết quả đánh giá của coach',
       sub: 'Xem kết luận & bài sửa tư thế gợi ý',
       href: '#/client/assessment',
+    });
+  }
+  const latestMonthly = (sentReports || [])[0];
+  if (latestMonthly?.sent_at && latestMonthly.sent_at.slice(0, 10) >= addDays(today, -7)) {
+    todos.push({
+      id: 'monthly_report_new',
+      icon: 'calendar',
+      title: `Báo cáo tháng ${latestMonthly.month_key}`,
+      sub: 'Coach vừa gửi tổng kết tháng · chạm để xem & lưu PDF',
+      href: '#/client/reports',
+      badge: 'Mới',
     });
   }
   const hour = new Date().getHours();

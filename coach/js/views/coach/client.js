@@ -199,7 +199,7 @@ export async function coachClientView({ params, profile }) {
   };
 
   render(`
-    <div style="margin-bottom:6px"><a class="btn btn--ghost small" href="#/coach" id="btnBackClients">← Danh sách khách</a></div>
+    <div class="row row--between" style="margin-bottom:6px;gap:8px"><a class="btn btn--ghost small" href="#/coach" id="btnBackClients">← Danh sách khách</a>${!isSelfProfile ? `<a class="btn btn--ghost small" href="#/coach/client/${esc(id)}/report" id="btnMonthlyReport">Báo cáo tháng</a>` : ''}</div>
     <div class="client-hero" id="clientHubHead">
       <div class="row" style="gap:12px;align-items:center">
         <div class="avatar-btn" style="width:48px;height:48px;flex:none;font-size:16px;padding:0;overflow:hidden;view-transition-name:client-avatar">

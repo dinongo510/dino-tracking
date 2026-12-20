@@ -11,6 +11,7 @@ export const ALLOWED_KINDS = new Set([
   'assessment_submitted',
   'assessment_requested',
   'assessment_confirmed',
+  'monthly_report',
 ]);
 
 export function shortNameVi(fullName?: string | null): string {
@@ -287,6 +288,29 @@ export async function resolveNotification(
             url: '/coach/#/client/assessment',
             tag: `assess-ok-${sub.id}`,
           },
+    };
+  }
+
+  if (kind === 'monthly_report') {
+    if (caller.role !== 'coach') return { ok: false, status: 403, error: 'forbidden' };
+    const { data: rep } = await userClient
+      .from('monthly_reports')
+      .select('id, client_id, month_key, status')
+      .eq('id', refId)
+      .maybeSingle();
+    if (!rep || rep.status !== 'sent' || !rep.client_id || rep.client_id === callerId) {
+      return { ok: false, status: 403, error: 'forbidden' };
+    }
+    return {
+      ok: true,
+      recipientId: rep.client_id,
+      notificationRefId: rep.id,
+      payload: {
+        title: `Báo cáo tháng ${rep.month_key}`,
+        body: 'Coach vừa gửi tổng kết tháng & mục tiêu tháng tới cho bạn.',
+        url: '/coach/#/client/reports',
+        tag: `monthly-rep-${rep.id}`,
+      },
     };
   }
 

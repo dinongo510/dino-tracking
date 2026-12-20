@@ -13,6 +13,7 @@ function canSee(t,row,me){const prof=DB.profiles.find(p=>p.id===me);
   if(t==='ai_summaries')return prof?.role==='coach'&&DB.profiles.find(p=>p.id===row.client_id)?.coach_id===me;
   if(t==='ai_summary_usage')return prof?.role==='coach'&&row.coach_id===me;
   if(t==='posture_ai_results')return prof?.role==='coach'&&DB.profiles.find(p=>p.id===row.client_id)?.coach_id===me;
+  if(t==='monthly_reports'){const c=DB.profiles.find(p=>p.id===row.client_id); return (prof?.role==='coach'&&c?.coach_id===me)||(row.client_id===me&&row.status==='sent');}
   if(t==='profiles')return row.id===me||row.coach_id===me||row.id===prof?.coach_id;
   if(t==='coach_notes')return prof?.role==='coach';
   if(t==='push_subscriptions'||t==='push_prefs'||t==='notifications')return row.user_id===me;
@@ -73,6 +74,7 @@ function Q(t){reloadDB();const isMissing=Array.isArray(DB.__missingTables)&&DB._
     if(op==='update'&&(payload?.coach_confirmed===true||payload?.status==='confirmed')) return {data:null,error:{message:'new row violates row-level security policy'}};
     if(op==='delete') return {data:null,error:{message:'new row violates row-level security policy'}};
   }
+  if(t==='monthly_reports'&&!isCoach&&op!=='select') return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='message_templates'&&!isCoach) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(t==='ai_messages'&&(op==='insert'||op==='upsert'||op==='update'||(op==='delete'&&!isCoach))) return {data:null,error:{message:'new row violates row-level security policy'}};
   if(!isCoach&&t==='achievements'&&(op==='update'||op==='delete')) return {data:null,error:{message:'new row violates row-level security policy'}};

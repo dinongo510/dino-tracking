@@ -13,6 +13,7 @@ export const PREF_BY_KIND: Record<string, string> = {
   new_plan: 'new_plan',
   assessment_requested: 'new_plan',
   assessment_confirmed: 'new_plan',
+  monthly_report: 'new_plan',
   morning: 'workout_reminder',
   checkin: 'checkin_reminder',
   client_msg: 'client_activity',

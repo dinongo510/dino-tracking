@@ -3831,3 +3831,39 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 .posture-lm-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .posture-metric-row { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); }
 .posture-metric-row .btn.is-on { background: var(--a1, #e5293d); color: #fff; border-color: var(--a1, #e5293d); }
+
+/* ---------- DINO-072: Báo cáo tháng & chế độ in A4 ---------- */
+.mr-sheet { display: flex; flex-direction: column; gap: 12px; }
+.mr-card, .mr-hero-card { margin: 0; }
+.mr-sec-title { display: block; font-size: 14.5px; }
+.mr-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mr-kpi { margin: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px; }
+.mr-kpi strong { font-size: 18px; color: var(--text); }
+.mr-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.mr-cal-grid .hm12-cell {
+  aspect-ratio: 1 / 1; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: var(--text); cursor: default;
+}
+.mr-photo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mr-photo-box { aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  html, body {
+    background: #ffffff !important; color: #111114 !important;
+    font-size: 12pt !important;
+  }
+  body::before, body::after,
+  #topbar, #tabbar, .tabbar, .dk-sidebar, .no-print, .fab, #miniSessionBar, #updateBanner {
+    display: none !important;
+  }
+  main { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .card, .mr-card, .mr-hero-card, .mr-kpi {
+    background: #ffffff !important; color: #111114 !important;
+    border: 1px solid #d4d4d8 !important; box-shadow: none !important;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .muted { color: #52525b !important; }
+  .mr-sheet { gap: 10px; }
+  .mr-photo-box { border-color: #d4d4d8 !important; background: #f4f4f5 !important; }
+}

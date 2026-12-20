@@ -1290,3 +1290,4 @@
 /* DINO-066: Bodymap Pixel giữ khối đa giác vuông sắc nét */
 [data-skin="pixel"] .bm-silhouette { fill: var(--surface-2); stroke: var(--px-line); stroke-width: 6; }
 [data-skin="pixel"] .bm-svg--pixel .muscle-path.is-decor { pointer-events: none; opacity: .4; }
+[data-skin="pixel"] .mr-photo-box { border-radius: 0; border-color: var(--px-line); }
