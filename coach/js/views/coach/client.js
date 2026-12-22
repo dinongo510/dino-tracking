@@ -325,7 +325,7 @@ export async function coachClientView({ params, profile }) {
           <li>
             <a href="#/coach/${doneSet.has(s.id) ? 'review' : 'session'}/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
               <strong>${esc(s.title || 'Buổi tập')}</strong>
-              <div class="small muted">${DAY_VI[(s.day_no || 1) - 1] || ''} ${dm(s.scheduled_on)} · ${esc(SESSION_TYPE_VI[s.session_type] || '')}${s.adhoc ? ' · Ngoài lịch' : ''}</div>
+              <div class="small muted">${DAY_VI[(s.day_no || 1) - 1] || ''} ${dm(s.scheduled_on)}${SESSION_TYPE_VI[s.session_type] ? ` · ${esc(SESSION_TYPE_VI[s.session_type])}` : ''}${s.adhoc ? ' · Ngoài lịch' : ''}</div>
             </a>
             <span class="muted">→</span>
           </li>`).join('')}</ul>`

@@ -29,6 +29,7 @@ import { renderRunImportCardHtml } from '../../lib/runSyncCard.js';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
+let rangePicked = false; // đã tự chọn khoảng xem chưa
 let E1RM_WEEKS = 12;
 
 function bodymapPolyClass(slug, countsByMuscle, isSelected = false) {
@@ -72,6 +73,9 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
   const ph = currentPhase(D.phases, today);
   const firstDay = [...D.measurements.map((m) => m.measured_on), ...D.scans.map((s) => s.scanned_on), ...rows.map((r) => r.day), ...D.sessions.map((s) => s.scheduled_on).filter(Boolean)]
     .filter((x) => x && x <= today).sort()[0];
+  // Mặc định "Giai đoạn này" (UAT). Riêng khi giai đoạn mới chưa đủ 2 lần cân mà trước đó đã có số → xem 3 tháng để biểu đồ không trống
+  const weighs = D.measurements.filter((m) => m.weight_kg != null && m.measured_on <= today);
+  if (!rangePicked) RANGE = ph?.start_date && weighs.length >= 2 && weighs.filter((m) => m.measured_on >= ph.start_date).length < 2 ? '3m' : 'phase';
   const rollAll = computeRolling7Weight(D.measurements.filter((m) => m.measured_on <= today));
   const l7 = last7({ ...D, today });
   const tile = (label, value, sub = '') => `<div class="card tile"><div class="small muted">${label}</div><div class="tile-v">${value}</div>${sub ? `<div class="tile-s">${sub}</div>` : ''}</div>`;
@@ -267,12 +271,12 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
           <button type="button" class="btn btn--ghost small" id="btnTableWeight" aria-expanded="${showWeightTable}">${showWeightTable ? 'Xem biểu đồ' : 'Xem dạng bảng'}</button>
         </div>
         ${roll.points.length ? `
-          <div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 8px">
-            ${wTrend.latest != null ? `<span class="badge small">Xu hướng: <strong class="num">${fmtNum(wTrend.latest)} kg</strong></span>` : ''}
-            ${wVerdict ? `<span class="trend-pill trend-pill--${wVerdict.tone}">${esc(wVerdict.text)}</span>` : ''}
-            <span class="badge small">TB 7 ngày: <strong class="num">${fmtNum(roll.latestAvg)} kg</strong></span>
-            ${roll.delta7 != null ? `<span class="badge small">7 ngày: <strong class="num">${fmtDelta(roll.delta7)}</strong></span>` : ''}
-            ${roll.delta30 != null ? `<span class="badge small">30 ngày: <strong class="num">${fmtDelta(roll.delta30)}</strong></span>` : ''}
+          <div class="weight-now">
+            <div class="row" style="gap:10px;flex-wrap:wrap;align-items:baseline">
+              ${wTrend.latest != null ? `<span class="weight-now__v num">${fmtNum(wTrend.latest)} <small>kg</small></span>` : ''}
+              ${wVerdict ? `<span class="trend-pill trend-pill--${wVerdict.tone}">${esc(wVerdict.text)}</span>` : ''}
+            </div>
+            <div class="small muted">${[`TB 7\u00A0ngày ${fmtNum(roll.latestAvg)}\u00A0kg`, roll.delta7 != null ? `7\u00A0ngày ${fmtDelta(roll.delta7)}` : '', roll.delta30 != null ? `30\u00A0ngày ${fmtDelta(roll.delta30)}` : ''].filter(Boolean).join(' · ')}</div>
           </div>
         ` : ''}
         <div class="chart-scroll">
@@ -579,7 +583,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
     }
   };
 
-  document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; draw(); }));
+  document.querySelectorAll('[data-range]').forEach((b) => (b.onclick = () => { RANGE = b.dataset.range; rangePicked = true; draw(); }));
   bindHeatmap12(hostEl || document, hm12);
   draw();
   const tlHost = q('#timelineHost');

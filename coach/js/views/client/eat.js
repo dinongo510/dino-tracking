@@ -66,8 +66,9 @@ export async function clientEatView({ profile }) {
   const eaten = dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) });
   const bar = (macro, label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; const lvl = p >= 80 ? 'high' : p >= 34 ? 'mid' : 'low'; return `<div class="eat-bar" data-macro="${macro}"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${fmtQty(v)}</strong> / ${goal}\u00A0${unit}</span></div>
     <div class="eat-bar__track"><div class="eat-bar__fill${p > 110 ? ' eat-bar__fill--over' : ''}" data-prog-lvl="${lvl}" style="width:${Math.min(p, 100)}%"></div></div></div>`; };
-  const eatenHtml = `<div class="stack" data-tour="eat-bars" style="gap:8px;margin-top:12px"><div class="small muted">Đã ăn ${day === today ? 'hôm nay' : 'ngày này'} (ước tính)</div>
-    ${bar('kcal', 'Calo', eaten.kcal, t.kcal, 'kcal')}${bar('p', 'Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('c', 'Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('f', 'Béo', eaten.fat_g, t.fat_g, 'g')}</div>`;
+  const eatenHtml = `<div data-tour="eat-bars">
+    ${bar('kcal', 'Calo', eaten.kcal, t.kcal, 'kcal')}
+    <div class="eat-day__macros">${bar('p', 'Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('c', 'Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('f', 'Béo', eaten.fat_g, t.fat_g, 'g')}</div></div>`;
 
   render(`<div id="ev">
     <h1>Ăn</h1>
@@ -76,15 +77,12 @@ export async function clientEatView({ profile }) {
       <strong>${day === today ? 'Hôm nay' : dowVi(day)} ${day.slice(8, 10)}/${day.slice(5, 7)}</strong>
       ${day < today ? `<a class="btn btn--ghost small" href="#/client/eat?d=${addDays(day, 1)}">Hôm sau →</a>` : '<span style="width:90px"></span>'}
     </div>
-    <div class="card" data-tour="eat-targets"><div class="row" style="gap:16px;flex-wrap:wrap;justify-content:space-between">
-      <div><div class="small muted">Mục tiêu ngày</div><strong style="font-size:22px">${t.kcal} kcal</strong></div>
-      <div class="small">Đạm <strong>${t.protein_g} g</strong> · Tinh bột <strong>${t.carb_g} g</strong> · Béo <strong>${t.fat_g} g</strong></div></div>
+    <div class="card eat-day" data-tour="eat-targets">
+      <div class="row row--between small muted" style="margin-bottom:6px"><span>Đã ăn ${day === today ? 'hôm nay' : 'ngày này'} (ước\u00A0tính)</span>${adh != null ? `<span>Ăn đúng 7\u00A0ngày <strong style="color:var(--text)">${adh}%</strong></span>` : ''}</div>
       ${eatenHtml}
-      ${adh != null ? `<div style="margin-top:10px"><div class="small row row--between"><span>Tuân thủ 7\u00A0ngày</span><strong>${adh}%</strong></div>
-        <div class="px-seg-track" style="height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden"><div class="px-seg-fill" data-prog-lvl="${adh >= 80 ? 'high' : adh >= 34 ? 'mid' : 'low'}" style="height:100%;width:${Math.min(adh, 100)}%;background:var(--grad);box-shadow:0 0 12px var(--glow)"></div></div></div>` : ''}
     </div>
     ${recipesBtn}
-    <p class="small muted">Mỗi bữa: chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong> / <strong>Gần đúng</strong> / <strong>Lệch</strong>. Ảnh và ghi chú không bắt\u00A0buộc.</p>
+    <p class="small muted">Chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong>, <strong>Gần đúng</strong> hoặc <strong>Lệch</strong>.</p>
     ${N.slots.map((s, i) => { const c = checks.find((x) => x.slot_id === s.id), chosen = c?.option_id || s.options[0]?.id; return `<div class="card" data-slot="${s.id}">
       <div class="row row--between"><strong>${esc(s.name)}</strong><span class="small muted">~${st[i].kcal} kcal · đạm ${st[i].proteinG} g</span></div>
       <div class="stack" style="margin-top:6px">${s.options.map((o) => { const tot = totalsOf(o.items, foodById); return `<label class="row" style="gap:8px;align-items:flex-start;padding:6px;border-radius:8px;${o.id === chosen ? 'background:var(--bg)' : ''}">

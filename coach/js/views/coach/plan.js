@@ -131,7 +131,7 @@ export async function coachPlanView({ params, profile }) {
               <div class="plan-day-head"><strong>${DAY_VI[di]}</strong><span class="muted">${dm(dayDate)}</span></div>
               ${daySs.map((s) => `<a class="plan-day-card" href="#/coach/session/${s.id}">
                 <div class="plan-day-card__top"><strong><span class="plan-day-mob">${DAY_VI[s.day_no - 1]} · </span>${esc(s.title || 'Buổi tập')}</strong><span class="small muted plan-day-mob">${dm(s.scheduled_on)}</span></div>
-                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${SESSION_TYPE_VI[s.session_type] ? `${esc(SESSION_TYPE_VI[s.session_type])} · ` : ''}${s.blocks.length} khối · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
               </a>`).join('') || `<button type="button" class="btn btn--ghost small plan-day-add" data-add="${w}" data-day="${d}">+ Thêm</button>`}
             </div>`;
           }).join('')}</div>
@@ -142,7 +142,7 @@ export async function coachPlanView({ params, profile }) {
                 <li><a href="#/coach/review/${s.id}" style="flex:1;color:var(--text);text-decoration:none">
                   <strong>${dm(s.scheduled_on)} · ${esc(s.title || 'Buổi tự do')}</strong>
                   <span class="badge">Ngoài lịch</span>
-                  <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+                  <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">PT</b> · ' : ''}${SESSION_TYPE_VI[s.session_type] ? `${esc(SESSION_TYPE_VI[s.session_type])} · ` : ''}${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
                 </a></li>
               `).join('')}</ul>
             </div>

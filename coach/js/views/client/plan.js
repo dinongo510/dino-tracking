@@ -55,7 +55,7 @@ export async function clientPlanView({ profile }) {
                 <span class="badge">Ngoài lịch</span>
                 ${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}
                 <div>${esc(s.title || 'Buổi tự do')}</div>
-                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${SESSION_TYPE_VI[s.session_type] ? `${esc(SESSION_TYPE_VI[s.session_type])} · ` : ''}${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
               </div>
               <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
                 <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
@@ -115,7 +115,7 @@ export async function clientPlanView({ profile }) {
         <div style="flex:1;min-width:0">
           <strong>${DAY_VI[s.day_no - 1]} ${dm(s.scheduled_on)}${s.scheduled_on === today ? ' · Hôm nay' : ''}</strong>${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}${unread[s.id] ? ` <span class="badge badge--hot">${unread[s.id].length} tin mới</span>` : ''}
           <div>${esc(s.title || 'Buổi tập')}</div>
-          <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
+          <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${SESSION_TYPE_VI[s.session_type] ? `${esc(SESSION_TYPE_VI[s.session_type])} · ` : ''}${s.blocks.reduce((n, b) => n + b.items.length, 0)} bài</div>
         </div>
         <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
           <img src="${sessionTypeArt(s.session_type, false, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
@@ -134,7 +134,7 @@ export async function clientPlanView({ profile }) {
                 <span class="badge">Ngoài lịch</span>
                 ${done.has(s.id) ? ` <span class="badge badge--ok" style="display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã tập</span>` : ''}
                 <div>${esc(s.title || 'Buổi tự do')}</div>
-                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${esc(SESSION_TYPE_VI[s.session_type] || '')} · ${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
+                <div class="small muted">${s.mode === 'pt' ? '<b style="color:var(--tint)">Tập với Coach</b> · ' : ''}${SESSION_TYPE_VI[s.session_type] ? `${esc(SESSION_TYPE_VI[s.session_type])} · ` : ''}${(s.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0)} bài</div>
               </div>
               <div class="art-frame" style="width:40px;height:40px;flex-shrink:0">
                 <img src="${sessionTypeArt(s.session_type, true, false)}" width="40" height="40" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">

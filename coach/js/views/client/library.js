@@ -1,4 +1,5 @@
 // DINO-031 — Kho bài tập riêng cho khách: tìm Anh/Việt không dấu, lọc, yêu thích, tải từng trang 40 bài
+import { muscleThumbHtml, paintMuscleThumbs } from '../../lib/bodyFigure.js';
 import { render, $, esc, toast, icon, pulseOk } from '../../ui.js';
 import { clientTabs } from './home.js';
 import {
@@ -80,7 +81,7 @@ export async function clientLibraryView({ profile }) {
         <li style="justify-content:flex-start">
           ${e.image_urls?.[0]
             ? `<img src="${esc(e.image_urls[0])}" alt="" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:12px;background:#fff;flex:none">`
-            : `<div style="width:52px;height:52px;border-radius:12px;background:var(--surface-2);flex:none;display:flex;align-items:center;justify-content:center" class="small muted">${esc((vi(CATEGORY_VI, e.category) || '').slice(0, 6))}</div>`}
+            : (muscleThumbHtml(e, { size: 52 }) || `<div class="bf-thumb bf-thumb--txt" style="width:52px;height:52px">${esc(vi(CATEGORY_VI, e.category) || '')}</div>`)}
           <a href="#/exercise/${esc(e.id)}" style="flex:1;color:var(--text);text-decoration:none;min-width:0">
             <strong style="display:flex;align-items:center;gap:4px">
               ${isFav ? `<span style="color:var(--tint);display:inline-flex;flex:none">${icon('starFill', 13)}</span>` : ''}
@@ -92,6 +93,7 @@ export async function clientLibraryView({ profile }) {
           ${canPrefs ? `<button type="button" class="btn btn--ghost btn-icon small" ${ri === 0 ? 'data-tour="lib-fav" ' : ''}data-lib-fav="${esc(e.id)}" aria-pressed="${isFav ? 'true' : 'false'}" aria-label="Yêu thích ${esc(exName(e))}" style="color:${isFav ? 'var(--tint)' : 'var(--muted)'};flex:none">${icon(isFav ? 'starFill' : 'star', 16)}</button>` : ''}
         </li>`;
     }).join('') || `<li class="muted">${st.favOnly ? 'Chưa có bài yêu thích nào. Chạm biểu tượng ngôi sao để lưu bài hay dùng.' : 'Không có bài tập nào khớp.'}</li>`;
+    paintMuscleThumbs($('#libLs'));
 
     const moreBtn = $('#libMore');
     if (moreBtn) {

@@ -1,4 +1,4 @@
-// DINO-068 — Dòng thời gian hành trình (gom mốc theo ngày, tải theo trang 20 mốc/lần)
+// DINO-068 — Dòng thời gian hành trình (gom mốc theo ngày, tải theo trang 6 mốc/lần)
 import { esc, fmtDate, icon } from '../ui.js';
 import { sb } from '../supabaseClient.js';
 import { signedUrls } from './files.js';
@@ -6,7 +6,7 @@ import { vnDateISO } from './weekly.js';
 import { BADGES, badgeImage } from './achievements.js';
 import { fmtNum } from './charts.js';
 
-export const TIMELINE_PAGE_SIZE = 20;
+export const TIMELINE_PAGE_SIZE = 6;
 
 const ANGLE_VI = { front: 'Trước', side: 'Nghiêng', back: 'Sau' };
 const KIND_ORDER = { phase: 1, photo: 2, pr: 3, achievement: 4, scan: 5, measure: 6, checkin: 7 };
@@ -85,9 +85,17 @@ export function buildTimelineMilestones({
     });
   }
 
+  // Cân lẻ hằng ngày đã có ở biểu đồ → dòng thời gian chỉ giữ lần cân mới nhất mỗi tháng; lần có đo vòng thì giữ hết
+  const lastWeighOfMonth = new Map();
+  for (const m of (measurements || [])) {
+    if (!m?.measured_on || m.weight_kg == null) continue;
+    const k = m.measured_on.slice(0, 7);
+    if (m.measured_on > (lastWeighOfMonth.get(k) || '')) lastWeighOfMonth.set(k, m.measured_on);
+  }
   for (const m of (measurements || [])) {
     if (!m || !m.measured_on) continue;
     if (m.weight_kg == null && m.waist_cm == null && m.hip_cm == null) continue;
+    if (m.waist_cm == null && m.hip_cm == null && lastWeighOfMonth.get(m.measured_on.slice(0, 7)) !== m.measured_on) continue;
     const parts = [];
     if (m.weight_kg != null) parts.push(`Cân ${fmtNum(m.weight_kg)} kg`);
     if (m.waist_cm != null) parts.push(`Eo ${fmtNum(m.waist_cm)} cm`);
@@ -122,6 +130,7 @@ export function buildTimelineMilestones({
     const date = vnDateISO(a.earned_at);
     if (!date) continue;
     const b = bMap.get(a.code);
+    if (!b) continue; // mã huy hiệu cũ không còn trong danh sách → không hiện mã thô
     out.push({
       id: `ach_${a.code}_${date}`,
       kind: 'achievement',

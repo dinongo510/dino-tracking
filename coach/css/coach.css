@@ -3946,3 +3946,14 @@ button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
 #log .prog-box { flex-flow: row wrap; align-items: center; gap: 4px 12px; }
 #log .prog-reason { flex-basis: 100%; }
 .coach-tools .btn { flex: 1; min-width: 0; white-space: nowrap; }
+
+/* DINO-076 — Màn Ăn gọn, ô cơ cho bài chưa có ảnh, dòng thời gian đúng font */
+.eat-day .eat-bar .num { font-size: 15px; }
+.eat-day__macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.eat-day__macros .eat-bar > :first-child { flex-direction: column; align-items: flex-start; gap: 0; }
+.bf-thumb { flex: none; border-radius: 14px; background: var(--surface-2); }
+.bf-thumb--txt { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; line-height: 1.2; padding: 4px; color: var(--muted); }
+.tl-item { font-family: inherit; }
+.weight-now { margin: 6px 0 10px; }
+.weight-now__v { font-size: 30px; line-height: 1.15; }
+.weight-now__v small { font-size: 15px; color: var(--muted); }

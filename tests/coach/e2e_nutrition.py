@@ -89,7 +89,7 @@ try:
   # 7. Khách: tab Ăn, check 4 bữa
   cl=ctx.new_page();cl.on('pageerror',lambda e:errs.append('client: '+str(e)))
   login(cl,'a1','#/client');cl.wait_for_selector('.tabbar a:has-text("Ăn")');cl.click('.tabbar a:has-text("Ăn")');cl.wait_for_selector('[data-slot] >> nth=3')
-  t=cl.inner_text('main')
+  t=cl.inner_text('main').replace('\u00a0', ' ')
   ok('15 tab Ăn: mục tiêu 2000 kcal, 4 bữa, có phương án', '2000 kcal' in t and cl.locator('[data-slot]').count()==4 and 'Cơm gà rau' in t)
   t0=time.time()
   for i,l in enumerate(['on','near','on','off']): cl.click(f'[data-slot] >> nth={i} >> [data-level={l}]');cl.wait_for_timeout(150)
@@ -106,7 +106,7 @@ try:
   ok('19 ghi chú lưu', [c for c in DB(cl)['meal_checks'] if c['slot_id']==sl[3]['id']][0]['note']=='Ăn thêm 1 ly trà sữa')
   cl.reload();cl.wait_for_selector('[data-slot] >> nth=3')
   main_eat = cl.inner_text('main').replace('\u00a0', ' ')
-  ok('20 tuân thủ 7 ngày = (1+0,5+1+0)/(4×7) = 9%', 'Tuân thủ 7 ngày' in main_eat and '9%' in main_eat)
+  ok('20 tuân thủ 7 ngày = (1+0,5+1+0)/(4×7) = 9%', 'Ăn đúng 7 ngày' in main_eat and '9%' in main_eat)
   cl.click('text=← Hôm trước');cl.wait_for_selector('text=Hôm sau →')
   ok('21 xem ngày hôm trước: chưa có check', cl.locator('[data-level][aria-pressed="true"]').count()==0)
   # 8. Coach xem nhật ký

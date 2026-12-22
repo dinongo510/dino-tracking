@@ -16,16 +16,17 @@ const {
 const { computeBadgeCount, updateAppBadge } = await import('../../coach/js/lib/appBadge.js');
 const { supportsViewTransition, isMainTransitionPath } = await import('../../coach/js/router.js');
 
-test('DINO-068: buildTimelineMilestones gom đủ 6 loại mốc theo thứ tự mới -> cũ & paginate 20/lần', () => {
-  assert.equal(TIMELINE_PAGE_SIZE, 20);
+test('DINO-068: buildTimelineMilestones gom đủ 6 loại mốc theo thứ tự mới -> cũ & paginate 6/lần', () => {
+  assert.equal(TIMELINE_PAGE_SIZE, 6);
   const ms = buildTimelineMilestones({
     phases: [{ id: 'p1', name: 'GĐ 1', weeks: 4, start_date: '2026-12-01', end_date: '2026-12-28', status: 'published' }],
     photos: [{ id: 'ph1', angle: 'front', taken_on: '2026-12-10', storage_path: 'a1/f.webp' }],
     prs: [{ exercise_id: 'sq', name_en: 'Back Squat', day: '2026-12-12', value: 120, unit: 'kg', detail: '100×6' }],
-    measurements: [{ id: 'm1', measured_on: '2026-12-14', weight_kg: 70.5 }],
+    // m0: lần cân lẻ sớm hơn trong cùng tháng → gộp vào m1; mã huy hiệu lạ → bỏ
+    measurements: [{ id: 'm0', measured_on: '2026-12-11', weight_kg: 70.9 }, { id: 'm1', measured_on: '2026-12-14', weight_kg: 70.5 }],
     scans: [{ id: 'sc1', scanned_on: '2026-12-15', weight_kg: 70.4, pbf_pct: 16.2 }],
     checkins: [{ id: 'ci1', week_start: '2026-12-07', created_at: '2026-12-13T08:00:00Z', coach_reply: 'Tốt' }],
-    achievements: [{ code: 'workouts_10', earned_at: '2026-12-16T08:00:00Z' }],
+    achievements: [{ code: 'swap_1', earned_at: '2026-12-16T08:00:00Z' }, { code: 'ma_cu_khong_con', earned_at: '2026-12-16T09:00:00Z' }],
     photoUrls: { 'a1/f.webp': 'https://cdn.test/f.webp' },
   });
 

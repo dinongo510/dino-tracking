@@ -424,12 +424,12 @@ def run_browser(p, name):
         pg.wait_for_selector('#timelineHost .tl-item', timeout=10000)
         tl_initial = pg.locator('#timelineHost .tl-item').count()
         has_more = pg.locator('#btnTimelineMore').count() == 1
-        ok('068 timeline phân trang 20 mốc đầu & có nút Xem thêm', tl_initial == 20 and has_more, f'initial={tl_initial}')
+        ok('068 timeline phân trang 6 mốc đầu & có nút Xem thêm', tl_initial == 6 and has_more, f'initial={tl_initial}')
         if has_more:
             pg.click('#btnTimelineMore')
             pg.wait_for_timeout(150)
             tl_after = pg.locator('#timelineHost .tl-item').count()
-            ok('068 bấm Xem thêm tải thêm mốc (> 20)', tl_after > 20, f'after={tl_after}')
+            ok('068 bấm Xem thêm tải thêm mốc (> 6)', tl_after > 6, f'after={tl_after}')
         pg.locator('#timelineHost .tl-item').first.click()
         pg.wait_for_selector('#timelineDetailOverlay', timeout=5000)
         ok('068 chạm dòng mốc mở sheet chi tiết', pg.locator('#timelineDetailOverlay').is_visible())

@@ -1,4 +1,5 @@
 // DINO-008 — Thư viện bài tập (Coach): tìm, lọc, sửa, thêm, dán danh sách hàng loạt
+import { muscleThumbHtml, paintMuscleThumbs } from '../../lib/bodyFigure.js';
 import { render, $, esc, toast, busy, icon } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { coachTabs } from './home.js';
@@ -83,11 +84,12 @@ export async function coachLibraryView() {
     $('#ls').innerHTML = rows.slice(0, st.shown).map((e) => `
       <li style="justify-content:flex-start">
         ${e.image_urls?.[0] ? `<img src="${esc(e.image_urls[0])}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:14px;background:#fff;flex:none">`
-          : `<div style="width:56px;height:56px;border-radius:14px;background:var(--surface-2);flex:none;display:flex;align-items:center;justify-content:center" class="small muted">${esc((vi(CATEGORY_VI, e.category) || '').slice(0, 6))}</div>`}
+          : (muscleThumbHtml(e, { size: 56 }) || `<div class="bf-thumb bf-thumb--txt" style="width:56px;height:56px">${esc(vi(CATEGORY_VI, e.category) || '')}</div>`)}
         <a href="#/exercise/${esc(e.id)}" style="flex:1;color:var(--text);text-decoration:none;min-width:0">
           <strong>${e.featured ? `<span style="color:var(--tint);margin-right:4px;display:inline-flex;align-items:center">${icon('star', 12)}</span>` : ''}${esc(exName(e))}</strong>
           <div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.name_en && e.name_vi && e.name_en !== e.name_vi ? esc(e.name_vi) : ''}${(e.primary_muscles || []).length ? (e.name_en && e.name_vi && e.name_en !== e.name_vi ? ' · ' : '') + esc(e.primary_muscles.map((m) => vi(MUSCLE_VI, m)).join(', ')) : ''}</div></a>
         <button class="btn btn--ghost btn-icon small" data-edit="${esc(e.id)}" aria-label="Sửa bài ${esc(e.name_vi)}">⋯</button></li>`).join('') || '<li class="muted">Không có bài nào khớp.</li>';
+    paintMuscleThumbs($('#ls'));
     $('#more').hidden = rows.length <= st.shown;
     document.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => openEdit(list.find((x) => x.id === b.dataset.edit))));
   };

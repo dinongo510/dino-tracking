@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { BODY_PATHS } from '../../coach/js/lib/bodyPaths.js';
 import { MUSCLE_INFO } from '../../coach/js/lib/bodymap.js';
-import { sessionMuscleLevels, hiddenTrainedMuscles, levelsFromSets, buildRamp, bodyFigureHtml } from '../../coach/js/lib/bodyFigure.js';
+import { sessionMuscleLevels, hiddenTrainedMuscles, levelsFromSets, buildRamp, bodyFigureHtml, muscleThumbHtml } from '../../coach/js/lib/bodyFigure.js';
 
 const ex = new Map([
   ['rdl', { id: 'rdl', name_en: 'RDL', primary_muscles: ['hamstrings'] }],
@@ -60,4 +60,10 @@ test('DINO-075: bản tin trên điện thoại không nhắc lại khách đã 
   assert.match(phone.headline, /1 việc gấp/);
   const html = morningBriefHtml(phone);
   assert.doesNotMatch(html, /đúng nhịp|briefToggle/);
+});
+
+test('DINO-076: ô cơ cho bài chưa có ảnh, chọn đúng mặt; bài không rõ cơ thì để chữ', () => {
+  assert.match(muscleThumbHtml(ex.get('rdl')), /data-bf-side="back"/);
+  assert.match(muscleThumbHtml(ex.get('sq')), /data-bf-side="front"/);
+  assert.equal(muscleThumbHtml(ex.get('x')), '');
 });
