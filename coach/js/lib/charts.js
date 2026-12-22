@@ -232,3 +232,127 @@ export function accessibleTableHtml({ headers = [], rows = [], caption = '' }) {
     <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`;
 }
+
+// ---------- DINO-073: xu hướng thông minh ----------
+const DAY = 864e5;
+
+/** Hồi quy tuyến tính theo ngày: points [{x:'YYYY-MM-DD', y}] → {slopePerDay, at(iso)} (null nếu < 2 điểm hoặc cùng 1 ngày). */
+export function linearFit(points = []) {
+  const pts = (points || []).filter((p) => p && p.x && p.y != null);
+  if (pts.length < 2) return null;
+  const t0 = ms(pts[0].x);
+  const xs = pts.map((p) => (ms(p.x) - t0) / DAY), ys = pts.map((p) => Number(p.y));
+  const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0, den = 0;
+  for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+  if (!den) return null;
+  const slope = num / den, icpt = my - slope * mx;
+  return { slopePerDay: slope, at: (iso) => icpt + slope * ((ms(iso) - t0) / DAY) };
+}
+
+/**
+ * Đường xu hướng cân nặng kiểu EWMA theo thời gian (giống Happy Scale / MacroFactor):
+ * mỗi ngày có cân, trend += (1-(1-α)^Δngày)·(cân − trend). α = 0,1/ngày.
+ * Trả về {points:[{x,y}], latest, ratePerWeek (kg/tuần, hồi quy trên xu hướng 21 ngày gần nhất)}.
+ */
+export function weightTrendEwma(measurements = [], { alpha = 0.1, fromISO = null } = {}) {
+  const byDay = new Map();
+  for (const m of (measurements || [])) {
+    const w = Number(m?.weight_kg);
+    if (!m?.measured_on || !(w > 0)) continue;
+    const arr = byDay.get(m.measured_on) || []; arr.push(w); byDay.set(m.measured_on, arr);
+  }
+  const days = [...byDay.keys()].sort();
+  if (!days.length) return { points: [], latest: null, ratePerWeek: null };
+  let trend = null, prev = null;
+  const all = days.map((d) => {
+    const v = byDay.get(d).reduce((a, b) => a + b, 0) / byDay.get(d).length;
+    if (trend == null) trend = v;
+    else { const k = 1 - (1 - alpha) ** Math.max(1, (ms(d) - ms(prev)) / DAY); trend += k * (v - trend); }
+    prev = d;
+    return { x: d, y: Math.round(trend * 100) / 100 };
+  });
+  const last = all[all.length - 1];
+  const win = all.filter((p) => p.x >= addDays(last.x, -21));
+  const fit = win.length >= 3 && ms(last.x) - ms(win[0].x) >= 7 * DAY ? linearFit(win) : null;
+  return {
+    points: fromISO ? all.filter((p) => p.x >= fromISO) : all,
+    latest: r1(last.y),
+    ratePerWeek: fit ? Math.round(fit.slopePerDay * 7 * 100) / 100 : null,
+  };
+}
+
+/** Đánh giá tốc độ đổi cân theo mục tiêu giai đoạn. Trả {tone:'ok'|'warn'|'info', text}. */
+export function weightRateVerdict(ratePerWeek, weightKg, goal) {
+  if (ratePerWeek == null || !(weightKg > 0)) return null;
+  const pct = (ratePerWeek / weightKg) * 100;
+  const v = `${ratePerWeek > 0 ? '+' : ''}${fmtNum(ratePerWeek, 2)} kg/tuần`;
+  if (goal === 'fat_loss') {
+    if (pct <= -1.0) return { tone: 'warn', text: `${v} — giảm hơi nhanh, dễ mất cơ` };
+    if (pct <= -0.25) return { tone: 'ok', text: `${v} — đúng nhịp giảm mỡ` };
+    if (pct < 0.15) return { tone: 'info', text: `${v} — đang chững` };
+    return { tone: 'warn', text: `${v} — đang tăng, xem lại ăn uống` };
+  }
+  if (goal === 'muscle_gain') {
+    if (pct >= 0.6) return { tone: 'warn', text: `${v} — tăng hơi nhanh, dễ tích mỡ` };
+    if (pct >= 0.1) return { tone: 'ok', text: `${v} — đúng nhịp tăng cơ` };
+    return { tone: 'info', text: `${v} — chưa tăng` };
+  }
+  if (Math.abs(pct) <= 0.25) return { tone: 'ok', text: `${v} — ổn định` };
+  return { tone: 'info', text: v };
+}
+
+/**
+ * Xu hướng 1RM ước tính: hồi quy trên các buổi (≥3) → đường xu hướng, dự phóng 4 tuần,
+ * mốc tròn 5 kg kế tiếp và số tuần ước tính để đạt (chỉ khi đang tăng).
+ */
+export function e1rmTrend(series, { projectDays = 28, today = null } = {}) {
+  const pts = series?.points || [];
+  if (pts.length < 3) return null;
+  const fit = linearFit(pts);
+  if (!fit) return null;
+  const first = pts[0].x, last = pts[pts.length - 1].x;
+  const end = addDays(today && today > last ? today : last, projectDays);
+  const perWeek = Math.round(fit.slopePerDay * 7 * 10) / 10;
+  const latest = series.latest ?? pts[pts.length - 1].y;
+  const milestone = Math.floor(latest / 5) * 5 + 5;
+  let etaWeeks = null;
+  if (fit.slopePerDay > 0.01) {
+    const days = (milestone - fit.at(last)) / fit.slopePerDay;
+    etaWeeks = days > 0 && days < 365 ? Math.max(1, Math.round(days / 7)) : null;
+  }
+  return {
+    perWeek,
+    milestone,
+    etaWeeks,
+    fitLine: [{ x: first, y: Math.round(fit.at(first) * 10) / 10 }, { x: last, y: Math.round(fit.at(last) * 10) / 10 }],
+    projLine: fit.slopePerDay > 0 ? [{ x: last, y: Math.round(fit.at(last) * 10) / 10 }, { x: end, y: Math.round(fit.at(end) * 10) / 10 }] : [],
+    end,
+  };
+}
+
+/** Biểu đồ 1RM có đường xu hướng, dự phóng và mốc kế tiếp (giữ nguyên chấm PR + tooltip). */
+export function exercise1rmTrendSvg({ exerciseName = 'Bài tập', series, trend } = {}) {
+  const pts = series?.points || [];
+  if (!trend || !pts.length) return exercise1rmSvg({ exerciseName, series });
+  let x0 = ms(pts[0].x), x1 = ms(trend.end || pts[pts.length - 1].x);
+  if (x1 - x0 < 6 * DAY) { x0 -= 3 * DAY; x1 += 3 * DAY; }
+  const ys = [...pts.map((p) => p.y), ...trend.fitLine.map((p) => p.y), ...trend.projLine.map((p) => p.y)];
+  if (trend.etaWeeks) ys.push(trend.milestone);
+  const sc = niceScale(Math.min(...ys), Math.max(...ys), 4);
+  const x = (iso) => Math.round((L + ((ms(iso) - x0) / (x1 - x0)) * (W - L - R)) * 10) / 10;
+  const y = (v) => Math.round((T + (1 - (v - sc.lo) / (sc.hi - sc.lo)) * (H - T - B)) * 10) / 10;
+  const xt = Array.from({ length: 4 }, (_, i) => new Date(x0 + ((x1 - x0) * i) / 3).toISOString().slice(0, 10));
+  const xLabels = xt.map((d, i) => `<text x="${x(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}" class="tick">${dm(d)}</text>`).join('');
+  const seg = (arr, cls) => (arr.length === 2 ? `<path d="M${x(arr[0].x)} ${y(arr[0].y)} L${x(arr[1].x)} ${y(arr[1].y)}" class="${cls}"/>` : '');
+  const goal = trend.etaWeeks
+    ? `<line x1="${L}" x2="${W - R}" y1="${y(trend.milestone)}" y2="${y(trend.milestone)}" class="goal-ln"/><text x="${W - R - 2}" y="${y(trend.milestone) - 4}" text-anchor="end" class="mark-label">Mốc ${fmtNum(trend.milestone, 0)} kg</text>`
+    : '';
+  const path = pts.length > 1 ? `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)} ${y(p.y)}`).join(' ')}" style="stroke:var(--a1)" class="ln ln--soft"/>` : '';
+  const dots = pts.map((p) => {
+    const isBest = series.prPoint && p.x === series.prPoint.x && p.y === series.prPoint.y;
+    return `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="${isBest ? 4.8 : 3}" style="fill:${isBest ? 'var(--a2)' : 'var(--a1)'}" class="${isBest ? 'pr-dot' : ''}" data-s="0" data-x="${p.x}" data-v="${p.y}"><title>${dm(p.x)}: ${fmtNum(p.y)} kg (${p.loadKg}×${p.reps})${isBest ? ' · PR' : ''}</title></circle>`;
+  }).join('');
+  const label = `Biểu đồ 1RM ước tính cho ${exerciseName}, xu hướng ${trend.perWeek > 0 ? '+' : ''}${fmtNum(trend.perWeek)} kg mỗi tuần`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${yAxis(sc, y, (v) => fmtNum(v, 0))}${xLabels}${goal}${seg(trend.fitLine, 'trend-ln')}${seg(trend.projLine, 'trend-ln trend-ln--proj')}${path}${dots}</svg>`;
+}

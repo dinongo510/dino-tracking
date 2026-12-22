@@ -3873,3 +3873,55 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
   .mr-sheet { gap: 10px; }
   .mr-photo-box { border-color: #d4d4d8 !important; background: #f4f4f5 !important; }
 }
+
+/* DINO-073 — Bản tin hôm nay (coach) */
+.brief { padding: 14px 16px; }
+.brief-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.brief-greet { margin-bottom: 2px; }
+.brief-headline { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--text); }
+.brief-toggle { flex: none; }
+.brief.is-collapsed { padding-top: 10px; padding-bottom: 10px; }
+.brief-lines { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.brief-line { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.035); }
+[data-theme="light"] .brief-line { background: rgba(0,0,0,.035); }
+.brief-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.brief-line--bad .brief-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.brief-line--warn .brief-dot { background: var(--warn); }
+.brief-line--ok .brief-dot { background: var(--ok); }
+.brief-line--info .brief-dot { background: var(--tint); }
+.brief-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+.brief-cta { flex: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); text-decoration: none; white-space: nowrap; }
+[data-skin="pixel"] .brief-line, [data-skin="pixel"] .brief-cta { border-radius: 0; }
+[data-skin="pixel"] .brief-dot { border-radius: 0; box-shadow: none; }
+
+/* DINO-073 — Biểu đồ: đường xu hướng, dự phóng, mốc; nhãn tốc độ; chạm xem điểm */
+.chart .trend-ln { fill: none; stroke: var(--a2); stroke-width: 2.4; stroke-linecap: round; opacity: .95; }
+.chart .trend-ln--proj { stroke-dasharray: 5 5; opacity: .6; }
+.chart .goal-ln { stroke: var(--warn); stroke-width: 1.2; stroke-dasharray: 2 4; opacity: .8; }
+.chart .ln--soft { stroke-width: 1.6; opacity: .55; filter: none; }
+.trend-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.3; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.trend-pill--ok { color: var(--ok); } .trend-pill--warn { color: var(--warn); } .trend-pill--info { color: var(--muted); }
+[data-theme="light"] .trend-pill { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
+[data-skin="pixel"] .trend-pill { border-radius: 0; }
+.chart { position: relative; }
+.chart circle.is-hot { stroke: var(--text); stroke-width: 2; }
+.chart-tip { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); padding: 6px 9px; border-radius: 10px; font: 600 12px/1.3 var(--font); white-space: nowrap;
+  background: rgba(12,12,16,.94); color: #fff; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 8px 20px -10px rgba(0,0,0,.6); }
+[data-theme="light"] .chart-tip { background: rgba(255,255,255,.97); color: #18181b; border-color: rgba(0,0,0,.12); }
+[data-skin="pixel"] .chart-tip { border-radius: 0; }
+
+/* DINO-073 — Xem nhanh khách */
+button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
+.peek-rings { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.peek-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.peek-stat { padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); min-width: 0; }
+.peek-stat .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek-stat-v { font-size: 18px; font-weight: 700; margin: 2px 0; }
+[data-theme="light"] .peek-stat { background: rgba(0,0,0,.04); }
+.peek-rows { display: grid; gap: 8px; margin-bottom: 14px; }
+.peek-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.peek-row > span:last-child { text-align: right; }
+.peek-note { padding: 8px 10px; border-left: 3px solid var(--a1); color: var(--muted); }
+.peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.peek-actions .btn { justify-content: center; text-align: center; }
+[data-skin="pixel"] .peek-stat { border-radius: 0; }

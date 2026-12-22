@@ -8,6 +8,7 @@ import { todayISO, addDays } from '../../lib/plan.js';
 import {
   lineChart, barChart, fmtNum, fmtPace,
   computeRolling7Weight, computeExerciseE1rmSeries, exercise1rmSvg, accessibleTableHtml,
+  weightTrendEwma, weightRateVerdict, e1rmTrend, exercise1rmTrendSvg,
 } from '../../lib/charts.js';
 import {
   RANGE_VI, currentPhase, rangeStart, mondaysBetween, phaseMarkers, circSeries, inbodySeries, logRows, autoTracked, liftedExercises,
@@ -166,6 +167,9 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       today: vnDateISO(now) || today,
     });
 
+    const e1Trend = e1rmTrend(e1rmSingle, { today: vnDateISO(now) || today });
+    const wTrend = weightTrendEwma(D.measurements.filter((m) => m.measured_on <= to), { fromISO: from });
+    const wVerdict = weightRateVerdict(wTrend.ratePerWeek, wTrend.latest, ph?.goal || null);
     const L = (o) => lineChart({ from, to, markers, ...o });
     const fmtDelta = (d) => (d == null ? '—' : `${d > 0 ? '+' : ''}${fmtNum(d)} kg`);
 
@@ -217,6 +221,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
           <div>
             <h3 style="margin:0">1RM ước tính theo bài</h3>
             ${e1rmSingle.latest != null ? `<div class="small" style="margin-top:2px">Hiện tại: <strong class="num" style="color:var(--tint)">${fmtNum(e1rmSingle.latest)} kg</strong>${e1rmSingle.delta != null ? ` · <span class="num">${fmtDelta(e1rmSingle.delta)}</span> (${E1RM_WEEKS} tuần)` : ''}</div>` : ''}
+            ${e1Trend ? `<div class="trend-pill trend-pill--${e1Trend.perWeek > 0.05 ? 'ok' : e1Trend.perWeek < -0.05 ? 'warn' : 'info'}">Xu hướng <strong class="num">${e1Trend.perWeek > 0 ? '+' : ''}${fmtNum(e1Trend.perWeek)} kg/tuần</strong>${e1Trend.etaWeeks ? ` · Mốc ${fmtNum(e1Trend.milestone, 0)} kg ≈ ${e1Trend.etaWeeks} tuần nữa` : e1Trend.perWeek <= 0.05 ? ' · đang chững, cân nhắc đổi kích thích' : ''}</div>` : ''}
           </div>
           <div class="row no-print" style="gap:6px">
             ${coach ? '<button type="button" class="btn btn--ghost small" id="pick">Chọn bài theo dõi</button>' : ''}
@@ -239,7 +244,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
                   headers: ['Ngày', 'Mức tạ × rep', '1RM ước tính'],
                   rows: e1rmSingle.points.map((p) => [dm(p.x), `${fmtNum(p.loadKg)} kg × ${p.reps}`, `${fmtNum(p.y)} kg${p.isPr ? ' (PR)' : ''}`]),
                 })
-              : `<figure class="chart" data-chart="e1rm">${exercise1rmSvg({ exerciseName: exName, series: e1rmSingle })}${D.tracked.length ? `<div class="legend">${tracked.map((id) => `<span style="cursor:pointer" data-pick-ex="${id}">${esc(getExName(exById.get(id)) || 'Bài tập')}</span>`).join('')}</div>` : ''}</figure>`}
+              : `<figure class="chart" data-chart="e1rm">${exercise1rmTrendSvg({ exerciseName: exName, series: e1rmSingle, trend: e1Trend })}${D.tracked.length ? `<div class="legend">${tracked.map((id) => `<span style="cursor:pointer" data-pick-ex="${id}">${esc(getExName(exById.get(id)) || 'Bài tập')}</span>`).join('')}</div>` : ''}</figure>`}
           </div>
           ${!D.tracked.length && tracked.length ? '<p class="small muted" style="margin:6px 0 0">Đang tự lấy bài tập nhiều nhất' + (coach ? ' — bấm "Chọn bài theo dõi" để chọn.' : '.') + '</p>' : ''}
         ` : '<div class="chart-empty-box"><p class="small muted">Ghi nhận set tạ đầu tiên để theo dõi 1RM ước tính theo từng bài.</p></div>'}
@@ -250,12 +255,14 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
           <div>
             <h3 style="margin:0">Cân nặng</h3>
-            <p class="small muted" style="margin:2px 0 0">Cân dao động từng ngày là bình thường — nhìn đường trung bình</p>
+            <p class="small muted" style="margin:2px 0 0">Cân dao động từng ngày là bình thường — nhìn đường xu hướng</p>
           </div>
           <button type="button" class="btn btn--ghost small" id="btnTableWeight" aria-expanded="${showWeightTable}">${showWeightTable ? 'Xem biểu đồ' : 'Xem dạng bảng'}</button>
         </div>
         ${roll.points.length ? `
           <div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0 8px">
+            ${wTrend.latest != null ? `<span class="badge small">Xu hướng: <strong class="num">${fmtNum(wTrend.latest)} kg</strong></span>` : ''}
+            ${wVerdict ? `<span class="trend-pill trend-pill--${wVerdict.tone}">${esc(wVerdict.text)}</span>` : ''}
             <span class="badge small">TB 7 ngày: <strong class="num">${fmtNum(roll.latestAvg)} kg</strong></span>
             ${roll.delta7 != null ? `<span class="badge small">7 ngày: <strong class="num">${fmtDelta(roll.delta7)}</strong></span>` : ''}
             ${roll.delta30 != null ? `<span class="badge small">30 ngày: <strong class="num">${fmtDelta(roll.delta30)}</strong></span>` : ''}
@@ -269,7 +276,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
                 rows: roll.points.map((p) => [dm(p.x), `${fmtNum(p.raw)} kg`, `${fmtNum(p.avg1)} kg`]),
               })
             : (roll.raw.length
-                ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: roll.raw, line: false }, { name: 'TB 7 ngày', points: roll.rolling, dots: false, color: 'var(--a2)' }] })
+                ? L({ id: 'weight', title: 'Cân nặng', unit: 'kg', series: [{ name: 'Từng lần cân', points: roll.raw, line: false, color: 'var(--muted)' }, { name: 'Xu hướng', points: wTrend.points, dots: false, color: 'var(--a2)' }] })
                 : '<div class="chart-empty-box"><p class="small muted">Chưa có dữ liệu cân nặng trong khoảng\u00A0này.</p></div>')}
         </div>
       </div>

@@ -1,5 +1,18 @@
 [
   {
+    "version": "v92",
+    "date": "2026-12-22",
+    "title": "Có gì mới ở bản v92",
+    "audience": "all",
+    "items": [
+      { "icon": "chart", "audience": "all", "text": "Biểu đồ cân có đường xu hướng và tốc độ mỗi tuần." },
+      { "icon": "star", "audience": "all", "text": "1RM có xu hướng, dự phóng và mốc kế tiếp." },
+      { "icon": "check", "audience": "all", "text": "Chạm vào biểu đồ để xem số liệu từng ngày." },
+      { "icon": "bell", "audience": "coach", "text": "Bản tin hôm nay đầu trang Khách, bấm là tới việc." },
+      { "icon": "users", "audience": "coach", "text": "Chạm ảnh đại diện để xem nhanh khách." }
+    ]
+  },
+  {
     "version": "v91",
     "date": "2026-12-20",
     "title": "Có gì mới ở bản v91",

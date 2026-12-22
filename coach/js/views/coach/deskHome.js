@@ -459,7 +459,7 @@ function pinnedSelfRowHtml(selfProfile) {
 }
 
 /** HTML khung bàn làm việc (bảng + khung bên phải trống, điền khi bind) */
-export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, checks = [], slotsByClient = {}, alerts = [], checkins = [], ringsByClient = null, avatarMap, today, selfProfile = null }) {
+export function deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups, sess, fb, logs, checks = [], slotsByClient = {}, alerts = [], checkins = [], ringsByClient = null, avatarMap, today, selfProfile = null, briefHtml = '' }) {
   const data = buildDeskRows({ rows, clients, activatedIds, groups, sess, fb, logs, checks, slotsByClient, checkins, ringsByClient, today });
   const counts = Object.fromEntries(DESK_VIEWS.map((v) => [v.id, data.filter((d) => d.views[v.id]).length]));
   const metrics = computeDeskMetrics({ rows, activatedIds, sess, fb, alerts, checkins, today });
@@ -481,6 +481,7 @@ export function deskHomeHtml({ rows, clients, activatedIds, active, needAttentio
       </div>
     </div>
     <p class="small muted" id="batchSummaryStatus" hidden style="margin:0 0 10px"></p>
+    ${briefHtml}
     ${metricsHtml(metrics)}
     ${weekStripHtml(strip, '')}
     <div class="dk-toolbar">

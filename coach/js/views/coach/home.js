@@ -20,6 +20,8 @@ import { isDesktop } from '../../lib/desktop.js';
 import { deskHomeHtml, bindDeskHome, weekDots } from './deskHome.js';
 import { isNormalSession } from '../../lib/inboxModel.js';
 import { updateAppBadge } from '../../lib/appBadge.js';
+import { buildPeekData, openClientPeek } from './peek.js';
+import { buildMorningBrief, morningBriefHtml, bindMorningBrief, isBriefHidden } from '../../lib/brief.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
 
@@ -245,8 +247,14 @@ export async function coachHomeView({ profile }) {
       <div class="row"><button type="button" id="cancel" class="btn btn--ghost">Hủy</button>
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`;
+  // DINO-073: Bản tin hôm nay (tóm tắt + nút hành động)
+  const brief = buildMorningBrief({
+    now, coachName: profile.full_name, groups: groupAttentionByClient(getAttn()), sessions: attnSess, feedback: attnFb, clients,
+    unreadMsgs: unreadClientMsgs, unrepliedCheckins: unrepliedCiCount, abnormalSessions: abnormalUnrev, liftByClient,
+  });
+  const briefHtml = clientIds.length ? morningBriefHtml(brief, { collapsed: isBriefHidden(brief.today) }) : '';
   const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
-  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, avatarMap, today: vnToday, selfProfile }) + dialogsHtml : `
+  render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, avatarMap, today: vnToday, selfProfile, briefHtml }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
@@ -263,6 +271,7 @@ export async function coachHomeView({ profile }) {
     </div>
     <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
 
+    ${briefHtml}
     <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
 
     <div class="card coach-self-pinned" id="selfPinnedCard" style="padding:10px 12px;margin-bottom:10px">
@@ -293,9 +302,9 @@ export async function coachHomeView({ profile }) {
         return `
         <li class="client-card" data-client="${r.id}" style="align-items:flex-start;cursor:pointer;position:relative" onclick="if(!event.target.closest('button,a'))location.hash='#/coach/client/${r.id}'">
           <div class="row" style="gap:12px;align-items:flex-start;width:100%">
-            <div class="avatar-btn" style="width:40px;height:40px;flex:none;font-size:14px;padding:0;overflow:hidden;${r.alerts ? 'border-color:var(--danger);box-shadow:0 0 10px var(--danger)' : ''}">
+            <button type="button" class="avatar-btn peek-trigger" data-peek="${r.id}" aria-label="Xem nhanh ${esc(r.name)}" title="Xem nhanh" style="width:40px;height:40px;flex:none;font-size:14px;padding:0;overflow:hidden;${r.alerts ? 'border-color:var(--danger);box-shadow:0 0 10px var(--danger)' : ''}">
               ${r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="${esc(r.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : esc(getInitials(r.name))}
-            </div>
+            </button>
             <div style="flex:1;min-width:0">
               <div class="row row--between" style="flex-wrap:nowrap;gap:8px;align-items:flex-start">
                 <div style="min-width:0;flex:1">
@@ -437,6 +446,23 @@ export async function coachHomeView({ profile }) {
     });
   };
   drawAttentionHome();
+  bindMorningBrief(document, brief.today);
+  // DINO-073: Xem nhanh khách (chạm ảnh đại diện trên thẻ khách — điện thoại)
+  document.querySelectorAll('[data-peek]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const row = rows.find((x) => x.id === b.dataset.peek);
+      if (!row) return;
+      openClientPeek({
+        row,
+        rings: ringsByClient[row.id],
+        lift: liftByClient[row.id],
+        avatarUrl: row.avatar_url || null,
+        data: buildPeekData({ clientId: row.id, today: vnToday, sessions: attnSess, feedback: attnFb, measurements: attnMeas }),
+        onChat: () => openChatSheet({ clientId: row.id, clientName: row.name || 'Khách', me: profile.id }),
+      });
+    });
+  });
   if (desk) bindDeskHome({ profile, clients, rows, getGroups: () => groupAttentionByClient(getAttn()), renderAction: renderHomeAction, avatarMap, sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, activatedIds, today: vnToday });
 
   $('#btnBatchAiSummary')?.addEventListener('click', async (e) => {

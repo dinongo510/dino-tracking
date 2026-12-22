@@ -39,6 +39,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const idx = path.join(COACH, 'index.html');
   const html = fs.readFileSync(idx, 'utf8');
   const next = apply(html, graph());
-  if (process.argv.includes('--check')) { if (next !== html) { console.error('modulepreload lệch — chạy node tools/gen_modulepreload.mjs'); process.exit(1); } console.log('modulepreload OK'); }
+  if (process.argv.includes('--check')) { if (next.replace(/\r\n/g, '\n') !== html.replace(/\r\n/g, '\n')) { console.error('modulepreload lệch — chạy node tools/gen_modulepreload.mjs'); process.exit(1); } console.log('modulepreload OK'); }
   else { fs.writeFileSync(idx, next); console.log(`Đã ghi ${graph().length} modulepreload`); }
 }

@@ -30,7 +30,9 @@ initSkin(); // khởi tạo skin Neon / Pixel Arcade (DINO-037)
 import { initDesktop } from './lib/desktop.js';
 initDesktop(); // DINO-054: phím tắt + thanh bên trên máy tính (chỉ khi màn rộng)
 import { initDeskInbox } from './views/coach/deskInbox.js';
+import { initChartTap } from './lib/chartTap.js';
 initDeskInbox(); // DINO-055: Hộp việc chia đôi trên máy tính
+initChartTap(); // DINO-073: chạm biểu đồ xem số liệu
 
 (function initDebugOverlay() {
   try {
