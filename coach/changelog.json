@@ -6,7 +6,7 @@
     "audience": "all",
     "items": [
       { "icon": "body", "audience": "all", "text": "Hình cơ thể mới có nam, nữ; cơ tập nhiều sáng hơn." },
-      { "icon": "home", "audience": "client", "text": "Buổi tập lên đầu trang, hiện rõ sẽ tập cơ nào." },
+      { "icon": "home", "audience": "client", "text": "Buổi tập lên đầu trang; màn ghi hiệp gọn hơn, ít nút hơn." },
       { "icon": "chart", "audience": "all", "text": "Biểu đồ cân và 1RM có đường xu hướng, mốc kế tiếp." },
       { "icon": "check", "audience": "all", "text": "Chạm vào biểu đồ để xem số liệu từng ngày." },
       { "icon": "bell", "audience": "coach", "text": "Bản tin hôm nay đầu trang Khách, bấm là tới việc." },

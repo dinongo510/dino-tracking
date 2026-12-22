@@ -47,3 +47,17 @@ test('4 mức theo số hiệp giữ như cũ; mức cao sáng hơn mức thấp
   for (const light of [false, true]) assert.ok(red(3, { light }) > red(1, { light }) && red(1, { light }) > red(0, { light }));
   assert.match(bodyFigureHtml({ interactive: true, levels: { chest: 2 } }), /m-lvl-2" data-muscle="chest"/);
 });
+
+test('DINO-075: bản tin trên điện thoại không nhắc lại khách đã có ở thẻ Cần chú ý', async () => {
+  const { buildMorningBrief, morningBriefHtml } = await import('../../coach/js/lib/brief.js');
+  const o = {
+    now: new Date('2026-12-22T01:30:00Z'), clients: [{ id: 'a', full_name: 'An', status: 'active' }],
+    groups: [{ clientId: 'a', clientName: 'An', level: 'high', topItem: { label: 'Đau gối' } }],
+  };
+  assert.match(buildMorningBrief(o).lines[0].text, /cần xử lý ngay/);
+  const phone = buildMorningBrief({ ...o, attentionBelow: true });
+  assert.equal(phone.lines.length, 0);
+  assert.match(phone.headline, /1 việc gấp/);
+  const html = morningBriefHtml(phone);
+  assert.doesNotMatch(html, /đúng nhịp|briefToggle/);
+});

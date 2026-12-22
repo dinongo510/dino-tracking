@@ -147,7 +147,7 @@ try:
         # Zero overflow & tap target >= 40px check
         ovf = cl.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
         btn_sizes = cl.evaluate("""() => {
-            const btns = [...document.querySelectorAll('.kg-step-btn, .set-done-btn, .set-copy-btn')].slice(0, 6);
+            const btns = [...document.querySelectorAll('.kg-step-btn, .set-done-btn, .set-copy-btn')].filter((el) => el.offsetParent).slice(0, 6);
             return btns.every(el => {
                 const r = el.getBoundingClientRect();
                 return r.height >= 40 && (el.classList.contains('set-copy-btn') || r.width >= 40);

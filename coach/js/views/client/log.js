@@ -269,7 +269,7 @@ export async function clientSessionView({ params, profile }) {
       return `
         <div class="card" id="rdCard" data-tour="log-readiness" style="border:1.5px solid var(--tint)">
           <div class="row row--between"><strong style="font-size:15px;color:var(--tint)">Sẵn sàng chưa?</strong><button type="button" class="btn btn--ghost small" id="rdSkip">Bỏ qua</button></div>
-          <p class="small muted" style="margin:4px 0 10px">Hôm nay bạn thấy sao? Bình thường thì bấm "Ổn, vào tập". Muốn app gợi ý cường độ & khởi động sát hơn thì chấm chi tiết.</p>
+          <p class="small muted" style="margin:0 0 10px">Thấy bình thường thì vào tập luôn. Mệt hay ê ẩm thì chấm\u00A0chi\u00A0tiết.</p>
           <div class="rd-quick" id="rdQuick">
             <button type="button" class="btn btn--primary rd-quick__ok" id="rdOk">Ổn, vào tập</button>
             <button type="button" class="btn btn--ghost rd-quick__more" id="rdMore">Chấm chi tiết</button>
@@ -397,7 +397,7 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted" data-tour="log-hint">Số đã điền sẵn là mục tiêu. Tập xong hiệp nào bấm ô xong hiệp đó — chỉ sửa số khi bạn làm\u00A0khác.</p>
+    <p class="small muted" data-tour="log-hint">Số điền sẵn là mục tiêu. Làm khác thì sửa rồi bấm\u00A0xong.</p>
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>

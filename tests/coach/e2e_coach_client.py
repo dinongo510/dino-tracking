@@ -97,6 +97,7 @@ def run_target(p, name, fake, save_shots=False):
     errs = []
     bad_res = []
     pg = ctx.new_page()
+    pg.add_init_script("try { localStorage.setItem('dcoach_seen_version', 'v92') } catch (e) {}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('response', lambda r: bad_res.append(f'{r.status} {r.url}') if r.status >= 400 and '/favicon.ico' not in r.url else None)
 

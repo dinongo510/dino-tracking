@@ -3938,3 +3938,11 @@ button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
 .hero-body__txt { position: relative; display: flex; flex-direction: column; min-height: 226px; width: calc(100% - 140px); }
 .hero-body__title { font-size: 21px; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; margin: 6px 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .hero-body__stats { gap: 18px; margin-top: auto; padding-top: 12px; }
+
+/* DINO-075 — Đang tập: nút chép chỉ hiện ở hiệp sắp làm (hoặc hiệp đang gõ) */
+.set-tr.row-done .set-tr__sub,
+.set-tr:not(.row-done) ~ .set-tr:not(.row-done) .set-tr__sub { display: none; }
+.set-tbl .set-tr:not(.row-done):focus-within .set-tr__sub { display: flex; }
+#log .prog-box { flex-flow: row wrap; align-items: center; gap: 4px 12px; }
+#log .prog-reason { flex-basis: 100%; }
+.coach-tools .btn { flex: 1; min-width: 0; white-space: nowrap; }

@@ -34,11 +34,13 @@ const joinNames = (names, max = 2) => {
  * @param {number} o.unrepliedCheckins
  * @param {number} o.abnormalSessions buổi bất thường chưa xem
  * @param {object} o.liftByClient {clientId: {name, delta, arrow, latestE1rm}}
+ * @param {boolean} o.attentionBelow  true = ngay dưới đã có thẻ Cần chú ý → không nhắc lại từng khách trong bản tin
  * @returns {{greeting, headline, lines:[{tone, text, href, cta}], allClear:boolean}}
  */
 export function buildMorningBrief({
   now = new Date(), coachName = '', groups = [], sessions = [], feedback = [], clients = [],
   unreadMsgs = 0, unrepliedCheckins = 0, abnormalSessions = 0, liftByClient = {},
+  attentionBelow = false,
 } = {}) {
   const today = vnDateISO(now);
   const nameById = new Map((clients || []).map((c) => [c.id, c.full_name]));
@@ -58,7 +60,7 @@ export function buildMorningBrief({
     .sort((a, b) => b[1].delta - a[1].delta);
 
   const lines = [];
-  if (urgent.length) {
+  if (urgent.length && !attentionBelow) {
     const top = urgent[0];
     lines.push({
       tone: 'bad',
@@ -82,7 +84,7 @@ export function buildMorningBrief({
       cta: todayClients.length === 1 ? 'Mở khách' : null,
     });
   }
-  if (watch.length) {
+  if (watch.length && !attentionBelow) {
     lines.push({
       tone: 'warn',
       text: `Theo dõi: ${joinNames(watch.map((g) => `${shortName(g.clientName)} (${(g.topItem?.label || '').toLowerCase()})`))}`,
@@ -137,14 +139,14 @@ export function morningBriefHtml(brief, { collapsed = false } = {}) {
         <span class="brief-text">${esc(l.text)}</span>
         ${l.href && l.cta ? `<a class="brief-cta" href="${esc(l.href)}">${esc(l.cta)}</a>` : ''}
       </li>`).join('')}</ul>`
-    : '<p class="small muted" style="margin:6px 0 0">Khách đều đang đúng nhịp. Có thể dành thời gian soạn giáo án hoặc báo cáo tháng.</p>';
+    : !brief.allClear ? '' : '<p class="small muted" style="margin:6px 0 0">Khách đều đang đúng nhịp. Có thể dành thời gian soạn giáo án hoặc báo cáo tháng.</p>';
   return `<section class="card brief${brief.allClear ? ' brief--clear' : ''}${collapsed ? ' is-collapsed' : ''}" id="morningBrief" aria-label="Bản tin hôm nay">
     <div class="brief-head">
       <div style="min-width:0">
         <div class="brief-greet small muted">${esc(brief.greeting)}</div>
         <div class="brief-headline">${esc(brief.headline)}</div>
       </div>
-      <button type="button" class="btn btn--ghost small brief-toggle" id="briefToggle" aria-expanded="${!collapsed}">${collapsed ? 'Mở' : 'Thu gọn'}</button>
+      ${body ? `<button type="button" class="btn btn--ghost small brief-toggle" id="briefToggle" aria-expanded="${!collapsed}">${collapsed ? 'Mở' : 'Thu gọn'}</button>` : ''}
     </div>
     <div class="brief-body"${collapsed ? ' hidden' : ''}>${body}</div>
   </section>`;

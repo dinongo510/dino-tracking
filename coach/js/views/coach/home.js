@@ -248,12 +248,13 @@ export async function coachHomeView({ profile }) {
         <button class="btn btn--primary" style="flex:1">Lưu</button></div>
     </form></dialog>`;
   // DINO-073: Bản tin hôm nay (tóm tắt + nút hành động)
+  const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
   const brief = buildMorningBrief({
+    attentionBelow: !desk, // DINO-075: điện thoại có thẻ Cần chú ý ngay dưới
     now, coachName: profile.full_name, groups: groupAttentionByClient(getAttn()), sessions: attnSess, feedback: attnFb, clients,
     unreadMsgs: unreadClientMsgs, unrepliedCheckins: unrepliedCiCount, abnormalSessions: abnormalUnrev, liftByClient,
   });
   const briefHtml = clientIds.length ? morningBriefHtml(brief, { collapsed: isBriefHidden(brief.today) }) : '';
-  const desk = isDesktop(); // DINO-055 / DINO-056: máy tính → bàn làm việc dạng bảng
   render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, avatarMap, today: vnToday, selfProfile, briefHtml }) + dialogsHtml : `
     <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
@@ -265,12 +266,6 @@ export async function coachHomeView({ profile }) {
       </button>
       <div style="display:none"><button id="out">Đăng xuất</button></div>
     </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      ${active ? '<button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai">Tóm tắt tất cả khách tuần này</button>' : ''}
-      <button type="button" class="btn btn--ghost small" id="btnCoachBroadcast">${icon('bell', 15)} Gửi thông báo cho khách</button>
-    </div>
-    <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
-
     ${briefHtml}
     <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
 
@@ -291,6 +286,12 @@ export async function coachHomeView({ profile }) {
         <button type="button" class="btn btn--primary small" id="self" data-tour="coach-self-btn">Vào Dino Training</button>
       </div>
     </div>
+
+    <div class="row coach-tools" style="gap:8px;margin-bottom:10px">
+      ${active ? '<button type="button" class="btn btn--ghost small" id="btnBatchAiSummary" data-tour="coach-batch-ai" aria-label="Tóm tắt tất cả khách tuần này">Tóm tắt tuần</button>' : ''}
+      <button type="button" class="btn btn--ghost small" id="btnCoachBroadcast" aria-label="Gửi thông báo cho khách">${icon('bell', 15)} Gửi thông báo</button>
+    </div>
+    <p class="small muted" id="batchSummaryStatus" hidden style="margin:-4px 0 10px"></p>
 
     <div class="card" data-tour="coach-client-list" style="padding:4px 12px">${rows.length ? `
       <ul class="list" id="group">${rows.map((r) => {

@@ -309,22 +309,7 @@ export async function coachClientView({ params, profile }) {
       .slice(0, 2);
 
     panel.innerHTML = `
-      ${!isSelfProfile ? `<div class="card" id="aiSummaryCard" data-tour="coach-ai-summary">
-        <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <strong style="font-size:15px">AI tóm tắt tuần</strong>
-          <select class="input small" id="aiSumWeek" aria-label="Chọn tuần tóm tắt" style="width:auto;padding:4px 8px;min-height:34px">
-            <option value="${lastMon}"${sumWeekStart === lastMon ? ' selected' : ''}>Tuần vừa xong (${weekRangeLabel(lastMon)})</option>
-            <option value="${thisMon}"${sumWeekStart === thisMon ? ' selected' : ''}>Tuần này đến hôm nay (${weekRangeLabel(thisMon)})</option>
-          </select>
-        </div>
-        <div id="aiSummaryBody"><div class="skel skel--chart skel--sm"></div></div>
-        <div class="row row--between" style="gap:8px;margin-top:10px;flex-wrap:wrap">
-          <span class="small muted">AI có thể sai — đối chiếu số liệu bên\u00A0dưới</span>
-          <div class="row" style="gap:6px" id="aiSummaryActions"></div>
-        </div>
-      </div>
-
-      <div class="card attn-panel" id="attnClientBox" style="margin-top:12px">
+      ${!isSelfProfile ? `<div class="card attn-panel" id="attnClientBox">
         <div class="row row--between" style="margin-bottom:8px">
           <strong style="font-size:15px" id="attnClientTitle">Cần chú ý (${attnList.length})</strong>
         </div>
@@ -359,6 +344,20 @@ export async function coachClientView({ params, profile }) {
              <button type="button" class="btn quick-btn" id="btnCoachWrapped">Tổng kết tuần</button>`}
       </div>
       <div id="clientOvRingsHost" class="stack" style="gap:12px;margin-top:12px"></div>
+      ${!isSelfProfile ? `<div class="card" id="aiSummaryCard" data-tour="coach-ai-summary" style="margin-top:12px">
+        <div class="row row--between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <strong style="font-size:15px">AI tóm tắt tuần</strong>
+          <select class="input small" id="aiSumWeek" aria-label="Chọn tuần tóm tắt" style="width:auto;padding:4px 8px;min-height:34px">
+            <option value="${lastMon}"${sumWeekStart === lastMon ? ' selected' : ''}>Tuần vừa xong (${weekRangeLabel(lastMon)})</option>
+            <option value="${thisMon}"${sumWeekStart === thisMon ? ' selected' : ''}>Tuần này đến hôm nay (${weekRangeLabel(thisMon)})</option>
+          </select>
+        </div>
+        <div id="aiSummaryBody"><div class="skel skel--chart skel--sm"></div></div>
+        <div class="row row--between" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <span class="small muted">AI có thể sai — đối chiếu số liệu bên\u00A0dưới</span>
+          <div class="row" style="gap:6px" id="aiSummaryActions"></div>
+        </div>
+      </div>` : ''}
     `;
     const ovRingsData = weekRings({
       weekStart: thisMon,

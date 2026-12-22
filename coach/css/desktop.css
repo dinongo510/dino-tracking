@@ -110,7 +110,9 @@
   @media (min-width: 1200px) {
     #clientTabPanel:has(> :nth-child(3)) { columns: 2; column-gap: 20px; }
     #clientTabPanel:has(> :nth-child(3)) > * { break-inside: avoid; }
-    #clientTabPanel:has(> :nth-child(3)) > #quickActionsGrid { column-span: all; }
+    #clientTabPanel:has(> :nth-child(3)) > #quickActionsGrid { column-span: all; margin-bottom: 12px; }
+    #clientTabPanel:has(> #quickActionsGrid) > #clientOvRingsHost,
+    #clientTabPanel:has(> #quickActionsGrid) > #aiSummaryCard { margin-top: 0 !important; }
   }
   .client-tabs-sticky { top: 60px; }
 

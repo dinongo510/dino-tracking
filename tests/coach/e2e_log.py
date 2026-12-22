@@ -66,6 +66,9 @@ try:
   kg_minus = cl.input_value('[data-item=i_sq] tr[data-set="1"] [data-k=load_kg]')
   cl.fill('[data-item=i_sq] tr[data-set="1"] [data-k=reps]', '10')
   cl.select_option('[data-item=i_sq] tr[data-set="1"] [data-k=rpe]', '8')
+  hidden_s2 = not cl.is_visible('[data-item=i_sq] tr[data-set="2"] [data-copy-prev]')  # DINO-075: chỉ hiện ở hiệp sắp làm / đang gõ
+  cl.focus('[data-item=i_sq] tr[data-set="2"] [data-k=reps]')
+  ok('3a nút chép ẩn ở hiệp chưa tới, hiện khi chạm vào hiệp đó', hidden_s2 and cl.is_visible('[data-item=i_sq] tr[data-set="2"] [data-copy-prev]'))
   cl.click('[data-item=i_sq] tr[data-set="2"] [data-copy-prev]')
   copied_ok = cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=reps]')=='10' and cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=load_kg]')=='60' and cl.input_value('[data-item=i_sq] tr[data-set="2"] [data-k=rpe]')=='8'
   cl.fill('[data-item=i_sq] tr[data-set="2"] [data-k=load_kg]', '')
