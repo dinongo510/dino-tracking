@@ -86,9 +86,9 @@ try:
   pts=dict(vals(co,'weight'))
   ok('8 bộ lọc 3 tháng: đủ 35 lần cân, 3 mốc kiểm tay D-0/D-30/D-68 khớp', len(pts)==35 and all(abs(pts[d]-raw[d])<1e-9 for d in (D(0),D(-30),D(-68))))
   ok('9 mốc chuyển giai đoạn vẽ đường dọc GĐ1, GĐ2 (không có GĐ3 nháp)', co.locator('[data-chart="weight"] .mark-label').all_text_contents()==['GĐ1','GĐ2'])
-  avg=dict(vals(co,'weight',1))
+  avg=co.inner_text('#weightSectionCard')  # DINO-073: đường vẽ là xu hướng EWMA, TB 7 ngày nằm ở nhãn
   exp=round(sum(raw[d] for d in raw if D(-6)<=d<=D(0))/len([d for d in raw if D(-6)<=d<=D(0)]),2)
-  ok(f'10 đường TB 7 ngày hôm nay = {exp}', abs(avg[D(0)]-exp)<1e-9)
+  ok(f'10 đường TB 7 ngày hôm nay = {exp}', any(v in avg for v in {f'{exp:.1f}'.replace('.',','), f'{exp:.2f}'.replace('.',',')}))
   ib=dict(vals(co,'pbf'))
   ok('11 InBody PBF 24,5 → 22,0 đúng 2 lần đo', ib=={D(-56):24.5,D(-2):22.0})
   e=vals(co,'e1rm',0)

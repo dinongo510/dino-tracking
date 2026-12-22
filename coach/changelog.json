@@ -5,8 +5,9 @@
     "title": "Có gì mới ở bản v92",
     "audience": "all",
     "items": [
-      { "icon": "chart", "audience": "all", "text": "Biểu đồ cân có đường xu hướng và tốc độ mỗi tuần." },
-      { "icon": "star", "audience": "all", "text": "1RM có xu hướng, dự phóng và mốc kế tiếp." },
+      { "icon": "body", "audience": "all", "text": "Hình cơ thể mới có nam, nữ; cơ tập nhiều sáng hơn." },
+      { "icon": "home", "audience": "client", "text": "Buổi tập lên đầu trang, hiện rõ sẽ tập cơ nào." },
+      { "icon": "chart", "audience": "all", "text": "Biểu đồ cân và 1RM có đường xu hướng, mốc kế tiếp." },
       { "icon": "check", "audience": "all", "text": "Chạm vào biểu đồ để xem số liệu từng ngày." },
       { "icon": "bell", "audience": "coach", "text": "Bản tin hôm nay đầu trang Khách, bấm là tới việc." },
       { "icon": "users", "audience": "coach", "text": "Chạm ảnh đại diện để xem nhanh khách." }

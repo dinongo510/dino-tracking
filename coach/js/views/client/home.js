@@ -14,7 +14,8 @@ import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, pkgStatus, pkgLine, autoName, lockState, selfMode, setSelfMode } from '../../lib/packages.js';
 import { getAiSettings } from '../../lib/aiCoach.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
-import { pixelLabel } from '../../lib/skin.js';
+import { pixelLabel, getSkin } from '../../lib/skin.js';
+import { bodyFigureHtml, paintBodyFigures, sessionMuscleLevels } from '../../lib/bodyFigure.js';
 import { loadExercises } from '../../lib/exercises.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
 import { isWrappedCardWindow, targetWrappedWeek, isWrappedSeen, computeWeeklySummary } from '../../lib/weekly.js';
@@ -106,8 +107,9 @@ export async function clientHomeView({ profile }) {
   const items = hero.isAdhoc
     ? (hero.session?.blocks || []).flatMap((b) => b.items || [])
     : (detail ? detail.session.blocks.flatMap((b) => b.items || []) : []);
-  const exNames = items.length ? (await db.from('exercises').select('id, name_vi, name_en').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
+  const exNames = items.length ? (await db.from('exercises').select('id, name_vi, name_en, category, tags, primary_muscles').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
   const exName = (id) => { const e = exNames.find((x) => x.id === id); return e?.name_en || e?.name_vi || ''; };
+  const heroFig = getSkin() === 'pixel' ? null : sessionMuscleLevels(items, new Map(exNames.map((e) => [e.id, e])), intake?.sex);
   const sets = items.reduce((n, i) => n + (i.sets || 1), 0);
 
   // 3 ô số liệu
@@ -222,8 +224,21 @@ export async function clientHomeView({ profile }) {
       ? '<p class="small muted" style="text-align:center;margin:8px 0 0">Buổi hôm nay đã xong — đây là buổi lỡ trong tuần.</p>'
       : '';
 
-    return `<div class="card card--hi" id="heroCard" data-tour="home-session" style="margin-top:12px;padding:18px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    const stats = sets > 0 ? `
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">~${Math.round(sets * 2.5 + items.length * 2)}</span><span class="small muted">phút</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${items.length}</span><span class="small muted">bài</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${sets}</span><span class="small muted">hiệp</span></div>
+        ` : `<div class="small muted">${items.length ? `${items.length} bài tập` : 'Sẵn sàng ghi buổi tập'}</div>`;
+    const head = heroFig ? `<div class="hero-body">
+        <div class="hero-body__fig">${bodyFigureHtml({ side: heroFig.side, sex: intake?.sex, levels: heroFig.levels, label: 'Nhóm cơ của buổi tập, càng sáng là càng nhiều hiệp' })}</div>
+        <div class="hero-body__txt">
+          <div style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[hero.kind]}</div>
+          <div class="hero-body__title">${esc(s.title || (isAdhoc ? 'Buổi tự do' : 'Buổi tập'))}</div>
+          <div class="small muted">${esc(isUpcoming || isMakeup || isAdhoc ? metaLeft : `Tuần ${s.week_no}`)}</div>
+          ${s.mode === 'pt' ? '<span class="badge badge--ok" style="align-self:flex-start;margin-top:8px">Tập với Coach</span>' : ''}
+          <div class="row hero-body__stats">${stats}</div>
+        </div>
+      </div>` : `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
         <div style="flex:1;min-width:0">
           <div class="row row--between" style="gap:8px">
             <span style="font-size:13px;font-weight:600;color:var(--tint)">${LABEL[hero.kind]}</span>
@@ -237,16 +252,15 @@ export async function clientHomeView({ profile }) {
         </div>
       </div>
       <div class="row" style="gap:18px;margin:10px 0 14px">
-        ${sets > 0 ? `
-          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">~${Math.round(sets * 2.5 + items.length * 2)}</span><span class="small muted">phút</span></div>
-          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${items.length}</span><span class="small muted">bài</span></div>
-          <div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:24px;color:var(--text)">${sets}</span><span class="small muted">hiệp</span></div>
-        ` : `<div class="small muted">${items.length ? `${items.length} bài tập` : 'Sẵn sàng ghi buổi tập'}</div>`}
+        ${stats}
         <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="badge">${esc(SESSION_TYPE_VI[s.session_type] || '')}</span>
           ${s.mode === 'pt' ? '<span class="badge badge--ok">Tập với Coach</span>' : ''}
         </div>
-      </div>
+      </div>`;
+
+    return `<div class="card card--hi" id="heroCard" data-tour="home-session" style="margin-top:12px;padding:18px">
+      ${head}
       ${isAdhoc ? `
         <div class="row" style="gap:8px">
           <a class="btn btn--primary px-start-btn" href="#/client/session/${s.id}" style="flex:1;min-height:46px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span><span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span></a>
@@ -277,7 +291,9 @@ export async function clientHomeView({ profile }) {
         </div>
       </div>
     </div>` : ''}
-    ${showWrappedBanner ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-bottom:12px">
+    ${renderHero()}
+
+    ${showWrappedBanner ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-top:12px">
       <div class="row row--between" style="gap:12px;align-items:center">
         <div class="art-frame" style="width:44px;height:44px;flex:none">
           <img src="/coach/img/art/eq/huy-chuong.webp" width="44" height="44" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
@@ -311,8 +327,6 @@ export async function clientHomeView({ profile }) {
         `).join('')}
       </div>
     </div>` : ''}
-
-    ${renderHero()}
 
     <div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0">
       <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
@@ -397,6 +411,7 @@ export async function clientHomeView({ profile }) {
     <div class="fab-space" aria-hidden="true"></div>
     <a class="fab" href="#/client/adhoc/new" id="btnNewAdhoc" data-tour="home-fab" aria-label="Buổi tự do">+ Buổi tự do</a>
   `);
+  paintBodyFigures($('#heroCard') || document);
   $('#todayDoneToggle')?.addEventListener('click', () => {
     const strip = $('#todayDoneStrip');
     const list = $('#todayDoneList');

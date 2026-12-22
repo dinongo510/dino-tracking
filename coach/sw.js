@@ -14,7 +14,7 @@ const SHELL = [
   '/coach/js/lib/sessionLog.js', '/coach/js/lib/logStore.js', '/coach/js/lib/inboxModel.js', '/coach/js/views/client/log.js', '/coach/js/views/coach/review.js', '/coach/js/views/coach/alert.js', '/coach/js/views/coach/inbox.js', '/coach/js/views/shared/chat.js',
   '/coach/js/lib/nutrition.js', '/coach/js/lib/nutritionStore.js', '/coach/js/views/coach/nutrition.js', '/coach/js/views/coach/foods.js', '/coach/js/views/client/eat.js', '/coach/js/lib/theme.js',
   '/coach/js/lib/checkin.js', '/coach/js/lib/checkinStore.js', '/coach/js/views/client/checkin.js', '/coach/js/views/coach/checkin.js', '/coach/js/views/shared/phaseReport.js',
-  '/coach/js/lib/charts.js', '/coach/js/lib/chartTap.js', '/coach/js/lib/brief.js', '/coach/js/views/coach/peek.js', '/coach/js/lib/dashboard.js', '/coach/js/lib/dashboardStore.js', '/coach/js/views/shared/dashboard.js',
+  '/coach/js/lib/charts.js', '/coach/js/lib/chartTap.js', '/coach/js/lib/bodyFigure.js', '/coach/js/lib/bodyPaths.js', '/coach/img/body/male-front.webp', '/coach/img/body/male-back.webp', '/coach/img/body/female-front.webp', '/coach/img/body/female-back.webp', '/coach/js/lib/brief.js', '/coach/js/views/coach/peek.js', '/coach/js/lib/dashboard.js', '/coach/js/lib/dashboardStore.js', '/coach/js/views/shared/dashboard.js',
   '/coach/js/lib/packages.js', '/coach/js/lib/packageStore.js', '/coach/js/lib/ptDeduct.js', '/coach/js/views/coach/packages.js',
   '/coach/js/lib/readiness.js', '/coach/js/lib/prehab.js',
   '/coach/js/lib/tools.js', '/coach/js/lib/wods.js', '/coach/js/views/shared/tools.js', '/coach/js/lib/bodymap.js',

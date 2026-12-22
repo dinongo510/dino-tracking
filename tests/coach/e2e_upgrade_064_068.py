@@ -411,7 +411,7 @@ def run_browser(p, name):
         ok('065 client dash có 3 vòng tuần, lưới 84 ô & chạm ô hiện tooltip', hm_cells == 84 and '/' in hm_tip, f'cells={hm_cells}')
 
         # 2D Bodymap Neon (<path> + .bm-silhouette) & Muscle bottom sheet (client: no add button)
-        pg.wait_for_selector('#bodymapContainer .bm-silhouette', timeout=8000)
+        pg.wait_for_selector('#bodymapContainer .bf-fig.is-ready', timeout=8000)
         neon_paths = pg.locator('#bodymapContainer path.muscle-poly').count()
         pg.locator('#bodymapContainer path.muscle-poly[data-muscle="chest"]').first.dispatch_event('click')
         pg.wait_for_selector('#muscleDetailOverlay', timeout=5000)

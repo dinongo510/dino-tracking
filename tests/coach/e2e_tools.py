@@ -178,9 +178,9 @@ try:
     ok('12 Thẻ Sơ đồ nhóm cơ hiển thị', co.is_visible('#muscleHeatmapCard'))
 
     # Sơ đồ cơ: kiểm tra đùi trước sáng hơn nhóm không tập (ví dụ lưng trên / traps)
-    quad_style = co.get_attribute('[data-muscle="quadriceps"]', 'style')
-    trap_style = co.get_attribute('[data-muscle="traps"]', 'style')
-    ok(f'13 Cơ đã tập (quads) sáng hơn cơ chưa tập (traps)', 'hsl(' in quad_style and 'rgba' in trap_style)
+    quad_cls = co.get_attribute('[data-muscle="quadriceps"]', 'class')
+    trap_cls = co.get_attribute('[data-muscle="traps"]', 'class')
+    ok(f'13 Cơ đã tập (quads) sáng hơn cơ chưa tập (traps)', 'm-lvl-0' not in quad_cls and 'm-lvl-0' in trap_cls)
     ok('13b Có chú thích thang màu dưới sơ đồ cơ', co.is_visible('#bodymapLegend'))
 
     # Chạm/click vào cơ -> hiển thị nhãn chi tiết có số hiệp và số buổi

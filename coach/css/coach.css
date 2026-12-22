@@ -3925,3 +3925,16 @@ button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
 .peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .peek-actions .btn { justify-content: center; text-align: center; }
 [data-skin="pixel"] .peek-stat { border-radius: 0; }
+
+/* DINO-074 — Hình cơ thể có thớ cơ */
+.bf-fig { position: relative; width: 100%; aspect-ratio: 273 / 520; }
+.bf-fig canvas { display: block; width: 100%; height: 100%; }
+.bf-hit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bf-hit .bf-poly { fill: transparent; stroke: transparent; stroke-width: 1.6; filter: none; cursor: pointer; }
+.bf-hit .bf-poly.is-selected { stroke: var(--text); }
+.bf-extra { justify-content: center; margin: 4px 0 8px; }
+.hero-body { position: relative; min-height: 226px; margin-bottom: 14px; }
+.hero-body__fig { position: absolute; right: -14px; top: -6px; width: 172px; height: 232px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); pointer-events: none; }
+.hero-body__txt { position: relative; display: flex; flex-direction: column; min-height: 226px; width: calc(100% - 140px); }
+.hero-body__title { font-size: 21px; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; margin: 6px 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.hero-body__stats { gap: 18px; margin-top: auto; padding-top: 12px; }

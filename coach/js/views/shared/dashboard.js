@@ -16,6 +16,7 @@ import {
   frequencyMatrix14, personalRecords,
 } from '../../lib/dashboard.js';
 import { ANTERIOR_DATA, POSTERIOR_DATA, bodymapSvgHtml } from '../../lib/bodymap.js';
+import { bodyFigureHtml, paintBodyFigures, levelsFromSets, hiddenTrainedMuscles } from '../../lib/bodyFigure.js';
 import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel, suggestExercisesForMuscle } from '../../lib/muscles.js';
 import { getSkin, pixelLabel } from '../../lib/skin.js';
 import { sb } from '../../supabaseClient.js';
@@ -156,6 +157,11 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       to: curWeek.weekEnd,
     });
 
+    const muscleFig = (side) => (getSkin() === 'pixel'
+      ? bodymapSvgHtml({ side, byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: 'pixel', uidPrefix: side === 'back' ? 'bmb' : 'bmf' })
+      : bodyFigureHtml({ side, sex: D.sex, levels: levelsFromSets(weekMuscles.byMuscle), interactive: true }));
+    const extraMuscles = getSkin() === 'pixel' ? [] : hiddenTrainedMuscles(weekMuscles.byMuscle, D.sex);
+
     // 1RM từng bài theo khoảng 4 / 12 / 26 tuần
     if (selectedExId && !liftedIds.includes(selectedExId)) selectedExId = defaultEx;
     const exName = getExName(exById.get(selectedExId)) || 'Bài tập';
@@ -199,13 +205,14 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         <div class="row" style="justify-content:space-around;gap:12px;margin:14px 0 8px;text-align:center" id="bodymapContainer">
           <div style="flex:1;max-width:190px">
             <div class="small muted" style="margin-bottom:6px;font-weight:600">MẶT TRƯỚC</div>
-            ${bodymapSvgHtml({ side: 'front', byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: getSkin(), uidPrefix: 'bmf' })}
+            ${muscleFig('front')}
           </div>
           <div style="flex:1;max-width:190px">
             <div class="small muted" style="margin-bottom:6px;font-weight:600">MẶT SAU</div>
-            ${bodymapSvgHtml({ side: 'back', byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: getSkin(), uidPrefix: 'bmb' })}
+            ${muscleFig('back')}
           </div>
         </div>
+        ${extraMuscles.length ? `<div class="chips bf-extra">${extraMuscles.map((m) => `<button type="button" class="chip" data-extra-muscle="${esc(m.slug)}">${esc(m.label)} · ${m.sets} hiệp</button>`).join('')}</div>` : ''}
         <div id="activeMuscleExercises" class="muscle-ex-box small" hidden></div>
         <div class="row bodymap-legend" id="bodymapLegend">
           <span><i class="m-swatch m-lvl-0"></i> 0 hiệp</span>
@@ -424,7 +431,9 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         const raw = el.dataset.muscleRaw || el.dataset.muscle;
         const isSel = !!slug && (canonicalBodymapSlug(raw) === canonicalBodymapSlug(slug));
         el.setAttribute('class', bodymapPolyClass(raw, weekMuscles.byMuscle, isSel) + (el.classList.contains('is-decor') ? ' is-decor' : ''));
-        if (getSkin() === 'pixel') {
+        if (el.closest('.bf-fig')) {
+          el.classList.add('bf-poly');
+        } else if (getSkin() === 'pixel') {
           el.setAttribute('style', bodymapPolyInlineStyle(raw, weekMuscles.byMuscle, isSel));
         } else {
           const mKey = canonicalBodymapSlug(raw);
@@ -546,6 +555,10 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       }
     };
 
+    paintBodyFigures($('#charts'));
+    document.querySelectorAll('[data-extra-muscle]').forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); updateMuscleSelection(b.dataset.extraMuscle); openMuscleSheet(b.dataset.extraMuscle); };
+    });
     document.querySelectorAll('.muscle-poly:not(.is-decor)').forEach((poly) => {
       poly.onclick = (e) => {
         e.stopPropagation();

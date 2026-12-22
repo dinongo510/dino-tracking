@@ -94,7 +94,6 @@
     main:has(> #heroCard) { max-width: calc(var(--dk-wide) + 64px); columns: 2; column-gap: 20px; }
     main:has(> #heroCard) > * { break-inside: avoid; }
     main:has(> #heroCard) > :first-child,
-    main:has(> #heroCard) > #todayDoneStrip,
     main:has(> #heroCard) > #installTipCard { column-span: all; }
     main:has(> #heroCard) > #heroCard { margin-top: 0; }
   }
