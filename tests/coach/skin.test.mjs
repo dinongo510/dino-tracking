@@ -52,7 +52,7 @@ test('skin-chrome.css không ảnh hưởng bản Cổ điển: mọi luật n�
   for (const m of css.matchAll(/(^|[{}])\s*([^{}@]+)\{/g)) {
     const sel = m[2].trim();
     if (/^(from|to|\d+%)/.test(sel) || !sel) continue;
-    for (const one of sel.split(/,(?![^(]*\))/)) assert.ok(/\[data-skin="chrome"\]|\.cx-|\.skin-prev/.test(one), one.trim());
+    for (const one of sel.split(/,(?![^(]*\))/)) assert.ok(/\[data-skin="chrome"\]|\.cx-|\.gx-|\.is-mini|\.skin-prev/.test(one), one.trim());
   }
 });
 

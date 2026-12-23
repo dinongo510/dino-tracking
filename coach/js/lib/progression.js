@@ -2,7 +2,7 @@
 
 export const fmtKgVi = (n) => {
   if (n == null || !Number.isFinite(Number(n))) return '';
-  return String(Math.round(Number(n) * 10) / 10).replace('.', ',');
+  return String(Math.round(Number(n) * 100) / 100).replace('.', ',');
 };
 
 /** Bước tăng/giảm tạ theo dụng cụ & mức tải hiện tại. */

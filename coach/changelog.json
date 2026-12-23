@@ -1,15 +1,15 @@
 [
   {
-    "version": "v94",
+    "version": "v95",
     "date": "2026-12-23",
     "title": "Giao diện Chrome",
     "audience": "all",
     "items": [
       { "icon": "star", "audience": "all", "text": "Giao diện mới đen trắng, kính và kim loại." },
-      { "icon": "check", "audience": "client", "text": "Xong hiệp thì chạm đồng xu. Tạ đã điền sẵn." },
+      { "icon": "check", "audience": "client", "text": "Màn tập kính: lăn tay cầm chỉnh tạ, hoặc gõ số." },
+      { "icon": "star", "audience": "client", "text": "Chạm một bánh tạ là xong hiệp và chấm RPE luôn." },
       { "icon": "dumbbell", "audience": "client", "text": "Ăn xong chạm đồng xu là ghi, kcal cộng ngay." },
-      { "icon": "refresh", "audience": "client", "text": "Kẹt máy: bấm nút đổi cạnh tên bài, chọn bài khác." },
-      { "icon": "chart", "audience": "all", "text": "Lịch tập có dải bảy ngày, xong buổi nào sáng buổi đó." },
+      { "icon": "refresh", "audience": "client", "text": "Kẹt máy: bấm Đổi bài, chọn một dòng là xong." },
       { "icon": "user", "audience": "all", "text": "Thích bản trước? Đổi lại Cổ điển trong Hồ sơ." }
     ]
   },

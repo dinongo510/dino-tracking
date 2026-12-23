@@ -30,7 +30,9 @@ import { keepAwake, releaseAwake } from '../../lib/wakeLock.js';
 import { showPrBite, isPR } from '../../lib/prBite.js';
 import { isChrome } from '../../lib/skin.js';
 import { titleLen } from './homeChrome.js';
-import { bindChromeLog, mainHtml, openChromeSwap, paintItem, SWAP_ICON } from './logChrome.js';
+import { openChromeSwap } from './logChrome.js';
+import { bindGlassLog, glassShell, glassRestGone, glassMountRest, glassPr, glassRefresh, glassToStage, restMarkup } from './logGlass.js';
+import { artOf, artImg, glassClock, isBodyweight, clink } from '../../lib/glass.js';
 import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
 import {
@@ -119,6 +121,7 @@ export function stopRest(keepEndsAt = false) {
       syncMiniBar();
     }
   }
+  glassRestGone();
 }
 
 function beep() {
@@ -203,6 +206,7 @@ export async function clientSessionView({ params, profile }) {
   }
   if (draft?.swaps) Object.assign(swaps, draft.swaps);
 
+  const glassMeta = new Map(); // DINO-079: dữ liệu hiển thị từng bài cho màn kính
   const rowsOf = {};
   for (const b of s.blocks) {
     for (const it of b.items) {
@@ -330,7 +334,7 @@ export async function clientSessionView({ params, profile }) {
       <button type="button" class="btn btn--ghost small" id="btnLogTools" data-tour="log-tools-btn" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
     </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
-    ${isChrome() ? `<div class="cx-top"><img class="cx-top__img" src="/coach/img/chrome/plates.webp" width="820" height="820" alt="">
+    ${isChrome() ? `<div class="cx-top${fb?.completed ? '' : ' is-slim'}">
       <h1 data-len="${titleLen(s.title || "")}">${esc(s.title || 'Buổi tập')}</h1><div class="cx-top__meta">${DAY_VI[s.day_no - 1] || DAY_VI[(new Date(`${s.scheduled_on}T00:00:00Z`).getUTCDay() + 6) % 7] || ''} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no}${SESSION_TYPE_VI[s.session_type] ? ` · ${esc(SESSION_TYPE_VI[s.session_type])}` : ''}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</div><span id="sync" class="badge" style="display:none"></span>
       ${weekFocus ? `<p class="small" id="clientWeekFocus" style="margin:6px 0 0">${esc(weekFocus)}</p>` : ''}</div>` : `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="flex:1;min-width:0">
@@ -394,7 +398,7 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    ${isChrome() ? (fb?.completed ? '' : '<p class="muted" data-tour="log-hint" style="margin:4px 0 0;font-size:15px">Xong hiệp nào chạm đồng xu đó. Khác số thì chạm vào số\u00A0tạ.</p>') : '<p class="small muted" data-tour="log-hint">Số điền sẵn là mục tiêu. Làm khác thì sửa rồi bấm\u00A0xong.</p>'}
+    ${isChrome() ? '' : '<p class="small muted" data-tour="log-hint">Số điền sẵn là mục tiêu. Làm khác thì sửa rồi bấm\u00A0xong.</p>'}
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
@@ -631,7 +635,7 @@ export async function clientSessionView({ params, profile }) {
       : '';
     if (isChrome() && kind === 'reps') return chromeItemHtml({ b, it, ex, origEx, sw, prog, eqStep, vInfo, curPref });
     return `<div data-item="${it.id}" style="margin-top:12px">
-      <div class="row row--between" style="align-items:center;gap:6px">
+      <div class="row row--between${isChrome() ? ' cx-timed' : ''}" style="align-items:center;gap:6px">${isChrome() ? `<span class="th">${artImg('stopwatch')}</span>` : ''}
         <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
           <span>${esc(exName(ex) || 'Bài tập')}</span>
           <span class="muted" style="font-size:13px;font-weight:400;opacity:.7">ⓘ</span>
@@ -653,34 +657,36 @@ export async function clientSessionView({ params, profile }) {
         return rowHtml(kind, r, eqStep, prevSet);
       }).join('')}</tbody></table></div>`;
   }
-  /** DINO-077: một bài kiểu Chrome — tên, đổi bài, số tạ, đồng xu từng hiệp. Hiệp chưa có tạ được điền sẵn theo lần trước. */
+  /** DINO-079: một bài kiểu kính. Hiệp chưa có tạ được điền sẵn theo lần trước; mặt kính do logGlass.js vẽ. */
   function chromeItemHtml({ b, it, ex, origEx, sw, prog, eqStep, vInfo, curPref }) {
     const hist = historyByEx.get(ex?.id || it.exercise_id) || [];
+    const best = (h) => (h?.sets || []).filter((x) => x.done !== false).reduce((m, x) => (!m || Number(x.load_kg || 0) > Number(m.load_kg || 0) ? x : m), null);
     const rows = rowsOf[it.id];
-    const ro = Boolean(fb?.completed);
-    if (!ro) {
+    if (!fb?.completed) {
       for (const r of rows) {
         if (r.done || r.load_kg != null) continue;
-        const kg = lastSessionSet(hist, r.set_no)?.load_kg ?? lastSessionSet(hist, 1)?.load_kg; // chỉ điền tạ lần trước; tăng tạ là gợi ý bằng chữ, người tập tự quyết
+        const kg = lastSessionSet(hist, r.set_no)?.load_kg ?? best(hist[0])?.load_kg; // chỉ điền tạ lần trước; tăng tạ là gợi ý, người tập tự quyết
         if (kg != null) r.load_kg = kg;
       }
     }
-    const ls = lastSessionSet(hist, 1);
-    const up = prog?.kind === 'weight' && prog.suggestedKg != null && it.load_kg == null && Number(prog.suggestedKg) > Number(ls?.load_kg ?? 0) ? `, thử\u00A0${fmtKgVi(prog.suggestedKg)}` : '';
-    const last = ls ? (ls.load_kg != null ? `Lần trước ${fmtKgVi(ls.load_kg)} kg${ro ? '' : up}` : `Lần trước ${ls.reps} rep`) : 'Lần đầu tập';
+    const ls = best(hist[0]);
+    const rpeTxt = (v) => (v != null && v !== '' ? `RPE ${fmtKgVi(v)}` : null);
     const emb = vInfo.url ? videoEmbedUrl(vInfo.url) : null;
-    const vid = !vInfo.url ? '' : emb
-      ? `<button type="button" class="cx-ib" data-ex-video="${esc(ex.id)}" data-vid-url="${esc(vInfo.url)}" data-vid-title="${esc(exName(ex))}" aria-label="Xem clip">${icon('video', 18)}</button>`
-      : `<a class="cx-ib" data-ex-video="${esc(ex.id)}" href="${esc(vInfo.url)}" target="_blank" rel="noopener" aria-label="Xem clip">${icon('video', 18)}</a>`;
-    const total = TOTAL_BLOCKS.has(b.block_type);
-    return `<div data-item="${it.id}" class="cx-item">
-      <div class="cx-head"><a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info"><span>${esc(exName(ex) || 'Bài tập')}</span></a>${vid}
-        ${ro ? '' : `<button type="button" class="cx-ib" data-swap="${it.id}" data-tour="log-swap" aria-label="Đổi bài">${SWAP_ICON}</button>`}</div>
-      ${sw ? `<div class="cx-swapped">Thay cho ${esc(exName(origEx))}</div>` : ''}
-      ${it.note ? `<p class="cx-note">${esc(it.note)}</p>` : ''}${curPref?.note ? `<p class="cx-note muted">${esc(curPref.note)}</p>` : ''}
-      <div class="cx-main" data-last="${esc(last)}" data-tour="log-prog">${mainHtml(rows.map((r) => ({ no: r.set_no, kg: r.load_kg == null ? '' : String(r.load_kg), reps: r.reps == null ? '' : String(r.reps), done: Boolean(r.done) })), last)}</div>
-      ${total ? '<p class="cx-note muted">Số trong đồng xu là tổng rep.</p>' : ''}
-      <table class="set-tbl" hidden><tbody>${rows.map((r) => rowHtml('reps', r, eqStep, null)).join('')}</tbody></table></div>`;
+    const range = it.reps_min != null && it.reps_max != null && it.reps_max !== it.reps_min ? `${it.reps_min} đến ${it.reps_max} lần` : null;
+    glassMeta.set(String(it.id), {
+      name: exName(ex) || 'Bài tập', exId: ex?.id || it.exercise_id, art: artOf(ex), bw: isBodyweight(ex) && it.load_kg == null && ls?.load_kg == null,
+      last: ls ? ['Lần trước', [ls.load_kg != null ? `${fmtKgVi(ls.load_kg)} kg` : null, ls.reps != null ? `${ls.reps} lần` : null].filter(Boolean).join(', '), rpeTxt(ls.rpe)].filter(Boolean) : null,
+      target: [range, rpeTxt(it.target_rpe), it.pct_1rm != null ? `${it.pct_1rm}% 1RM` : null, it.tempo ? `nhịp ${it.tempo}` : null].filter(Boolean).join(', '),
+      note: it.note || '', prefNote: curPref?.note || '', swapped: sw ? exName(origEx) : '',
+      video: !vInfo.url ? '' : emb
+        ? `<button type="button" data-ex-video="${esc(ex.id)}" data-vid-url="${esc(vInfo.url)}" data-vid-title="${esc(exName(ex))}">Xem clip</button>`
+        : `<a data-ex-video="${esc(ex.id)}" href="${esc(vInfo.url)}" target="_blank" rel="noopener">Xem clip</a>`,
+      suggest: prog?.kind === 'weight' && prog.suggestedKg != null && it.load_kg == null && Number(prog.suggestedKg) > Number(ls?.load_kg ?? 0) ? Number(prog.suggestedKg) : null,
+      hist: hist.slice(0, 4).map((h) => { const x = best(h); return x ? { day: dm(h.scheduledOn), kg: x.load_kg, reps: x.reps, rpe: x.rpe } : null; }).filter(Boolean),
+      cue: ex?.cues || '', word: ['circuit', 'hyrox'].includes(b.block_type) ? 'Vòng' : 'Hiệp', total: TOTAL_BLOCKS.has(b.block_type),
+      group: ['superset', 'circuit', 'hyrox'].includes(b.block_type) && b.items.length > 1 ? b.id : null, step: eqStep,
+    });
+    return glassShell(it.id, `<table class="set-tbl" hidden><tbody>${rows.map((r) => rowHtml('reps', r, eqStep, null)).join('')}</tbody></table>`);
   }
   function rowHtml(kind, r, eqStep = 2.5, prevSessionSet = null) {
     const n = (k, w = 64, step = 'any', mode = 'numeric') => `<td><input class="input num" data-k="${k}" type="number" inputmode="${mode}" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
@@ -934,13 +940,36 @@ export async function clientSessionView({ params, profile }) {
     persistActiveSession({}, tr);
   });
 
+  if (isChrome()) {
+    bindGlassLog($('#log'), {
+      meta: (id) => glassMeta.get(String(id)),
+      readonly: Boolean(fb?.completed),
+      onDraft: (tr) => {
+        const kg = Number(tr?.querySelector('[data-k="load_kg"]')?.value);
+        if (kg > 0) activeFocusLoad = kg;
+        saveDraft(); persistActiveSession({}, tr);
+      },
+      onAllDone: () => document.getElementById('fin')?.previousElementSibling?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+      onEdited: async (trs) => {
+        for (const tr of trs) {
+          const itemId = tr.closest('[data-item]').dataset.item, it = items.find((x) => x.id === itemId), sw = swaps[itemId];
+          const v = (k) => { const el = tr.querySelector(`[data-k=${k}]`); return el && el.value !== '' ? Number(el.value) : null; };
+          try {
+            await saveLog({ client_id: s.client_id, block_item_id: itemId, set_no: +tr.dataset.set, done: true, reps: v('reps'), load_kg: v('load_kg'), rpe: v('rpe'), distance_m: null, avg_hr: null, duration_sec: null,
+              exercise_id: sw ? sw.exercise_id : (it.exercise_id || null), swapped_from: sw ? sw.swapped_from : null, swap_reason: sw ? sw.swap_reason : null });
+          } catch (err) { toast(viError(err), 'error'); }
+        }
+        sync();
+      },
+    });
+  }
   if (!fb?.completed && !coachPT) {
     const savedActive = loadActiveSession();
     const hasDoneInit = document.querySelectorAll('#log [data-done].btn--primary').length > 0;
     if (savedActive?.sessionId === s.id) {
       if (savedActive.restEndsAt && savedActive.restEndsAt > Date.now()) {
         const left = Math.ceil((savedActive.restEndsAt - Date.now()) / 1000);
-        startRest(left, 'Nghỉ', savedActive.restEndsAt);
+        startRest(left, 'Nghỉ', savedActive.restEndsAt, isChrome());
       }
     } else if (draft || hasDoneInit) {
       persistActiveSession();
@@ -1004,6 +1033,7 @@ export async function clientSessionView({ params, profile }) {
       const temp = document.createElement('div');
       temp.innerHTML = itemHtml(blk, it);
       itemContainer.replaceWith(temp.firstElementChild);
+      if (isChrome()) glassRefresh(String(it.id));
     }
 
     saveDraft();
@@ -1026,7 +1056,7 @@ export async function clientSessionView({ params, profile }) {
         name: exName(currentEx) || 'bài tập',
         list: sortWithFavorites(suggestExerciseSwaps(origEx, exList), prefs).filter((x) => x.id !== currentEx.id && !items.some((o) => (swaps[o.id]?.exercise_id || o.exercise_id) === x.id)),
         search: (q) => sortWithFavorites(filterExercises(exList, { q }), prefs),
-        rowText: (x) => ({ name: exName(x), sub: (x.primary_muscles || []).map((mu) => MUSCLE_VI[mu] || mu).join(', ') }),
+        rowText: (x) => ({ art: artOf(x), name: exName(x), sub: (x.primary_muscles || []).map((mu) => MUSCLE_VI[mu] || mu).join(', ') }),
         lastKg: kgCache,
         onPick: (id) => applySwap(it, origEx, id, 'other'),
       });
@@ -1199,6 +1229,7 @@ export async function clientSessionView({ params, profile }) {
         box.querySelectorAll('[data-rd-pain]:checked').forEach((c) => { c.checked = false; });
         haptic('light');
         $('#rdDone', box)?.click();
+        if (isChrome()) setTimeout(glassToStage, 350);
       };
     }
     const doneBtn = $('#rdDone', box);
@@ -1274,22 +1305,6 @@ export async function clientSessionView({ params, profile }) {
   }
   wireReadiness();
 
-  if (isChrome()) {
-    bindChromeLog($('#log'), {
-      onDraft: () => saveDraft(),
-      onEdited: async (trs) => {
-        for (const tr of trs) {
-          const itemId = tr.closest('[data-item]').dataset.item, it = items.find((x) => x.id === itemId), sw = swaps[itemId];
-          const v = (k) => { const el = tr.querySelector(`[data-k=${k}]`); return el && el.value !== '' ? Number(el.value) : null; };
-          try {
-            await saveLog({ client_id: s.client_id, block_item_id: itemId, set_no: +tr.dataset.set, done: true, reps: v('reps'), load_kg: v('load_kg'), rpe: v('rpe'), distance_m: null, avg_hr: null, duration_sec: null,
-              exercise_id: sw ? sw.exercise_id : (it.exercise_id || null), swapped_from: sw ? sw.swapped_from : null, swap_reason: sw ? sw.swap_reason : null });
-          } catch (err) { toast(viError(err), 'error'); }
-        }
-        sync();
-      },
-    });
-  }
   $('#log').addEventListener('input', (e) => {
     const tr = e.target.closest('tr[data-set]'); if (!tr) return;
     const pc = tr.querySelector('[data-pace]');
@@ -1442,19 +1457,21 @@ export async function clientSessionView({ params, profile }) {
         let sfxName = exDone ? 'ui-ex-done' : 'ui-set-done';
         if (row.load_kg && row.reps) {
           const prevHist = historyByEx?.get(row.exercise_id) || [];
-          const prevMax = prevHist.reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), 0);
+          const nowSets = [...(itemBox?.querySelectorAll('tr.row-done') || [])].filter((x) => x !== tr).map((x) => ({ load_kg: Number(x.querySelector('[data-k="load_kg"]')?.value), reps: Number(x.querySelector('[data-k="reps"]')?.value) }));
+          const histMax = prevHist.flatMap((h) => h.sets || [h]).reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), 0); // DINO-079: lịch sử gom theo buổi, trước đây đọc nhầm nên không bao giờ báo kỷ lục
+          const prevMax = histMax > 0 ? nowSets.reduce((mx, h) => Math.max(mx, e1rm(h.load_kg, h.reps) || 0), histMax) : 0;
           if (isPR(e1rm(row.load_kg, row.reps) || 0, prevMax)) {
             sfxName = 'ui-pr';
             haptic('success');
-            showPrBite({ title: 'KỶ LỤC MỚI', detail: `${exName(exById.get(row.exercise_id)) || 'Bài tập'} · ${fmtKgVi(row.load_kg)} kg x ${row.reps}` });
+            if (!(isChrome() && it.rest_sec && glassPr(`${fmtKgVi(row.load_kg)} kg, ${row.reps} lần. Mạnh nhất từ trước tới nay.`))) showPrBite({ title: 'KỶ LỤC MỚI', detail: `${exName(exById.get(row.exercise_id)) || 'Bài tập'} · ${fmtKgVi(row.load_kg)} kg x ${row.reps}` });
           }
         }
-        playSfx(sfxName, { volume: 0.75 });
+        if (isChrome() && sfxName === 'ui-set-done') clink(); else playSfx(sfxName, { volume: 0.75 });
         // DINO-048: tự cuộn tới hiệp kế tiếp chưa xong (giữ trong tầm ngón cái)
         const nextOpen = [...document.querySelectorAll('#log tr[data-set]')].find((x) => x !== tr && !x.querySelector('[data-done]')?.classList.contains('btn--primary') && (tr.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
-        if (nextOpen) {
-          const r = (isChrome() ? nextOpen.closest('.cx-item') || nextOpen : nextOpen).getBoundingClientRect(), vh = window.innerHeight || 800;
-          if (r.top > vh * 0.62 || (r.top < 80 && !nextOpen.closest('.cx-item')?.contains(tr))) {
+        if (nextOpen && !(isChrome() && tr.closest('.gx-item'))) {
+          const r = nextOpen.getBoundingClientRect(), vh = window.innerHeight || 800;
+          if (r.top > vh * 0.62 || r.top < 80) {
             const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
             try { window.scrollBy({ top: r.top - vh * 0.42, behavior: reduce ? 'auto' : 'smooth' }); } catch { /* */ }
           }
@@ -1464,10 +1481,10 @@ export async function clientSessionView({ params, profile }) {
         if (nextLoad && nextLoad.value.trim() === '') {
           try { nextLoad.focus({ preventScroll: true }); } catch { nextLoad.focus(); }
         }
-        if (it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
+        if (it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec, 'Nghỉ', null, Boolean(tr.closest('.gx-item')));
       }
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
-      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); paintItem(tr.closest('.cx-item')); }
+      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); if (isChrome()) glassRefresh(itemId); }
       return;
     }
     const fsBtn = e.target.closest('[data-fs-timer]');
@@ -1495,12 +1512,18 @@ export async function clientSessionView({ params, profile }) {
   });
 
   // ---------- Đồng hồ nghỉ ----------
-  function startRest(sec, title = 'Nghỉ', fixedEndAt = null) {
+  function startRest(sec, title = 'Nghỉ', fixedEndAt = null, owned = false) {
     hideRestBar();
     let endAt = fixedEndAt || (Date.now() + sec * 1000);
     const leftInit = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
     persistActiveSession({ restEndsAt: endAt });
-    document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="restbar">
+    if (isChrome()) {
+      const t = document.createElement('template');
+      t.innerHTML = restMarkup(leftInit, title, soundOn());
+      const bar = t.content.firstElementChild;
+      document.body.append(bar);
+      glassMountRest(bar, owned);
+    } else document.body.insertAdjacentHTML('beforeend', `<div id="restbar" class="restbar">
       <svg class="restbar__ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="restbar__ring-bg"/><circle cx="22" cy="22" r="19" class="restbar__ring-fg" id="rring" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
       <span class="restbar__t">${esc(title)}</span><strong id="rleft" class="restbar__clock num">${toClock(leftInit)}</strong><span style="flex:1"></span>
       <button class="btn small" id="rsound" title="Bật/tắt âm thanh" aria-label="Bật/tắt âm thanh" style="display:inline-flex;align-items:center;justify-content:center">${soundOn() ? icon('bell', 16) : icon('bellOff', 16)}</button>
@@ -1511,11 +1534,15 @@ export async function clientSessionView({ params, profile }) {
     $('#rskip').onclick = () => stopRest(false);
     const paint = () => {
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-      const el = document.getElementById('rleft'); if (el) el.textContent = toClock(left);
-      const ring = document.getElementById('rring');
-      if (ring) ring.setAttribute('stroke-dashoffset', String(Math.min(100, Math.max(0, 100 - ((endAt - Date.now()) / totalMs) * 100))));
+      const el = document.getElementById('rleft'), ring = document.getElementById('rring');
+      if (isChrome()) {
+        if (el && el.dataset.s !== String(left)) { el.dataset.s = String(left); el.innerHTML = glassClock(left); }
+        ring?.style.setProperty('--p', `${Math.min(100, Math.max(0, ((endAt - Date.now()) / totalMs) * 100))}%`);
+      } else if (el) el.textContent = toClock(left);
+      if (ring && !isChrome()) ring.setAttribute('stroke-dashoffset', String(Math.min(100, Math.max(0, 100 - ((endAt - Date.now()) / totalMs) * 100))));
       if (left <= 0) { beep(); stopRest(false); }
     };
+    if (isChrome()) paint();
     restTick = setInterval(paint, 250);
   }
 

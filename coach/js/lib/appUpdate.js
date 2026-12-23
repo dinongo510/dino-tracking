@@ -1,9 +1,9 @@
 // DINO-041 — Phát hiện bản cập nhật mới từ version.json / Service Worker & nút Làm mới app
 import { toast } from '../ui.js';
 
-export const RUNNING_VERSION = 'v94';
-export const RUNNING_SW_VERSION = 'dcoach-v94';
-export const RUNNING_APP_VERSION = '0.62';
+export const RUNNING_VERSION = 'v95';
+export const RUNNING_SW_VERSION = 'dcoach-v95';
+export const RUNNING_APP_VERSION = '0.63';
 export const VERSION_URL = '/coach/version.json';
 export const TARGET_SW_SCOPE = '/coach';
 export const SW_RELOAD_AT_KEY = 'dcoach_sw_reload_at';
