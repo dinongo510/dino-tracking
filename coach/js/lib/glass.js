@@ -1,5 +1,5 @@
 // DINO-079 — Bộ chất liệu kính: chữ số bằng ảnh, hình dụng cụ, tiếng kính chạm. Không phụ thuộc DOM khi import.
-import { soundOn } from './sfx.js';
+import { soundOn, playSfx } from './sfx.js';
 
 const DIR = '/coach/img/glass/';
 const W = [149, 86, 137, 141, 158, 141, 145, 141, 142, 143];
@@ -57,5 +57,5 @@ function ring(freq, dur, gain) {
     }
   } catch { /* máy không cho phát tiếng */ }
 }
-export const clink = () => { ring(620, 0.7, 0.09); setTimeout(() => ring(910, 0.5, 0.05), 70); };
+export const clink = () => { playSfx('ui-set-done', { volume: 0.8 }); };
 export const tick = () => ring(2100, 0.03, 0.02);

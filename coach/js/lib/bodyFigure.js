@@ -1,5 +1,7 @@
 // DINO-074 — Hình cơ thể có thớ cơ : ảnh thân người + tô đậm nhạt theo số hiệp, vẽ bằng canvas.
 // Dùng canvas thay cho filter SVG để nét đều trên Safari iOS.
+import { isChrome } from './skin.js';
+import { artImg, artOf } from './glass.js';
 import { BODY_PATHS } from './bodyPaths.js';
 import { MUSCLE_INFO } from './bodymap.js';
 import { weeklySetLevel, canonicalBodymapSlug, resolveExerciseMuscles, muscleLabel } from './muscles.js';
@@ -181,6 +183,7 @@ async function paintOne(fig) {
 
 /** Ô vuông phóng vào nhóm cơ chính của một bài (dùng khi bài chưa có ảnh). '' nếu không suy ra được cơ nào. */
 export function muscleThumbHtml(ex, { size = 56, sex = 'male' } = {}) {
+  if (typeof document !== 'undefined' && isChrome()) return `<span class="gx-thumb" style="width:${size + 8}px;height:${size + 8}px">${artImg(ex?.category === 'run' ? 'ach/running_km-1' : artOf(ex))}</span>`; // DINO-080: hình dụng cụ thay hình cơ
   const levels = {};
   for (const m of resolveExerciseMuscles(ex)) if (m !== 'other') levels[canonicalBodymapSlug(m)] = 3;
   const n = (side) => Object.keys(pathsOf(sex, side)).filter((k) => levels[k]).length;

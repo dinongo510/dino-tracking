@@ -1,3 +1,4 @@
+import { glassNum } from '../../lib/glass.js';
 import { render, $, esc, toast, busy, tabbar, fmtDate, icon, getInitials, skeleton } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { handleLogoutClick, resendInviteEmail } from '../../auth.js';
@@ -43,8 +44,8 @@ export const coachTabs = (badgeCount) => {
 export function chromeCoachHero({ n, brief }) {
   const extra = (brief?.lines || []).filter((l) => /buổi theo lịch|buổi tập/i.test(l.text)).slice(0, 1);
   return `<section class="cx-chero">
-    <img class="cx-hero__img" src="/coach/img/chrome/kettlebell.webp" width="780" height="780" alt="" fetchpriority="high">
-    <div class="cx-chero__n">${n || 'Ổn'}</div>
+    <img class="cx-hero__img" src="/coach/img/glass/kettlebell.webp" width="640" height="640" alt="" fetchpriority="high">
+    <div class="cx-chero__n">${n ? glassNum(n) : 'Ổn'}</div>
     <div class="cx-chero__t">${n ? 'việc cần<br>bạn hôm nay' : 'khách đang<br>đúng nhịp'}</div>
     ${extra.map((l) => `<p class="cx-chero__s">${esc(l.text)}</p>`).join('')}
   </section>`;

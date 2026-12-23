@@ -447,7 +447,7 @@ export async function clientSessionView({ params, profile }) {
       document.getElementById('eqReplayImg')?.addEventListener('click', () => {
         if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
         stopAllSfx();
-        playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+        playSfx(eqSound(replayKey) || 'ui-session-done', { volume: 1 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)

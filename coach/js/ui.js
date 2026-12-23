@@ -1,4 +1,5 @@
 // Tiện ích giao diện dùng chung DINOMET
+import { glassHtml } from './lib/glassArt.js';
 import { snapshotActive, endSnapshot } from './lib/viewSnapshot.js';
 import { artSrc, currentTheme } from './lib/art.js';
 import { selfMode } from './lib/packages.js';
@@ -20,7 +21,7 @@ export function render(html) {
     if (typeof html === 'string' && /aria-busy="true"/.test(html) && html.length < 6000) return;
     endSnapshot();
   }
-  $('#app').innerHTML = html; window.scrollTo(0, 0);
+  $('#app').innerHTML = glassHtml(html); window.scrollTo(0, 0);
   if (document.documentElement.dataset?.skin === 'chrome') { // DINO-077: tiêu đề dài thì hạ cỡ chữ
     document.querySelectorAll('#app h1:not([data-len])').forEach((h) => { const n = h.textContent.trim().length; h.dataset.len = n > 26 ? 'xl' : n > 15 ? 'l' : 's'; });
     document.body.dataset.view = (location.hash.slice(2).split('?')[0].split('/').slice(0, 2).join('-')) || 'home';

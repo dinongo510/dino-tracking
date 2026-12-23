@@ -1,4 +1,5 @@
 // DINO-007 — Số đo & InBody (khách và coach cùng dùng)
+import { glassNum } from '../../lib/glass.js';
 import { $, esc, toast, busy, fmtDate } from '../../ui.js';
 import { sb, viError } from '../../supabaseClient.js';
 import { num } from '../client/intake.js';
@@ -59,7 +60,7 @@ export async function renderBody(el, clientId, myId) {
   const cut = (n) => (isChrome() && n > 5 ? `<button type="button" class="btn btn--ghost btn--block" data-bodyall>Xem cả ${n} lần</button>` : '');
   const last = ms.find((m) => m.weight_kg != null), first = [...ms].reverse().find((m) => m.weight_kg != null);
   const diff = last && first && last !== first ? Math.round((last.weight_kg - first.weight_kg) * 10) / 10 : null;
-  const now = isChrome() && last ? `<div class="cx-now"><b>${String(last.weight_kg).replace('.', ',')}</b><i>kg</i><span>${fmtDate(last.measured_on)}${diff ? `, ${diff < 0 ? 'giảm' : 'tăng'} ${String(Math.abs(diff)).replace('.', ',')} kg từ ${fmtDate(first.measured_on)}` : ''}</span></div>` : '';
+  const now = isChrome() && last ? `<div class="cx-now"><b>${glassNum(last.weight_kg)}</b><i>kg</i><span>${fmtDate(last.measured_on)}${diff ? `, ${diff < 0 ? 'giảm' : 'tăng'} ${String(Math.abs(diff)).replace('.', ',')} kg từ ${fmtDate(first.measured_on)}` : ''}</span></div>` : '';
   el.innerHTML = `
     ${now}    <div class="row row--between"><h2>Số đo</h2><button class="btn small" id="addM">+ Thêm</button></div>
     <div class="card">${table(ms, MEAS, 'measured_on', myId)}${cut(ms.length)}</div>

@@ -5,7 +5,7 @@
     "title": "Giao diện Chrome",
     "audience": "all",
     "items": [
-      { "icon": "star", "audience": "all", "text": "Giao diện mới đen trắng, kính và kim loại." },
+      { "icon": "star", "audience": "all", "text": "Giao diện mới bằng kính, thành tựu và âm thanh vẽ lại." },
       { "icon": "check", "audience": "client", "text": "Màn tập kính: lăn tay cầm chỉnh tạ, hoặc gõ số." },
       { "icon": "star", "audience": "client", "text": "Chạm một bánh tạ là xong hiệp và chấm RPE luôn." },
       { "icon": "dumbbell", "audience": "client", "text": "Ăn xong chạm đồng xu là ghi, kcal cộng ngay." },

@@ -83,3 +83,6 @@ Every audio file shipped in `/coach/sfx/` comes exclusively from commercial-allo
 ## DINO-050 — Âm giao diện Neon
 - ui-set-done, ui-ex-done, ui-rest-end, ui-session-done, ui-tap: tự tổng hợp bằng code (Claude) cho DINOMET, không dùng mẫu của bên thứ ba.
 - ui-pr: tổng hợp bằng code + trích đoạn ngắn "Dinosaur monster roar" (Mixkit #1976, Mixkit Free License — dùng thương mại, không cần ghi nguồn).
+
+## Bộ tiếng kính (`glass/*`)
+Tự tổng hợp cho DINOMET (mô phỏng các mode rung của ly thủy tinh), không dùng mẫu âm thanh bên ngoài.

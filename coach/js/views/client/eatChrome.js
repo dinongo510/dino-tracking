@@ -3,13 +3,16 @@ import { esc, icon } from '../../ui.js';
 
 const LVL = { near: 'Gần đúng', off: 'Lệch' };
 
+/** Vật thể kính theo tên bữa. */
+export const mealArt = (name) => { const n = String(name || '').toLowerCase(); return /sáng/.test(n) ? 'glass/cup' : /phụ|xế|nhẹ|vặt/.test(n) ? 'chrome/apple' : /tối|khuya/.test(n) ? 'glass/ach/meal_streak-3' : 'glass/bowl'; };
+
 /** Một bữa: tên món đã chọn, kcal và đồng xu "đã ăn đúng" */
 export function mealRowHtml({ s, c, label, tot, items, extra }, flip = false) {
   const lvl = c?.level || '';
   const mark = lvl === 'on' ? icon('check', 24) : lvl === 'near' ? '≈' : lvl === 'off' ? icon('close', 20) : '';
   const say = lvl === 'on' ? 'đã ăn đúng' : LVL[lvl]?.toLowerCase() || 'chưa ghi';
   const main = label || items.join(', ') || 'Chưa có phương án';
-  return `<div class="cx-meal" data-meal="${s.id}" data-lvl="${lvl}">
+  return `<div class="cx-meal" data-meal="${s.id}" data-lvl="${lvl}"><span class="cx-meal__o"><img src="/coach/img/${mealArt(s.name)}.webp" alt="" loading="lazy"></span>
     <button type="button" class="cx-meal__t" data-mealopen="${s.id}" aria-label="${esc(s.name)}: đổi món, ảnh, ghi chú">
       <span>${esc(s.name)}${LVL[lvl] ? `, ${LVL[lvl].toLowerCase()}` : ''}</span><b>${esc(main)}</b>
       <span>${tot ? `${tot.kcal} kcal, ${String(tot.proteinG).replace('.', ',')} g đạm` : ''}${extra ? `, thêm ${extra} món` : ''}${s.options.length > 1 ? ` <i>${s.options.length} món để đổi</i>` : ''}</span></button>

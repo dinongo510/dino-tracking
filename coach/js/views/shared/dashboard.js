@@ -1,4 +1,5 @@
 // DINO-013 + DINO-027 — Trang Tiến độ: Tổng kết 8 tuần, Nhóm cơ tuần này, 1RM từng bài, Cân nặng (TB 7 ngày), Phần cũ.
+import { glassNum } from '../../lib/glass.js';
 import { render, $, esc, toast, busy, icon, skeleton } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { coachTabs } from '../coach/home.js';
@@ -293,7 +294,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         ${roll.points.length ? `
           <div class="weight-now">
             <div class="row" style="gap:10px;flex-wrap:wrap;align-items:baseline">
-              ${wTrend.latest != null ? `<span class="weight-now__v num">${fmtNum(wTrend.latest)} <small>kg</small></span>` : ''}
+              ${wTrend.latest != null ? `<span class="weight-now__v num">${isChrome() ? glassNum(fmtNum(wTrend.latest)) : fmtNum(wTrend.latest)} <small>kg</small></span>` : ''}
               ${wVerdict ? `<span class="trend-pill trend-pill--${wVerdict.tone}">${esc(wVerdict.text)}</span>` : ''}
             </div>
             <div class="small muted">${[`TB 7\u00A0ngày ${fmtNum(roll.latestAvg)}\u00A0kg`, roll.delta7 != null ? `7\u00A0ngày ${fmtDelta(roll.delta7)}` : '', roll.delta30 != null ? `30\u00A0ngày ${fmtDelta(roll.delta30)}` : ''].filter(Boolean).join(' · ')}</div>

@@ -2,6 +2,7 @@
 // Nguyên tắc: số to đậm (Barlow Condensed), nhãn nhỏ chữ thường phía trên, căn trái, không khung viền thừa, logo DINOMET nhỏ.
 // Riêng tư: không cân nặng, số đo, ảnh cơ thể hay họ tên đầy đủ. Ảnh người dùng chỉ xử lý trên máy.
 import { isChrome } from './skin.js';
+import { glassArt } from './glassArt.js';
 import { toast } from '../ui.js';
 import { badgeImage } from './achievements.js';
 
@@ -178,7 +179,7 @@ export function buildSharePayload({ summary = null, sessionSummary = null, fullN
       metaLine: [s.dateLabel || s.date || '', run?.timeLabel || '', run?.device || ''].filter(Boolean).join(' · '),
       durationText: durSec > 0 ? fmtClock(durSec) : '',
       firstName,
-      artPath: s.artPath || '/coach/img/art/eq/huy-chuong.webp',
+      artPath: glassArt(s.artPath || '/coach/img/art/eq/huy-chuong.webp'),
       stats: stats.slice(0, 4),
       items,
       totals: { volume: s.volumeKg > 0 ? fmtInt(s.volumeKg) : '', sets: totalSets, reps: totalReps },
@@ -243,7 +244,7 @@ export function buildSharePayload({ summary = null, sessionSummary = null, fullN
     metaLine: 'Tổng kết tuần',
     durationText: '',
     firstName,
-    artPath,
+    artPath: glassArt(artPath),
     stats: stats.slice(0, 4),
     items: [],
     topMuscleText: w.topMuscle?.label ? `Nhóm cơ nổi bật: ${w.topMuscle.label} (${w.topMuscle.sets} hiệp)` : '',

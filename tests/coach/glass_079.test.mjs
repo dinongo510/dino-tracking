@@ -36,6 +36,22 @@ test('Hình dụng cụ theo bài, hình nào cũng có tệp và nằm trong SH
   assert.equal(artOf(ex('Lat Pulldown', 'cable')), 'cable'); assert.equal(artOf(ex('Pull-up')), 'rings');
   assert.ok(isBodyweight(ex('Pull-up'))); assert.ok(!isBodyweight(ex('Row', 'cable')));
   const sw = read('coach/sw.js');
-  for (const f of readdirSync(new URL('../../coach/img/glass/', import.meta.url))) assert.ok(sw.includes(`'/coach/img/glass/${f}'`), f);
+  for (const f of readdirSync(new URL('../../coach/img/glass/', import.meta.url)).filter((x) => x.endsWith('.webp'))) assert.ok(sw.includes(`'/coach/img/glass/${f}'`), f);
   for (const f of ['/coach/js/lib/glass.js', '/coach/js/views/client/logGlass.js', '/coach/fonts/saira-latin.woff2']) assert.ok(sw.includes(`'${f}'`), f);
+});
+
+test('DINO-080: hình cũ đổi sang vật thể kính, không trỏ vào tệp thiếu; Cổ điển giữ nguyên', async () => {
+  const { glassPath, ACH_GLASS } = await import('../../coach/js/lib/glassArt.js');
+  assert.equal(glassPath('/coach/img/art/ach/prs-5.light.webp'), '/coach/img/glass/ach/prs-5.webp');
+  assert.equal(glassPath('/coach/img/art/tool/pace.webp'), '/coach/img/glass/stopwatch.webp');
+  assert.equal(glassPath('/coach/img/art/food/ga.webp'), '/coach/img/art/food/ga.webp');
+  const files = new Set(readdirSync(new URL('../../coach/img/glass/ach/', import.meta.url)).map((f) => f.replace('.webp', '')));
+  for (const k of ACH_GLASS) assert.ok(files.has(k), k);
+  for (const k of files) assert.ok(ACH_GLASS.has(k), `thiếu trong danh sách: ${k}`);
+});
+test('DINO-080: đủ bộ tiếng kính, Cổ điển dùng tiếng cũ', async () => {
+  const { GLASS_SFX, sfxUrl, SFX_FILES } = await import('../../coach/js/lib/sfx.js');
+  const files = new Set(readdirSync(new URL('../../coach/sfx/glass/', import.meta.url)));
+  for (const n of GLASS_SFX) { assert.ok(files.has(`${n}.mp3`), n); assert.ok(SFX_FILES.includes(n), n); }
+  assert.equal(sfxUrl('ui-pr', true), '/coach/sfx/glass/ui-pr.mp3'); assert.equal(sfxUrl('ui-pr', false), '/coach/sfx/ui-pr.mp3'); assert.equal(sfxUrl('eq-bus', true), '/coach/sfx/eq-bus.mp3');
 });

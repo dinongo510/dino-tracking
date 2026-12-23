@@ -1,4 +1,5 @@
 // DINO-011 — Tab "Ăn" (Khách): mục tiêu ngày, chọn phương án mỗi bữa, check Đúng / Gần đúng / Lệch + ảnh + ghi chú
+import { glassNum } from '../../lib/glass.js';
 import { render, $, esc, toast, icon, skeleton } from '../../ui.js';
 import { viError } from '../../supabaseClient.js';
 import { clientTabs } from './home.js';
@@ -65,7 +66,7 @@ export async function clientEatView({ profile }) {
   const t = N.target;
   // Đã ăn trong ngày = phương án đã check (Đúng / Gần đúng) + món tự thêm
   const eaten = dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) });
-  const bar = (macro, label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; const lvl = p >= 80 ? 'high' : p >= 34 ? 'mid' : 'low'; return `<div class="eat-bar" data-macro="${macro}"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${chrome ? Math.round(v || 0) : fmtQty(v)}</strong> / ${goal}\u00A0${unit}</span></div>
+  const bar = (macro, label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; const lvl = p >= 80 ? 'high' : p >= 34 ? 'mid' : 'low'; return `<div class="eat-bar" data-macro="${macro}"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${chrome ? (macro === 'kcal' ? glassNum(Math.round(v || 0)) : Math.round(v || 0)) : fmtQty(v)}</strong> / ${goal}\u00A0${unit}</span></div>
     <div class="eat-bar__track"><div class="eat-bar__fill${p > 110 ? ' eat-bar__fill--over' : ''}" data-prog-lvl="${lvl}" style="width:${Math.min(p, 100)}%"></div></div></div>`; };
   const chrome = isChrome();
   const barsHtml = (eaten) => `

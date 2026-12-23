@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.click('[data-mealcoin="ms1"]'); pg.wait_for_selector('[data-meal="ms1"][data-lvl="on"]', timeout=4000)
     rows = pg.evaluate("JSON.parse(localStorage.getItem('fakedb')).meal_checks")
     ok('2 Chạm đồng xu lưu đúng 1 dòng "on"', len(rows) == 1 and rows[0]['level'] == 'on' and rows[0]['option_id'] == 'o1')
-    ok('3 Tổng kcal cộng ngay', '400' in pg.inner_text('[data-tour="eat-bars"]'))
+    ok('3 Tổng kcal cộng ngay', pg.get_attribute('[data-macro="kcal"] .gx-n', 'aria-label') == '400')
     pg.click('[data-mealcoin="ms1"]'); pg.wait_for_timeout(200)
     ok('4 Chạm lại mở bảng sửa, không xóa', pg.locator('[data-mealov="ms1"]').is_visible())
     pg.click('[data-mealov="ms1"] [data-level="near"]'); pg.wait_for_selector('[data-meal="ms1"][data-lvl="near"]', timeout=4000)

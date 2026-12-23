@@ -1,7 +1,13 @@
 // DINO-022c / DINO-030b — Âm thanh sự kiện (tiền tố riêng theo nhóm: eq-*, tier-*, badge-*, ui-*, timer-*).
 // MỖI FILE CHỈ DÙNG CHO 1 SỰ KIỆN giữa EQ_SOUND, TIER_SOUND, GROUP_SOUND. Tôn trọng nút tắt âm (dcoach_sound).
 
+import { isChrome } from './skin.js';
+
 export const SFX_BASE = '/coach/sfx/';
+/** DINO-080: giao diện Chrome dùng bộ tiếng kính cho thao tác, cấp bậc và huy hiệu (tự tổng hợp). Mốc quy đổi và đồng hồ giữ tiếng riêng. */
+export const GLASS_SFX = new Set(['ui-tap', 'ui-set-done', 'ui-ex-done', 'ui-rest-end', 'ui-session-done', 'ui-pr', 'ui-whoosh', 'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5', 'tier-6',
+  'badge-running-km', 'badge-freestyle', 'badge-swap-master', 'badge-workouts', 'badge-prs', 'badge-muscle-gain', 'badge-weight-loss', 'badge-meal-streak', 'badge-checkin-streak']);
+export const sfxUrl = (name, glass = isChrome()) => `${SFX_BASE}${glass && GLASS_SFX.has(name) ? 'glass/' : ''}${name}.mp3`;
 
 export const SFX_FILES = [
   // eq-* (11 mốc quy đổi tạ & cự ly)
@@ -75,7 +81,7 @@ export function playSfx(name, { volume = 0.9, delay = 0, maxMs = 0 } = {}) {
   const fire = () => {
     try {
       let a = cache.get(name);
-      if (!a) { a = new Audio(SFX_BASE + name + '.mp3'); a.preload = 'auto'; cache.set(name, a); }
+      if (!a) { a = new Audio(sfxUrl(name)); a.preload = 'auto'; cache.set(name, a); }
       const node = a.paused ? a : a.cloneNode();
       node.volume = Math.max(0, Math.min(1, volume));
       try { node.currentTime = 0; } catch { /* */ }
@@ -112,10 +118,10 @@ export function stopAllSfx() {
 }
 
 /** Nạp trước vài tiếng hay dùng (gọi sau lần chạm đầu tiên của người dùng). */
-export function warmSfx(names = ['ui-whoosh', 'badge-workouts']) {
+export function warmSfx(names = ['ui-whoosh', 'ui-set-done']) {
   if (typeof Audio === 'undefined') return;
   for (const n of names) if (!cache.has(n) && SFX_FILES.includes(n)) {
-    const a = new Audio(SFX_BASE + n + '.mp3'); a.preload = 'auto'; cache.set(n, a);
+    const a = new Audio(sfxUrl(n)); a.preload = 'auto'; cache.set(n, a);
   }
 }
 
