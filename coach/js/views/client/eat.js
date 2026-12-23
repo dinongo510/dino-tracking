@@ -12,6 +12,8 @@ import { openAddFood } from '../shared/addFood.js';
 import { playSfx } from '../../lib/sfx.js';
 import { confirmModal, pulseOk } from '../../ui.js';
 import { maybeRenderScreenHint } from '../../lib/tour.js';
+import { isChrome } from '../../lib/skin.js';
+import { mealRowHtml, bindChromeEat } from './eatChrome.js';
 import '../../lib/tourSteps.js';
 
 const LEVEL_ICON_MAP = { on: 'check', near: '', off: 'close' };
@@ -63,11 +65,14 @@ export async function clientEatView({ profile }) {
   const t = N.target;
   // Đã ăn trong ngày = phương án đã check (Đúng / Gần đúng) + món tự thêm
   const eaten = dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) });
-  const bar = (macro, label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; const lvl = p >= 80 ? 'high' : p >= 34 ? 'mid' : 'low'; return `<div class="eat-bar" data-macro="${macro}"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${fmtQty(v)}</strong> / ${goal}\u00A0${unit}</span></div>
+  const bar = (macro, label, v, goal, unit) => { const p = pctOf(v, goal) ?? 0; const lvl = p >= 80 ? 'high' : p >= 34 ? 'mid' : 'low'; return `<div class="eat-bar" data-macro="${macro}"><div class="small row row--between"><span>${label}</span><span class="num"><strong>${chrome ? Math.round(v || 0) : fmtQty(v)}</strong> / ${goal}\u00A0${unit}</span></div>
     <div class="eat-bar__track"><div class="eat-bar__fill${p > 110 ? ' eat-bar__fill--over' : ''}" data-prog-lvl="${lvl}" style="width:${Math.min(p, 100)}%"></div></div></div>`; };
-  const eatenHtml = `<div data-tour="eat-bars">
+  const chrome = isChrome();
+  const barsHtml = (eaten) => `
     ${bar('kcal', 'Calo', eaten.kcal, t.kcal, 'kcal')}
-    <div class="eat-day__macros">${bar('p', 'Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('c', 'Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('f', 'Béo', eaten.fat_g, t.fat_g, 'g')}</div></div>`;
+    <div class="eat-day__macros">${bar('p', 'Đạm', eaten.protein_g, t.protein_g, 'g')}${bar('c', 'Tinh bột', eaten.carb_g, t.carb_g, 'g')}${bar('f', 'Béo', eaten.fat_g, t.fat_g, 'g')}</div>`;
+  const eatenHtml = `<div data-tour="eat-bars">${barsHtml(eaten)}</div>`;
+  const rowOf = (s) => { const c = checks.find((x) => x.slot_id === s.id); const o = s.options.find((x) => x.id === (c?.option_id || s.options[0]?.id)); return { s, c, label: o?.label || '', tot: o ? totalsOf(o.items, foodById) : null, items: o ? o.items.map((it) => foodById.get(it.food_id)?.name_vi).filter(Boolean) : [], extra: extrasOf(s.id).length }; };
 
   render(`<div id="ev">
     <h1>Ăn</h1>
@@ -81,8 +86,9 @@ export async function clientEatView({ profile }) {
       ${eatenHtml}
     </div>
     ${recipesBtn}
-    <p class="small muted">Chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong>, <strong>Gần đúng</strong> hoặc <strong>Lệch</strong>.</p>
-    ${N.slots.map((s, i) => { const c = checks.find((x) => x.slot_id === s.id), chosen = c?.option_id || s.options[0]?.id; return `<div class="card" data-slot="${s.id}">
+    ${chrome ? `<div class="cx-meals">${N.slots.map((s) => mealRowHtml(rowOf(s))).join('')}</div>` : ''}
+    <p class="small muted eat-how">Chọn phương án bạn ăn, rồi bấm <strong>Đúng</strong>, <strong>Gần đúng</strong> hoặc <strong>Lệch</strong>.</p>
+    ${N.slots.map((s, i) => { const c = checks.find((x) => x.slot_id === s.id), chosen = c?.option_id || s.options[0]?.id; return `${chrome ? `<div class="cx-ov cx-mealov" data-mealov="${s.id}" role="dialog" aria-modal="true" aria-label="${esc(s.name)}" hidden><div class="cx-sheet"><div class="sheet-handle"></div>` : ''}<div class="card" data-slot="${s.id}">
       <div class="row row--between"><strong>${esc(s.name)}</strong><span class="small muted">~${st[i].kcal} kcal · đạm ${st[i].proteinG} g</span></div>
       <div class="stack" style="margin-top:6px">${s.options.map((o) => { const tot = totalsOf(o.items, foodById); return `<label class="row" style="gap:8px;align-items:flex-start;padding:6px;border-radius:8px;${o.id === chosen ? 'background:var(--bg)' : ''}">
         <input type="radio" name="opt-${s.id}" value="${o.id}"${o.id === chosen ? ' checked' : ''} style="margin-top:4px">
@@ -96,9 +102,10 @@ export async function clientEatView({ profile }) {
       </div>
       ${extrasOf(s.id).length ? `<ul class="list" style="margin-top:6px">${extrasOf(s.id).map(extraRow).join('')}</ul>` : ''}
       <div style="margin-top:6px">${addBtn(s.id, '+ Thêm món tự ăn / tự nấu')}</div>
-    </div>`; }).join('')}
+    </div>${chrome ? '<button type="button" class="cx-cta" data-mealclose>Xong</button></div></div>' : ''}`; }).join('')}
     ${freeCard}</div>`);
   wireExtras($('#ev'));
+  if (chrome) bindChromeEat($('#ev'));
   maybeRenderScreenHint($('#ev'), { screen: 'eat', tourId: 'client_eat' });
 
   const ctx = (el) => { const card = el.closest('[data-slot]'); const s = N.slots.find((x) => x.id === card.dataset.slot);
@@ -109,6 +116,9 @@ export async function clientEatView({ profile }) {
     if (!row.level) { toast('Bấm Đúng / Gần đúng / Lệch trước nhé.', 'error'); return false; }
     const saved = await saveCheck(row);
     const i = checks.findIndex((x) => x.slot_id === s.id); if (i >= 0) checks[i] = saved; else checks.push(saved);
+    const bars = $('#ev [data-tour="eat-bars"]');
+    if (bars) bars.innerHTML = barsHtml(dayTotals({ checks, slots: N.slots, extras, optionTotalsFn: (o) => totalsOf(o.items, foodById) }));
+    if (chrome) { const row = $(`#ev [data-meal="${s.id}"]`); if (row) row.outerHTML = mealRowHtml(rowOf(s), true); }
     if (msg) toast(msg);
     return true;
   }

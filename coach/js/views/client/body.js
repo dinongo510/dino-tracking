@@ -104,6 +104,7 @@ export async function clientProfileView({ profile }) {
     let v = getVal({ ...h, profile }, f.key);
     if (v == null || v === '') return '';
     if (f.options) v = (f.options.find(([k]) => k === String(v)) || [, v])[1];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) v = String(v).split('-').reverse().join('/');
     return `<li style="display:block"><div class="small muted">${esc(f.label)}</div><div>${esc(v)}</div></li>`;
   };
   const helpStats = countDoneToursForRole('client');

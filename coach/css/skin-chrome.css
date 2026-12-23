@@ -280,8 +280,6 @@
 
 [data-skin="chrome"] #rdSummaryCard { background: var(--glass); color: #fff; border: 0; box-shadow: var(--glass-edge); }
 [data-skin="chrome"] .trend-pill { display: inline-block; line-height: 1.45; border-radius: 16px; padding: 8px 14px; font-size: 14px; }
-[data-skin="chrome"] main a[href="#/client/body"]:not(.btn):not(.menu-row):not([class^="cx"]) { visibility: hidden; }
-[data-skin="chrome"] .cx-tri a { visibility: visible !important; }
 [data-skin="chrome"] #wrappedCard span[style*="uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; }
 [data-skin="chrome"] #wrappedCard .art-frame { display: none; }
 [data-skin="chrome"] .menu-row:focus-visible { outline-offset: -4px; border-radius: 14px; }
@@ -345,7 +343,145 @@
 .cx-chero .cx-hero__img { right: -118px; }
 
 [data-skin="chrome"] [data-tour="eat-date-nav"] strong { white-space: nowrap; }
-@media (max-width: 1023px) { [data-skin="chrome"] main > .row--between.no-print:first-child + h1 { margin-top: -56px; max-width: 58%; } [data-skin="chrome"] main > .row--between.no-print:first-child { justify-content: flex-end; } }
 [data-skin="chrome"] .minibar { background: linear-gradient(135deg, #3a3a3f, #18181b); border: 0; box-shadow: var(--glass-edge), 0 18px 40px rgba(0,0,0,.8); }
 [data-skin="chrome"] .minibar__clock { background: rgba(255,255,255,.14); color: #fff; }
-@media (max-width: 1023px) { [data-skin="chrome"] .no-print:has(a[href="#/client/body"]) + h1 { margin-top: -56px; max-width: 58%; } }
+
+/* ================= DINO-078: các màn còn lại ================= */
+[data-skin="chrome"] .cx-back { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 44px; padding: 0 !important; background: none; box-shadow: none; color: var(--muted); font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: flex-start; }
+[data-skin="chrome"] .row--between > .cx-back { flex: 0 1 auto; display: block; line-height: 44px; }
+[data-skin="chrome"] .row > .cx-back:first-child { display: block; line-height: 44px; }
+[data-skin="chrome"] h1 + .card, [data-skin="chrome"] h1 + .small + .card, [data-skin="chrome"] .row--between + .card { margin-top: 14px; }
+
+/* vật thể ở góc các màn chính */
+[data-skin="chrome"] main { position: relative; }
+[data-skin="chrome"] [data-view="client-eat"] main::before {
+  content: ""; position: absolute; z-index: -1; right: -48px; top: 0; width: 188px; aspect-ratio: 1; background: url(/coach/img/chrome/apple.webp) center / contain no-repeat; opacity: .95; pointer-events: none; }
+
+
+/* chip cuộn ngang thay vì xếp nhiều hàng */
+[data-skin="chrome"] main .chips:not(.client-status-chips) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: 0; margin-right: -22px; padding-left: 0; padding-right: 22px; }
+[data-skin="chrome"] main .chips::-webkit-scrollbar { display: none; }
+[data-skin="chrome"] main .chips > * { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---------- Ăn ---------- */
+[data-skin="chrome"] #ev .eat-how { display: none; }
+[data-skin="chrome"] #ev .eat-day { padding-top: 4px; }
+.cx-meals { margin: 6px 0 18px; }
+.cx-meal { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #1d1d20; padding: 18px 0; }
+.cx-meal__t { flex: 1; min-width: 0; border: 0; background: none; color: #fff; text-align: left; padding: 0; cursor: pointer; font: 500 14.5px/1.45 var(--font); }
+.cx-meal__t span { display: block; color: var(--muted); } .cx-meal__t i { font-style: normal; color: #fff; text-decoration: underline; text-underline-offset: 3px; margin-left: 6px; white-space: nowrap; }
+.cx-meal__t b { display: block; font: 650 21px/1.28 var(--font-x); font-stretch: 116%; letter-spacing: -.028em; margin: 3px 0 4px; }
+.cx-meal .cx-coin { flex: none; width: 58px; height: 58px; }
+.cx-meal[data-lvl="on"] .cx-meal__t b { color: #b9b9c0; }
+.cx-mealov[hidden] { display: none; }
+.cx-mealov .card { background: none !important; box-shadow: none !important; padding: 6px 0 14px !important; margin: 0; }
+.cx-mealov .card > .row--between strong { font: 650 24px/1.25 var(--font-x); font-stretch: 122%; letter-spacing: -.03em; }
+.cx-mealov label.row { padding: 14px !important; border-radius: 20px !important; background: transparent; }
+.cx-mealov label.row[style*="background"] { background: rgba(255,255,255,.09) !important; }
+.cx-mealov label.row strong { font-size: 17px; }
+
+/* ---------- Lịch tập ---------- */
+.cx-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0 20px; }
+.cx-week > * { display: grid; justify-items: center; gap: 8px; color: #fff; text-decoration: none; }
+.cx-week small { font-size: 13px; font-weight: 650; color: #8e8e95; } .cx-week [data-today] small { color: #fff; }
+.cx-day { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 650 15px/1 var(--font-x); font-stretch: 118%; color: #7c7c83; }
+.cx-day.has { color: #fff; background: radial-gradient(circle at 32% 22%, rgba(255,255,255,.26), rgba(255,255,255,.03) 48%, rgba(255,255,255,.12)); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.13); }
+.cx-day.is-done { color: #0a0a0b; background: var(--chrome-disc); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75); }
+.cx-week [data-today] .cx-day { outline: 2px solid #fff; outline-offset: 3px; }
+[data-skin="chrome"] [data-tour="plan-week-nav"] > span:empty { display: none; }
+[data-skin="chrome"] main > ul.list > li a { min-width: 0; }
+
+/* ---------- Cơ thể ---------- */
+.cx-now { background: linear-gradient(90deg, #000 40%, rgba(0,0,0,.1) 78%), linear-gradient(transparent 38%, #000 60%), url(/coach/img/chrome/ribbon.webp) right -30px top -14px / 300px auto no-repeat; padding: 12px 0 16px; }
+.cx-now b { font: 700 84px/1 var(--font-x); font-stretch: 125%; letter-spacing: -.06em; } .cx-now i { font: 650 19px var(--font); color: #b9b9c0; margin-left: 8px; }
+.cx-now span { display: block; margin-top: 10px; color: var(--muted); font-size: 15px; }
+[data-skin="chrome"] .cx-cut > li:nth-child(n+6) { display: none !important; }
+[data-skin="chrome"] .body-hist .badge { background: none; padding: 0; color: var(--muted); font-weight: 500; }
+[data-skin="chrome"] .body-hist > li { min-height: 0; padding: 14px 0; }
+.cx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .cx-more summary { min-height: 48px; line-height: 48px; font-weight: 650; cursor: pointer; }
+[data-skin="chrome"] #body > .row--between .btn { background: #fff; color: #000; }
+
+/* ---------- Thành tựu ---------- */
+[data-skin="chrome"] #userTierCard { background: none; box-shadow: none; padding: 8px 0 4px !important; }
+[data-skin="chrome"] #userTierCard .tier-hero-art { width: 132px !important; height: 132px !important; }
+[data-skin="chrome"] #userTierCard [style*="uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; color: var(--muted) !important; }
+[data-skin="chrome"] #userTierCard [style*="font-size:22px"] { font: 650 34px/1.2 var(--font-x) !important; font-stretch: 125% !important; letter-spacing: -.04em !important; white-space: normal !important; overflow: visible !important; }
+[data-skin="chrome"] .badge-card { border-radius: 26px !important; padding: 18px 14px !important; }
+[data-skin="chrome"] .badge-card .badge-art { width: 86px !important; height: 86px !important; border-radius: 50%; background: radial-gradient(circle at 32% 22%, rgba(255,255,255,.2), rgba(255,255,255,.02) 50%, rgba(255,255,255,.08)) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.1) !important; padding: 13px; }
+[data-skin="chrome"] .badge-card--unlocked .badge-art { background: var(--chrome-disc) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), inset 0 0 0 5px rgba(20,20,24,.18), 0 8px 20px rgba(0,0,0,.6) !important; }
+[data-skin="chrome"] .badge-card--unlocked .badge-art img { filter: grayscale(1) brightness(1.9) invert(1) contrast(1.6) !important; mix-blend-mode: multiply; }
+[data-skin="chrome"] .badge-card [style*="font-weight:700;font-size:14px"] { font-size: 16px !important; white-space: normal !important; }
+[data-skin="chrome"] .badge-card .small.muted { font-size: 13px !important; }
+[data-skin="chrome"] .badge-card .badge--ok { display: none !important; }
+
+/* ---------- Bài tập, AI, công cụ, chia sẻ ---------- */
+[data-skin="chrome"] :is(iframe, video):not(.intro-video) { border-radius: 24px; border: 0; }
+[data-skin="chrome"] .ai-msg { border: 0; border-radius: 24px; padding: 14px 18px; background: rgba(255,255,255,.08); font-size: 16px; }
+[data-skin="chrome"] .ai-msg--user { background: #fff; color: #000; } [data-skin="chrome"] .ai-msg__role { display: none; }
+[data-skin="chrome"] img[src*="/coach/img/art/"] { filter: grayscale(1) brightness(1.75) contrast(1.08) !important; }
+[data-skin="chrome"] :is(.intro-video, .intro-poster-img) { filter: grayscale(1) contrast(1.12); } [data-skin="chrome"] .intro-poster-glow { display: none; }
+[data-skin="chrome"] .wrapped-kicker { text-transform: none; letter-spacing: 0; color: #b9b9c0; }
+[data-skin="chrome"] .wrapped-pill { border: 0; background: rgba(255,255,255,.1); color: #fff; box-shadow: var(--glass-edge); }
+[data-skin="chrome"] :is(.wrapped-big, .wrapped-title) { font-family: var(--font-x); font-stretch: 125%; letter-spacing: -.045em; }
+[data-skin="chrome"] :is(#muscleHeatmapCard, .bodymap) canvas, [data-skin="chrome"] #bodymapContainer :is(img, canvas, svg) { filter: grayscale(1); }
+
+/* ---------- Coach ---------- */
+[data-skin="chrome"] #clientActivationBadge.badge--ok { display: none; }
+[data-skin="chrome"] #clientHubHead h1 { font-size: 24px !important; }
+[data-skin="chrome"] .client-tabs-sticky { border: 0; }
+[data-skin="chrome"] .list li > .num:last-child { white-space: nowrap; }
+[data-skin="chrome"] #rv tr[style*="background"] { background: none !important; } [data-skin="chrome"] #rv td { padding: 9px 0 !important; border-top: 1px solid #242428; white-space: nowrap; }
+[data-skin="chrome"] #rv .rv-problem-set td { color: #ff8078; }
+[data-skin="chrome"][data-skin="chrome"] body[data-view="coach-checkin"] .badge { max-width: 100%; white-space: normal; border-radius: 16px; }
+[data-skin="chrome"] .session-item-card { padding: 2px 0 !important; border-radius: 0 !important; background: none !important; border-bottom: 1px solid #242428 !important; }
+[data-skin="chrome"] .session-item-card:not(.is-open) :is([data-imv], [data-idel]) { display: none !important; }
+[data-skin="chrome"] .session-item-toggle { background: none; min-height: 60px !important; padding: 8px 0 !important; }
+[data-skin="chrome"] .session-item-toggle strong { font: 650 17px/1.3 var(--font-x); font-stretch: 112%; font-size: 17px !important; letter-spacing: -.015em; }
+[data-skin="chrome"] .session-item-toggle .small { font-size: 14.5px; }
+[data-skin="chrome"] .session-item-body { padding-bottom: 14px; }
+[data-skin="chrome"] :is([data-foods], #fl, .food-list) .btn { background: none; }
+@media (min-width: 1024px) { [data-skin="chrome"] main .chips:not(.client-status-chips) { flex-wrap: wrap; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } }
+@media (min-width: 1024px) and (max-height: 760px) { [data-skin="chrome"] .auth-bg { background: #000; } }
+
+[data-skin="chrome"] .ai-msg--user .ai-msg__text { color: #000; } [data-skin="chrome"] .ai-msg__text { font-size: 16px; }
+
+/* Biểu mẫu, bài đọc, danh sách dài: bỏ khung, để chữ và số đứng thẳng trên nền đen */
+[data-skin="chrome"] body:is([data-view="client-checkin"], [data-view="client-adhoc"], [data-view="client-intake"], [data-view="client-library"], [data-view="client-ai"], [data-view="client-body"], [data-view^="privacy"], [data-view^="exercise"], [data-view^="phase"], [data-view="coach-library"], [data-view="coach-foods"], [data-view="coach-session"], [data-view="coach-review"]) main .card:not(.menu-row):not(.card--flag) { background: none; box-shadow: none; padding: 0; border-radius: 0; margin-bottom: 30px; }
+[data-skin="chrome"] body:is([data-view^="privacy"], [data-view="coach-session"]) main .card + .card { border-top: 1px solid #1f1f22; padding-top: 24px !important; }
+[data-skin="chrome"] body:is([data-view="client-library"], [data-view="coach-library"], [data-view="coach-foods"]) .list > li { padding-left: 0; padding-right: 0; }
+[data-skin="chrome"] body[data-view="coach-foods"] .list > li .btn { padding: 0; }
+[data-skin="chrome"] body[data-view="client-checkin"] main .grid .card, [data-skin="chrome"] body[data-view^="phase"] main .grid .card { padding: 0; }
+[data-skin="chrome"] body[data-view="client-checkin"] .btn[aria-pressed="true"] { background: var(--chrome-disc); color: #0a0a0b; }
+[data-skin="chrome"] :is(.exlib-row, .list li) .item-title { font-family: var(--font-x); }
+.cx-blk { flex-wrap: wrap; } .cx-blk > strong { flex: 1 1 100%; }
+.cx-top__img { filter: grayscale(1); opacity: .5; }
+[data-skin="chrome"] main .bf-thumb, [data-skin="chrome"] main .list canvas { filter: grayscale(1); }
+:where([data-skin="chrome"]) :where(button, input, select, textarea) { font-family: inherit; }
+[data-skin="chrome"] :is(.input, textarea)::placeholder { font: 500 15px var(--font); letter-spacing: 0; }
+[data-skin="chrome"] body:has(.cx-mealov:not([hidden])) .tabbar { display: none; }
+[data-skin="chrome"] .session-save-bar { background: linear-gradient(transparent, #000 45%); border-radius: 0; padding: 26px 0 6px; }
+[data-skin="chrome"] body[data-view="coach-session"] h1 { white-space: nowrap; }
+@media (max-width: 1023px) { .cx-chero .cx-hero__img { right: -136px; } }
+[data-skin="chrome"] .share-frame, [data-skin="chrome"] .share-prev { background: #000; }
+[data-skin="chrome"] .wrapped-overlay { background: radial-gradient(circle at 20% 0%, #2a2a2e, #000 60%); }
+[data-skin="chrome"] :is(.share-preview-frame, .share-stage) { background: #000; }
+
+/* ---------- Vật thể kính: táo (Ăn), đồng hồ (Công cụ), huy chương (Tổng kết tuần) ---------- */
+[data-skin="chrome"] #ev .eat-day > .row--between:first-child { padding-right: 0; }
+[data-skin="chrome"] #ev .eat-day { padding-top: 34px; }
+[data-skin="chrome"] img.wrapped-art[src*="huy-chuong"] { content: url(/coach/img/chrome/medal.webp); filter: none !important; }
+[data-skin="chrome"] .wrapped-art-wrap:has(img[src*="huy-chuong"]) { width: 220px; height: 220px; } [data-skin="chrome"] .wrapped-art-wrap img[src*="huy-chuong"] { width: 100%; height: 100%; }
+[data-skin="chrome"] #userTierCard .tier-hero-art { border-radius: 50%; padding: 18px; background: var(--chrome-disc) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), inset 0 0 0 8px rgba(20,20,24,.16), 0 14px 34px rgba(0,0,0,.7) !important; }
+[data-skin="chrome"] #userTierCard .tier-hero-art img { filter: grayscale(1) brightness(1.9) invert(1) contrast(1.6) !important; mix-blend-mode: multiply; }
+@media (min-width: 1024px) { [data-skin="chrome"] [data-view="client-eat"] main::before { right: 30px; width: 230px; top: -30px; } }
+[data-skin="chrome"] [data-view="tools"] .art-frame:has(> img[src*="/art/"]) { width: 168px !important; height: 150px !important; overflow: visible !important; }
+[data-skin="chrome"] [data-view="tools"] .art-frame > img { filter: none !important; }
+[data-skin="chrome"] [data-view="tools"] img[src*="tool/pace"] { content: url(/coach/img/chrome/stopwatch.webp); }
+[data-skin="chrome"] [data-view="tools"] img[src*="ach/pr"] { content: url(/coach/img/chrome/dumbbell.webp); }
+[data-skin="chrome"] [data-view="tools"] img[src*="tool/tinh-ta"] { content: url(/coach/img/chrome/plates.webp); }
+[data-skin="chrome"] [data-view="tools"] img[src*="tool/wod"] { content: url(/coach/img/chrome/kettlebell.webp); }
+[data-skin="chrome"] .auth-bg { background: linear-gradient(#000 82%, rgba(0,0,0,.1) 97%), url(/coach/img/chrome/ribbon.webp) center bottom -150px / 640px auto no-repeat #000; }
+@media (min-width: 1024px) { [data-skin="chrome"] body[data-view="login"] main { max-width: 460px; } }
+@media (min-width: 1024px) and (max-height: 760px) { [data-skin="chrome"] .auth-bg { background: #000; } }
+[data-skin="chrome"] [data-view="coach-client"] .list li > strong:last-child:not(:only-child) { flex: none; max-width: 62%; }
+[data-skin="chrome"] #introSplash { filter: grayscale(1); }

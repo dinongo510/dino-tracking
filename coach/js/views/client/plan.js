@@ -7,6 +7,7 @@ import { reportOpen } from '../../lib/checkin.js';
 import { loadPlan, loadAdhocSessions } from '../../lib/planStore.js';
 import { feedbackFor, unreadBySession } from '../../lib/logStore.js';
 import { openCalendarSheet } from './calendarSheet.js';
+import { isChrome } from '../../lib/skin.js';
 
 const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
 
@@ -90,6 +91,14 @@ export async function clientPlanView({ profile }) {
   const start = addDays(phase.start_date, (week - 1) * 7);
   const end = addDays(start, 6);
   const adhocThisWeek = adhocAll.filter((s) => s.scheduled_on >= start && s.scheduled_on <= end).sort((a, b) => a.scheduled_on.localeCompare(b.scheduled_on));
+  // DINO-078: dải 7 ngày — nhìn một cái biết hôm nào tập, hôm nào xong
+  const strip = !isChrome() ? '' : `<div class="cx-week">${DAY_VI.map((d, i) => {
+    const iso = addDays(start, i); const list = [...ss, ...adhocThisWeek].filter((x) => x.scheduled_on === iso);
+    const ok = list.length > 0 && list.every((x) => done.has(x.id)); const next = list.find((x) => !done.has(x.id)) || list[0];
+    const say = `${d} ${dm(iso)}: ${ok ? 'đã tập' : list.length ? 'có buổi' : 'nghỉ'}`;
+    const coin = `<span class="cx-day${ok ? ' is-done' : list.length ? ' has' : ''}">${ok ? icon('check', 18) : +iso.slice(8, 10)}</span>`;
+    return next ? `<a href="#/client/session/${next.id}" aria-label="${say}"${iso === today ? ' data-today' : ''}><small>${d}</small>${coin}</a>` : `<div role="img" aria-label="${say}"${iso === today ? ' data-today' : ''}><small>${d}</small>${coin}</div>`;
+  }).join('')}</div>`;
   const weekFocus = clientWeekFocusLine(phase, week, ss);
 
   render(`
@@ -110,6 +119,7 @@ export async function clientPlanView({ profile }) {
       <strong>Tuần ${week} · ${dm(start)}–${dm(end)}</strong>
       ${nextLink ? `<a class="btn btn--ghost small" href="#/client/plan${nextLink}">Tuần sau →</a>` : '<span></span>'}
     </div>
+    ${strip}
     <ul class="list" data-tour="plan-sessions">${ss.map((s) => `<li${s.scheduled_on === today ? ' style="border-left:3px solid var(--a1);padding-left:10px"' : ''}>
       <a href="#/client/session/${s.id}" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none">
         <div style="flex:1;min-width:0">

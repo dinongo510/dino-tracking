@@ -1,6 +1,7 @@
 // DINO-027 + DINO-029 + DINO-029c — Thẻ chia sẻ kiểu Strava (Chi tiết 1080×1920 · Sticker PNG trong suốt cắt sát · Ảnh của bạn 1080×1920)
 // Nguyên tắc: số to đậm (Barlow Condensed), nhãn nhỏ chữ thường phía trên, căn trái, không khung viền thừa, logo DINOMET nhỏ.
 // Riêng tư: không cân nặng, số đo, ảnh cơ thể hay họ tên đầy đủ. Ảnh người dùng chỉ xử lý trên máy.
+import { isChrome } from './skin.js';
 import { toast } from '../ui.js';
 import { badgeImage } from './achievements.js';
 
@@ -27,7 +28,10 @@ export const BLOCK_LAYOUTS = [
 
 const FONT = '"Be Vietnam Pro", system-ui, sans-serif';
 const NUM = '"Barlow Condensed", "Be Vietnam Pro", system-ui, sans-serif';
-const TINT = '#ff4d5e';
+// DINO-078: thẻ chia sẻ đi theo giao diện đang chọn (Chrome: đen, trắng, bạc)
+const PAL_NEON = { tint: '#ff4d5e', tintFg: '#ffffff', unit: '#ff9d7a', bg0: '#0b0b10', bg1: '#14090d', glowTop: ['rgba(255, 77, 94, 0.22)', 'rgba(255, 77, 94, 0)'], glowBot: ['rgba(255, 140, 50, 0.11)', 'rgba(255, 140, 50, 0)'], line: 'rgba(255, 77, 94, 0.32)', hot: ['#ff3e4f', '#ff8a3c'], cool: ['rgba(255, 62, 79, 0.55)', 'rgba(255, 138, 60, 0.55)'], barGlow: 'rgba(255, 62, 79, 0.72)', photo: ['#1b1b24', '#2a1018'] };
+const PAL_CHROME = { tint: '#ffffff', tintFg: '#000000', unit: '#b9b9c0', bg0: '#000000', bg1: '#000000', glowTop: ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)'], glowBot: ['rgba(255,255,255,0.05)', 'rgba(255,255,255,0)'], line: 'rgba(255,255,255,0.26)', hot: ['#ffffff', '#a5a5ac'], cool: ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.24)'], barGlow: 'rgba(255,255,255,0.5)', photo: ['#1c1c1f', '#000000'] };
+const pal = () => (isChrome() ? PAL_CHROME : PAL_NEON);
 
 // ---------- Định dạng số (chính xác, không làm tròn thô) ----------
 const fmtInt = (n) => (Math.round(Number(n) || 0)).toLocaleString('vi-VN');
@@ -543,18 +547,18 @@ export async function preparePhotoForStory(file) {
 
 function paintDarkBg(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, CARD_H);
-  g.addColorStop(0, '#0b0b10');
-  g.addColorStop(1, '#14090d');
+  g.addColorStop(0, pal().bg0);
+  g.addColorStop(1, pal().bg1);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
   const glowTop = ctx.createRadialGradient(CARD_W, 0, 10, CARD_W, 0, 900);
-  glowTop.addColorStop(0, 'rgba(255, 77, 94, 0.22)');
-  glowTop.addColorStop(1, 'rgba(255, 77, 94, 0)');
+  glowTop.addColorStop(0, pal().glowTop[0]);
+  glowTop.addColorStop(1, pal().glowTop[1]);
   ctx.fillStyle = glowTop;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
   const glowBot = ctx.createRadialGradient(0, CARD_H, 10, 0, CARD_H, 760);
-  glowBot.addColorStop(0, 'rgba(255, 140, 50, 0.11)');
-  glowBot.addColorStop(1, 'rgba(255, 140, 50, 0)');
+  glowBot.addColorStop(0, pal().glowBot[0]);
+  glowBot.addColorStop(1, pal().glowBot[1]);
   ctx.fillStyle = glowBot;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 }
@@ -573,7 +577,7 @@ function numUnit(ctx, m, x, y, size, color = '#ffffff') {
   textAt(ctx, m.num, x, y, f, color);
   ctx.font = f;
   const w = ctx.measureText(m.num).width;
-  if (m.unit) textAt(ctx, m.unit, x + w + 8, y + size * 0.5, `700 ${Math.round(size * 0.42)}px ${NUM}`, '#ff9d7a');
+  if (m.unit) textAt(ctx, m.unit, x + w + 8, y + size * 0.5, `700 ${Math.round(size * 0.42)}px ${NUM}`, pal().unit);
   return w;
 }
 
@@ -588,11 +592,16 @@ function pillBar(ctx, x, y, w, h) {
   ctx.closePath();
 }
 
-function renderDetailedCard(ctx, payload, logoImg) {
+function renderDetailedCard(ctx, payload, logoImg, objImg = null) {
   const { minX, maxX, maxY } = SAFE_ZONE;
   const boxes = computeShareBoxes('detailed', payload).boxes;
   const W = maxX - minX;
   paintDarkBg(ctx);
+  if (objImg) { // tạ thủy tinh ở góc dưới, chìm dần khi thẻ có nhiều bài
+    const last = boxes.reduce((m, b) => Math.max(m, b.kind === 'footer' ? 0 : b.bottom || b.top || 0), 0);
+    ctx.save(); ctx.globalAlpha = last > CARD_H * 0.62 ? 0.16 : 0.95;
+    ctx.drawImage(objImg, CARD_W - 760, CARD_H - 900, 860, 860); ctx.restore();
+  }
   ctx.textBaseline = 'top';
 
   // Đầu thẻ: logo nhỏ + tên gọi
@@ -613,7 +622,7 @@ function renderDetailedCard(ctx, payload, logoImg) {
     const head = boxes.find((x) => x.kind === 'splitHead');
     const rows = boxes.filter((x) => x.kind === 'split');
     if (head && rows.length) {
-      ctx.fillStyle = 'rgba(255, 77, 94, 0.32)';
+      ctx.fillStyle = pal().line;
       ctx.fillRect(minX, head.top - 14, W, 2);
       textAt(ctx, 'Split', minX, head.top + 4, `600 26px ${FONT}`, 'rgba(255,255,255,0.58)');
       const colPace = minX + 110;
@@ -629,7 +638,7 @@ function renderDetailedCard(ctx, payload, logoImg) {
         const rowH = b.bottom - b.top + 4;
         const fs = Math.max(18, Math.min(34, Math.round(rowH * 0.56)));
         const ty = b.top + (rowH - 4 - fs) / 2;
-        const col = sp.fastest ? '#ff9d7a' : '#ffffff';
+        const col = sp.fastest ? pal().unit : '#ffffff';
         textAt(ctx, sp.km, minX, ty, `700 ${fs}px ${NUM}`, 'rgba(255,255,255,0.8)');
         textAt(ctx, sp.pace, colPace, ty, `700 ${fs}px ${NUM}`, col);
         const ratio = slow > fast ? 0.45 + 0.55 * ((slow - sp.paceSec) / (slow - fast)) : 1;
@@ -638,15 +647,15 @@ function renderDetailedCard(ctx, payload, logoImg) {
         const by = b.top + (rowH - 4 - bh) / 2;
         const barGrad = ctx.createLinearGradient(barX, by, barX + bw, by);
         if (sp.fastest) {
-          barGrad.addColorStop(0, '#ff3e4f');
-          barGrad.addColorStop(1, '#ff8a3c');
+          barGrad.addColorStop(0, pal().hot[0]);
+          barGrad.addColorStop(1, pal().hot[1]);
         } else {
-          barGrad.addColorStop(0, 'rgba(255, 62, 79, 0.55)');
-          barGrad.addColorStop(1, 'rgba(255, 138, 60, 0.55)');
+          barGrad.addColorStop(0, pal().cool[0]);
+          barGrad.addColorStop(1, pal().cool[1]);
         }
         ctx.save();
         if (sp.fastest) {
-          ctx.shadowColor = 'rgba(255, 62, 79, 0.72)';
+          ctx.shadowColor = pal().barGlow;
           ctx.shadowBlur = 18;
         }
         ctx.fillStyle = barGrad;
@@ -672,7 +681,7 @@ function renderDetailedCard(ctx, payload, logoImg) {
       textAt(ctx, m.label, minX + i * colW, tb.top, `500 28px ${FONT}`, 'rgba(255,255,255,0.62)');
       numUnit(ctx, m, minX + i * colW, tb.top + 40, size);
     });
-    ctx.fillStyle = 'rgba(255, 77, 94, 0.32)';
+    ctx.fillStyle = pal().line;
     ctx.fillRect(minX, tb.bottom + 14, W, 2);
 
     const rows = boxes.filter((x) => x.kind === 'ex');
@@ -693,12 +702,12 @@ function renderDetailedCard(ctx, payload, logoImg) {
         }
         const dSize = fitFont(it.metric, `600 {s}px ${NUM}`, df, W - volW, 14);
         textAt(ctx, it.metric, minX, b.top + nf + 10, `600 ${dSize}px ${NUM}`, 'rgba(255,255,255,0.75)');
-        if (vol) textAt(ctx, vol, maxX, b.top + nf + 10, `700 ${df}px ${NUM}`, '#ff9d7a', 'right');
+        if (vol) textAt(ctx, vol, maxX, b.top + nf + 10, `700 ${df}px ${NUM}`, pal().unit, 'right');
       } else {
         const fs = Math.max(14, Math.round(rowH * 0.5));
         const nameW = W * 0.5;
         const nameSize = fitFont(it.name, `700 {s}px ${FONT}`, fs, nameW - 10, 12);
-        textAt(ctx, it.name, minX, b.top + (rowH - 6 - fs) / 2, `700 ${nameSize}px ${FONT}`, it.isPr ? TINT : '#ffffff');
+        textAt(ctx, it.name, minX, b.top + (rowH - 6 - fs) / 2, `700 ${nameSize}px ${FONT}`, it.isPr ? pal().tint : '#ffffff');
         const d = vol ? `${it.metric} · ${vol}` : it.metric;
         const dSize = fitFont(d, `600 {s}px ${NUM}`, fs, W - nameW, 12);
         textAt(ctx, d, maxX, b.top + (rowH - 6 - fs) / 2, `600 ${dSize}px ${NUM}`, 'rgba(255,255,255,0.78)', 'right');
@@ -723,7 +732,7 @@ function renderDetailedCard(ctx, payload, logoImg) {
 
 function drawPrPill(ctx, x, y, h) {
   const w = Math.round(h * 1.6);
-  ctx.fillStyle = TINT;
+  ctx.fillStyle = pal().tint;
   const r = h / 2;
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -733,7 +742,7 @@ function drawPrPill(ctx, x, y, h) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
   ctx.fill();
-  textAt(ctx, 'PR', x + w / 2, y + h * 0.16, `800 ${Math.round(h * 0.66)}px ${FONT}`, '#ffffff', 'center');
+  textAt(ctx, 'PR', x + w / 2, y + h * 0.16, `800 ${Math.round(h * 0.66)}px ${FONT}`, pal().tintFg, 'center');
 }
 
 // ---------- Vẽ Sticker + Ảnh của bạn ----------
@@ -755,8 +764,8 @@ function drawPhotoBg(ctx, photo, opts) {
     ctx.drawImage(photo.img, (CARD_W - dw) / 2 + panX, (CARD_H - dh) / 2 + panY, dw, dh);
   } else {
     const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-    g.addColorStop(0, '#1b1b24');
-    g.addColorStop(1, '#2a1018');
+    g.addColorStop(0, pal().photo[0]);
+    g.addColorStop(1, pal().photo[1]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
   }
@@ -852,7 +861,7 @@ export async function renderShareCardCanvas(payload, opts = {}) {
   } else {
     canvas.width = CARD_W;
     canvas.height = CARD_H;
-    renderDetailedCard(ctx, payload, logoImg);
+    renderDetailedCard(ctx, payload, logoImg, isChrome() ? await loadLocalImg('/coach/img/chrome/dumbbell.webp') : null);
   }
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

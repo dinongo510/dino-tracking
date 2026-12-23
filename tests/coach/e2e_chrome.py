@@ -56,7 +56,7 @@ def main():
         ctx.add_init_script("(()=>{const F=Date.parse('%sT02:00:00Z'),O=Date;class M extends O{constructor(...a){a.length?super(...a):super(F)}static now(){return F}}window.Date=M;try{sessionStorage.setItem('dcoach_intro_shown','1');sessionStorage.setItem('dcoach_ach_checked_at',String(F+36e5))}catch(e){}})()" % DAY)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(base + '#/login')
-        pg.evaluate("d=>{localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:'a1'}}));localStorage.setItem('dcoach_seen_version','v93');localStorage.setItem('dcoach_onboarded_v1','1')}", DB)
+        pg.evaluate("d=>{localStorage.setItem('fakedb',JSON.stringify(d));localStorage.setItem('dcoach_auth',JSON.stringify({user:{id:'a1'}}));localStorage.setItem('dcoach_seen_version','v94');localStorage.setItem('dcoach_onboarded_v1','1')}", DB)
         go = lambda h, sel: (pg.evaluate("h=>{location.hash=h}", h), pg.wait_for_selector(sel, timeout=9000))
         pg.goto('about:blank'); pg.goto(base + '#/client'); pg.wait_for_selector('.cx-home', timeout=9000)
         ok('mặc định là Chrome, nền đen', pg.evaluate("document.documentElement.dataset.skin") == 'chrome' and pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(0, 0, 0)')

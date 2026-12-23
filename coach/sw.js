@@ -1,15 +1,15 @@
 // DINOMET service worker — scope /coach/ (tách hẳn khỏi sw.js của app cá nhân)
 // Chỉ cache vỏ app tĩnh của /coach/. KHÔNG cache request tới Supabase hay CDN dữ liệu.
-const VERSION = 'dcoach-v93';
+const VERSION = 'dcoach-v94';
 const RUNTIME_CACHES = new Set(['dcoach-media-v1', 'dcoach-music-v1', 'dcoach-ml-v1']);
 const SHELL = [
   '/coach', '/coach/', '/coach/index.html', '/coach/manifest.json', '/coach/css/coach.css',
   '/coach/css/skin-chrome.css', '/coach/css/desktop.css',
   '/coach/fonts/archivo-latin.woff2', '/coach/fonts/archivo-vietnamese.woff2', '/coach/fonts/manrope-latin.woff2', '/coach/fonts/manrope-vietnamese.woff2',
-  '/coach/img/chrome/dumbbell.webp', '/coach/img/chrome/kettlebell.webp', '/coach/img/chrome/plates.webp', '/coach/img/chrome/ribbon.webp',
+  '/coach/img/chrome/dumbbell.webp', '/coach/img/chrome/kettlebell.webp', '/coach/img/chrome/plates.webp', '/coach/img/chrome/ribbon.webp', '/coach/img/chrome/apple.webp', '/coach/img/chrome/stopwatch.webp', '/coach/img/chrome/medal.webp',
   '/coach/js/app.js', '/coach/js/config.js', '/coach/js/supabaseClient.js', '/coach/js/auth.js',
   '/coach/js/router.js', '/coach/js/ui.js', '/coach/js/lib/dinometric.js',
-  '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js', '/coach/js/views/client/homeChrome.js', '/coach/js/views/client/logChrome.js',
+  '/coach/js/views/auth.js', '/coach/js/views/coach/home.js', '/coach/js/views/client/home.js', '/coach/js/views/client/homeChrome.js', '/coach/js/views/client/logChrome.js', '/coach/js/views/client/eatChrome.js',
   '/coach/js/views/coach/client.js', '/coach/js/views/client/intake.js', '/coach/js/views/client/body.js',
   '/coach/js/views/shared/body.js', '/coach/js/views/shared/photos.js', '/coach/js/lib/photoGuide.js', '/coach/js/lib/photoCamera.js', '/coach/js/lib/poseCheck.js', '/coach/js/lib/image.js', '/coach/js/lib/files.js', '/coach/js/lib/avatar.js', '/coach/js/lib/exercises.js', '/coach/js/views/coach/library.js', '/coach/js/views/shared/exercise.js', '/coach/js/lib/intake.js', '/coach/js/lib/formulas.js',
   '/coach/js/lib/plan.js', '/coach/js/lib/planStore.js', '/coach/js/lib/progMap.js', '/coach/js/views/coach/plan.js', '/coach/js/views/coach/progMapView.js', '/coach/js/views/coach/session.js', '/coach/js/views/client/plan.js', '/coach/js/views/client/adhoc.js',

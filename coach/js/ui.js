@@ -23,6 +23,8 @@ export function render(html) {
   $('#app').innerHTML = html; window.scrollTo(0, 0);
   if (document.documentElement.dataset?.skin === 'chrome') { // DINO-077: tiêu đề dài thì hạ cỡ chữ
     document.querySelectorAll('#app h1:not([data-len])').forEach((h) => { const n = h.textContent.trim().length; h.dataset.len = n > 26 ? 'xl' : n > 15 ? 'l' : 's'; });
+    document.body.dataset.view = (location.hash.slice(2).split('?')[0].split('/').slice(0, 2).join('-')) || 'home';
+    document.querySelectorAll('#app a').forEach((a) => { const t = a.textContent.trim(); if (/^←(?!\s*(Hôm trước|Tuần trước))/.test(t)) a.classList.add('cx-back'); });
   }
 }
 
