@@ -70,7 +70,10 @@ function hslToRgb(h, s, l) {
 
 /** Bảng 256 màu: độ sáng ảnh gốc → màu theo mức. hue/sat lấy từ màu nhấn khách đang chọn. */
 export function buildRamp(level, { hue = 355, sat = 0.92, light = false } = {}) {
-  const L = light
+  const mono = sat < 0.05; // màu nhấn Trắng/Đen: phân mức bằng độ sáng
+  const L = mono && !light
+    ? [[0.03, 0.07, 0.13, 0.22, 0.34], [0.07, 0.16, 0.30, 0.42, 0.56], [0.13, 0.32, 0.54, 0.68, 0.82], [0.26, 0.58, 0.84, 0.95, 1]][level]
+    : light
     ? [[0.34, 0.52, 0.68, 0.80, 0.90], [0.34, 0.48, 0.62, 0.72, 0.82], [0.26, 0.40, 0.52, 0.62, 0.74], [0.18, 0.34, 0.46, 0.56, 0.72]][level]
     : [[0.05, 0.11, 0.21, 0.36, 0.54], [0.07, 0.14, 0.26, 0.37, 0.54], [0.11, 0.24, 0.40, 0.53, 0.70], [0.17, 0.40, 0.58, 0.70, 0.88]][level];
   const S = [0.08, sat * 0.6, sat * 0.88, sat * 1.06][level];
