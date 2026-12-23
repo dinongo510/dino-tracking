@@ -1,6 +1,7 @@
 # Chạy từ gốc repo: python tests/coach/e2e_photos.py   (cần: pip install playwright pillow && playwright install chromium)
 import subprocess,time,json,os,sys,tempfile
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))
 FAKE=os.environ.get('DCOACH_FAKE') or os.path.join(HERE,'fake_supabase.js')
 IMG=tempfile.mkdtemp()

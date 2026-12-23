@@ -22,7 +22,6 @@ import {
   playBadgeSound,
   playTierSound,
 } from '../../lib/achievements.js';
-import { pixelLabel } from '../../lib/skin.js';
 
 let CURRENT_FILTER = 'all';
 
@@ -94,7 +93,6 @@ export async function achievementsView({ params, profile }) {
           </div>
         </div>
         <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--tint);margin-bottom:4px">
-          <span class="px-only px-label px-lv-badge">${pixelLabel('levelPrefix')} ${tierInfo.current.level}</span>
           CẤP BẬC · CẤP ${tierInfo.current.level}
         </div>
         <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin:0 0 6px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -105,7 +103,7 @@ export async function achievementsView({ params, profile }) {
         </div>
         <div style="max-width:380px;margin:0 auto;text-align:left">
           <div class="row row--between small" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
-            <span style="font-weight:600;white-space:nowrap"><span class="px-only px-label px-xp-tag">${pixelLabel('xp')}</span> ${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
+            <span style="font-weight:600;white-space:nowrap">${earnedBadges.length} / ${BADGES.length} huy hiệu</span>
             <span class="muted">${tierInfo.next ? `Cấp sau: ${esc(tierInfo.next.name)} (${tierInfo.next.minBadges} huy hiệu)` : 'Đã đạt cấp tối đa'}</span>
           </div>
           <div class="px-seg-track" style="width:100%;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden">

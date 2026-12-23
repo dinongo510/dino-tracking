@@ -12,6 +12,7 @@ import sys
 import time
 from PIL import Image
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')

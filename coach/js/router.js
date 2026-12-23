@@ -2,7 +2,6 @@
 import { getSession, getProfile, homeFor } from './auth.js';
 import { viError } from './supabaseClient.js';
 import { render, esc, topbar, confirmModal } from './ui.js';
-import { applyZoneForPath } from './lib/skin.js';
 import { nextNav, createScrollStore, restoreScroll } from './lib/scrollMemory.js';
 import { showSnapshot, endSnapshot, saveSnapshot, isSnapRoute } from './lib/viewSnapshot.js';
 
@@ -114,7 +113,6 @@ export async function resolve() {
   lastResolvedHash = currentHash;
   leaveGuard = null; // Đổi sang view mới thì reset guard của view cũ
   const path = (currentHash.replace(/^#/, '') || '/').split('?')[0];
-  applyZoneForPath(path);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('dino:route-leave', { detail: { path } }));
   }

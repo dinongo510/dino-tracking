@@ -2,6 +2,7 @@
 import subprocess,time,json,os,sys
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 srv=subprocess.Popen([sys.executable,'-m','http.server','8769','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 fake=open(os.path.join(os.path.dirname(__file__),'fake_supabase.js'),encoding='utf-8').read()
 db={"profiles":[{"id":"c1","role":"coach","full_name":"Dino","coach_id":None,"status":"active","created_at":"2026-11-01"},{"id":"a1","role":"client","full_name":"Khách A","coach_id":"c1","status":"active","created_at":"2026-11-20"}],

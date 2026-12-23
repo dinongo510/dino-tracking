@@ -2,6 +2,7 @@
 # Chạy: py -3 tests/coach/e2e_attention.py [--browser chromium|webkit|pixel7|all] [--shots]
 import subprocess, time, os, sys
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))

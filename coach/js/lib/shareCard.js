@@ -823,8 +823,7 @@ export async function renderShareCardCanvas(payload, opts = {}) {
   if (typeof document === 'undefined') return null;
   const style = opts.style || 'detailed';
   await ensureFonts();
-  const usePxLogo = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-skin') === 'pixel';
-  const logoImg = await loadLocalImg(usePxLogo ? '/coach/img/logo-pixel-512.png' : '/coach/icons/logo-mark.png');
+  const logoImg = await loadLocalImg('/coach/icons/logo-mark.png');
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   let block = null;
@@ -867,8 +866,7 @@ export async function renderShareCardCanvas(payload, opts = {}) {
 export async function renderBlockImage(payload, opts = {}) {
   if (typeof document === 'undefined') return null;
   await ensureFonts();
-  const usePxLogo = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-skin') === 'pixel';
-  const logoImg = await loadLocalImg(usePxLogo ? '/coach/img/logo-pixel-512.png' : '/coach/icons/logo-mark.png');
+  const logoImg = await loadLocalImg('/coach/icons/logo-mark.png');
   const { lay } = photoBlockInfo(payload, opts);
   const c = document.createElement('canvas');
   c.width = lay.w;

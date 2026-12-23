@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -114,7 +115,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v92');
+          localStorage.setItem('dcoach_seen_version', 'v93');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -199,7 +200,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v92');
+          localStorage.setItem('dcoach_seen_version', 'v93');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-10');
           sessionStorage.setItem('dcoach_intro_shown', '1');
@@ -238,7 +239,7 @@ def run_target(p, name, fake_base, port):
           localStorage.clear(); sessionStorage.clear();
           localStorage.setItem('fakedb', JSON.stringify(d));
           localStorage.setItem('dcoach_auth', JSON.stringify({ user: { id: 'a1' } }));
-          localStorage.setItem('dcoach_seen_version', 'v92');
+          localStorage.setItem('dcoach_seen_version', 'v93');
           localStorage.setItem('dcoach_onboarded_v1', '1');
           localStorage.setItem('dcoach_tour_done_client_app_tour', '2026-12-06');
           sessionStorage.setItem('dcoach_intro_shown', '1');

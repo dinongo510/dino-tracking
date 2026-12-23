@@ -2,6 +2,7 @@
 # Chạy từ gốc repo: python tests/coach/e2e_intro.py
 import subprocess, time, os, sys
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -158,16 +159,6 @@ try:
         ok('11 Video lỗi 404 → fallback poster rồi vào app, không bị kẹt', pg_err.locator('#f').count() == 1 and pg_err.locator('#introSplash').count() == 0)
         ctx_err.close()
 
-        # 8. Skin Pixel giữ nguyên intro pixel 8-bit, không dùng <video>
-        pg_px = ctx.new_page()
-        pg_px.on('pageerror', lambda e: errs.append(str(e)))
-        pg_px.add_init_script("localStorage.setItem('dcoach_sound', 'off'); localStorage.setItem('dcoach_skin', 'pixel');")
-        pg_px.goto(B + '#/login')
-        pg_px.wait_for_selector('#introSplash.intro-running .intro-px-svg', timeout=4000)
-        has_px = pg_px.locator('#introSplash .intro-px-svg').count() == 1 and pg_px.locator('#introSplash video').count() == 0
-        ok('12 Skin Pixel: giữ intro pixel (lưới 34x32 DINO-052), không dùng video', has_px)
-        pg_px.wait_for_selector('#introSplash', state='detached', timeout=5000)
-        pg_px.close()
 
         ok('9 Không có lỗi JS runtime', len(errs) == 0)
 

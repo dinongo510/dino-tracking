@@ -142,12 +142,12 @@
   .restbar, .minibar { left: calc(50% + var(--dk-side) / 2); bottom: 28px; }
 
   /* ---------- Màn chào trên màn ngang: video/poster dọc 9:16 đặt giữa, không phóng to cắt logo ---------- */
-  html:root:not([data-skin="pixel"]) #introSplash .intro-video {
+  html:root #introSplash .intro-video {
     left: 50%; right: auto; width: min(100%, calc(100vh * 9 / 16)); height: 100%;
     transform: translateX(-50%) scale(.9); transform-origin: 50% 46%;
   }
-  html:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img,
-  html:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+  html:root #introSplash .intro-poster-stage--gate .intro-poster-img,
+  html:root #introSplash .intro-poster-stage--static .intro-poster-img {
     width: min(100%, calc(100vh * 9 / 16)); height: 100%; flex: none;
   }
 
@@ -267,10 +267,6 @@
   :root[data-theme="light"] .dki { background: rgba(255, 255, 255, .95); }
   :root[data-theme="light"] .dki-item:hover { background: rgba(20, 20, 24, .04); }
 
-  /* ---------- Skin Pixel: thanh bên vuông vức ---------- */
-  :root[data-skin="pixel"] .tabbar { background: var(--px-bg, #1D2B53); border-right: 2px solid var(--px-line, #000); border-radius: 0; box-shadow: none; }
-  :root[data-skin="pixel"] .tabbar a { border-radius: 0; }
-  :root[data-skin="pixel"] .tabbar::before { font-family: var(--px-font, var(--font)); }
 
   /* ---------- Nền sáng ---------- */
   :root[data-theme="light"] .tabbar::before { background-image: url(/coach/icons/logo-mark-dark.png); }
@@ -295,7 +291,6 @@
   }
   :root[data-theme="light"] .dk-sf-acc { background: rgba(20, 20, 24, .03); }
   :root[data-theme="light"] .dk-sf-refresh:hover, :root[data-theme="light"] .dk-sf-acc:hover { background: rgba(20, 20, 24, .06); }
-  :root[data-skin="pixel"] .dk-sf-refresh, :root[data-skin="pixel"] .dk-sf-acc { border-radius: 0; }
 
   /* ---------- DINO-056: Dải 4 số liệu Hôm nay + Dải tuần + Tổng quan ---------- */
   .dk-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -308,7 +303,6 @@
   @media (hover: hover) {
     .dk-metric:hover { border-color: color-mix(in srgb, var(--a1) 50%, transparent); background: color-mix(in srgb, var(--a1) 6%, var(--surface)); }
   }
-  :root[data-skin="pixel"] .dk-metric, :root[data-skin="pixel"] .dk-wday { border-radius: 0; }
 
   .dk-weekstrip { display: flex; align-items: stretch; gap: 12px; margin-bottom: 12px; }
   .dk-week-days { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
@@ -393,13 +387,6 @@
   :root[data-theme="light"] .dk-cmdk-ico { background: rgba(20, 20, 24, .06); }
   :root[data-theme="light"] .dk-help-sec { background: rgba(20, 20, 24, .02); }
 
-  :root[data-skin="pixel"] .dk-cmdk-btn,
-  :root[data-skin="pixel"] .dk-kbd,
-  :root[data-skin="pixel"] .dk-cmdk-box,
-  :root[data-skin="pixel"] .dk-cmdk-item,
-  :root[data-skin="pixel"] .dk-cmdk-ico,
-  :root[data-skin="pixel"] .dk-help-box,
-  :root[data-skin="pixel"] .dk-help-sec { border-radius: 0; }
 
   /* ---------- DINO-059: Tập của tôi ghim, Hộp việc gom nhóm, Bảng sửa buổi & Lưới giáo án 7 cột ---------- */
   .dk-self-row td { background: color-mix(in srgb, var(--a1) 7%, var(--surface)); border-bottom: 1px solid color-mix(in srgb, var(--a1) 35%, var(--line)); }

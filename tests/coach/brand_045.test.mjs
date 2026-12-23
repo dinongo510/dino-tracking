@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { artSrc } from '../../coach/js/lib/art.js';
-import { DINO_ICON_ROWS, dinoMarkSvg, dinoMarkUri, buildFullPixelLogoSvg } from '../../coach/js/lib/pixelArt.js';
 import { RUNNING_VERSION, RUNNING_SW_VERSION, RUNNING_APP_VERSION } from '../../coach/js/lib/appUpdate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -58,22 +57,6 @@ test('DINO-045 §2 & §5: artSrc light trả logo-full-dark.png và CSS không c
   assert.ok(!css.includes('brightness(0)'), 'Không còn rule brightness(0) trong coach.css');
 });
 
-test('DINO-045 §4: DINO_ICON_ROWS là lưới 24x24 gồm R/U/., dinoMarkSvg/Uri & logo-pixel cập nhật', () => {
-  assert.equal(DINO_ICON_ROWS.length, 24);
-  for (const row of DINO_ICON_ROWS) {
-    assert.equal(row.length, 24);
-    assert.match(row, /^[RU.]+$/);
-  }
-  assert.match(dinoMarkSvg(), /viewBox="0 0 24 24"/);
-  const uriSvg = decodeURIComponent(dinoMarkUri().replace('data:image/svg+xml;utf8,', ''));
-  assert.match(uriSvg, /viewBox="0 0 24 24"/);
-
-  const svgLogo = fs.readFileSync(path.join(ROOT, 'coach/img/logo-pixel.svg'), 'utf8');
-  assert.equal(svgLogo, buildFullPixelLogoSvg());
-  const pngSize = readPngSize(path.join(ROOT, 'coach/img/logo-pixel-512.png'));
-  assert.deepEqual(pngSize, { width: 512, height: 512 });
-});
-
 test('DINO-045 §6 & §9: SW >= dcoach-v76, SHELL đủ file logo/icon và tồn tại, push icon-192 + badge logo-mark', () => {
   const swText = fs.readFileSync(path.join(ROOT, 'coach/sw.js'), 'utf8');
   const mVer = swText.match(/const VERSION = 'dcoach-v(\d+)'/);
@@ -100,8 +83,6 @@ test('DINO-045 §6 & §9: SW >= dcoach-v76, SHELL đủ file logo/icon và tồn
     '/coach/icons/logo-wordmark-dark.png',
     '/coach/icons/logo-full.png',
     '/coach/icons/logo-full-dark.png',
-    '/coach/img/logo-pixel.svg',
-    '/coach/img/logo-pixel-512.png',
   ];
   for (const req of requiredLogos) {
     assert.ok(entries.includes(req), `SHELL thiếu ${req}`);

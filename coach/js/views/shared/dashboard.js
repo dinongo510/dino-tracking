@@ -15,10 +15,10 @@ import {
   volumeByMuscle, runWeekly, adherenceWeekly, last7, toCsv, zipStore, exportName,
   frequencyMatrix14, personalRecords,
 } from '../../lib/dashboard.js';
-import { ANTERIOR_DATA, POSTERIOR_DATA, bodymapSvgHtml } from '../../lib/bodymap.js';
+import { ANTERIOR_DATA, POSTERIOR_DATA } from '../../lib/bodymap.js';
 import { bodyFigureHtml, paintBodyFigures, levelsFromSets, hiddenTrainedMuscles } from '../../lib/bodyFigure.js';
 import { canonicalBodymapSlug, muscleLabel, countSetsByMuscle, weeklySetLevel, suggestExercisesForMuscle } from '../../lib/muscles.js';
-import { getSkin, pixelLabel } from '../../lib/skin.js';
+import { isChrome } from '../../lib/skin.js';
 import { sb } from '../../supabaseClient.js';
 import { uid } from '../../lib/plan.js';
 import { vnDateISO, recentWeeks, computeWeeklySummary, weekRings, buildHeatmap12Weeks } from '../../lib/weekly.js';
@@ -31,6 +31,26 @@ const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 let RANGE = 'phase';
 let rangePicked = false; // đã tự chọn khoảng xem chưa
 let E1RM_WEEKS = 12;
+let CX_TAB = 'co'; // DINO-077: Tiến độ chia bốn thẻ trong giao diện Chrome
+const CX_TABS = [['co', 'Cơ'], ['suc', 'Sức mạnh'], ['can', 'Cân'], ['moc', 'Mốc']];
+/** Xếp từng khối của trang Tiến độ vào một thẻ. h2 kéo theo các khối đứng sau nó. */
+function assignChromeTabs(root) {
+  const byId = { pastWeeksCard: 'moc', muscleHeatmapCard: 'co', singleE1rmCard: 'suc', weightSectionCard: 'can', freqMatrixCard: 'co', prCard: 'moc' };
+  const byH2 = [[/InBody/, 'can'], [/Sức mạnh/, 'suc'], [/Chạy/, 'suc'], [/Tuân thủ/, 'moc']];
+  let cur = 'moc';
+  for (const el of root.querySelector('#charts')?.children || []) {
+    if (el.tagName === 'H2') cur = (byH2.find(([re]) => re.test(el.textContent)) || [null, cur])[1];
+    el.dataset.cxTab = byId[el.id] || cur;
+  }
+  root.querySelectorAll('[data-cx-tab]').forEach((el) => { el.classList.toggle('cx-off', !el.dataset.cxTab.split(' ').includes(CX_TAB)); });
+  root.querySelectorAll('[data-cx-tabbtn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cxTabbtn === CX_TAB)));
+}
+/** Danh sách nhóm cơ theo số hiệp, mỗi vạch là một hiệp (tối đa 12 vạch). */
+function muscleRowsHtml(byMuscle) {
+  const rows = Object.entries(byMuscle || {}).filter(([, v]) => v?.sets > 0).sort((a, b) => b[1].sets - a[1].sets).slice(0, 8);
+  if (!rows.length) return '<p class="muted" style="margin:18px 0 0">Tuần này chưa ghi hiệp nào.</p>';
+  return `<div class="cx-mrows">${rows.map(([k, v]) => `<button type="button" data-extra-muscle="${esc(k)}"><span>${esc(muscleLabel(k))}</span><i>${Array.from({ length: 12 }, (_, i) => `<u class="${i < v.sets ? 'on' : ''}"></u>`).join('')}</i><b>${v.sets}</b></button>`).join('')}</div>`;
+}
 
 function bodymapPolyClass(slug, countsByMuscle, isSelected = false) {
   const mKey = canonicalBodymapSlug(slug);
@@ -118,11 +138,12 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       ${coach ? '<button class="btn btn--ghost small" id="csv">Xuất CSV (.zip)</button>' : ''}</div>
     <h1>Tiến độ${coach ? ` · ${esc(D.client.full_name || '')}` : ''}</h1>
     <p class="muted small">${ph ? `${esc(ph.name)} · ${dm(ph.start_date)} → ${dm(ph.end_date)}` : 'Chưa có giai đoạn đã phát hành'}</p>`}
-    <div id="dashTopRingsHost" class="stack" style="gap:12px;margin-bottom:12px">
+    ${isChrome() ? `<div class="cx-tabs no-print" role="group" aria-label="Phần tiến độ">${CX_TABS.map(([k, l]) => `<button type="button" data-cx-tabbtn="${k}">${l}</button>`).join('')}</div>${coach ? '' : `<a class="btn cx-weigh" data-cx-tab="can" href="#/client/body">Ghi cân, số đo, ảnh</a><a class="btn cx-weigh" data-cx-tab="moc" href="#/client/achievements">Xem thành tựu</a>`}` : ''}
+    <div id="dashTopRingsHost" data-cx-tab="moc" class="stack" style="gap:12px;margin-bottom:12px">
       ${ringsSummaryCardHtml({ ringsData: curWeekRings, size: 104 })}
       ${heatmap12Html({ grid: hm12 })}
     </div>
-    <div class="tiles" data-tour="dash-tiles"${!D.logs.length && !D.measurements.length && !D.lastCheckin ? ' data-tour-empty="1"' : ''}>
+    <div class="tiles" data-cx-tab="moc" data-tour="dash-tiles"${!D.logs.length && !D.measurements.length && !D.lastCheckin ? ' data-tour-empty="1"' : ''}>
       ${tile('Cân TB 7 ngày', rollAll.latestAvg != null ? `${fmtNum(rollAll.latestAvg)} <small>kg</small>` : '—', tileDeltaSub)}
       ${tile('Tập 7 ngày', l7.trainPct != null ? `${l7.trainPct}%` : '—')}
       ${tile('Ăn đúng 7 ngày', l7.eatPct != null ? `${l7.eatPct}%` : '—')}
@@ -130,9 +151,9 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
     </div>
     ${coach && D.alerts.length ? `<a class="card card--flag row" href="#/coach/inbox" style="gap:10px"><span class="badge badge--hot" style="display:inline-flex;align-items:center;gap:3px">${icon('alert', 12)} ${D.alerts.length}</span>
       <span class="small" style="flex:1">${esc(D.alerts.slice(0, 2).map((a) => a.message).join(' · '))}</span><span>→</span></a>` : ''}
-    <div class="chips no-print" role="group" aria-label="Khoảng thời gian">${Object.entries(RANGE_VI).map(([k, v]) => `<button class="chip" data-range="${k}" aria-pressed="${k === RANGE}">${v}</button>`).join('')}</div>
+    <div class="chips no-print" data-cx-tab="suc can" role="group" aria-label="Khoảng thời gian">${Object.entries(RANGE_VI).map(([k, v]) => `<button class="chip" data-range="${k}" aria-pressed="${k === RANGE}">${v}</button>`).join('')}</div>
     <div id="charts"></div>
-    <div id="timelineHost"></div>
+    <div id="timelineHost" data-cx-tab="moc"></div>
     <dialog id="dlg"><form id="tf" method="dialog"><h2>Bài theo dõi sức mạnh</h2>
       <p class="small muted">Chọn 3–5 bài chính. Chưa chọn thì app tự lấy 3 bài khách tập nhiều nhất.</p>
       <div id="tl" class="stack" style="max-height:50vh;overflow:auto"></div>
@@ -161,10 +182,8 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       to: curWeek.weekEnd,
     });
 
-    const muscleFig = (side) => (getSkin() === 'pixel'
-      ? bodymapSvgHtml({ side, byMuscle: weekMuscles.byMuscle, selectedMuscle, skin: 'pixel', uidPrefix: side === 'back' ? 'bmb' : 'bmf' })
-      : bodyFigureHtml({ side, sex: D.sex, levels: levelsFromSets(weekMuscles.byMuscle), interactive: true }));
-    const extraMuscles = getSkin() === 'pixel' ? [] : hiddenTrainedMuscles(weekMuscles.byMuscle, D.sex);
+    const muscleFig = (side) => bodyFigureHtml({ side, sex: D.sex, levels: levelsFromSets(weekMuscles.byMuscle), interactive: true });
+    const extraMuscles = hiddenTrainedMuscles(weekMuscles.byMuscle, D.sex);
 
     // 1RM từng bài theo khoảng 4 / 12 / 26 tuần
     if (selectedExId && !liftedIds.includes(selectedExId)) selectedExId = defaultEx;
@@ -217,6 +236,7 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
           </div>
         </div>
         ${extraMuscles.length ? `<div class="chips bf-extra">${extraMuscles.map((m) => `<button type="button" class="chip" data-extra-muscle="${esc(m.slug)}">${esc(m.label)} · ${m.sets} hiệp</button>`).join('')}</div>` : ''}
+        ${isChrome() ? muscleRowsHtml(weekMuscles.byMuscle) : ''}
         <div id="activeMuscleExercises" class="muscle-ex-box small" hidden></div>
         <div class="row bodymap-legend" id="bodymapLegend">
           <span><i class="m-swatch m-lvl-0"></i> 0 hiệp</span>
@@ -342,7 +362,6 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         <div class="row row--between">
           <div>
             <h3 style="margin:0 0 4px">Kỷ lục cá nhân (PR)</h3>
-            <span class="px-only px-label px-sub-tag">${pixelLabel('highScores')}</span>
           </div>
           <span class="small muted" style="white-space:nowrap;flex:none">Top 10 thành\u00A0tích</span>
         </div>
@@ -365,6 +384,11 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
       </div>
     `;
 
+    if (isChrome()) {
+      const cxRoot = $('#charts').parentElement;
+      assignChromeTabs(cxRoot);
+      cxRoot.querySelectorAll('[data-cx-tabbtn]').forEach((b) => { b.onclick = () => { CX_TAB = b.dataset.cxTabbtn; assignChromeTabs(cxRoot); }; });
+    }
     document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === RANGE)));
     $('#pick')?.addEventListener('click', openPicker);
 
@@ -437,8 +461,6 @@ export async function renderProgressPanel(hostEl, { params, profile, embedded = 
         el.setAttribute('class', bodymapPolyClass(raw, weekMuscles.byMuscle, isSel) + (el.classList.contains('is-decor') ? ' is-decor' : ''));
         if (el.closest('.bf-fig')) {
           el.classList.add('bf-poly');
-        } else if (getSkin() === 'pixel') {
-          el.setAttribute('style', bodymapPolyInlineStyle(raw, weekMuscles.byMuscle, isSel));
         } else {
           const mKey = canonicalBodymapSlug(raw);
           const lvl = weeklySetLevel(weekMuscles.byMuscle?.[mKey]?.sets || 0);

@@ -101,7 +101,7 @@ export function buildCommandsForRole(role = 'client', { clients = [], isSelf = f
 
   out.push(
     { id: 'ui:theme', group: 'Giao diện', icon: 'star', title: 'Chuyển sáng / tối', subtitle: 'Đổi chế độ nền hiện tại', action: 'toggleTheme', keywords: 'chuyen sang toi theme giao dien' },
-    { id: 'ui:skin', group: 'Giao diện', icon: 'starFill', title: 'Đổi Neon / Pixel', subtitle: 'Chuyển đổi phong cách giao diện', action: 'toggleSkin', keywords: 'doi neon pixel arcade phong cach' },
+    { id: 'ui:skin', group: 'Giao diện', icon: 'starFill', title: 'Đổi Chrome / Cổ điển', subtitle: 'Chuyển đổi phong cách giao diện', action: 'toggleSkin', keywords: 'doi chrome co dien phong cach' },
     { id: 'ui:help', group: 'Trợ giúp', icon: 'book', title: 'Xem phím tắt', subtitle: 'Danh sách đầy đủ phím tắt máy tính', shortcut: '?', action: 'help', keywords: 'xem phim tat tro giup' },
   );
 
@@ -357,9 +357,9 @@ async function runCommand(cmd) {
     return;
   }
   if (cmd.action === 'toggleSkin') {
-    const next = getSkin() === 'pixel' ? 'neon' : 'pixel';
+    const next = getSkin() === 'chrome' ? 'neon' : 'chrome';
     setSkin(next);
-    toast(next === 'pixel' ? 'Đã bật giao diện Pixel Arcade.' : 'Đã bật giao diện Neon.');
+    location.reload();
     return;
   }
   if (cmd.action === 'help') {

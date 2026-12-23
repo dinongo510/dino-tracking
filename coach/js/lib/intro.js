@@ -1,4 +1,4 @@
-// DINO-025a / DINO-046 / DINO-047 — Màn mở đầu DINOMET (Neon dùng video MP4, Pixel giữ 8-bit 046)
+// DINO-025a / DINO-046 / DINO-047 — Màn mở đầu DINOMET (video MP4)
 // Chế độ:
 // - prefers-reduced-motion → skip (khi chạy trực tiếp: hiện poster tĩnh 1,2s rồi mờ vào app, không tạo video)
 // - Đã hiện trong phiên (sessionStorage dcoach_intro_shown) → skip
@@ -6,15 +6,12 @@
 // - Âm thanh bật (kể cả chưa đăng nhập) → tap_gate (poster đầy đủ + "Chạm để vào" + nút "Bỏ qua") → chạm để phát có tiếng
 
 import { playSfx, soundOn } from './sfx.js';
-import { getSkin } from './skin.js';
-import { DINO_INTRO_ROWS, PX_PALETTE } from './pixelArt.js';
 
 export const INTRO_KEY = 'dcoach_intro_shown';
 const LEGACY_DAY_KEY = 'dcoach_intro_day';
 const WORD = 'DINOMET';
 const SUBTEXT = 'METRIC-DRIVEN COACHING';
 export const INTRO_DURATION_MS = 6200;
-export const PIXEL_INTRO_DURATION_MS = 2800;
 export const INTRO_FALLBACK_TIMEOUT_MS = 7000;
 export const INTRO_POSTER_HOLD_MS = 1200;
 export const INTRO_FADE_MS = 350;
@@ -71,24 +68,6 @@ export function buildIntroMarkSvg({
   </svg>`;
 }
 
-export function buildPixelIntroMarkSvg({ animated = true } = {}) {
-  const rects = [];
-  const rows = DINO_INTRO_ROWS; // DINO-052: lưới 34x32 quét từ logo vector, đủ nét M + D
-  const cols = rows[0]?.length || 34;
-  for (let y = 0; y < rows.length; y++) {
-    const row = rows[y];
-    for (let x = 0; x < row.length; x++) {
-      const fill = PX_PALETTE[row[x]];
-      if (!fill) continue;
-      const delay = animated ? 300 + Math.round((x / Math.max(1, cols - 1)) * 820) : 0;
-      const style = animated ? ` style="--d:${delay}ms"` : '';
-      const cls = animated ? ' class="intro-px-cell"' : ' class="intro-px-cell intro-px-cell--static"';
-      rects.push(`<rect${cls} x="${x}" y="${y}" width="1" height="1" fill="${fill}"${style}/>`);
-    }
-  }
-  return `<svg class="intro-px-svg" viewBox="0 0 ${cols} ${rows.length}" width="104" height="98" shape-rendering="crispEdges" role="img" aria-label="DINOMET" data-art-fixed>${rects.join('')}</svg>`;
-}
-
 export function buildIntroPosterHtml({ breathe = false } = {}) {
   // DINO-052: breathe = tap_gate (logo nhỏ + tối); static = poster giữ lại khi giảm chuyển động
   const cls = breathe ? 'intro-poster-stage intro-poster-stage--breathe intro-poster-stage--gate' : 'intro-poster-stage intro-poster-stage--static';
@@ -99,15 +78,7 @@ export function buildIntroPosterHtml({ breathe = false } = {}) {
     </div>`;
 }
 
-export function buildIntroGateHtml({ skin = getSkin() } = {}) {
-  if (skin === 'pixel') {
-    return `
-      <button type="button" class="btn btn--ghost small intro-skip" id="introSkip">Bỏ qua</button>
-      <div class="intro-gate-core">
-        <div class="intro-logo intro-logo--breathe">${buildPixelIntroMarkSvg({ animated: false })}</div>
-        <div class="intro-tap-hint">Chạm để vào</div>
-      </div>`;
-  }
+export function buildIntroGateHtml() {
   return `
     <video class="intro-video intro-video--waiting" id="introVideo" src="${INTRO_VIDEO_SRC}" poster="${INTRO_POSTER_SRC}" playsinline webkit-playsinline preload="auto"></video>
     ${buildIntroPosterHtml({ breathe: true })}
@@ -118,26 +89,9 @@ export function buildIntroGateHtml({ skin = getSkin() } = {}) {
 }
 
 export function buildIntroStageHtml({
-  skin = getSkin(),
   reducedMotion = isReducedMotion(),
   muted = true,
 } = {}) {
-  if (skin === 'pixel') {
-    const wordHtml = [...WORD]
-      .map((ch, i) => `<span class="intro-ch" style="--i:${i}">${ch}</span>`)
-      .join('');
-    const animated = !reducedMotion;
-    return `
-      <div class="intro-core${reducedMotion ? ' intro-core--reduced' : ''}" id="introCore">
-        <div class="intro-logo-wrap">
-          <div class="intro-glow" aria-hidden="true"></div>
-          <div class="intro-logo">${buildPixelIntroMarkSvg({ animated })}</div>
-        </div>
-        <div class="intro-word" aria-label="${WORD}">${wordHtml}</div>
-        <div class="intro-sub">${SUBTEXT}</div>
-      </div>`;
-  }
-
   if (reducedMotion) {
     return buildIntroPosterHtml({ breathe: false });
   }
@@ -156,7 +110,6 @@ export function showIntro({ hasSession = false } = {}) {
 
   try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* */ }
 
-  const skin = getSkin();
   const el = document.createElement('div');
   el.id = 'introSplash';
   document.body.appendChild(el);
@@ -183,34 +136,6 @@ export function showIntro({ hasSession = false } = {}) {
       setTimeout(() => { el.remove(); resolve(true); }, INTRO_FADE_MS);
     };
 
-    const runPixelAnimation = (withAudio) => {
-      const reduced = isReducedMotion();
-      el.className = reduced ? 'intro-running intro-reduced' : 'intro-running';
-      el.setAttribute('aria-hidden', 'true');
-      el.removeAttribute('role');
-      el.removeAttribute('tabindex');
-      el.removeAttribute('aria-label');
-      el.innerHTML = buildIntroStageHtml({ skin: 'pixel', reducedMotion: reduced });
-
-      if (withAudio) {
-        // Phát ngay trong tick chạm (cần cho iOS/Safari)
-        playSfx('ui-intro', { volume: 0.9, delay: 0 });
-      }
-
-      after(() => {
-        if (!finished) el.classList.add('intro-out');
-      }, 2400);
-      after(() => {
-        if (finished) return;
-        finished = true;
-        clearAll();
-        el.remove();
-        resolve(true);
-      }, PIXEL_INTRO_DURATION_MS);
-
-      el.onclick = () => fadeOutAndClose();
-    };
-
     const runNeonVideo = ({ withAudio, existingVideo = null }) => {
       const reduced = isReducedMotion();
       el.className = reduced ? 'intro-running intro-reduced' : 'intro-running';
@@ -220,7 +145,7 @@ export function showIntro({ hasSession = false } = {}) {
       el.removeAttribute('aria-label');
 
       if (reduced) {
-        el.innerHTML = buildIntroStageHtml({ skin: 'neon', reducedMotion: true });
+        el.innerHTML = buildIntroStageHtml({ reducedMotion: true });
         after(fadeOutAndClose, INTRO_POSTER_HOLD_MS);
         el.onclick = fadeOutAndClose;
         return;
@@ -233,7 +158,7 @@ export function showIntro({ hasSession = false } = {}) {
         el.querySelector('.intro-tap-overlay')?.remove();
         video.classList.remove('intro-video--waiting');
       } else {
-        el.innerHTML = buildIntroStageHtml({ skin: 'neon', reducedMotion: false, muted: !withAudio });
+        el.innerHTML = buildIntroStageHtml({ reducedMotion: false, muted: !withAudio });
         video = el.querySelector('#introVideo');
       }
 
@@ -286,7 +211,7 @@ export function showIntro({ hasSession = false } = {}) {
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
       el.setAttribute('aria-label', 'Chạm để vào DINOMET và bật âm thanh chào');
-      el.innerHTML = buildIntroGateHtml({ skin });
+      el.innerHTML = buildIntroGateHtml();
 
       const skipBtn = el.querySelector('#introSkip');
       skipBtn.onclick = (e) => {
@@ -298,12 +223,8 @@ export function showIntro({ hasSession = false } = {}) {
         el.dataset.started = '1';
         el.onclick = null;
         el.onkeydown = null;
-        if (skin === 'pixel') {
-          runPixelAnimation(true);
-        } else {
-          const vid = el.querySelector('#introVideo');
-          runNeonVideo({ withAudio: true, existingVideo: vid });
-        }
+        const vid = el.querySelector('#introVideo');
+        runNeonVideo({ withAudio: true, existingVideo: vid });
       };
       el.onclick = startWithTap;
       el.onkeydown = (e) => {
@@ -312,7 +233,6 @@ export function showIntro({ hasSession = false } = {}) {
       return;
     }
 
-    if (skin === 'pixel') runPixelAnimation(false);
-    else runNeonVideo({ withAudio: false });
+    runNeonVideo({ withAudio: false });
   });
 }

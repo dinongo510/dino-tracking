@@ -1,6 +1,7 @@
 # DINO-026 — Test E2E Onboarding 4 thẻ cho khách mới (không hiện lại, Xem lại trong Tài khoản, ẩn với Coach)
 import subprocess, time, os, sys
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))

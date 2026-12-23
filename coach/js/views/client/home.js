@@ -14,7 +14,8 @@ import { loadPackages } from '../../lib/packageStore.js';
 import { currentPackage, pkgStatus, pkgLine, autoName, lockState, selfMode, setSelfMode } from '../../lib/packages.js';
 import { getAiSettings } from '../../lib/aiCoach.js';
 import { artSrc, currentTheme } from '../../lib/art.js';
-import { pixelLabel, getSkin } from '../../lib/skin.js';
+import { isChrome } from '../../lib/skin.js';
+import { chromeHeroHtml } from './homeChrome.js';
 import { bodyFigureHtml, paintBodyFigures, sessionMuscleLevels } from '../../lib/bodyFigure.js';
 import { loadExercises } from '../../lib/exercises.js';
 import { loadWeeklyBundle } from '../../lib/dashboardStore.js';
@@ -35,8 +36,9 @@ export const clientTabs = () => tabbar([
   { href: '#/client', label: 'Hôm nay', icon: 'home', also: ['#/client/ai'], tour: 'tab-home' },
   { href: '#/client/plan', label: 'Lịch tập', icon: 'plan', also: ['#/client/session'], tour: 'tab-plan' },
   { href: '#/client/eat', label: 'Ăn', icon: 'eat', tour: 'tab-eat' },
-  { href: '#/client/body', label: 'Tiến độ', icon: 'body', also: ['#/client/dash', '#/client/achievements'], tour: 'tab-body' },
-  { href: '#/client/profile', label: 'Hồ sơ', icon: 'user', also: ['#/tools'], tour: 'tab-profile' },
+  { href: isChrome() ? '#/client/dash' : '#/client/body', label: 'Tiến độ', icon: 'body', also: ['#/client/dash', '#/client/body', '#/client/achievements'], tour: 'tab-body' },
+  // DINO-077: Chrome để Hồ sơ trong ảnh đại diện góc trên, thanh dưới còn 4 mục
+  ...(isChrome() ? [] : [{ href: '#/client/profile', label: 'Hồ sơ', icon: 'user', also: ['#/tools'], tour: 'tab-profile' }]),
 ]);
 
 /** DINO-029d: mở app → kiểm tra huy hiệu mới (VD buổi chạy vừa đồng bộ từ đồng hồ). Tối đa 1 lần / 10 phút,
@@ -109,7 +111,7 @@ export async function clientHomeView({ profile }) {
     : (detail ? detail.session.blocks.flatMap((b) => b.items || []) : []);
   const exNames = items.length ? (await db.from('exercises').select('id, name_vi, name_en, category, tags, primary_muscles').in('id', [...new Set(items.map((i) => i.exercise_id))]).then(must).catch(() => [])) : [];
   const exName = (id) => { const e = exNames.find((x) => x.id === id); return e?.name_en || e?.name_vi || ''; };
-  const heroFig = getSkin() === 'pixel' ? null : sessionMuscleLevels(items, new Map(exNames.map((e) => [e.id, e])), intake?.sex);
+  const heroFig = sessionMuscleLevels(items, new Map(exNames.map((e) => [e.id, e])), intake?.sex);
   const sets = items.reduce((n, i) => n + (i.sets || 1), 0);
 
   // 3 ô số liệu
@@ -263,17 +265,24 @@ export async function clientHomeView({ profile }) {
       ${head}
       ${isAdhoc ? `
         <div class="row" style="gap:8px">
-          <a class="btn btn--primary px-start-btn" href="#/client/session/${s.id}" style="flex:1;min-height:46px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span><span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span></a>
+          <a class="btn btn--primary px-start-btn" href="#/client/session/${s.id}" style="flex:1;min-height:46px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span></a>
           <a class="btn btn--ghost" href="#/client/adhoc/${s.id}/edit" style="min-height:46px">Sửa</a>
         </div>
       ` : `
-        <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${s.id}" style="min-height:48px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span>${!isUpcoming ? `<span class="px-only px-label px-btn-sub">${pixelLabel('pressStart')}</span>` : ''}</a>
+        <a class="btn btn--primary btn--block px-start-btn" href="#/client/session/${s.id}" style="min-height:48px;font-size:15px"><span class="btn-main">${hero.ctaLabel} →</span></a>
       `}
       ${remAdhoc}${remMissed}${makeupHint}
     </div>`;
   };
 
-  render(`
+  const chrome = isChrome();
+  const weekSess = sessions.filter((x) => mondayOf(x.scheduled_on) === mondayOf(today));
+  const backBtn = self ? '<button id="back" class="btn btn--ghost small" style="position:absolute;right:0;top:64px;z-index:2">Về Coach</button>' : '';
+  const topHtml = chrome ? chromeHeroHtml({
+    hero, back: backBtn, dm, dateLabel: dateStr, itemsCount: items.length,
+    whenLabel: hero.kind === 'today' || hero.kind === 'adhoc' ? 'Hôm nay' : hero.kind === 'makeup' ? `Tập bù ${dm(hero.session.scheduled_on)}` : hero.session ? dm(hero.session.scheduled_on) : '',
+    eaten: eatenToday, slotsCount: slots.length, weightNow: wNow, weekDone: weekSess.filter((x) => done.has(x.id)).length, weekTotal: weekSess.length,
+  }) : `
     <div class="row row--between" style="margin-top:2px;margin-bottom:12px;align-items:flex-start">
       <div>
         <div class="small muted" style="font-weight:600">${dateStr}</div>
@@ -282,6 +291,10 @@ export async function clientHomeView({ profile }) {
       </div>
       ${self ? '<button id="back" class="btn btn--ghost small">← Về Coach</button>' : ''}
     </div>
+`;
+
+  render(`
+    ${topHtml}
     ${showLegacyHelp ? `<div class="card tour-legacy-card no-print" id="tourLegacyCard">
       <div class="tour-hint-card__row">
         <div class="tour-hint-card__copy"><strong>Có hướng dẫn sử dụng mới</strong> <span class="small muted">Xem nhanh cách dùng app</span></div>
@@ -291,7 +304,7 @@ export async function clientHomeView({ profile }) {
         </div>
       </div>
     </div>` : ''}
-    ${renderHero()}
+    ${chrome ? '' : renderHero()}
 
     ${showWrappedBanner ? `<div class="card wrapped-card" id="wrappedCard" data-tour="home-wrapped" style="margin-top:12px">
       <div class="row row--between" style="gap:12px;align-items:center">
@@ -328,7 +341,7 @@ export async function clientHomeView({ profile }) {
       </div>
     </div>` : ''}
 
-    <div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0">
+    ${chrome ? '' : `<div data-tour="home-kpis"${trainPct == null && eatPct == null && wNow == null ? ' data-tour-empty="1"' : ''} style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0">
       <div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center">
         <div class="small muted" style="margin-bottom:6px">Tập 7 ngày</div>
         ${ringSvg(trainPct)}
@@ -350,11 +363,11 @@ export async function clientHomeView({ profile }) {
       return `<a class="card" id="eatTodayCard" href="#/client/eat" data-tour="home-eat" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span>
         <span class="small muted">${target ? `Mục tiêu <strong style="color:var(--text)">${target.kcal}\u00A0kcal</strong>` : ''}</span></div>
-      <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${eatRatio}%,var(--surface-2) ${eatRatio}%)"><span class="px-only px-seg-bar__fill" data-prog-lvl="${progLvl}" style="width:${eatRatio}%"></span></div>
+      <div class="px-seg-bar" style="height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--a1),var(--a2) ${eatRatio}%,var(--surface-2) ${eatRatio}%)"></div>
       <div class="small muted" style="margin-top:8px">Đã check <strong>${eatenToday}/${slots.length}\u00A0bữa</strong> · ${eatenToday >= slots.length ? 'đủ bữa hôm nay' : 'chạm để check bữa tiếp\u00A0theo'}</div></a>`;
     })() : `<a class="card" id="eatTodayCard" href="#/client/eat" data-tour="home-eat-empty" data-tour-empty="1" style="display:block">
       <div class="row row--between"><span style="font-size:13px;font-weight:600;color:var(--tint)">Ăn hôm nay</span><span class="badge">Chờ thực đơn</span></div>
-      <div class="small muted" style="margin-top:6px">Chưa có bữa ăn — Coach sẽ giao thực đơn. Chạm để xem công thức hoặc ghi món ngoài bữa.</div></a>`}
+      <div class="small muted" style="margin-top:6px">Chưa có bữa ăn — Coach sẽ giao thực đơn. Chạm để xem công thức hoặc ghi món ngoài bữa.</div></a>`}`}
 
     ${todos.length ? `<div class="card menu-card todo-card" id="todoCard" data-tour="home-todo">
       <div class="todo-card__head">Việc cần bạn</div>

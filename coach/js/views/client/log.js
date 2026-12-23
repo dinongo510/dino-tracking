@@ -28,7 +28,9 @@ import { playSfx, eqSound, soundOn, setSound, stopAllSfx } from '../../lib/sfx.j
 import { haptic } from '../../lib/haptics.js';
 import { keepAwake, releaseAwake } from '../../lib/wakeLock.js';
 import { showPrBite, isPR } from '../../lib/prBite.js';
-import { getSkin, pixelLabel } from '../../lib/skin.js';
+import { isChrome } from '../../lib/skin.js';
+import { titleLen } from './homeChrome.js';
+import { bindChromeLog, mainHtml, openChromeSwap, paintItem, SWAP_ICON } from './logChrome.js';
 import { refreshAchievements } from '../../lib/achievements.js';
 import { mountTools } from '../shared/tools.js';
 import {
@@ -122,10 +124,6 @@ export function stopRest(keepEndsAt = false) {
 function beep() {
   haptic('warning');
   if (!soundOn()) return;
-  if (getSkin() === 'pixel') {
-    playSfx('timer-rest-end', { volume: 0.85 });
-    return;
-  }
   // DINO-050: Neon dùng âm bass ui-rest-end; không phát được thì quay về tiếng bíp tổng hợp
   playSfx('ui-rest-end', { volume: 0.9 }).then((ok) => { if (!ok) oscBeep(); });
 }
@@ -238,7 +236,7 @@ export async function clientSessionView({ params, profile }) {
           </div>
           <p style="margin:6px 0 3px"><strong>Gợi ý:</strong> ${esc(adjustment(readiness.level))}</p>
           <div class="small muted">Ngủ ${readiness.sleep}/5 · Mỏi ${readiness.soreness}/5 · Stress ${readiness.stress}/5 · Năng lượng ${readiness.energy}/5${readiness.pain?.length ? ' · <span style="color:var(--danger)">Đau: ' + esc(readiness.pain.join(', ')) + '</span>' : ''}</div>
-          ${readiness.pain?.length ? `<p class="pain-safety" id="painSafety">Bạn đang đau ở ${esc(readiness.pain.join(', '))}. Bài nào làm đau tăng thì dừng ngay, bấm đổi bài và chọn "Đau/khó chịu". Coach sẽ được báo.</p>` : ''}
+          ${readiness.pain?.length ? `<p class="pain-safety" id="painSafety">Bạn đang đau ở ${esc(readiness.pain.join(', '))}. ${isChrome() ? 'Bài nào làm đau tăng thì dừng ngay và đổi bài khác. Cuối buổi nhớ chọn chỗ đau để Coach biết.' : 'Bài nào làm đau tăng thì dừng ngay, bấm đổi bài và chọn "Đau/khó chịu". Coach sẽ được báo.'}</p>` : ''}
         </div>
         ${!hasCorrectiveBlock ? `
         <div class="card" id="warmupCard" style="margin-top:10px">
@@ -332,7 +330,9 @@ export async function clientSessionView({ params, profile }) {
       <button type="button" class="btn btn--ghost small" id="btnLogTools" data-tour="log-tools-btn" style="display:inline-flex;align-items:center;gap:5px;min-height:36px">${icon('tool', 15)} Công cụ</button>
     </div>
     ${s.mode === 'pt' ? `<div class="card card--hi small"><strong style="color:var(--tint)">Buổi PT tại chỗ</strong> — ${coachPT ? `bạn ghi kết quả cho ${esc(clientName)}. Bấm "Hoàn thành" sẽ trừ 1 buổi trong gói của khách.` : 'tập cùng Coach, Coach ghi kết quả.'}</div>` : ''}
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    ${isChrome() ? `<div class="cx-top"><img class="cx-top__img" src="/coach/img/chrome/plates.webp" width="820" height="820" alt="">
+      <h1 data-len="${titleLen(s.title || "")}">${esc(s.title || 'Buổi tập')}</h1><div class="cx-top__meta">${DAY_VI[s.day_no - 1] || DAY_VI[(new Date(`${s.scheduled_on}T00:00:00Z`).getUTCDay() + 6) % 7] || ''} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no}${SESSION_TYPE_VI[s.session_type] ? ` · ${esc(SESSION_TYPE_VI[s.session_type])}` : ''}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</div><span id="sync" class="badge" style="display:none"></span>
+      ${weekFocus ? `<p class="small" id="clientWeekFocus" style="margin:6px 0 0">${esc(weekFocus)}</p>` : ''}</div>` : `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="flex:1;min-width:0">
         <div class="row row--between"><h1 style="margin:0">${esc(s.title || 'Buổi tập')}</h1><span id="sync" class="badge" style="display:none;color:var(--warn);border-color:var(--warn)"></span></div>
         <p class="muted small">${DAY_VI[s.day_no - 1] || DAY_VI[(new Date(`${s.scheduled_on}T00:00:00Z`).getUTCDay() + 6) % 7] || ''} ${dm(s.scheduled_on)} · ${s.adhoc ? 'Ngoài lịch' : 'tuần ' + s.week_no}${SESSION_TYPE_VI[s.session_type] ? ` · ${esc(SESSION_TYPE_VI[s.session_type])}` : ''}${fb?.completed ? ` · <strong style="color:var(--tint);display:inline-flex;align-items:center;gap:3px">${icon('check', 12)} Đã hoàn thành</strong>` : ''}</p>
@@ -341,7 +341,7 @@ export async function clientSessionView({ params, profile }) {
       <div class="art-frame" style="width:52px;height:52px;flex-shrink:0">
         <img src="${sessionTypeArt(s.session_type, s.adhoc)}" width="52" height="52" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
       </div>
-    </div>
+    </div>`}
     ${s.coach_note ? `<div class="card"><strong>Coach dặn:</strong> ${esc(s.coach_note).replace(/\n/g, '<br>')}</div>` : ''}
     ${fb?.completed && completedStats ? (() => {
       const eqImg = eqTonnage?.milestone?.image || eqDist?.milestone?.image || '/coach/img/art/eq/huy-chuong.webp';
@@ -350,16 +350,13 @@ export async function clientSessionView({ params, profile }) {
         const left = Math.floor(Math.random() * 90) + 5;
         const dur = (Math.random() * 1.5 + 1.2).toFixed(2);
         const delay = (Math.random() * 0.4).toFixed(2);
-        const colors = getSkin() === 'pixel'
-          ? ['#FFEC27', '#00E436', '#29ADFF', '#FF77A8', '#FFA300', '#A86CFF']
-          : ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
+        const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55', '#ffffff'];
         const col = colors[i % colors.length];
         confettiHtml += `<span class="badge-confetti" style="left:${left}%;animation:badgeFall ${dur}s ease-out ${delay}s infinite;background:${col}"></span>`;
       }
       return `
         <div class="card card--hi center" id="workoutCelebration" style="margin-bottom:14px;padding:24px 16px;position:relative;overflow:hidden">
           ${confettiHtml}
-          <div class="px-only px-label px-stage-clear">${pixelLabel('stageClear')}</div>
           <div class="celebrate-label small muted" style="letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;font-weight:700;color:var(--tint)">
             Buổi tập đã hoàn thành!
           </div>
@@ -397,7 +394,7 @@ export async function clientSessionView({ params, profile }) {
     })()}
     ${runImport ? renderRunImportCardHtml(runImport) : ''}
     <div id="rdBox" style="margin-bottom:12px">${renderReadinessBox()}</div>
-    <p class="small muted" data-tour="log-hint">Số điền sẵn là mục tiêu. Làm khác thì sửa rồi bấm\u00A0xong.</p>
+    ${isChrome() ? (fb?.completed ? '' : '<p class="muted" data-tour="log-hint" style="margin:4px 0 0;font-size:15px">Xong hiệp nào chạm đồng xu đó. Khác số thì chạm vào số\u00A0tạ.</p>') : '<p class="small muted" data-tour="log-hint">Số điền sẵn là mục tiêu. Làm khác thì sửa rồi bấm\u00A0xong.</p>'}
     ${s.blocks.map((b, bi) => blockHtml(b, bi)).join('') || '<div class="card"><p class="muted">Buổi này chưa có bài.</p></div>'}
 
     <h2>Kết thúc buổi</h2>
@@ -423,19 +420,16 @@ export async function clientSessionView({ params, profile }) {
 
     if (fb?.completed && completedStats) {
       const elT = document.getElementById('animTonnage');
-      if (elT && completedStats.volume > 0) animateCounter(elT, completedStats.volume);
+      if (elT && completedStats.volume > 0) animateCounter(elT, completedStats.volume, 900, (n) => `${n.toLocaleString('vi-VN')} kg`);
       const elD = document.getElementById('animDistance');
-      if (elD && completedStats.km > 0) animateCounter(elD, completedStats.km, 900, (n) => n.toLocaleString('vi-VN'));
+      if (elD && completedStats.km > 0) animateCounter(elD, completedStats.km, 900, (n) => `${n.toLocaleString('vi-VN')} km`);
       // DINO-022c: vừa bấm Hoàn thành → cuộn lên màn chúc mừng + tiếng (cổ vũ, rồi tiếng của mốc quy đổi)
       let justDone = false;
       try { justDone = sessionStorage.getItem('dcoach_celebrate') === s.id; if (justDone) sessionStorage.removeItem('dcoach_celebrate'); } catch { /* */ }
       if (justDone) {
         document.getElementById('workoutCelebration')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const key = eqTonnage?.milestone?.key || eqDist?.milestone?.key;
-        if (getSkin() === 'pixel') {
-          playSfx('ui-session-done', { volume: 0.85 });
-          if (eqSound(key)) playSfx(eqSound(key), { delay: 1100, volume: 0.9 });
-        } else if (eqSound(key)) {
+        if (eqSound(key)) {
           // DINO-029d: tiếng vỗ tay nhỏ + ngắn để không át tiếng thành tựu (xe máy, tàu hỏa…)
           playSfx('hoan-thanh', { volume: 0.4, maxMs: 900 });
           playSfx(eqSound(key), { delay: 1000, volume: 1 });
@@ -449,7 +443,7 @@ export async function clientSessionView({ params, profile }) {
       document.getElementById('eqReplayImg')?.addEventListener('click', () => {
         if (!soundOn()) { toast('Âm thanh đang tắt'); return; }
         stopAllSfx();
-        playSfx(eqSound(replayKey) || (getSkin() === 'pixel' ? 'ui-session-done' : 'hoan-thanh'), { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
+        playSfx(eqSound(replayKey) || 'hoan-thanh', { volume: 1, maxMs: eqSound(replayKey) ? 0 : 2200 });
       });
       document.getElementById('btnShareSession')?.addEventListener('click', () => {
         // DINO-029c: dữ liệu đầy đủ cho thẻ chia sẻ kiểu Strava (từng hiệp, tổng hiệp/rep, bài chính, buổi chạy từ đồng hồ)
@@ -586,7 +580,7 @@ export async function clientSessionView({ params, profile }) {
   function blockHtml(b, bi) {
     const tp = timerPlan(b), timed = hasBlockTimer(b);
     return `<div class="card" data-blk="${bi}">
-      <div class="row row--between" style="flex-wrap:wrap;gap:6px"><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
+      <div class="${isChrome() ? 'cx-blk' : 'row row--between'}"${isChrome() ? (b.block_type === 'straight' && !timed ? ' hidden' : '') : ' style="flex-wrap:wrap;gap:6px"'}><strong>${esc(b.label ? b.label + '. ' : '')}${esc(blockSummary(b))}</strong>
         ${timed ? `<div class="row" style="gap:6px"><button type="button" class="btn btn--ghost small" data-timer="${bi}" style="display:inline-flex;align-items:center;gap:4px">${icon('timer', 14)} Bấm giờ</button><button type="button" class="btn btn--ghost small" data-fs-timer="${bi}" data-tour="log-fs-timer" style="display:inline-flex;align-items:center;gap:4px">${icon('play', 14)} Toàn màn hình</button></div>` : ''}</div>
       ${b.note ? `<p class="small muted">${esc(b.note)}</p>` : ''}
       ${timed ? `<div data-tpanel="${bi}" hidden class="card" style="text-align:center;background:var(--bg)">
@@ -635,6 +629,7 @@ export async function clientSessionView({ params, profile }) {
         ? `<button type="button" class="btn btn--ghost small" data-ex-video="${esc(ex.id)}" data-vid-url="${esc(vInfo.url)}" data-vid-title="${esc(exName(ex))}" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('video', 11)} Clip</button>`
         : `<a class="btn btn--ghost small" data-ex-video="${esc(ex.id)}" href="${esc(vInfo.url)}" target="_blank" rel="noopener" style="padding:4px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${icon('video', 11)} Clip</a>`)
       : '';
+    if (isChrome() && kind === 'reps') return chromeItemHtml({ b, it, ex, origEx, sw, prog, eqStep, vInfo, curPref });
     return `<div data-item="${it.id}" style="margin-top:12px">
       <div class="row row--between" style="align-items:center;gap:6px">
         <a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info" style="color:var(--text);text-decoration:none;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-width:0">
@@ -657,6 +652,35 @@ export async function clientSessionView({ params, profile }) {
         const prevSet = kind === 'reps' && !fb?.completed ? lastSessionSet(hist, r.set_no) : null;
         return rowHtml(kind, r, eqStep, prevSet);
       }).join('')}</tbody></table></div>`;
+  }
+  /** DINO-077: một bài kiểu Chrome — tên, đổi bài, số tạ, đồng xu từng hiệp. Hiệp chưa có tạ được điền sẵn theo lần trước. */
+  function chromeItemHtml({ b, it, ex, origEx, sw, prog, eqStep, vInfo, curPref }) {
+    const hist = historyByEx.get(ex?.id || it.exercise_id) || [];
+    const rows = rowsOf[it.id];
+    const ro = Boolean(fb?.completed);
+    if (!ro) {
+      for (const r of rows) {
+        if (r.done || r.load_kg != null) continue;
+        const kg = lastSessionSet(hist, r.set_no)?.load_kg ?? lastSessionSet(hist, 1)?.load_kg; // chỉ điền tạ lần trước; tăng tạ là gợi ý bằng chữ, người tập tự quyết
+        if (kg != null) r.load_kg = kg;
+      }
+    }
+    const ls = lastSessionSet(hist, 1);
+    const up = prog?.kind === 'weight' && prog.suggestedKg != null && it.load_kg == null && Number(prog.suggestedKg) > Number(ls?.load_kg ?? 0) ? `, thử\u00A0${fmtKgVi(prog.suggestedKg)}` : '';
+    const last = ls ? (ls.load_kg != null ? `Lần trước ${fmtKgVi(ls.load_kg)} kg${ro ? '' : up}` : `Lần trước ${ls.reps} rep`) : 'Lần đầu tập';
+    const emb = vInfo.url ? videoEmbedUrl(vInfo.url) : null;
+    const vid = !vInfo.url ? '' : emb
+      ? `<button type="button" class="cx-ib" data-ex-video="${esc(ex.id)}" data-vid-url="${esc(vInfo.url)}" data-vid-title="${esc(exName(ex))}" aria-label="Xem clip">${icon('video', 18)}</button>`
+      : `<a class="cx-ib" data-ex-video="${esc(ex.id)}" href="${esc(vInfo.url)}" target="_blank" rel="noopener" aria-label="Xem clip">${icon('video', 18)}</a>`;
+    const total = TOTAL_BLOCKS.has(b.block_type);
+    return `<div data-item="${it.id}" class="cx-item">
+      <div class="cx-head"><a href="#/exercise/${ex?.id || it.exercise_id}" class="item-title" data-tour="log-ex-info"><span>${esc(exName(ex) || 'Bài tập')}</span></a>${vid}
+        ${ro ? '' : `<button type="button" class="cx-ib" data-swap="${it.id}" data-tour="log-swap" aria-label="Đổi bài">${SWAP_ICON}</button>`}</div>
+      ${sw ? `<div class="cx-swapped">Thay cho ${esc(exName(origEx))}</div>` : ''}
+      ${it.note ? `<p class="cx-note">${esc(it.note)}</p>` : ''}${curPref?.note ? `<p class="cx-note muted">${esc(curPref.note)}</p>` : ''}
+      <div class="cx-main" data-last="${esc(last)}" data-tour="log-prog">${mainHtml(rows.map((r) => ({ no: r.set_no, kg: r.load_kg == null ? '' : String(r.load_kg), reps: r.reps == null ? '' : String(r.reps), done: Boolean(r.done) })), last)}</div>
+      ${total ? '<p class="cx-note muted">Số trong đồng xu là tổng rep.</p>' : ''}
+      <table class="set-tbl" hidden><tbody>${rows.map((r) => rowHtml('reps', r, eqStep, null)).join('')}</tbody></table></div>`;
   }
   function rowHtml(kind, r, eqStep = 2.5, prevSessionSet = null) {
     const n = (k, w = 64, step = 'any', mode = 'numeric') => `<td><input class="input num" data-k="${k}" type="number" inputmode="${mode}" step="${step}" min="0" value="${r[k] ?? ''}" style="width:100%;max-width:${w}px;padding:6px;text-align:center;font-size:20px"></td>`;
@@ -938,12 +962,76 @@ export async function clientSessionView({ params, profile }) {
     return null;
   });
 
+  /** Đổi bài cho buổi này (dùng chung cho cả hai giao diện). */
+  async function applySwap(it, origEx, newExId, reason) {
+    const newEx = exById.get(newExId);
+    if (!newEx) return;
+    // Bài mới, mức tạ khác: hiệp chưa làm bỏ số tạ của bài cũ để điền lại theo lịch sử bài mới
+    if (isChrome()) {
+      document.querySelectorAll(`[data-item="${it.id}"] tr[data-set]`).forEach((tr) => {
+        const r = rowsOf[it.id].find((x) => String(x.set_no) === tr.dataset.set);
+        if (!r) return;
+        r.done = tr.classList.contains('row-done');
+        const num = (k) => { const v = tr.querySelector(`[data-k="${k}"]`)?.value; return v === '' || v == null ? null : Number(v); };
+        r.reps = num('reps'); r.rpe = num('rpe'); r.load_kg = r.done ? num('load_kg') : null;
+      });
+    }
+    playSfx('whoosh', { volume: 0.6 });
+    swaps[it.id] = {
+      exercise_id: newEx.id,
+      swapped_from: origEx.id,
+      swap_reason: reason,
+    };
+
+    // Chrome: hiệp đã tập trước khi đổi vẫn thuộc bài cũ, không ghi đè tên bài
+    const existingLogs = isChrome() ? [] : (logs[it.id] || []);
+    for (const l of existingLogs) {
+      l.exercise_id = newEx.id;
+      l.swapped_from = origEx.id;
+      l.swap_reason = reason;
+      if (l.done) saveLog(l).catch(() => {});
+    }
+
+    if (!historyByEx.has(newEx.id)) {
+      try {
+        const extra = await loadExerciseHistory(s.client_id, s.id, [newEx.id]);
+        for (const [k, v] of extra.entries()) historyByEx.set(k, v);
+      } catch { /* */ }
+    }
+    const blk = s.blocks.find((b) => b.items.some((x) => x.id === it.id));
+    const itemContainer = document.querySelector(`[data-item="${it.id}"]`);
+    if (itemContainer && blk) {
+      const temp = document.createElement('div');
+      temp.innerHTML = itemHtml(blk, it);
+      itemContainer.replaceWith(temp.firstElementChild);
+    }
+
+    saveDraft();
+    toast(`Đã đổi sang ${exName(newEx)}`);
+  }
+
   function openSwapSheet(itemId) {
     const it = items.find((x) => x.id === itemId);
     if (!it) return;
     const origEx = exById.get(it.exercise_id);
     const sw = swaps[it.id];
     const currentEx = sw ? (exById.get(sw.exercise_id) || origEx) : origEx;
+
+    if (isChrome()) {
+      const kgCache = async (ids) => {
+        const m = await loadExerciseHistory(s.client_id, s.id, ids);
+        return new Map(ids.map((id) => [id, lastSessionSet(m.get(id) || [], 1)?.load_kg ?? null]));
+      };
+      openChromeSwap({
+        name: exName(currentEx) || 'bài tập',
+        list: sortWithFavorites(suggestExerciseSwaps(origEx, exList), prefs).filter((x) => x.id !== currentEx.id && !items.some((o) => (swaps[o.id]?.exercise_id || o.exercise_id) === x.id)),
+        search: (q) => sortWithFavorites(filterExercises(exList, { q }), prefs),
+        rowText: (x) => ({ name: exName(x), sub: (x.primary_muscles || []).map((mu) => MUSCLE_VI[mu] || mu).join(', ') }),
+        lastKg: kgCache,
+        onPick: (id) => applySwap(it, origEx, id, 'other'),
+      });
+      return;
+    }
 
     let dlg = document.getElementById('swapSheet');
     if (!dlg) {
@@ -1040,41 +1128,9 @@ export async function clientSessionView({ params, profile }) {
       const card = e.target.closest('[data-pick-ex]');
       if (!card) return;
       const newExId = card.dataset.pickEx;
-      const newEx = exById.get(newExId);
-      if (!newEx) return;
-
-      playSfx('whoosh', { volume: 0.6 });
-      swaps[it.id] = {
-        exercise_id: newEx.id,
-        swapped_from: origEx.id,
-        swap_reason: selectedReason,
-      };
-
-      const existingLogs = logs[it.id] || [];
-      for (const l of existingLogs) {
-        l.exercise_id = newEx.id;
-        l.swapped_from = origEx.id;
-        l.swap_reason = selectedReason;
-        if (l.done) saveLog(l).catch(() => {});
-      }
-
-      if (!historyByEx.has(newEx.id)) {
-        try {
-          const extra = await loadExerciseHistory(s.client_id, s.id, [newEx.id]);
-          for (const [k, v] of extra.entries()) historyByEx.set(k, v);
-        } catch { /* */ }
-      }
-      const blk = s.blocks.find((b) => b.items.some((x) => x.id === it.id));
-      const itemContainer = document.querySelector(`[data-item="${it.id}"]`);
-      if (itemContainer && blk) {
-        const temp = document.createElement('div');
-        temp.innerHTML = itemHtml(blk, it);
-        itemContainer.replaceWith(temp.firstElementChild);
-      }
-
-      saveDraft();
+      if (!exById.get(newExId)) return;
       dlg.close();
-      toast(`Đã đổi sang: ${exName(newEx)}`);
+      await applySwap(it, origEx, newExId, selectedReason);
     };
 
     dlg.querySelector('#closeSwapSheet').onclick = () => dlg.close();
@@ -1218,6 +1274,22 @@ export async function clientSessionView({ params, profile }) {
   }
   wireReadiness();
 
+  if (isChrome()) {
+    bindChromeLog($('#log'), {
+      onDraft: () => saveDraft(),
+      onEdited: async (trs) => {
+        for (const tr of trs) {
+          const itemId = tr.closest('[data-item]').dataset.item, it = items.find((x) => x.id === itemId), sw = swaps[itemId];
+          const v = (k) => { const el = tr.querySelector(`[data-k=${k}]`); return el && el.value !== '' ? Number(el.value) : null; };
+          try {
+            await saveLog({ client_id: s.client_id, block_item_id: itemId, set_no: +tr.dataset.set, done: true, reps: v('reps'), load_kg: v('load_kg'), rpe: v('rpe'), distance_m: null, avg_hr: null, duration_sec: null,
+              exercise_id: sw ? sw.exercise_id : (it.exercise_id || null), swapped_from: sw ? sw.swapped_from : null, swap_reason: sw ? sw.swap_reason : null });
+          } catch (err) { toast(viError(err), 'error'); }
+        }
+        sync();
+      },
+    });
+  }
   $('#log').addEventListener('input', (e) => {
     const tr = e.target.closest('tr[data-set]'); if (!tr) return;
     const pc = tr.querySelector('[data-pace]');
@@ -1374,15 +1446,15 @@ export async function clientSessionView({ params, profile }) {
           if (isPR(e1rm(row.load_kg, row.reps) || 0, prevMax)) {
             sfxName = 'ui-pr';
             haptic('success');
-            if (getSkin() !== 'pixel') showPrBite({ title: 'KỶ LỤC MỚI', detail: `${exName(exById.get(row.exercise_id)) || 'Bài tập'} · ${fmtKgVi(row.load_kg)} kg x ${row.reps}` });
+            showPrBite({ title: 'KỶ LỤC MỚI', detail: `${exName(exById.get(row.exercise_id)) || 'Bài tập'} · ${fmtKgVi(row.load_kg)} kg x ${row.reps}` });
           }
         }
         playSfx(sfxName, { volume: 0.75 });
         // DINO-048: tự cuộn tới hiệp kế tiếp chưa xong (giữ trong tầm ngón cái)
         const nextOpen = [...document.querySelectorAll('#log tr[data-set]')].find((x) => x !== tr && !x.querySelector('[data-done]')?.classList.contains('btn--primary') && (tr.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
         if (nextOpen) {
-          const r = nextOpen.getBoundingClientRect(), vh = window.innerHeight || 800;
-          if (r.top > vh * 0.62 || r.top < 80) {
+          const r = (isChrome() ? nextOpen.closest('.cx-item') || nextOpen : nextOpen).getBoundingClientRect(), vh = window.innerHeight || 800;
+          if (r.top > vh * 0.62 || (r.top < 80 && !nextOpen.closest('.cx-item')?.contains(tr))) {
             const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
             try { window.scrollBy({ top: r.top - vh * 0.42, behavior: reduce ? 'auto' : 'smooth' }); } catch { /* */ }
           }
@@ -1395,7 +1467,7 @@ export async function clientSessionView({ params, profile }) {
         if (it.rest_sec && !TOTAL_BLOCKS.has(s.blocks.find((b) => b.items.includes(it)).block_type)) startRest(it.rest_sec);
       }
       try { const online = await saveLog(row); sync(); if (!online) toast('Mất mạng — hiệp đã lưu tạm trên máy, sẽ tự gửi khi có mạng.'); }
-      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); }
+      catch (err) { toast(viError(err), 'error'); btn.classList.toggle('btn--primary', !done); tr.classList.remove('row-done'); saveDraft(); paintItem(tr.closest('.cx-item')); }
       return;
     }
     const fsBtn = e.target.closest('[data-fs-timer]');
@@ -1765,7 +1837,7 @@ export async function clientSessionView({ params, profile }) {
         setLeaveGuard(null);
         releaseAwake();
         haptic('success');
-        if (!fb?.completed && getSkin() !== 'pixel') playSfx('ui-session-done', { volume: 0.9 });
+        if (!fb?.completed) playSfx('ui-session-done', { volume: 0.9 });
         stopRest(false); stopFsMusic(); fsTimerCleanup?.(true); clearInterval(blockTick); blockTick = null; // DINO-022d / DINO-026: xong buổi → tắt mọi đồng hồ
         if (coachPT) {
           const msg = await deductForSession(s);

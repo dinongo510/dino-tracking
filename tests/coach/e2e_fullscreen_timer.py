@@ -1,6 +1,7 @@
 # DINO-030b fix — Test E2E Đồng hồ toàn màn hình (pre-roll 3-2-1 start/resume, ổn định nhạc khi bấm nút khác, không còn tick, Chromium + WebKit)
 import subprocess, time, os, sys, datetime
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))

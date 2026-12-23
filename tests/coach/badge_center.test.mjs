@@ -10,16 +10,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '../..');
 
-test('DINO-037c: 162 hình thành tựu (54 Neon tối, 54 .light, 54 Pixel) đều căn giữa: lệch tâm <= 3%, chênh lề <= 4%', () => {
+test('DINO-037c: 108 hình thành tựu (54 tối, 54 .light) đều căn giữa: lệch tâm <= 3%, chênh lề <= 4%', () => {
   const pyCode = `
 import glob, json, os, numpy as np
 from PIL import Image
-from tools.center_badges import measure_rgba, ALPHA_THRESH_NEON, ALPHA_THRESH_PIXEL
+from tools.center_badges import measure_rgba, ALPHA_THRESH_NEON
 
 sets = [
     ('neon_dark', sorted(glob.glob('coach/img/art/ach/*-[0-9].webp')), ALPHA_THRESH_NEON),
     ('neon_light', sorted(glob.glob('coach/img/art/ach/*-[0-9].light.webp')), ALPHA_THRESH_NEON),
-    ('pixel', sorted(glob.glob('coach/img/ach/pixel/*.webp')), ALPHA_THRESH_PIXEL),
 ]
 out = {'counts': {}, 'bad': [], 'max_off': 0.0, 'max_asym': 0.0}
 for kind, files, thresh in sets:
@@ -41,7 +40,6 @@ print(json.dumps(out))
   const res = JSON.parse(raw.trim());
   assert.equal(res.counts.neon_dark, 54);
   assert.equal(res.counts.neon_light, 54);
-  assert.equal(res.counts.pixel, 54);
   assert.deepEqual(res.bad, [], `Có hình lệch tâm > 3% hoặc chênh lề > 4%: ${JSON.stringify(res.bad)}`);
   assert.ok(res.max_off <= 3.0, `max_off=${res.max_off}`);
   assert.ok(res.max_asym <= 4.0, `max_asym=${res.max_asym}`);

@@ -50,7 +50,7 @@ function buildSlides(summary, { firstName, canShare }) {
     heroHtml: `<div class="wrapped-big num"><span data-count="${s.completedCount || 0}" data-suffix="">${s.completedCount || 0}</span>${s.plannedCount ? `<span class="wrapped-denom">/${s.plannedCount}</span>` : ''}</div>
       <div class="wrapped-sub">buổi tập hoàn thành</div>`,
     bodyHtml: s.streak > 0
-      ? `<div class="wrapped-pill"><span class="px-only px-hearts" aria-hidden="true"><svg width="16" height="14" viewBox="0 0 9 8" fill="currentColor"><rect x="1" y="0" width="2" height="1"/><rect x="6" y="0" width="2" height="1"/><rect x="0" y="1" width="4" height="2"/><rect x="5" y="1" width="4" height="2"/><rect x="0" y="3" width="9" height="1"/><rect x="1" y="4" width="7" height="1"/><rect x="2" y="5" width="5" height="1"/><rect x="3" y="6" width="3" height="1"/><rect x="4" y="7" width="1" height="1"/></svg></span>${icon('lightning', 16)} Chuỗi ${s.streak} ngày tập liên tiếp</div>`
+      ? `<div class="wrapped-pill">${icon('lightning', 16)} Chuỗi ${s.streak} ngày tập liên tiếp</div>`
       : '<p class="wrapped-note">Mỗi buổi hoàn thành đều cộng dồn vào phong độ dài hạn.</p>',
   });
 
@@ -142,9 +142,6 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
   if (!summary) return;
   if (typeof window !== 'undefined') window.__lastWrappedSummary = summary;
   markWrappedSeen(summary.weekStart);
-  if (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-skin') === 'pixel') {
-    playSfx('ui-wrapped-open', { volume: 0.75 });
-  }
 
   document.getElementById('wrappedOverlay')?.remove();
   const prevOverflow = document.body.style.overflow;
@@ -166,7 +163,7 @@ export function openWrappedStory({ summary, fullName = '', canShare = true, now 
         ${slides.map((_, i) => `<div class="wrapped-bar"><span class="wrapped-bar-fill" data-bar="${i}"></span></div>`).join('')}
       </div>
       <div class="wrapped-head">
-        <span class="wrapped-brand"><img class="px-only wrapped-px-logo" src="/coach/img/logo-pixel.svg" alt="DINOMET" style="height:18px;width:auto;vertical-align:middle;margin-right:6px">DINOMET · ${esc(summary.weekLabel || '')}</span>
+        <span class="wrapped-brand">DINOMET · ${esc(summary.weekLabel || '')}</span>
         <button type="button" class="wrapped-close" id="btnWrappedClose" aria-label="Đóng tổng kết">${icon('close', 20)}</button>
       </div>
       <div class="wrapped-slides" id="wrappedSlides">

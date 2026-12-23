@@ -10,8 +10,8 @@ const html = readFileSync('coach/index.html', 'utf8');
 test('desktop.css chỉ nạp khi màn rộng ≥ 1024px, không phụ thuộc chuột (máy tính cảm ứng vẫn có)', () => {
   assert.equal(DESKTOP_MQ, '(min-width: 1024px)');
   assert.ok(html.includes(`<link rel="stylesheet" href="/coach/css/desktop.css" media="${DESKTOP_MQ}">`));
-  // nạp sau coach.css và skin-pixel.css để thắng cùng độ ưu tiên
-  assert.ok(html.indexOf('desktop.css') > html.indexOf('skin-pixel.css'));
+  // nạp sau coach.css để thắng cùng độ ưu tiên
+  assert.ok(html.indexOf('desktop.css') > html.indexOf('coach.css'));
 });
 
 test('desktop.css: mọi luật nằm trong một khối @media desktop duy nhất', () => {
@@ -25,8 +25,8 @@ test('desktop.css: mọi luật nằm trong một khối @media desktop duy nh�
   assert.equal(closedAt, body.length - 1, 'không được có luật nào ngoài khối @media');
 });
 
-test('coach.css và skin-pixel.css không bị sửa bởi gói desktop', () => {
-  for (const f of ['coach/css/coach.css', 'coach/css/skin-pixel.css']) {
+test('coach.css không bị sửa bởi gói desktop', () => {
+  for (const f of ['coach/css/coach.css']) {
     assert.ok(!readFileSync(f, 'utf8').includes('DINO-054'), f);
   }
 });

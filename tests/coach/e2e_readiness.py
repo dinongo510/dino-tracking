@@ -2,6 +2,7 @@
 import subprocess, time, os, sys, datetime
 
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_confirm import AUTO_CONFIRM_JS
 

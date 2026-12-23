@@ -2,6 +2,7 @@
 # Chạy: py -3 tests/coach/e2e_coach_client.py [--browser chromium|webkit|pixel7|all] [--shots]
 import subprocess, time, os, sys, json
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -97,7 +98,7 @@ def run_target(p, name, fake, save_shots=False):
     errs = []
     bad_res = []
     pg = ctx.new_page()
-    pg.add_init_script("try { localStorage.setItem('dcoach_seen_version', 'v92') } catch (e) {}")
+    pg.add_init_script("try { localStorage.setItem('dcoach_seen_version', 'v93') } catch (e) {}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('response', lambda r: bad_res.append(f'{r.status} {r.url}') if r.status >= 400 and '/favicon.ico' not in r.url else None)
 

@@ -21,6 +21,7 @@ import { deskHomeHtml, bindDeskHome, weekDots } from './deskHome.js';
 import { isNormalSession } from '../../lib/inboxModel.js';
 import { updateAppBadge } from '../../lib/appBadge.js';
 import { buildPeekData, openClientPeek } from './peek.js';
+import { isChrome } from '../../lib/skin.js';
 import { buildMorningBrief, morningBriefHtml, bindMorningBrief, isBriefHidden } from '../../lib/brief.js';
 
 const STATUS = { active: ['Đang tập', 'badge--ok'], paused: ['Tạm dừng', 'badge--warn'], ended: ['Kết thúc', ''] };
@@ -37,6 +38,17 @@ export const coachTabs = (badgeCount) => {
     { href: '#/coach/inbox', label: 'Hộp việc', icon: 'inbox', badge: cachedCoachBadge > 0 ? cachedCoachBadge : null, dot: cachedCoachBadge > 0, tour: 'coach-tab-inbox' },
   ]);
 };
+
+/** DINO-077: đầu trang coach kiểu Chrome — một con số: bao nhiêu việc đang chờ. */
+export function chromeCoachHero({ n, brief }) {
+  const extra = (brief?.lines || []).filter((l) => /buổi theo lịch|buổi tập/i.test(l.text)).slice(0, 1);
+  return `<section class="cx-chero">
+    <img class="cx-hero__img" src="/coach/img/chrome/kettlebell.webp" width="780" height="780" alt="" fetchpriority="high">
+    <div class="cx-chero__n">${n || 'Ổn'}</div>
+    <div class="cx-chero__t">${n ? 'việc cần<br>bạn hôm nay' : 'khách đang<br>đúng nhịp'}</div>
+    ${extra.map((l) => `<p class="cx-chero__s">${esc(l.text)}</p>`).join('')}
+  </section>`;
+}
 
 export function openResendInviteModal(cl, db = null) {
   document.getElementById('resendInviteOverlay')?.remove();
@@ -256,7 +268,8 @@ export async function coachHomeView({ profile }) {
   });
   const briefHtml = clientIds.length ? morningBriefHtml(brief, { collapsed: isBriefHidden(brief.today) }) : '';
   render(desk ? deskHomeHtml({ rows, clients, activatedIds, active, needAttention, groups: groupAttentionByClient(getAttn()), sess: attnSess, fb: attnFb, logs: attnLogs, checks: attnChecks, slotsByClient, alerts: attnAlerts, checkins: attnCi, ringsByClient, avatarMap, today: vnToday, selfProfile, briefHtml }) + dialogsHtml : `
-    <div class="row row--between" style="margin-bottom:8px;gap:8px;align-items:flex-start">
+    ${isChrome() ? chromeCoachHero({ n: groupAttentionByClient(getAttn()).length + unreadClientMsgs + unrepliedCiCount + abnormalUnrev, brief }) : ''}
+    <div class="row row--between ${isChrome() ? 'cx-chead' : ''}" style="margin-bottom:8px;gap:8px;align-items:flex-start">
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">Khách của bạn</h1>
         <p class="muted small" style="margin:2px 0 0">${active} đang tập${needAttention ? ` · <span style="color:var(--warn)">${needAttention} cần chú ý</span>` : ''}</p>
@@ -266,7 +279,7 @@ export async function coachHomeView({ profile }) {
       </button>
       <div style="display:none"><button id="out">Đăng xuất</button></div>
     </div>
-    ${briefHtml}
+    ${isChrome() ? '' : briefHtml}
     <div id="coachAttentionCard" data-tour="coach-attention" style="margin-bottom:14px"></div>
 
     <div class="card coach-self-pinned" id="selfPinnedCard" style="padding:10px 12px;margin-bottom:10px">

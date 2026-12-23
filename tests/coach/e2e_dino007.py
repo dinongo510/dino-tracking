@@ -3,6 +3,7 @@
 import subprocess,time,os,sys,tempfile
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 tmpdir = tempfile.gettempdir()
 srv=subprocess.Popen([sys.executable,'-m','http.server','8766','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 fake=open(os.path.join(os.path.dirname(__file__),'fake_supabase.js')).read();R=[]

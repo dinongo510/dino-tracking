@@ -253,11 +253,12 @@ export function applyAccent(input) {
 
   if (typeof document !== 'undefined' && document.documentElement) {
     const root = document.documentElement;
-    if (root.getAttribute('data-skin') === 'pixel') {
-      root.removeAttribute('data-accent');
-      for (const prop of ['--tint', '--brand', '--brand-ink', '--btn-grad', '--btn-fg']) {
-        root.style.removeProperty(prop);
-      }
+    if (root.getAttribute('data-skin') === 'chrome') { // DINO-077: Chrome chỉ có đen, trắng, bạc
+      root.setAttribute('data-accent', 'white');
+      root.style.setProperty('--s', '0%');
+      root.style.setProperty('--l', '92%');
+      for (const prop of ['--tint', '--brand', '--brand-ink', '--btn-grad', '--btn-fg']) root.style.removeProperty(prop);
+      syncTintGradient(cleanHue, 'white', 0, 92);
       return { hue: cleanHue, mono, s: sat, l: light, pos };
     }
     const isLight = root.getAttribute('data-theme') === 'light';
@@ -397,13 +398,13 @@ export function resolveTheme(mode, now = new Date()) {
 }
 
 export function applyTheme(mode = getThemeMode(), now = new Date()) {
-  const resolved = resolveTheme(mode, now);
+  const chrome = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-skin') === 'chrome';
+  const resolved = chrome ? 'dark' : resolveTheme(mode, now); // Chrome luôn nền đen
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.setAttribute('data-theme', resolved);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      const isPx = document.documentElement.getAttribute('data-skin') === 'pixel';
-      meta.setAttribute('content', isPx ? (resolved === 'light' ? '#F4F0E6' : '#1D2B53') : (resolved === 'light' ? '#f5f3f1' : '#08080b'));
+      meta.setAttribute('content', chrome ? '#000000' : (resolved === 'light' ? '#f5f3f1' : '#08080b'));
     }
     applyAccent(getAccent());
   }
@@ -446,7 +447,7 @@ export function initTheme() {
       if (getThemeMode() === 'system') applyTheme('system');
     });
   }
-  // Khi đổi skin (Neon <-> Pixel): áp lại bảng màu phù hợp
+  // Khi đổi skin (Chrome / Cổ điển): áp lại bảng màu phù hợp
   window.addEventListener('dcoach:skinchange', () => {
     applyTheme(getThemeMode());
   });
@@ -500,7 +501,6 @@ export function themePickerHtml(opts = {}) {
 
     <div class="theme-accent-section">
       <div class="row row--between"><strong>Màu sắc điểm nhấn</strong></div>
-      <div class="px-only px-theme-note small muted" style="margin-top:4px">Phong cách Pixel dùng bảng màu riêng</div>
       <div class="row" data-tour="theme-accents" style="gap:10px;margin-top:10px;flex-wrap:wrap">
         ${QUICK_SWATCHES.map((sw) => {
           if (sw.mono) {

@@ -1,5 +1,5 @@
-// DINO-074 — Hình cơ thể có thớ cơ (skin Neon): ảnh thân người + tô đậm nhạt theo số hiệp, vẽ bằng canvas.
-// Skin Pixel vẫn dùng bodymapSvgHtml. Dùng canvas thay cho filter SVG để nét đều trên Safari iOS.
+// DINO-074 — Hình cơ thể có thớ cơ : ảnh thân người + tô đậm nhạt theo số hiệp, vẽ bằng canvas.
+// Dùng canvas thay cho filter SVG để nét đều trên Safari iOS.
 import { BODY_PATHS } from './bodyPaths.js';
 import { MUSCLE_INFO } from './bodymap.js';
 import { weeklySetLevel, canonicalBodymapSlug, resolveExerciseMuscles, muscleLabel } from './muscles.js';

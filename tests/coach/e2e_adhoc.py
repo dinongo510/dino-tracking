@@ -68,6 +68,7 @@ def login(pg, uid, hash_path):
 
 try:
     from playwright.sync_api import sync_playwright
+    import _classic  # noqa: F401 — giao diện Cổ điển
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844})

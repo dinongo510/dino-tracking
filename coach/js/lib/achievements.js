@@ -2,8 +2,6 @@
 import { sb } from '../supabaseClient.js';
 import { esc } from '../ui.js';
 import { playSfx, groupSound, tierSound, soundOn, setSound, stopAllSfx } from './sfx.js';
-import { playPixelBadgeSound, playPixelSfx } from './pixelAudio.js';
-import { getSkin, skinAsset, pixelLabel } from './skin.js';
 import { logRows, personalRecords as prList } from './dashboard.js';
 import { todayISO } from './plan.js';
 
@@ -151,7 +149,7 @@ export const ACH_LEVEL_IMAGES = [
  * Trả về đường dẫn ảnh cho một huy hiệu: ưu tiên `<group>-<n>.webp` nếu có trong ACH_LEVEL_IMAGES,
  * chưa có thì dùng ảnh đại diện nhóm trong GROUPS.
  */
-export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES, skin = getSkin()) {
+export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES) {
   const group = badge?.group;
   if (group) {
     const groupBadges = BADGES.filter((x) => x.group === group).sort((a, b) => a.threshold - b.threshold);
@@ -160,12 +158,12 @@ export function badgeImage(badge, levelImages = ACH_LEVEL_IMAGES, skin = getSkin
     if (idx >= 0) {
       const filename = `${group}-${idx + 1}.webp`;
       if (Array.isArray(levelImages) && levelImages.includes(filename)) {
-        return skinAsset(`/coach/img/art/ach/${filename}`, skin);
+        return `/coach/img/art/ach/${filename}`;
       }
     }
-    if (GROUPS[group]?.image) return skinAsset(GROUPS[group].image, skin);
+    if (GROUPS[group]?.image) return GROUPS[group].image;
   }
-  return skinAsset('/coach/img/art/ach/pr.webp', skin);
+  return '/coach/img/art/ach/pr.webp';
 }
 
 /**
@@ -225,10 +223,6 @@ export function setSoundEnabled(val) { setSound(val); }
 export function playChime() {
   if (typeof window === 'undefined') return;
   if (!getSoundEnabled()) return;
-  if (getSkin() === 'pixel') {
-    playPixelSfx('item_get', { volume: 0.85 });
-    return;
-  }
 
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -645,10 +639,6 @@ function badgeTierIndex(badge) {
 /** DINO-029d: bấm vào hình huy hiệu / cấp bậc để nghe lại tiếng của nó. */
 export function playBadgeSound(badge) {
   stopAllSfx();
-  if (getSkin() === 'pixel') {
-    if (!soundOn()) return Promise.resolve(false);
-    return Promise.resolve(playPixelBadgeSound(badge?.group || 'workouts', badgeTierIndex(badge)));
-  }
   const snd = badge ? groupSound(badge.group) : null;
   if (snd) return playSfx(snd).then((ok) => { if (!ok) playChime(); return ok; });
   playChime();
@@ -723,9 +713,7 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
   let autoTimer = null;
   let sfxTimer = null;
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const colors = getSkin() === 'pixel'
-    ? ['#FFEC27', '#00E436', '#29ADFF', '#FF77A8', '#FFA300', '#A86CFF']
-    : ['#E31837', '#FF6B00', '#FFB800', '#FF3B5C', '#FFFFFF'];
+  const colors = ['#E31837', '#FF6B00', '#FFB800', '#FF3B5C', '#FFFFFF'];
 
   const clearTimersAndParticles = () => {
     clearTimeout(autoTimer);
@@ -753,12 +741,6 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
 
     const playCelebrationAudio = () => {
       stopAllSfx();
-      if (getSkin() === 'pixel') {
-        if (!soundOn()) return;
-        if (curTier) playSfx(tierSound(curTier.level), { volume: 0.9 });
-        else playPixelBadgeSound(b.group, badgeTierIndex(b));
-        return;
-      }
       const snd = curTier ? tierSound(curTier.level) : groupSound(b.group);
       if (snd) playSfx(snd).then((ok) => { if (!ok) playChime(); });
       else playChime();
@@ -778,7 +760,6 @@ export function showAchievementModal(newBadges, { tier = null } = {}) {
             <img src="${curTier ? curTier.image : badgeImage(b)}" alt="${esc(curTier ? curTier.name : b.name)}" class="art-eq-celebrate" width="180" height="180" loading="lazy" style="width:60%;max-width:180px;aspect-ratio:1/1;object-fit:contain;margin:0 auto">
           </div>
         </div>
-        <div class="px-only px-label px-item-get">${pixelLabel('itemGet')}</div>
         <div class="modal-label" style="margin-top:20px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--tint);line-height:1.2">
           ${curTier ? `LÊN CẤP ${curTier.level}!` : 'THÀNH TỰU MỚI MỞ KHÓA!'}
         </div>

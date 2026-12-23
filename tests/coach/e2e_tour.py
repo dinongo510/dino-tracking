@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 try:
     from PIL import Image, ImageDraw

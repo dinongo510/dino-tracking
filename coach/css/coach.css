@@ -798,7 +798,6 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px)
   #introSplash .intro-glow { display: none !important; }
   #introSplash .intro-ch,
   #introSplash .intro-sub,
-  #introSplash .intro-px-cell { opacity: 1 !important; transform: none !important; animation: none !important; }
 }
 
 /* ---------- DINO-046: nền màn đăng nhập / quên MK / đặt MK ---------- */
@@ -2796,7 +2795,7 @@ body.has-tour-active #activeMiniBar {
   text-decoration: underline;
 }
 
-/* ==== DINO-037: Bộ chọn Phong cách (Neon / Pixel Arcade) ==== */
+/* ==== DINO-037: Bộ chọn Phong cách (Chrome / Cổ điển) ==== */
 .skin-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2838,7 +2837,6 @@ body.has-tour-active #activeMiniBar {
   font-size: 11.5px;
   line-height: 1.25;
 }
-.px-only { display: none; }
 
 /* DINO-038: cân bằng tiêu đề & chống chữ mồ côi / tràn nút trên màn hẹp */
 h1, h2, h3, .card-title, [data-wrap-ok] {
@@ -3489,39 +3487,39 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 [data-theme="light"][data-accent="dinomet"] body::after { background: #6E727B; opacity: .03; }
 
 /* DINO-052: intro Neon — video nhỏ lại ~12%, tap_gate logo nhỏ nhiều và tối hơn, viền mờ hoà vào nền */
-:root:not([data-skin="pixel"]) #introSplash,
-:root:not([data-skin="pixel"]) #introSplash .intro-video,
-:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage { background: #040405; }
-:root:not([data-skin="pixel"]) #introSplash .intro-video {
+:root #introSplash,
+:root #introSplash .intro-video,
+:root #introSplash .intro-poster-stage { background: #040405; }
+:root #introSplash .intro-video {
   transform: scale(.9); transform-origin: 50% 46%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
   mask-composite: intersect;
 }
-:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+:root #introSplash .intro-poster-stage--static .intro-poster-img {
   transform: scale(.9);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 12%, #000 86%, transparent);
   mask-composite: intersect;
 }
-:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img {
+:root #introSplash .intro-poster-stage--gate .intro-poster-img {
   width: 100%; height: 100%; object-fit: cover;
   filter: brightness(.62) saturate(.92) contrast(1.05);
   -webkit-mask-image: radial-gradient(ellipse 60% 52% at 50% 46%, #000 52%, transparent 96%);
   mask-image: radial-gradient(ellipse 60% 52% at 50% 46%, #000 52%, transparent 96%);
   animation: introGateBreathe 2.6s ease-in-out infinite;
 }
-:root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-glow { opacity: .22; animation: none; }
+:root #introSplash .intro-poster-stage--gate .intro-poster-glow { opacity: .22; animation: none; }
 @keyframes introGateBreathe { 0%, 100% { transform: scale(.56); } 50% { transform: scale(.575); } }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--gate .intro-poster-img { animation: none !important; transform: scale(.56); }
+  :root #introSplash .intro-poster-stage--gate .intro-poster-img { animation: none !important; transform: scale(.56); }
 }
 /* DINO-061: điện thoại dọc (hẹp hơn 9:16) — clip vừa khít bề ngang, không thu nhỏ, không viền mờ 2 bên; chỉ mờ 40px ở mép trên/dưới của clip để hoà vào nền */
 @media (max-width: 1023px) and (max-aspect-ratio: 9/16) {
-  :root:not([data-skin="pixel"]) #introSplash .intro-video,
-  :root:not([data-skin="pixel"]) #introSplash .intro-poster-stage--static .intro-poster-img {
+  :root #introSplash .intro-video,
+  :root #introSplash .intro-poster-stage--static .intro-poster-img {
     transform: none;
     object-fit: contain;
     -webkit-mask-image: linear-gradient(180deg, transparent calc(50% - 88.889vw), #000 calc(50% - 88.889vw + 40px), #000 calc(50% + 88.889vw - 40px), transparent calc(50% + 88.889vw));
@@ -3891,8 +3889,6 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 .brief-line--info .brief-dot { background: var(--tint); }
 .brief-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
 .brief-cta { flex: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); text-decoration: none; white-space: nowrap; }
-[data-skin="pixel"] .brief-line, [data-skin="pixel"] .brief-cta { border-radius: 0; }
-[data-skin="pixel"] .brief-dot { border-radius: 0; box-shadow: none; }
 
 /* DINO-073 — Biểu đồ: đường xu hướng, dự phóng, mốc; nhãn tốc độ; chạm xem điểm */
 .chart .trend-ln { fill: none; stroke: var(--a2); stroke-width: 2.4; stroke-linecap: round; opacity: .95; }
@@ -3902,13 +3898,11 @@ main p, main .small:where(:not(.btn):not(.badge):not(.chip):not(.pill)), main .m
 .trend-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.3; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
 .trend-pill--ok { color: var(--ok); } .trend-pill--warn { color: var(--warn); } .trend-pill--info { color: var(--muted); }
 [data-theme="light"] .trend-pill { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
-[data-skin="pixel"] .trend-pill { border-radius: 0; }
 .chart { position: relative; }
 .chart circle.is-hot { stroke: var(--text); stroke-width: 2; }
 .chart-tip { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); padding: 6px 9px; border-radius: 10px; font: 600 12px/1.3 var(--font); white-space: nowrap;
   background: rgba(12,12,16,.94); color: #fff; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 8px 20px -10px rgba(0,0,0,.6); }
 [data-theme="light"] .chart-tip { background: rgba(255,255,255,.97); color: #18181b; border-color: rgba(0,0,0,.12); }
-[data-skin="pixel"] .chart-tip { border-radius: 0; }
 
 /* DINO-073 — Xem nhanh khách */
 button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
@@ -3924,7 +3918,6 @@ button.peek-trigger { cursor: pointer; font: inherit; color: inherit; }
 .peek-note { padding: 8px 10px; border-left: 3px solid var(--a1); color: var(--muted); }
 .peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .peek-actions .btn { justify-content: center; text-align: center; }
-[data-skin="pixel"] .peek-stat { border-radius: 0; }
 
 /* DINO-074 — Hình cơ thể có thớ cơ */
 .bf-fig { position: relative; width: 100%; aspect-ratio: 273 / 520; }

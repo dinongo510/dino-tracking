@@ -1,5 +1,19 @@
 [
   {
+    "version": "v93",
+    "date": "2026-12-23",
+    "title": "Giao diện Chrome",
+    "audience": "all",
+    "items": [
+      { "icon": "star", "audience": "all", "text": "Giao diện mới đen trắng, kính và kim loại." },
+      { "icon": "check", "audience": "client", "text": "Xong hiệp thì chạm đồng xu. Tạ đã điền sẵn." },
+      { "icon": "dumbbell", "audience": "client", "text": "Khác số thì chạm số tạ, hiệp sau tự theo." },
+      { "icon": "refresh", "audience": "client", "text": "Kẹt máy: bấm nút đổi cạnh tên bài, chọn bài khác." },
+      { "icon": "chart", "audience": "all", "text": "Tiến độ chia bốn thẻ: Cơ, Sức mạnh, Cân, Mốc." },
+      { "icon": "user", "audience": "all", "text": "Thích bản trước? Đổi lại Cổ điển trong Hồ sơ." }
+    ]
+  },
+  {
     "version": "v92",
     "date": "2026-12-22",
     "title": "Có gì mới ở bản v92",

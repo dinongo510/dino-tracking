@@ -9,7 +9,6 @@ import { uploadClientImage, signedUrls } from '../../lib/files.js';
 import { listExtras, deleteExtra } from '../../lib/recipeStore.js';
 import { dayTotals, pctOf } from '../../lib/recipes.js';
 import { openAddFood } from '../shared/addFood.js';
-import { getSkin } from '../../lib/skin.js';
 import { playSfx } from '../../lib/sfx.js';
 import { confirmModal, pulseOk } from '../../ui.js';
 import { maybeRenderScreenHint } from '../../lib/tour.js';
@@ -110,7 +109,6 @@ export async function clientEatView({ profile }) {
     if (!row.level) { toast('Bấm Đúng / Gần đúng / Lệch trước nhé.', 'error'); return false; }
     const saved = await saveCheck(row);
     const i = checks.findIndex((x) => x.slot_id === s.id); if (i >= 0) checks[i] = saved; else checks.push(saved);
-    if (getSkin() === 'pixel') playSfx('ui-meal-check', { volume: 0.7 });
     if (msg) toast(msg);
     return true;
   }

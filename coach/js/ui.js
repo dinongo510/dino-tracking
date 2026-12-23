@@ -21,6 +21,9 @@ export function render(html) {
     endSnapshot();
   }
   $('#app').innerHTML = html; window.scrollTo(0, 0);
+  if (document.documentElement.dataset?.skin === 'chrome') { // DINO-077: tiêu đề dài thì hạ cỡ chữ
+    document.querySelectorAll('#app h1:not([data-len])').forEach((h) => { const n = h.textContent.trim().length; h.dataset.len = n > 26 ? 'xl' : n > 15 ? 'l' : 's'; });
+  }
 }
 
 let toastTimer;
@@ -843,17 +846,12 @@ export function openAudioCreditsSheet() {
           <p class="small muted" style="margin:0">Nguồn dữ liệu: <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">IEEE DataPort VAIS-1000</a> · Mô hình: <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium" target="_blank" rel="noopener">rhasspy/piper-voices</a></p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
-          <strong>Hiệu ứng âm thanh &amp; nhạc chiptune</strong>
-          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>) cùng các tín hiệu tổng hợp trong skin Neon.</p>
-          <p class="small muted" style="margin:0"><strong>Skin Pixel Arcade:</strong> Âm 8-bit &amp; nhạc chiptune tạo bằng code trong app (WebAudio square/triangle/noise) — Project-owned / CC0.</p>
+          <strong>Hiệu ứng âm thanh </strong>
+          <p class="small muted" style="margin:0">Mixkit (<a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Sound Effects Free License</a>).</p>
         </div>
         <div class="card stack" style="margin:0;gap:6px">
           <strong>Nhạc nền đồng hồ toàn màn hình</strong>
           <p class="small muted" style="margin:0">Pixabay (<a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a> — bộ track luyện tập được cấp phép sử dụng trong DINOMET).</p>
-        </div>
-        <div class="card stack" style="margin:0;gap:6px">
-          <strong>Phông chữ Pixel Arcade</strong>
-          <p class="small muted" style="margin:0"><strong>VT323</strong> (Peter Hull) và <strong>Press Start 2P</strong> (CodeMan38) — phát hành theo <a href="https://scripts.sil.org/OFL" target="_blank" rel="noopener">SIL Open Font License 1.1 (OFL)</a>, lưu cục bộ tại <code>/coach/fonts/</code>.</p>
         </div>
       </div>
     </div>`;

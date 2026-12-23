@@ -12,6 +12,7 @@ import sys
 import time
 from PIL import Image
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
@@ -463,13 +464,6 @@ def run_browser(p, name):
         ok('066 sheet cơ ở màn coach có nút Thêm vào buổi', coach_add_cnt2 >= 1, f'addBtns={coach_add_cnt2}')
         pg.click('#btnMuscleClose')
 
-        # Pixel skin check: bodymap uses <polygon>
-        pg.evaluate("localStorage.setItem('dcoach_skin', 'pixel')")
-        login(pg, base, 'a1', '#/client/dash')
-        pg.wait_for_selector('#bodymapContainer polygon.muscle-poly', timeout=10000)
-        px_polys = pg.locator('#bodymapContainer polygon.muscle-poly').count()
-        ok('066 skin Pixel dùng đa giác polygon góc cạnh', px_polys >= 5, f'polys={px_polys}')
-        pg.evaluate("localStorage.setItem('dcoach_skin', 'neon')")
 
         # SignOut clears badge
         login(pg, base, 'c1', '#/coach/home')

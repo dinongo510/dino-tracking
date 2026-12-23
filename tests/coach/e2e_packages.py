@@ -1,6 +1,7 @@
 # DINO-014 — Chạy từ gốc repo: python tests/coach/e2e_packages.py
 import subprocess,time,os,sys,datetime,re
 from playwright.sync_api import sync_playwright
+import _classic  # noqa: F401 — giao diện Cổ điển
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_confirm import AUTO_CONFIRM_JS
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('DCOACH_ROOT') or os.path.abspath(os.path.join(HERE,'..','..'))

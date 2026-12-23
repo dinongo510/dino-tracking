@@ -45,14 +45,10 @@ test('DINO-047 §Lỗi tap_gate: tap_gate Neon hiện poster đầy đủ (khôn
   assert.ok(!gateNeon.includes('stroke-dashoffset'), 'tap_gate Neon không được dùng stroke-dashoffset');
 });
 
-test('DINO-047 §1: reduced-motion không tạo <video>; skin Pixel vẫn dùng intro pixel; Neon bỏ playSfx(ui-intro)', () => {
+test('DINO-047 §1: reduced-motion không tạo <video>; Neon bỏ playSfx(ui-intro)', () => {
   const reducedNeon = buildIntroStageHtml({ skin: 'neon', reducedMotion: true });
   assert.ok(!reducedNeon.includes('<video'), 'prefers-reduced-motion không tạo <video>');
   assert.ok(reducedNeon.includes(INTRO_POSTER_SRC), 'prefers-reduced-motion hiện poster tĩnh');
-
-  const stagePixel = buildIntroStageHtml({ skin: 'pixel', reducedMotion: false });
-  assert.ok(!stagePixel.includes('<video'), 'Pixel không dùng video');
-  assert.ok(stagePixel.includes('intro-px-svg'), 'Pixel giữ intro pixel 24x24');
 
   const introSrc = fs.readFileSync(path.join(ROOT, 'coach/js/lib/intro.js'), 'utf8');
   assert.ok(introSrc.includes('INTRO_FALLBACK_TIMEOUT_MS'), 'Phải có fallback timeout');
